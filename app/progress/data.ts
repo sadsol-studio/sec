@@ -13,6 +13,12 @@ const note = z.strictObject({
 });
 
 export const goalSchema = z.enum(["foundations", "evaluation", "implementation"]);
+export const careerGoalSchema = z.discriminatedUnion("id", [
+  z.strictObject({ id: z.enum(["ml-engineer", "cv-engineer", "nlp-engineer", "llm-engineer", "ai-researcher", "mlops-engineer"]) }),
+  z.strictObject({ id: z.literal("custom"), title: z.string().trim().min(1).max(140) }),
+]);
+export type CareerGoal = z.infer<typeof careerGoalSchema>;
+
 export const planSchema = z.strictObject({
   goal: goalSchema,
   diagnostic: z.tuple([z.boolean(), z.boolean(), z.boolean()]),
@@ -32,6 +38,7 @@ export const progressSchema = z.strictObject({
   passed: z.array(lessonId).max(2000),
   lastLesson: lessonId.nullable(),
   plan: planSchema.nullable().default(null),
+  careerGoal: careerGoalSchema.nullable().default(null),
   python: exerciseProgressSchema.default(emptyExercise),
   exercises: z.record(lessonId, exerciseProgressSchema).refine(
     (exercises) => Object.keys(exercises).length <= 1000 && new TextEncoder().encode(JSON.stringify(exercises)).length <= 1_500_000,
@@ -53,7 +60,7 @@ export type Progress = z.infer<typeof progressSchema>;
 export type LessonNote = z.infer<typeof note>;
 export type ProgressBackup = z.infer<typeof backupSchema>;
 
-export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, python: emptyExercise, exercises: {} };
+export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, careerGoal: null, python: emptyExercise, exercises: {} };
 
 function legacyIds(value: unknown) {
   if (!Array.isArray(value)) return [];
@@ -111,6 +118,7 @@ export function mergeProgress(current: Progress, incoming: Progress): Progress {
     passed: [...new Set([...current.passed, ...incoming.passed])],
     lastLesson: current.lastLesson ?? incoming.lastLesson,
     plan: current.plan ?? incoming.plan,
+    careerGoal: current.careerGoal ?? incoming.careerGoal,
     python: mergeExerciseProgress(current.python, incoming.python),
     exercises: Object.fromEntries([...new Set([...Object.keys(current.exercises), ...Object.keys(incoming.exercises)])].map((id) => [
       id,

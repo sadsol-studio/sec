@@ -55,6 +55,7 @@ export function reconcileProgress(base: Progress, local: Progress, remote: Progr
     passed: reconcileList(base.passed, local.passed, remote.passed),
     lastLesson: local.lastLesson === base.lastLesson ? remote.lastLesson : local.lastLesson,
     plan: sameData(local.plan, base.plan) ? remote.plan : local.plan,
+    careerGoal: sameData(local.careerGoal, base.careerGoal) ? remote.careerGoal : local.careerGoal,
     python: reconcileExercise(base.python, local.python, remote.python),
     exercises: reconcileExercises(base.exercises, local.exercises, remote.exercises),
     notes,

@@ -1,10 +1,13 @@
-import { lazy, Suspense, useEffect, useId } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, Circle, Clock, Compass, FolderOpen } from "@phosphor-icons/react";
 import { data, Link, redirect, useLoaderData } from "react-router";
 import type { Route } from "./+types/workspace";
 import { course as regression, lessonPath, type Locale } from "../content/regression";
 import { catalog, getCourse, courseForLesson, coursePath, catalogLessonPath } from "../content/catalog";
 import type { Course } from "../content/course-schema";
+import { directions, directionIdForCourse } from "../content/directions";
+import { SkillProfile } from "../personalization/skill-profile";
+import { CareerGoals } from "../personalization/career-goals";
 import { exerciseProgress } from "../progress/data";
 import { useLearningState, type LearningState } from "../learning-state";
 import { Quiz } from "../components/quiz";
@@ -190,10 +193,21 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
 
 function CatalogPage({ locale, state }: { locale: Locale; state: LearningState }) {
   const ru = locale === "ru";
+  const [query, setQuery] = useState("");
+  const [direction, setDirection] = useState("all");
+  const search = query.trim().toLocaleLowerCase(locale);
+  const filtered = catalog.filter((course) => (direction === "all" || directionIdForCourse(course.direction) === direction) &&
+    [course.title.en, course.title.ru, course.summary.en, course.summary.ru, course.track.en, course.track.ru, ...course.lessons.flatMap((lesson) => [lesson.title.en, lesson.title.ru])].some((value) => value.toLocaleLowerCase(locale).includes(search)));
   return <>
     <PageIntro title={ru ? "Курсы" : "Courses"} subtitle={ru ? "Начните с программирования или выберите знакомую тему. Курсы открыты без ограничений." : "Start with programming or pick a familiar topic. All courses are open."} />
-    <div className="catalog-grid">{catalog.map((course, index) => <article key={course.id} className="catalog-card">
-      <div className="catalog-meta"><span>{String(index + 1).padStart(2, "0")} · {course.track[locale]}</span><span>{course.lessons.length} {ru ? (course.lessons.length % 100 >= 11 && course.lessons.length % 100 <= 14 ? "уроков" : course.lessons.length % 10 === 1 ? "урок" : course.lessons.length % 10 >= 2 && course.lessons.length % 10 <= 4 ? "урока" : "уроков") : course.lessons.length === 1 ? "lesson" : "lessons"}</span></div>
+    <div className="catalog-controls">
+      <label>{ru ? "Поиск по курсам" : "Search courses"}<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={ru ? "Название или тема" : "Title or topic"}/></label>
+      <label>{ru ? "Направление" : "Direction"}<select value={direction} onChange={(event) => setDirection(event.target.value)}><option value="all">{ru ? "Все направления" : "All directions"}</option>
+        {directions.filter((item) => catalog.some((course) => directionIdForCourse(course.direction) === item.id)).map((item) => <option key={item.id} value={item.id}>{item.title[locale]}</option>)}</select></label>
+    </div>
+    {filtered.length === 0 && <p role="status">{ru ? "Ничего не найдено" : "No courses found"}</p>}
+    <div className="catalog-grid">{filtered.map((course) => <article key={course.id} className="catalog-card">
+      <div className="catalog-meta"><span>{String(catalog.indexOf(course) + 1).padStart(2, "0")} · {course.track[locale]}</span><span>{course.lessons.length} {ru ? (course.lessons.length % 100 >= 11 && course.lessons.length % 100 <= 14 ? "уроков" : course.lessons.length % 10 === 1 ? "урок" : course.lessons.length % 10 >= 2 && course.lessons.length % 10 <= 4 ? "урока" : "уроков") : course.lessons.length === 1 ? "lesson" : "lessons"}</span></div>
       <h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}<ArrowUpRight size={19} aria-hidden="true"/></Link></h2>
       <p>{course.summary[locale]}</p>
       <CourseProgress course={course} locale={locale} state={state}/>
@@ -223,7 +237,7 @@ function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "
     case "courses":
       return <CatalogPage locale={locale} state={state} />;
     case "paths":
-      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Изучайте темы последовательно или переходите к знакомым задачам." : "Follow a sequence of topics or jump to the part you need."} /><StudyPlanner key={`${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state} />{catalog.map((course) => <section className="plain-panel" key={course.id}><h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h2><p>{course.summary[locale]}</p><LessonList course={course} locale={locale} state={state} /></section>)}</>;
+      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Изучайте темы последовательно или переходите к знакомым задачам." : "Follow a sequence of topics or jump to the part you need."} /><CareerGoals key={`career:${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state} /><StudyPlanner key={`${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state} />{catalog.map((course) => <section className="plain-panel" key={course.id}><h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h2><p>{course.summary[locale]}</p><LessonList course={course} locale={locale} state={state} /></section>)}</>;
     case "practice":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Задания по каждому курсу с проверкой ответа." : "Questions from each course, with feedback after each answer."} />{catalog.map((course) => <section key={course.id} className="practice-course"><h2>{course.title[locale]}</h2><div className="practice-list">{course.lessons.map((lesson) => <section key={lesson.id} className="plain-panel"><h3>{lesson.title[locale]}</h3><Quiz lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={() => state.passQuiz(lesson.id)} /></section>)}</div></section>)}<Link className="button secondary" to={`/${locale}${lessonPath("measure-the-error")}#python-exercise-heading`}>{ru ? "Практика Python" : "Python practice"}</Link></>;
     case "projects":
@@ -236,7 +250,7 @@ function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Настройте учебное пространство и управляйте прогрессом." : "Manage the look of your workspace and your learning data."} /><section className="plain-panel settings-block"><h2>{ru ? "Тема" : "Theme"}</h2><ThemeOptions state={state} ru={ru} /></section><section className="plain-panel settings-block"><h2>{ru ? "Язык" : "Language"}</h2><div className="settings-languages"><Link className="button secondary" to="/en/settings" lang="en" aria-current={ru ? undefined : "page"}>English</Link><Link className="button secondary" to="/ru/settings" lang="ru" aria-current={ru ? "page" : undefined}>Русский</Link></div></section><ProgressSettings locale={locale} state={state} /><Link className="button secondary" to={`/${locale}/account`}>{ru ? "Настройки аккаунта" : "Account settings"}</Link></>;
     case "profile":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Прогресс и результаты практики." : "Your progress and practice results."} />{catalog.map((course) => <section key={course.id} className="plain-panel profile-panel"><h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h2><CourseProgress course={course} locale={locale} state={state} /><p>{ru ? "Проверочных заданий зачтено" : "Practice questions passed"} <strong>{course.lessons.filter(({ id }) => state.progress.passed.includes(id)).length}</strong></p></section>)}
-      <section className="plain-panel"><h2>{ru ? "Навыки" : "Skills"}</h2>
+      <SkillProfile locale={locale} state={state} /><section className="plain-panel"><h2>{ru ? "Навыки" : "Skills"}</h2>
         {catalog.flatMap((course) => course.lessons).flatMap((lesson) => lesson.exercise ? [lesson.exercise] : []).map((exercise) => {
           const evidence = exerciseProgress(state.progress, exercise.id);
           return <div className="exercise-skill" key={exercise.id}><p>{exercise.id === "regression-mse" ? (ru ? "Измерение ошибки модели" : "Measuring model error") : exercise.title[locale]}</p>
