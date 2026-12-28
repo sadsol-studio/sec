@@ -1,0 +1,820 @@
+{
+  "id": "sql-data",
+  "direction": "programming",
+  "requires": [
+    "python-foundations"
+  ],
+  "module": "sql-data-relational",
+  "modules": [
+    {
+      "id": "sql-data-relational",
+      "title": {
+        "en": "Relational querying",
+        "ru": "Реляционные запросы"
+      },
+      "lessons": [
+        "sql-data-schema",
+        "sql-data-select",
+        "sql-data-group",
+        "sql-data-joins"
+      ]
+    },
+    {
+      "id": "sql-data-advanced",
+      "title": {
+        "en": "Analytical queries",
+        "ru": "Аналитические запросы"
+      },
+      "lessons": [
+        "sql-data-subqueries",
+        "sql-data-windows",
+        "sql-data-indexes"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "SQL and relational data",
+    "ru": "SQL и реляционные данные"
+  },
+  "track": {
+    "en": "Programming",
+    "ru": "Программирование"
+  },
+  "summary": {
+    "en": "Design tables and query datasets with joins, aggregation and windows. SQL labs can use local SQLite; browser exercises model query semantics in Python.",
+    "ru": "Проектируйте таблицы и запросы с соединениями, агрегацией и оконными функциями. SQL-лабораторные локально в SQLite, браузерные задачи моделируют семантику в Python."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "sql-data-cs50",
+      "title": {
+        "en": "CS50 SQL lectures and problem sets",
+        "ru": "CS50 SQL: лекции и задачи"
+      },
+      "author": "Harvard University",
+      "href": "https://cs50.harvard.edu/sql/",
+      "usage": "reference"
+    },
+    {
+      "id": "sql-data-sqlite",
+      "title": {
+        "en": "SQLite SELECT reference",
+        "ru": "SQLite: справочник SELECT"
+      },
+      "author": "SQLite Project",
+      "href": "https://www.sqlite.org/lang_select.html",
+      "usage": "reference"
+    },
+    {
+      "id": "sql-data-postgres",
+      "title": {
+        "en": "PostgreSQL tutorial",
+        "ru": "Учебник PostgreSQL"
+      },
+      "author": "PostgreSQL Global Development Group",
+      "href": "https://www.postgresql.org/docs/current/tutorial.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "sql-data-schema",
+      "minutes": 35,
+      "title": {
+        "en": "Relational schema and keys",
+        "ru": "Реляционная схема и ключи"
+      },
+      "summary": {
+        "en": "A relational database stores typed columns in tables",
+        "ru": "Реляционная база хранит типизированные столбцы таблиц"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "sql-data-schema-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Relational schema and keys",
+            "ru": "Реляционная схема и ключи"
+          },
+          "text": {
+            "en": "A relational database stores typed columns in tables. A primary key identifies a row and a foreign key references another table. Normalize repeated entities into separate tables, then join them when needed. An order may reference one customer; a customer may have many orders. Constraints protect consistency at write time.",
+            "ru": "Реляционная база хранит типизированные столбцы таблиц. Первичный ключ идентифицирует строку, внешний ключ ссылается на другую таблицу. Повторяющиеся сущности разделяйте на таблицы и соединяйте при запросе. Заказ относится к одному клиенту, клиент может иметь много заказов. Ограничения обеспечивают согласованность при записи."
+          }
+        },
+        {
+          "id": "sql-data-schema-example",
+          "type": "code",
+          "language": "python",
+          "code": "customers={1:'Ada',2:'Lin'}; orders=[{'id':8,'customer_id':1}]\nprint(customers[orders[0]['customer_id']])"
+        },
+        {
+          "id": "sql-data-schema-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Run in a local SQLite training database. Enable foreign keys for the connection.\n\n```sql\nPRAGMA foreign_keys=ON;\nCREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), total INTEGER NOT NULL);\n```",
+            "ru": "Выполните в локальной учебной базе SQLite. Включите внешние ключи для соединения.\n\n```sql\nPRAGMA foreign_keys=ON;\nCREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), total INTEGER NOT NULL);\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "sql-data-schema-exercise",
+        "title": {
+          "en": "Practice: Relational schema and keys",
+          "ru": "Практика: Реляционная схема и ключи"
+        },
+        "description": {
+          "en": "Check all references in orders exist in customers, a sequence of customer IDs.",
+          "ru": "Проверьте, что все ссылки заказов есть в customers — последовательности ID."
+        },
+        "starter": "def valid_refs(customers,orders):\n    pass",
+        "hint": {
+          "en": "Membership in a set models reference checking.",
+          "ru": "Проверка принадлежности множеству моделирует проверку ссылки."
+        },
+        "explanation": {
+          "en": "Membership in a set models reference checking.",
+          "ru": "Проверка принадлежности множеству моделирует проверку ссылки."
+        },
+        "solution": "def valid_refs(customers,orders):\n    ids=set(customers)\n    return all(o[\"customer_id\"] in ids for o in orders)",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "valid_refs([1,2],[{\"customer_id\":2}]) is True"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "valid_refs([1],[{\"customer_id\":3}]) is False"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What identifies a row uniquely?",
+          "ru": "Что уникально определяет строку?"
+        },
+        "choices": [
+          {
+            "en": "Primary key",
+            "ru": "Первичный ключ"
+          },
+          {
+            "en": "Any column name",
+            "ru": "Любое имя столбца"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "A primary key has uniqueness and identifies the row.",
+          "ru": "Первичный ключ уникален и определяет строку."
+        }
+      }
+    },
+    {
+      "id": "sql-data-select",
+      "minutes": 35,
+      "title": {
+        "en": "Selection and filtering",
+        "ru": "Выборка и фильтрация"
+      },
+      "summary": {
+        "en": "SELECT specifies output expressions, FROM the input relation and WHERE row predicates",
+        "ru": "SELECT задаёт выходные выражения, FROM — входную таблицу, WHERE — условия для строк"
+      },
+      "prerequisites": [
+        "sql-data-schema"
+      ],
+      "blocks": [
+        {
+          "id": "sql-data-select-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Selection and filtering",
+            "ru": "Выборка и фильтрация"
+          },
+          "text": {
+            "en": "SELECT specifies output expressions, FROM the input relation and WHERE row predicates. SQL null represents unknown or absent information; use IS NULL rather than equality to NULL. ORDER BY makes result ordering explicit; LIMIT chooses only the requested number after sorting.",
+            "ru": "SELECT задаёт выходные выражения, FROM — входную таблицу, WHERE — условия для строк. SQL NULL обозначает неизвестное или отсутствующее значение; используйте IS NULL вместо равенства NULL. ORDER BY явным образом задаёт порядок; LIMIT ограничивает число результатов после сортировки."
+          }
+        },
+        {
+          "id": "sql-data-select-example",
+          "type": "code",
+          "language": "python",
+          "code": "rows=[{'id':1,'v':5},{'id':2,'v':12}]\nprint([r['id'] for r in rows if r['v']>=10])"
+        },
+        {
+          "id": "sql-data-select-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local SQLite: query an existing training orders table.\n\n```sql\nSELECT id, total FROM orders WHERE total >= 10 ORDER BY total DESC, id ASC LIMIT 5;\n```",
+            "ru": "Локальный SQLite: запросите учебную таблицу orders.\n\n```sql\nSELECT id, total FROM orders WHERE total >= 10 ORDER BY total DESC, id ASC LIMIT 5;\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "sql-data-select-exercise",
+        "title": {
+          "en": "Practice: Selection and filtering",
+          "ru": "Практика: Выборка и фильтрация"
+        },
+        "description": {
+          "en": "Return selected IDs where v is present and >= threshold, ordered by descending v then ascending id.",
+          "ru": "Верните ID с непустым v >= threshold, по убыванию v и возрастанию id."
+        },
+        "starter": "def select(rows,threshold):\n    pass",
+        "hint": {
+          "en": "Filter null first; sort on a tuple.",
+          "ru": "Сначала исключите пропуски; сортируйте по кортежу."
+        },
+        "explanation": {
+          "en": "Filter null first; sort on a tuple.",
+          "ru": "Сначала исключите пропуски; сортируйте по кортежу."
+        },
+        "solution": "def select(rows,threshold):\n    return [r[\"id\"] for r in sorted((r for r in rows if r[\"v\"] is not None and r[\"v\"]>=threshold),key=lambda r:(-r[\"v\"],r[\"id\"]))]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "select([{\"id\":2,\"v\":4},{\"id\":1,\"v\":8},{\"id\":3,\"v\":8},{\"id\":4,\"v\":None}],4)==[1,3,2]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "select([],2)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "How do you test missing SQL values?",
+          "ru": "Как проверить SQL-пропуск?"
+        },
+        "choices": [
+          {
+            "en": "IS NULL",
+            "ru": "IS NULL"
+          },
+          {
+            "en": "= NULL",
+            "ru": "= NULL"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "NULL does not compare equal through ordinary equality.",
+          "ru": "NULL не сравнивается обычным равенством."
+        }
+      }
+    },
+    {
+      "id": "sql-data-group",
+      "minutes": 35,
+      "title": {
+        "en": "Grouping and aggregation",
+        "ru": "Группировка и агрегация"
+      },
+      "summary": {
+        "en": "GROUP BY separates rows into groups",
+        "ru": "GROUP BY разделяет строки на группы"
+      },
+      "prerequisites": [
+        "sql-data-select"
+      ],
+      "blocks": [
+        {
+          "id": "sql-data-group-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Grouping and aggregation",
+            "ru": "Группировка и агрегация"
+          },
+          "text": {
+            "en": "GROUP BY separates rows into groups. SUM, COUNT and AVG reduce each group. COUNT(*) counts rows including null-valued fields; COUNT(column) counts only present values. WHERE filters individual rows before aggregation, while HAVING filters aggregated groups.",
+            "ru": "GROUP BY разделяет строки на группы. SUM, COUNT и AVG сворачивают группу. COUNT(*) считает строки даже с NULL-полями; COUNT(column) считает только непустые значения. WHERE фильтрует отдельные строки до агрегации, HAVING — агрегированные группы."
+          }
+        },
+        {
+          "id": "sql-data-group-example",
+          "type": "code",
+          "language": "python",
+          "code": "rows=[('A',2),('A',3),('B',4)]\nprint(sum(v for k,v in rows if k=='A'))"
+        },
+        {
+          "id": "sql-data-group-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local SQLite: sum training order totals by customer.\n\n```sql\nSELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id HAVING SUM(total) >= 10;\n```",
+            "ru": "Локальный SQLite: суммируйте учебные заказы по клиентам.\n\n```sql\nSELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id HAVING SUM(total) >= 10;\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "sql-data-group-exercise",
+        "title": {
+          "en": "Practice: Grouping and aggregation",
+          "ru": "Практика: Группировка и агрегация"
+        },
+        "description": {
+          "en": "Return sum by customer for groups with at least two rows.",
+          "ru": "Верните сумму по клиентам для групп из двух и более строк."
+        },
+        "starter": "def sums(rows):\n    pass",
+        "hint": {
+          "en": "Collect per-group values before filtering on group size.",
+          "ru": "Соберите значения каждой группы до фильтрации размера."
+        },
+        "explanation": {
+          "en": "Collect per-group values before filtering on group size.",
+          "ru": "Соберите значения каждой группы до фильтрации размера."
+        },
+        "solution": "def sums(rows):\n    g={}\n    for k,v in rows: g.setdefault(k,[]).append(v)\n    return {k:sum(v) for k,v in g.items() if len(v)>=2}",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "sums([(\"a\",1),(\"b\",3),(\"a\",4)])=={\"a\":5}"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "sums([])=={}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which clause filters grouped sums?",
+          "ru": "Какое выражение фильтрует суммы групп?"
+        },
+        "choices": [
+          {
+            "en": "HAVING",
+            "ru": "HAVING"
+          },
+          {
+            "en": "WHERE",
+            "ru": "WHERE"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "HAVING evaluates the result of aggregation.",
+          "ru": "HAVING оценивает результат агрегации."
+        }
+      }
+    },
+    {
+      "id": "sql-data-joins",
+      "minutes": 35,
+      "title": {
+        "en": "Joins and cardinality",
+        "ru": "Соединения и кардинальность"
+      },
+      "summary": {
+        "en": "An INNER JOIN returns matching pairs; a LEFT JOIN preserves every row from the left relation and uses NULL for unmatched right fields",
+        "ru": "INNER JOIN возвращает совпавшие пары; LEFT JOIN сохраняет каждую строку слева и подставляет NULL для отсутствующих полей справа"
+      },
+      "prerequisites": [
+        "sql-data-group"
+      ],
+      "blocks": [
+        {
+          "id": "sql-data-joins-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Joins and cardinality",
+            "ru": "Соединения и кардинальность"
+          },
+          "text": {
+            "en": "An INNER JOIN returns matching pairs; a LEFT JOIN preserves every row from the left relation and uses NULL for unmatched right fields. A one-to-many match expands output rows, and many-to-many joins can multiply them. Check key uniqueness and row counts before summarizing joined data.",
+            "ru": "INNER JOIN возвращает совпавшие пары; LEFT JOIN сохраняет каждую строку слева и подставляет NULL для отсутствующих полей справа. Соединение один-ко-многим расширяет результат, многие-ко-многим может умножить строки. Проверяйте уникальность ключей и число строк до агрегации."
+          }
+        },
+        {
+          "id": "sql-data-joins-example",
+          "type": "code",
+          "language": "python",
+          "code": "a={1:'Ada',2:'Max'}; b={1:12}\nprint([(k,b.get(k)) for k in a])"
+        },
+        {
+          "id": "sql-data-joins-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local SQLite: preserve every customer, including customers with no orders.\n\n```sql\nSELECT customers.id, COUNT(orders.id) AS n FROM customers LEFT JOIN orders ON customers.id=orders.customer_id GROUP BY customers.id;\n```",
+            "ru": "Локальный SQLite: сохраните каждого клиента, включая клиентов без заказов.\n\n```sql\nSELECT customers.id, COUNT(orders.id) AS n FROM customers LEFT JOIN orders ON customers.id=orders.customer_id GROUP BY customers.id;\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "sql-data-joins-exercise",
+        "title": {
+          "en": "Practice: Joins and cardinality",
+          "ru": "Практика: Соединения и кардинальность"
+        },
+        "description": {
+          "en": "Return pairs (customer ID, order amount), or (customer ID,None) when no match. Orders are pairs (customer ID, amount).",
+          "ru": "Верните пары (ID клиента, сумма заказа) или (ID,None), когда совпадений нет. Заказы — пары (ID,сумма)."
+        },
+        "starter": "def left_join(ids,orders):\n    pass",
+        "hint": {
+          "en": "Generate every matching pair; keep unmatched left rows.",
+          "ru": "Создавайте все совпавшие пары; сохраняйте строки без совпадений."
+        },
+        "explanation": {
+          "en": "Generate every matching pair; keep unmatched left rows.",
+          "ru": "Создавайте все совпавшие пары; сохраняйте строки без совпадений."
+        },
+        "solution": "def left_join(ids,orders):\n    result=[]\n    for c in ids:\n        matches=[v for k,v in orders if k==c]\n        result.extend((c,v) for v in (matches or [None]))\n    return result",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "left_join([1,2],[(1,9),(1,8)])==[(1,9),(1,8),(2,None)]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "left_join([],[(1,9)])==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which join retains unmatched left rows?",
+          "ru": "Какое соединение сохраняет несовпавшие левые строки?"
+        },
+        "choices": [
+          {
+            "en": "LEFT JOIN",
+            "ru": "LEFT JOIN"
+          },
+          {
+            "en": "INNER JOIN",
+            "ru": "INNER JOIN"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "LEFT JOIN explicitly preserves the left relation.",
+          "ru": "LEFT JOIN явно сохраняет левую таблицу."
+        }
+      }
+    },
+    {
+      "id": "sql-data-subqueries",
+      "minutes": 35,
+      "title": {
+        "en": "Subqueries and CTEs",
+        "ru": "Подзапросы и CTE"
+      },
+      "summary": {
+        "en": "A subquery computes an intermediate relation or scalar",
+        "ru": "Подзапрос вычисляет промежуточную таблицу или скаляр"
+      },
+      "prerequisites": [
+        "sql-data-joins"
+      ],
+      "blocks": [
+        {
+          "id": "sql-data-subqueries-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Subqueries and CTEs",
+            "ru": "Подзапросы и CTE"
+          },
+          "text": {
+            "en": "A subquery computes an intermediate relation or scalar. A common table expression (WITH) names intermediate query results and clarifies stages of transformations. A scalar subquery should produce a single value. Use EXISTS for existence questions and understand how NULL affects predicates.",
+            "ru": "Подзапрос вычисляет промежуточную таблицу или скаляр. CTE (WITH) присваивает имя промежуточному результату и упрощает этапы преобразований. Скалярный подзапрос должен выдавать единственное значение. Для проверки существования используйте EXISTS и учитывайте влияние NULL на условия."
+          }
+        },
+        {
+          "id": "sql-data-subqueries-example",
+          "type": "code",
+          "language": "python",
+          "code": "xs=[2,5,8]; mean=sum(xs)/len(xs); print([x for x in xs if x>mean])"
+        },
+        {
+          "id": "sql-data-subqueries-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local SQLite: select orders above the overall mean.\n\n```sql\nWITH stats AS (SELECT AVG(total) AS mean_total FROM orders) SELECT id,total FROM orders CROSS JOIN stats WHERE total > mean_total;\n```",
+            "ru": "Локальный SQLite: выберите заказы выше общего среднего.\n\n```sql\nWITH stats AS (SELECT AVG(total) AS mean_total FROM orders) SELECT id,total FROM orders CROSS JOIN stats WHERE total > mean_total;\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "sql-data-subqueries-exercise",
+        "title": {
+          "en": "Practice: Subqueries and CTEs",
+          "ru": "Практика: Подзапросы и CTE"
+        },
+        "description": {
+          "en": "Return values strictly above the mean, preserving order; empty input returns [].",
+          "ru": "Верните значения строго выше среднего в прежнем порядке; пустой ввод даёт []."
+        },
+        "starter": "def above_mean(xs):\n    pass",
+        "hint": {
+          "en": "Compute the intermediate value once.",
+          "ru": "Вычислите промежуточное значение один раз."
+        },
+        "explanation": {
+          "en": "Compute the intermediate value once.",
+          "ru": "Вычислите промежуточное значение один раз."
+        },
+        "solution": "def above_mean(xs):\n    if not xs: return []\n    m=sum(xs)/len(xs)\n    return [x for x in xs if x>m]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "above_mean([1,2,9])==[9]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "above_mean([4,4])==[]"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "above_mean([])==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why name a CTE?",
+          "ru": "Зачем присваивать имя CTE?"
+        },
+        "choices": [
+          {
+            "en": "To express intermediate query steps clearly",
+            "ru": "Понятно выражать промежуточные шаги запроса"
+          },
+          {
+            "en": "To permanently copy data every time",
+            "ru": "Всегда навсегда копировать данные"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "A CTE organizes the scope of a query.",
+          "ru": "CTE упорядочивает промежуточные результаты запроса."
+        }
+      }
+    },
+    {
+      "id": "sql-data-windows",
+      "minutes": 35,
+      "title": {
+        "en": "Window functions",
+        "ru": "Оконные функции"
+      },
+      "summary": {
+        "en": "Window functions aggregate over related rows without collapsing each row to a single group result",
+        "ru": "Оконные функции агрегируют связанные строки без свёртывания каждой группы в одну"
+      },
+      "prerequisites": [
+        "sql-data-subqueries"
+      ],
+      "blocks": [
+        {
+          "id": "sql-data-windows-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Window functions",
+            "ru": "Оконные функции"
+          },
+          "text": {
+            "en": "Window functions aggregate over related rows without collapsing each row to a single group result. PARTITION BY chooses groups, ORDER BY establishes sequence, and a frame states which neighboring rows are included. For cumulative totals, specify ROWS and a deterministic ordering with a tie-breaker.",
+            "ru": "Оконные функции агрегируют связанные строки без свёртывания каждой группы в одну. PARTITION BY выбирает группы, ORDER BY задаёт порядок, рамка определяет включаемые соседние строки. Для накопительных сумм укажите ROWS и детерминированный порядок с разрешением равенств."
+          }
+        },
+        {
+          "id": "sql-data-windows-example",
+          "type": "code",
+          "language": "python",
+          "code": "s=0\nfor v in [2,4,1]:\n    s+=v\n    print(s)"
+        },
+        {
+          "id": "sql-data-windows-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local SQLite with training orders table: compute running total by customer.\n\n```sql\nSELECT id, customer_id, total, SUM(total) OVER (PARTITION BY customer_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS run_total FROM orders;\n```",
+            "ru": "Локальный SQLite с учебной таблицей: вычислите накопительную сумму по клиентам.\n\n```sql\nSELECT id, customer_id, total, SUM(total) OVER (PARTITION BY customer_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS run_total FROM orders;\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "sql-data-windows-exercise",
+        "title": {
+          "en": "Practice: Window functions",
+          "ru": "Практика: Оконные функции"
+        },
+        "description": {
+          "en": "Return running totals for each row grouped by customer; rows are in desired input order.",
+          "ru": "Верните накопительную сумму для каждой строки отдельно по клиентам; входной порядок уже задан."
+        },
+        "starter": "def running(rows):\n    pass",
+        "hint": {
+          "en": "Store a running state per customer.",
+          "ru": "Храните накопленное состояние для каждого клиента."
+        },
+        "explanation": {
+          "en": "Store a running state per customer.",
+          "ru": "Храните накопленное состояние для каждого клиента."
+        },
+        "solution": "def running(rows):\n    g={}; out=[]\n    for k,v in rows:\n        g[k]=g.get(k,0)+v; out.append(g[k])\n    return out",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "running([(\"a\",2),(\"b\",3),(\"a\",5)])==[2,3,7]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "running([])==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does a window function preserve?",
+          "ru": "Что сохраняет оконная функция?"
+        },
+        "choices": [
+          {
+            "en": "Individual result rows",
+            "ru": "Отдельные строки результата"
+          },
+          {
+            "en": "Only one result per partition",
+            "ru": "Только одну строку на группу"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Window functions annotate rather than collapse rows.",
+          "ru": "Оконные функции дополняют, а не сворачивают строки."
+        }
+      }
+    },
+    {
+      "id": "sql-data-indexes",
+      "minutes": 35,
+      "title": {
+        "en": "Indexes and reproducible datasets",
+        "ru": "Индексы и воспроизводимые данные"
+      },
+      "summary": {
+        "en": "An index stores a lookup structure for selected keys",
+        "ru": "Индекс хранит структуру поиска по выбранным ключам"
+      },
+      "prerequisites": [
+        "sql-data-windows"
+      ],
+      "blocks": [
+        {
+          "id": "sql-data-indexes-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Indexes and reproducible datasets",
+            "ru": "Индексы и воспроизводимые данные"
+          },
+          "text": {
+            "en": "An index stores a lookup structure for selected keys. It may speed filters and joins, but adds storage and update costs. An optimizer chooses the query plan; use EXPLAIN QUERY PLAN in SQLite to inspect choices rather than assume an index is used. For ML datasets, select a reproducible split before fitting transformations and record query parameters.",
+            "ru": "Индекс хранит структуру поиска по выбранным ключам. Он может ускорить фильтры и соединения, но требует памяти и затрат на обновление. Оптимизатор выбирает план запроса; EXPLAIN QUERY PLAN в SQLite помогает изучить выбор, а не предполагать использование индекса. Для ML-датасета задайте воспроизводимое разбиение до обучения преобразований и фиксируйте параметры запроса."
+          }
+        },
+        {
+          "id": "sql-data-indexes-example",
+          "type": "code",
+          "language": "python",
+          "code": "index={r['id']:r for r in [{'id':1,'v':4},{'id':2,'v':8}]}\nprint(index[2])"
+        },
+        {
+          "id": "sql-data-indexes-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local SQLite: create a customer index and inspect the query plan.\n\n```sql\nCREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id);\nEXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id=1;\n```",
+            "ru": "Локальный SQLite: создайте индекс клиента и изучите план запроса.\n\n```sql\nCREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id);\nEXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id=1;\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "sql-data-indexes-exercise",
+        "title": {
+          "en": "Practice: Indexes and reproducible datasets",
+          "ru": "Практика: Индексы и воспроизводимые данные"
+        },
+        "description": {
+          "en": "Build a mapping from customer ID to list of order sums, preserving order.",
+          "ru": "Постройте отображение ID клиента в список сумм заказов с сохранением порядка."
+        },
+        "starter": "def index_orders(rows):\n    pass",
+        "hint": {
+          "en": "Append to a list keyed by the customer.",
+          "ru": "Дополняйте список по ключу клиента."
+        },
+        "explanation": {
+          "en": "Append to a list keyed by the customer.",
+          "ru": "Дополняйте список по ключу клиента."
+        },
+        "solution": "def index_orders(rows):\n    result={}\n    for k,v in rows: result.setdefault(k,[]).append(v)\n    return result",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "index_orders([(1,5),(2,4),(1,8)])=={1:[5,8],2:[4]}"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "index_orders([])=={}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is a cost of indexes?",
+          "ru": "Какова цена индексов?"
+        },
+        "choices": [
+          {
+            "en": "Extra storage and maintenance",
+            "ru": "Дополнительная память и обслуживание"
+          },
+          {
+            "en": "They eliminate the need for tables",
+            "ru": "Они устраняют необходимость таблиц"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Indexes must be maintained during writes.",
+          "ru": "При записи индексы нужно обновлять."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "sql-data-capstone",
+    "title": {
+      "en": "Orders analytics dataset",
+      "ru": "Датасет аналитики заказов"
+    },
+    "summary": {
+      "en": "Create a local synthetic relational database and a feature export.",
+      "ru": "Создайте локальную учебную реляционную базу и выгрузку признаков."
+    },
+    "steps": [
+      {
+        "en": "Create customer and order tables and insert fictional records including customers with no orders.",
+        "ru": "Создайте таблицы клиентов и заказов и добавьте вымышленные записи, включая клиентов без заказов."
+      },
+      {
+        "en": "Compute per-customer totals, counts, mean and most recent order; verify LEFT JOIN result and null policy.",
+        "ru": "Посчитайте суммы, количество, среднее и последний заказ по клиентам; проверьте LEFT JOIN и политику NULL."
+      },
+      {
+        "en": "Use a window function for running totals and inspect one query plan. Export a reproducible CSV with documented columns.",
+        "ru": "Используйте оконную функцию для накопительных сумм, изучите план запроса. Экспортируйте воспроизводимый CSV с описанием столбцов."
+      }
+    ]
+  }
+}
