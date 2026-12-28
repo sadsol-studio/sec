@@ -7,6 +7,7 @@ export function validateCatalog(manifests: unknown[]): Course[] {
   const courseIds = new Set<string>();
   const lessonIds = new Set<string>();
   const exerciseIds = new Set<string>();
+  const projectIds = new Set<string>();
   for (const course of courses) {
     if (courseIds.has(course.id)) throw new Error(`Duplicate course ID: ${course.id}`);
     if (course.requires.some((id) => !courseIds.has(id))) {
@@ -19,6 +20,14 @@ export function validateCatalog(manifests: unknown[]): Course[] {
       if (lesson.exercise) {
         if (exerciseIds.has(lesson.exercise.id)) throw new Error(`Duplicate exercise ID: ${lesson.exercise.id}`);
         exerciseIds.add(lesson.exercise.id);
+      }
+    }
+    if (course.project) {
+      if (projectIds.has(course.project.id)) throw new Error(`Duplicate project ID: ${course.project.id}`);
+      projectIds.add(course.project.id);
+      if (course.project.exercise) {
+        if (exerciseIds.has(course.project.exercise.id)) throw new Error(`Duplicate exercise ID: ${course.project.exercise.id}`);
+        exerciseIds.add(course.project.exercise.id);
       }
     }
   }
@@ -38,4 +47,8 @@ export function coursePath(courseId: string) {
 }
 export function catalogLessonPath(courseId: string, lessonId: string) {
   return `${coursePath(courseId)}/${lessonId}`;
+}
+
+export function projectPath(courseId: string, projectId: string) {
+  return `/projects/${courseId}/${projectId}`;
 }

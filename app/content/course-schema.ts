@@ -73,6 +73,11 @@ export const courseSchema = z.strictObject({
     id, title: enRu, author: z.string().min(1), href: httpsUrl, usage: z.literal("reference"),
   })),
   lessons: z.array(lessonSchema).min(1),
+  project: z.strictObject({
+    id, title: enRu, summary: enRu, steps: z.array(enRu).min(1).max(20),
+    dataset: z.string().regex(/^\/datasets\/[a-z0-9_-]+\.csv$/).optional(),
+    exercise: exerciseSchema.optional(),
+  }).optional(),
 }).superRefine((course, ctx) => {
   if (course.modules) {
     const ordered = course.modules.flatMap((module) => module.lessons);
