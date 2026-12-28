@@ -1,0 +1,764 @@
+{
+  "id": "generative-models",
+  "direction": "deep-learning",
+  "requires": [
+    "python-foundations",
+    "linear-regression"
+  ],
+  "module": "generative-models",
+  "modules": [
+    {
+      "id": "generative-models-part-1",
+      "title": {
+        "en": "Foundations",
+        "ru": "Основы"
+      },
+      "lessons": [
+        "generative-models-likelihood",
+        "generative-models-vae",
+        "generative-models-gan",
+        "generative-models-autoregressive"
+      ]
+    },
+    {
+      "id": "generative-models-part-2",
+      "title": {
+        "en": "Applications",
+        "ru": "Применение"
+      },
+      "lessons": [
+        "generative-models-diffusion",
+        "generative-models-flow",
+        "generative-models-evaluation"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Generative models",
+    "ru": "Генеративные модели"
+  },
+  "track": {
+    "en": "Deep Learning",
+    "ru": "Глубокое обучение"
+  },
+  "summary": {
+    "en": "Model distributions, generate samples, and compare modern approaches.",
+    "ru": "Моделируйте распределения, получайте выборки и сравнивайте современные подходы."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "mit-dl",
+      "title": {
+        "en": "Introduction to Deep Learning",
+        "ru": "Введение в глубокое обучение"
+      },
+      "author": "MIT 6.S191",
+      "href": "https://introtodeeplearning.com/2026/",
+      "usage": "reference"
+    },
+    {
+      "id": "vae-paper",
+      "title": {
+        "en": "Auto-Encoding Variational Bayes",
+        "ru": "Вариационный Байес в автоэнкодере"
+      },
+      "author": "Kingma, Welling",
+      "href": "https://arxiv.org/abs/1312.6114",
+      "usage": "reference"
+    },
+    {
+      "id": "gan-paper",
+      "title": {
+        "en": "Generative Adversarial Nets",
+        "ru": "Генеративно-состязательные сети"
+      },
+      "author": "Goodfellow et al.",
+      "href": "https://arxiv.org/abs/1406.2661",
+      "usage": "reference"
+    },
+    {
+      "id": "ddpm-paper",
+      "title": {
+        "en": "Denoising Diffusion Probabilistic Models",
+        "ru": "Вероятностные диффузионные модели"
+      },
+      "author": "Ho et al.",
+      "href": "https://arxiv.org/abs/2006.11239",
+      "usage": "reference"
+    },
+    {
+      "id": "flow-matching-paper",
+      "title": {
+        "en": "Flow Matching for Generative Modeling",
+        "ru": "Flow Matching для генеративного моделирования"
+      },
+      "author": "Lipman et al.",
+      "href": "https://arxiv.org/abs/2210.02747",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "generative-models-likelihood",
+      "minutes": 25,
+      "title": {
+        "en": "Probability and likelihood",
+        "ru": "Вероятность и правдоподобие"
+      },
+      "summary": {
+        "en": "A generative model represents a distribution over observations, optionally conditioned on context",
+        "ru": "Генеративная модель представляет распределение наблюдений, возможно условное"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "generative-models-likelihood-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Probability and likelihood",
+            "ru": "Вероятность и правдоподобие"
+          },
+          "text": {
+            "en": "A generative model represents a distribution over observations, optionally conditioned on context. Likelihood scores observed samples; sampling generates new observations. Log likelihood avoids multiplying many small probabilities and sums over independent examples.",
+            "ru": "Генеративная модель представляет распределение наблюдений, возможно условное. Правдоподобие оценивает наблюдаемые примеры, sampling порождает новые. Логарифм правдоподобия избегает произведения малых вероятностей и суммируется по независимым примерам."
+          }
+        },
+        {
+          "id": "generative-models-likelihood-math",
+          "type": "math",
+          "latex": "\\log p(x_1,\\ldots,x_n)=\\sum_i\\log p(x_i)"
+        },
+        {
+          "id": "generative-models-likelihood-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef neglog(ps):\n    return -sum(math.log(p) for p in ps)"
+        }
+      ],
+      "exercise": {
+        "id": "generative-models-likelihood-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def neglog(ps):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The natural logarithm of one is zero.",
+          "ru": "Натуральный логарифм единицы равен нулю."
+        },
+        "solution": "import math\ndef neglog(ps):\n    return -sum(math.log(p) for p in ps)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(neglog([.5,.5])-1.38629436112)<1e-9"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Is probability one equivalent to zero negative log likelihood?",
+          "ru": "Соответствует ли вероятность один нулевому NLL?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The natural logarithm of one is zero.",
+          "ru": "Натуральный логарифм единицы равен нулю."
+        }
+      }
+    },
+    {
+      "id": "generative-models-vae",
+      "minutes": 25,
+      "title": {
+        "en": "Variational autoencoders",
+        "ru": "Вариационные автоэнкодеры"
+      },
+      "summary": {
+        "en": "VAE learns an approximate posterior over latent variables and a decoder distribution",
+        "ru": "VAE учит приближённый апостериорный закон скрытой переменной и распределение декодера"
+      },
+      "prerequisites": [
+        "generative-models-likelihood"
+      ],
+      "blocks": [
+        {
+          "id": "generative-models-vae-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Variational autoencoders",
+            "ru": "Вариационные автоэнкодеры"
+          },
+          "text": {
+            "en": "VAE learns an approximate posterior over latent variables and a decoder distribution. The ELBO balances expected reconstruction log likelihood against KL divergence to a prior. Reparameterization expresses random sampling as a differentiable transformation of fixed-distribution noise.",
+            "ru": "VAE учит приближённый апостериорный закон скрытой переменной и распределение декодера. ELBO балансирует ожидаемое логарифмическое правдоподобие реконструкции и KL-дивергенцию к prior. Reparameterization представляет случайную выборку как дифференцируемое преобразование шума фиксированного распределения."
+          }
+        },
+        {
+          "id": "generative-models-vae-math",
+          "type": "math",
+          "latex": "z=\\mu+\\sigma\\epsilon,\\quad\\epsilon\\sim\\mathcal N(0,1)"
+        },
+        {
+          "id": "generative-models-vae-example",
+          "type": "code",
+          "language": "python",
+          "code": "def reparameterize(mu,std,eps):\n    return [m+s*e for m,s,e in zip(mu,std,eps)]"
+        }
+      ],
+      "exercise": {
+        "id": "generative-models-vae-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def reparameterize(mu,std,eps):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The sampled noise is treated as an independent input.",
+          "ru": "Шум рассматривается как независимый вход."
+        },
+        "solution": "def reparameterize(mu,std,eps):\n    return [m+s*e for m,s,e in zip(mu,std,eps)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "reparameterize([2,0],[3,1],[1,-1])==[5,-1]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does the latent sample depend differentiably on mu?",
+          "ru": "Зависит ли латентная выборка дифференцируемо от mu?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The sampled noise is treated as an independent input.",
+          "ru": "Шум рассматривается как независимый вход."
+        }
+      }
+    },
+    {
+      "id": "generative-models-gan",
+      "minutes": 25,
+      "title": {
+        "en": "Generative adversarial networks",
+        "ru": "Генеративно-состязательные сети"
+      },
+      "summary": {
+        "en": "GAN trains a generator against a discriminator that distinguishes samples from data and generated distributions",
+        "ru": "GAN обучает генератор против дискриминатора, отличающего данные от сгенерированного распределения"
+      },
+      "prerequisites": [
+        "generative-models-vae"
+      ],
+      "blocks": [
+        {
+          "id": "generative-models-gan-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Generative adversarial networks",
+            "ru": "Генеративно-состязательные сети"
+          },
+          "text": {
+            "en": "GAN trains a generator against a discriminator that distinguishes samples from data and generated distributions. The discriminator provides a training signal without explicit likelihood. Mode collapse means the generator covers only a subset of the distribution.",
+            "ru": "GAN обучает генератор против дискриминатора, отличающего данные от сгенерированного распределения. Дискриминатор даёт сигнал обучения без явного правдоподобия. Mode collapse означает покрытие генератором лишь части распределения."
+          }
+        },
+        {
+          "id": "generative-models-gan-math",
+          "type": "math",
+          "latex": "L_D=-\\log D(x)-\\log(1-D(G(z)))"
+        },
+        {
+          "id": "generative-models-gan-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef discriminator_loss(real,fake):\n    return -math.log(real)-math.log(1-fake)"
+        }
+      ],
+      "exercise": {
+        "id": "generative-models-gan-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def discriminator_loss(real,fake):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The generator may produce limited varieties despite realistic samples.",
+          "ru": "Генератор даёт ограниченное разнообразие даже при реалистичных примерах."
+        },
+        "solution": "import math\ndef discriminator_loss(real,fake):\n    return -math.log(real)-math.log(1-fake)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "discriminator_loss(.9,.1)<discriminator_loss(.5,.5)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is mode collapse?",
+          "ru": "Что такое mode collapse?"
+        },
+        "choices": [
+          {
+            "en": "Missing modes of the data distribution",
+            "ru": "Пропуск мод распределения данных"
+          },
+          {
+            "en": "A larger latent dimension",
+            "ru": "Увеличение скрытой размерности"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The generator may produce limited varieties despite realistic samples.",
+          "ru": "Генератор даёт ограниченное разнообразие даже при реалистичных примерах."
+        }
+      }
+    },
+    {
+      "id": "generative-models-autoregressive",
+      "minutes": 25,
+      "title": {
+        "en": "Autoregressive generation",
+        "ru": "Авторегрессионная генерация"
+      },
+      "summary": {
+        "en": "Autoregressive factorization predicts each observation conditioned on previous observations",
+        "ru": "Авторегрессионная факторизация предсказывает каждое наблюдение при условии предыдущих"
+      },
+      "prerequisites": [
+        "generative-models-gan"
+      ],
+      "blocks": [
+        {
+          "id": "generative-models-autoregressive-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Autoregressive generation",
+            "ru": "Авторегрессионная генерация"
+          },
+          "text": {
+            "en": "Autoregressive factorization predicts each observation conditioned on previous observations. Training can score known prefixes in parallel when architecture permits. Sampling iterates over newly generated prefixes; greedy decoding is not probability sampling.",
+            "ru": "Авторегрессионная факторизация предсказывает каждое наблюдение при условии предыдущих. Обучение оценивает известные префиксы параллельно, если позволяет архитектура. Выборка последовательно расширяет сгенерированный префикс; greedy decoding не является вероятностной выборкой."
+          }
+        },
+        {
+          "id": "generative-models-autoregressive-math",
+          "type": "math",
+          "latex": "p(x_{1:T})=\\prod_{t=1}^Tp(x_t|x_{<t})"
+        },
+        {
+          "id": "generative-models-autoregressive-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef sequence_prob(conditionals):\n    return math.prod(conditionals)"
+        }
+      ],
+      "exercise": {
+        "id": "generative-models-autoregressive-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def sequence_prob(conditionals):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Greedy decoding selects the locally most probable token.",
+          "ru": "Greedy decoding выбирает локально наиболее вероятный токен."
+        },
+        "solution": "import math\ndef sequence_prob(conditionals):\n    return math.prod(conditionals)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(sequence_prob([.5,.25,.8])-.1)<1e-12"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does greedy decoding draw samples from the full distribution?",
+          "ru": "Делает ли greedy decoding выборку из полного распределения?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Greedy decoding selects the locally most probable token.",
+          "ru": "Greedy decoding выбирает локально наиболее вероятный токен."
+        }
+      }
+    },
+    {
+      "id": "generative-models-diffusion",
+      "minutes": 25,
+      "title": {
+        "en": "Diffusion models",
+        "ru": "Диффузионные модели"
+      },
+      "summary": {
+        "en": "A forward noising process corrupts clean data at increasing noise levels",
+        "ru": "Прямой процесс добавляет возрастающий шум к чистым данным"
+      },
+      "prerequisites": [
+        "generative-models-autoregressive"
+      ],
+      "blocks": [
+        {
+          "id": "generative-models-diffusion-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Diffusion models",
+            "ru": "Диффузионные модели"
+          },
+          "text": {
+            "en": "A forward noising process corrupts clean data at increasing noise levels. A denoising network estimates noise or a related score and iterative reverse updates create samples. The noise schedule controls the signal-to-noise ratio over time.",
+            "ru": "Прямой процесс добавляет возрастающий шум к чистым данным. Denoising-сеть оценивает шум или связанный score, а итеративные обратные обновления создают выборки. Расписание шума задаёт отношение сигнал/шум во времени."
+          }
+        },
+        {
+          "id": "generative-models-diffusion-math",
+          "type": "math",
+          "latex": "x_t=\\sqrt{\\bar\\alpha_t}x_0+\\sqrt{1-\\bar\\alpha_t}\\epsilon"
+        },
+        {
+          "id": "generative-models-diffusion-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef noise(x,eps,a):\n    return math.sqrt(a)*x+math.sqrt(1-a)*eps"
+        }
+      ],
+      "exercise": {
+        "id": "generative-models-diffusion-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def noise(x,eps,a):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The coefficient of the clean signal approaches zero.",
+          "ru": "Коэффициент чистого сигнала стремится к нулю."
+        },
+        "solution": "import math\ndef noise(x,eps,a):\n    return math.sqrt(a)*x+math.sqrt(1-a)*eps",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "noise(3,2,1)==3 and noise(3,2,0)==2"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What remains when alpha-bar approaches zero?",
+          "ru": "Что остаётся, когда alpha-bar стремится к нулю?"
+        },
+        "choices": [
+          {
+            "en": "Mostly noise",
+            "ru": "В основном шум"
+          },
+          {
+            "en": "Exactly clean data",
+            "ru": "Только чистые данные"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The coefficient of the clean signal approaches zero.",
+          "ru": "Коэффициент чистого сигнала стремится к нулю."
+        }
+      }
+    },
+    {
+      "id": "generative-models-flow",
+      "minutes": 25,
+      "title": {
+        "en": "Flow matching",
+        "ru": "Flow matching"
+      },
+      "summary": {
+        "en": "Flow matching trains a vector field to transport samples from a simple prior to data along selected probability paths",
+        "ru": "Flow matching обучает векторное поле переносу выборки от простого prior к данным вдоль выбранных вероятностных путей"
+      },
+      "prerequisites": [
+        "generative-models-diffusion"
+      ],
+      "blocks": [
+        {
+          "id": "generative-models-flow-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Flow matching",
+            "ru": "Flow matching"
+          },
+          "text": {
+            "en": "Flow matching trains a vector field to transport samples from a simple prior to data along selected probability paths. For a straight conditional interpolation, a known target velocity is the endpoint difference. Sampling solves an ordinary differential equation with a learned field.",
+            "ru": "Flow matching обучает векторное поле переносу выборки от простого prior к данным вдоль выбранных вероятностных путей. Для прямой условной интерполяции целевая скорость — разность концов. Sampling решает обыкновенное дифференциальное уравнение с выученным полем."
+          }
+        },
+        {
+          "id": "generative-models-flow-math",
+          "type": "math",
+          "latex": "x_t=(1-t)x_0+t x_1,\\quad v_t=x_1-x_0"
+        },
+        {
+          "id": "generative-models-flow-example",
+          "type": "code",
+          "language": "python",
+          "code": "def interpolate(a,b,t):\n    return (1-t)*a+t*b,b-a"
+        }
+      ],
+      "exercise": {
+        "id": "generative-models-flow-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def interpolate(a,b,t):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The derivative with respect to t is the endpoint difference.",
+          "ru": "Производная по t равна разности концов."
+        },
+        "solution": "def interpolate(a,b,t):\n    return (1-t)*a+t*b,b-a",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "interpolate(2,6,.25)==(3.,4) and interpolate(2,6,1)==(6,4)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Is the conditional velocity constant on a straight path?",
+          "ru": "Постоянна ли условная скорость вдоль прямого пути?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The derivative with respect to t is the endpoint difference.",
+          "ru": "Производная по t равна разности концов."
+        }
+      }
+    },
+    {
+      "id": "generative-models-evaluation",
+      "minutes": 25,
+      "title": {
+        "en": "Evaluation and reproducibility",
+        "ru": "Оценка и воспроизводимость"
+      },
+      "summary": {
+        "en": "Sample quality and coverage are distinct; models may produce sharp but repetitive outputs",
+        "ru": "Качество выборки и покрытие различаются; модель может выдавать чёткие, но повторяющиеся результаты"
+      },
+      "prerequisites": [
+        "generative-models-flow"
+      ],
+      "blocks": [
+        {
+          "id": "generative-models-evaluation-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Evaluation and reproducibility",
+            "ru": "Оценка и воспроизводимость"
+          },
+          "text": {
+            "en": "Sample quality and coverage are distinct; models may produce sharp but repetitive outputs. For synthetic data use known moments and coverage. For images compare feature-distribution metrics such as FID with matched preprocessing and sample counts, alongside qualitative inspection. Avoid ranking incomparable evaluation protocols.",
+            "ru": "Качество выборки и покрытие различаются; модель может выдавать чёткие, но повторяющиеся результаты. Для синтетических данных используйте известные моменты и покрытие. Для изображений сравнивайте метрики распределений признаков, например FID, при равной предобработке и размере выборок вместе с визуальным анализом. Не ранжируйте несопоставимые протоколы."
+          }
+        },
+        {
+          "id": "generative-models-evaluation-math",
+          "type": "math",
+          "latex": "\\mathrm{coverage}=|\\{\\mathrm{observed\\ modes}\\}|/|\\{\\mathrm{target\\ modes}\\}|"
+        },
+        {
+          "id": "generative-models-evaluation-example",
+          "type": "code",
+          "language": "python",
+          "code": "def coverage(samples,target_modes):\n    return len(set(samples)&set(target_modes))/len(set(target_modes))"
+        }
+      ],
+      "exercise": {
+        "id": "generative-models-evaluation-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def coverage(samples,target_modes):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Coverage measures variety rather than appearance alone.",
+          "ru": "Покрытие измеряет разнообразие, а не только внешний вид."
+        },
+        "solution": "def coverage(samples,target_modes):\n    return len(set(samples)&set(target_modes))/len(set(target_modes))",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "coverage([1,1,2],[1,2,3,4])==.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can realistic but repetitive samples indicate poor coverage?",
+          "ru": "Могут ли реалистичные, но повторяющиеся примеры означать плохое покрытие?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Coverage measures variety rather than appearance alone.",
+          "ru": "Покрытие измеряет разнообразие, а не только внешний вид."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "generative-models-project",
+    "title": {
+      "en": "Generate a two-mode distribution",
+      "ru": "Генерация двухмодального распределения"
+    },
+    "summary": {
+      "en": "Train a small flow-matching field for a synthetic two-mode one-dimensional target locally with PyTorch, compare sampling to known distribution.",
+      "ru": "Обучите небольшое поле flow matching локально в PyTorch на двумодальном одномерном распределении и сравните выборку с известным законом."
+    },
+    "steps": [
+      {
+        "en": "Create target samples from two Gaussians centered at -2 and 2; draw prior from standard normal.",
+        "ru": "Создайте целевые выборки из двух гауссиан с центрами -2 и 2; prior — стандартное нормальное распределение."
+      },
+      {
+        "en": "Draw independent endpoint pairs and t, regress endpoint difference from interpolated position and t.",
+        "ru": "Выбирайте независимые пары концов и t, регрессируйте разность концов по интерполированной позиции и t."
+      },
+      {
+        "en": "Integrate the learned field by Euler steps from a new prior sample; compare mean, variance, histogram, coverage and sensitivity to step count.",
+        "ru": "Интегрируйте выученное поле шагами Эйлера от новой выборки prior; сравните среднее, дисперсию, гистограмму, покрытие и чувствительность к числу шагов."
+      }
+    ]
+  }
+}

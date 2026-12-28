@@ -1,0 +1,754 @@
+{
+  "id": "deep-training",
+  "direction": "deep-learning",
+  "requires": [
+    "python-foundations",
+    "linear-regression"
+  ],
+  "module": "deep-training",
+  "modules": [
+    {
+      "id": "deep-training-part-1",
+      "title": {
+        "en": "Foundations",
+        "ru": "Основы"
+      },
+      "lessons": [
+        "deep-training-normalization",
+        "deep-training-dropout",
+        "deep-training-decay",
+        "deep-training-clipping"
+      ]
+    },
+    {
+      "id": "deep-training-part-2",
+      "title": {
+        "en": "Applications",
+        "ru": "Применение"
+      },
+      "lessons": [
+        "deep-training-schedule",
+        "deep-training-transfer",
+        "deep-training-representations"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Reliable deep learning",
+    "ru": "Надёжное обучение нейросетей"
+  },
+  "track": {
+    "en": "Deep Learning",
+    "ru": "Глубокое обучение"
+  },
+  "summary": {
+    "en": "Optimize, regularize and validate networks with controlled experiments.",
+    "ru": "Оптимизируйте, регуляризуйте и проверяйте сети контролируемыми экспериментами."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "pytorch-docs",
+      "title": {
+        "en": "PyTorch tutorials",
+        "ru": "Руководства PyTorch"
+      },
+      "author": "PyTorch",
+      "href": "https://docs.pytorch.org/tutorials/",
+      "usage": "reference"
+    },
+    {
+      "id": "adamw",
+      "title": {
+        "en": "Decoupled Weight Decay Regularization",
+        "ru": "Отдельная регуляризация weight decay"
+      },
+      "author": "Loshchilov, Hutter",
+      "href": "https://arxiv.org/abs/1711.05101",
+      "usage": "reference"
+    },
+    {
+      "id": "simclr",
+      "title": {
+        "en": "A Simple Framework for Contrastive Learning",
+        "ru": "Контрастивное обучение SimCLR"
+      },
+      "author": "Chen et al.",
+      "href": "https://proceedings.mlr.press/v119/chen20j.html",
+      "usage": "reference"
+    },
+    {
+      "id": "distillation",
+      "title": {
+        "en": "Distilling the Knowledge in a Neural Network",
+        "ru": "Дистилляция знаний сети"
+      },
+      "author": "Hinton et al.",
+      "href": "https://arxiv.org/abs/1503.02531",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "deep-training-normalization",
+      "minutes": 25,
+      "title": {
+        "en": "Normalization",
+        "ru": "Нормализация"
+      },
+      "summary": {
+        "en": "BatchNorm normalizes features over a batch during training and uses running estimates at evaluation",
+        "ru": "BatchNorm нормализует признаки по батчу на обучении и использует накопленные оценки на инференсе"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "deep-training-normalization-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Normalization",
+            "ru": "Нормализация"
+          },
+          "text": {
+            "en": "BatchNorm normalizes features over a batch during training and uses running estimates at evaluation. LayerNorm normalizes features within an example and avoids dependency on other samples. Epsilon protects against division by zero.",
+            "ru": "BatchNorm нормализует признаки по батчу на обучении и использует накопленные оценки на инференсе. LayerNorm нормализует признаки одного примера, не завися от других объектов. Epsilon защищает от деления на ноль."
+          }
+        },
+        {
+          "id": "deep-training-normalization-math",
+          "type": "math",
+          "latex": "\\hat{x}_i=(x_i-\\mu)/\\sqrt{\\sigma^2+\\varepsilon}"
+        },
+        {
+          "id": "deep-training-normalization-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef normalize(x,eps=1e-8):\n    m=sum(x)/len(x)\n    s=sum((v-m)**2 for v in x)/len(x)\n    return [(v-m)/math.sqrt(s+eps) for v in x]"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-normalization-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def normalize(x,eps=1e-8):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Statistics are computed within the normalized axes of each example.",
+          "ru": "Статистики вычисляются внутри нормализуемых осей примера."
+        },
+        "solution": "import math\ndef normalize(x,eps=1e-8):\n    m=sum(x)/len(x)\n    s=sum((v-m)**2 for v in x)/len(x)\n    return [(v-m)/math.sqrt(s+eps) for v in x]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(sum(normalize([1,2,3])))<1e-8 and normalize([2,2])==[0,0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does LayerNorm need other examples?",
+          "ru": "Нужны ли LayerNorm другие примеры?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Statistics are computed within the normalized axes of each example.",
+          "ru": "Статистики вычисляются внутри нормализуемых осей примера."
+        }
+      }
+    },
+    {
+      "id": "deep-training-dropout",
+      "minutes": 25,
+      "title": {
+        "en": "Dropout and regularization",
+        "ru": "Dropout и регуляризация"
+      },
+      "summary": {
+        "en": "Dropout randomly masks units during training",
+        "ru": "Dropout случайно маскирует нейроны на обучении"
+      },
+      "prerequisites": [
+        "deep-training-normalization"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-dropout-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Dropout and regularization",
+            "ru": "Dropout и регуляризация"
+          },
+          "text": {
+            "en": "Dropout randomly masks units during training. Inverted dropout scales retained activations by 1/(1-p) so their expectation remains unchanged; at evaluation it is inactive. Compare validation performance instead of assuming it always helps.",
+            "ru": "Dropout случайно маскирует нейроны на обучении. Inverted dropout масштабирует сохранённые активации на 1/(1-p), сохраняя математическое ожидание; при инференсе отключён. Сравнивайте качество на валидации, не предполагая безусловной пользы."
+          }
+        },
+        {
+          "id": "deep-training-dropout-math",
+          "type": "math",
+          "latex": "\\tilde h=h\\,m/(1-p),\\;m\\sim\\mathrm{Bernoulli}(1-p)"
+        },
+        {
+          "id": "deep-training-dropout-example",
+          "type": "code",
+          "language": "python",
+          "code": "def masked(h,m,p):\n    return [x*y/(1-p) for x,y in zip(h,m)]"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-dropout-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def masked(h,m,p):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The probability of retention cancels the scale.",
+          "ru": "Вероятность сохранения компенсирует масштаб."
+        },
+        "solution": "def masked(h,m,p):\n    return [x*y/(1-p) for x,y in zip(h,m)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "masked([2,3],[1,0],.5)==[4,0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why use inverted scaling?",
+          "ru": "Зачем масштабирование inverted dropout?"
+        },
+        "choices": [
+          {
+            "en": "Preserve expected activation",
+            "ru": "Сохранить ожидаемую активацию"
+          },
+          {
+            "en": "Increase number of features",
+            "ru": "Увеличить число признаков"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The probability of retention cancels the scale.",
+          "ru": "Вероятность сохранения компенсирует масштаб."
+        }
+      }
+    },
+    {
+      "id": "deep-training-decay",
+      "minutes": 25,
+      "title": {
+        "en": "Weight decay and AdamW",
+        "ru": "Weight decay и AdamW"
+      },
+      "summary": {
+        "en": "L2 on the loss adds a gradient proportional to each parameter",
+        "ru": "L2 к функции потерь добавляет градиент пропорциональный параметру"
+      },
+      "prerequisites": [
+        "deep-training-dropout"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-decay-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Weight decay and AdamW",
+            "ru": "Weight decay и AdamW"
+          },
+          "text": {
+            "en": "L2 on the loss adds a gradient proportional to each parameter. Decoupled weight decay subtracts a parameter-proportional update independently of adaptive preconditioning. They are not generally equivalent for Adam.",
+            "ru": "L2 к функции потерь добавляет градиент пропорциональный параметру. Decoupled weight decay вычитает обновление, пропорциональное параметру, независимо от адаптивного масштабирования. Для Adam эти подходы в общем случае не эквивалентны."
+          }
+        },
+        {
+          "id": "deep-training-decay-math",
+          "type": "math",
+          "latex": "w\\leftarrow(1-\\eta\\lambda)w-\\eta u"
+        },
+        {
+          "id": "deep-training-decay-example",
+          "type": "code",
+          "language": "python",
+          "code": "def decay_step(w,u,lr,lam):\n    return (1-lr*lam)*w-lr*u"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-decay-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def decay_step(w,u,lr,lam):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Adaptive scaling changes coupled L2 gradients.",
+          "ru": "Адаптивное масштабирование меняет связанные L2-градиенты."
+        },
+        "solution": "def decay_step(w,u,lr,lam):\n    return (1-lr*lam)*w-lr*u",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(decay_step(2,1,.1,.5)-1.8)<1e-10"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Is decoupled decay identical to L2 for all adaptive optimizers?",
+          "ru": "Эквивалентен ли decoupled decay L2 для всех адаптивных оптимизаторов?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Adaptive scaling changes coupled L2 gradients.",
+          "ru": "Адаптивное масштабирование меняет связанные L2-градиенты."
+        }
+      }
+    },
+    {
+      "id": "deep-training-clipping",
+      "minutes": 25,
+      "title": {
+        "en": "Clipping and stability",
+        "ru": "Клиппинг и стабильность"
+      },
+      "summary": {
+        "en": "Exploding gradients can destabilize optimization",
+        "ru": "Взрыв градиентов дестабилизирует оптимизацию"
+      },
+      "prerequisites": [
+        "deep-training-decay"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-clipping-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Clipping and stability",
+            "ru": "Клиппинг и стабильность"
+          },
+          "text": {
+            "en": "Exploding gradients can destabilize optimization. Global norm clipping scales the gradient vector to a threshold when its norm is too large, preserving its direction. It does not repair incorrect gradients or data.",
+            "ru": "Взрыв градиентов дестабилизирует оптимизацию. Глобальный norm clipping масштабирует вектор градиента до порога при слишком большой норме, сохраняя направление. Это не исправляет неверные градиенты и данные."
+          }
+        },
+        {
+          "id": "deep-training-clipping-math",
+          "type": "math",
+          "latex": "g^*=g\\min(1,c/\\|g\\|_2)"
+        },
+        {
+          "id": "deep-training-clipping-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef clip(g,c):\n    n=math.sqrt(sum(x*x for x in g))\n    f=min(1,c/n) if n else 1\n    return [x*f for x in g]"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-clipping-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def clip(g,c):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "All coordinates are multiplied by one positive factor.",
+          "ru": "Все координаты умножаются на один положительный коэффициент."
+        },
+        "solution": "import math\ndef clip(g,c):\n    n=math.sqrt(sum(x*x for x in g))\n    f=min(1,c/n) if n else 1\n    return [x*f for x in g]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "clip([3,4],5)==[3,4] and clip([3,4],2.5)==[1.5,2.0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does norm clipping alter direction of a nonzero gradient?",
+          "ru": "Меняет ли norm clipping направление ненулевого градиента?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Always",
+            "ru": "Всегда"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "All coordinates are multiplied by one positive factor.",
+          "ru": "Все координаты умножаются на один положительный коэффициент."
+        }
+      }
+    },
+    {
+      "id": "deep-training-schedule",
+      "minutes": 25,
+      "title": {
+        "en": "Learning-rate schedules",
+        "ru": "Расписания скорости обучения"
+      },
+      "summary": {
+        "en": "A warmup gradually increases the learning rate at the beginning; decay gradually lowers it as training progresses",
+        "ru": "Warmup постепенно увеличивает скорость обучения в начале; decay уменьшает её по мере обучения"
+      },
+      "prerequisites": [
+        "deep-training-clipping"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-schedule-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Learning-rate schedules",
+            "ru": "Расписания скорости обучения"
+          },
+          "text": {
+            "en": "A warmup gradually increases the learning rate at the beginning; decay gradually lowers it as training progresses. Cosine schedules provide smooth decay. Track validation and compare with a fixed-rate baseline.",
+            "ru": "Warmup постепенно увеличивает скорость обучения в начале; decay уменьшает её по мере обучения. Косинусное расписание обеспечивает плавный спад. Сравнивайте валидацию с базовой постоянной скоростью."
+          }
+        },
+        {
+          "id": "deep-training-schedule-math",
+          "type": "math",
+          "latex": "\\eta_t=\\eta_{min}+\\tfrac12(\\eta_{max}-\\eta_{min})(1+\\cos(\\pi t/T))"
+        },
+        {
+          "id": "deep-training-schedule-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef cosine_lr(t,T,hi,lo):\n    return lo+(hi-lo)*(1+math.cos(math.pi*t/T))/2"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-schedule-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def cosine_lr(t,T,hi,lo):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "At t=T cosine equals minus one.",
+          "ru": "При t=T косинус равен минус единице."
+        },
+        "solution": "import math\ndef cosine_lr(t,T,hi,lo):\n    return lo+(hi-lo)*(1+math.cos(math.pi*t/T))/2",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(cosine_lr(0,10,.1,.01)-.1)<1e-10 and cosine_lr(10,10,.1,.01)==.01"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does cosine decay end at the selected minimum?",
+          "ru": "Заканчивается ли cosine decay на выбранном минимуме?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "At t=T cosine equals minus one.",
+          "ru": "При t=T косинус равен минус единице."
+        }
+      }
+    },
+    {
+      "id": "deep-training-transfer",
+      "minutes": 25,
+      "title": {
+        "en": "Transfer and fine-tuning",
+        "ru": "Перенос обучения и fine-tuning"
+      },
+      "summary": {
+        "en": "A pretrained encoder can be frozen while a small task head trains",
+        "ru": "Предобученный энкодер можно заморозить, обучая небольшую голову задачи"
+      },
+      "prerequisites": [
+        "deep-training-schedule"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-transfer-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Transfer and fine-tuning",
+            "ru": "Перенос обучения и fine-tuning"
+          },
+          "text": {
+            "en": "A pretrained encoder can be frozen while a small task head trains. Fine-tuning some or all layers can adapt to the target distribution but risks overfitting or forgetting. Start with a frozen baseline and compare.",
+            "ru": "Предобученный энкодер можно заморозить, обучая небольшую голову задачи. Fine-tuning части или всех слоёв адаптирует к целевому распределению, но может вызвать переобучение или забывание. Начните с замороженного baseline и сравните."
+          }
+        },
+        {
+          "id": "deep-training-transfer-math",
+          "type": "math",
+          "latex": "\\theta_{encoder}\\;\\mathrm{fixed},\\quad\\min_{\\theta_{head}}L"
+        },
+        {
+          "id": "deep-training-transfer-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef trainable_count(shapes,frozen):\n    return sum(math.prod(s) for k,s in shapes.items() if k not in frozen)"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-transfer-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def trainable_count(shapes,frozen):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Freezing reduces trainable parameters and provides a comparison.",
+          "ru": "Замораживание уменьшает число обучаемых параметров и даёт точку сравнения."
+        },
+        "solution": "import math\ndef trainable_count(shapes,frozen):\n    return sum(math.prod(s) for k,s in shapes.items() if k not in frozen)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "trainable_count({\"encoder\":(3,4),\"head\":(4,1)},{\"encoder\"})==4"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why freeze an encoder first?",
+          "ru": "Зачем сначала замораживать энкодер?"
+        },
+        "choices": [
+          {
+            "en": "To establish a low-cost baseline",
+            "ru": "Для недорогой базовой оценки"
+          },
+          {
+            "en": "To remove the need for validation",
+            "ru": "Чтобы не нужна была валидация"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Freezing reduces trainable parameters and provides a comparison.",
+          "ru": "Замораживание уменьшает число обучаемых параметров и даёт точку сравнения."
+        }
+      }
+    },
+    {
+      "id": "deep-training-representations",
+      "minutes": 25,
+      "title": {
+        "en": "Self-supervised learning and distillation",
+        "ru": "Self-supervised learning и дистилляция"
+      },
+      "summary": {
+        "en": "Self-supervised objectives derive supervision from data, such as augmented views of one example",
+        "ru": "Self-supervised задачи извлекают сигналы из самих данных, например из аугментированных версий примера"
+      },
+      "prerequisites": [
+        "deep-training-transfer"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-representations-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Self-supervised learning and distillation",
+            "ru": "Self-supervised learning и дистилляция"
+          },
+          "text": {
+            "en": "Self-supervised objectives derive supervision from data, such as augmented views of one example. Contrastive learning pulls compatible views together and distinguishes negatives. Distillation uses a teacher distribution as soft targets, where temperature changes the relative probabilities.",
+            "ru": "Self-supervised задачи извлекают сигналы из самих данных, например из аугментированных версий примера. Контрастивное обучение сближает совместимые представления и отличает негативы. Дистилляция использует распределение учителя как мягкие цели; температура меняет относительные вероятности."
+          }
+        },
+        {
+          "id": "deep-training-representations-math",
+          "type": "math",
+          "latex": "\\operatorname{sim}(u,v)=\\frac{u\\cdot v}{\\|u\\|\\|v\\|}"
+        },
+        {
+          "id": "deep-training-representations-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef similarity(a,b):\n    return sum(x*y for x,y in zip(a,b))/math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-representations-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def similarity(a,b):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The distribution conveys probabilities beyond the top class.",
+          "ru": "Распределение передаёт вероятности помимо самого вероятного класса."
+        },
+        "solution": "import math\ndef similarity(a,b):\n    return sum(x*y for x,y in zip(a,b))/math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "similarity([1,0],[2,0])==1 and similarity([1,0],[0,1])==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Do teacher soft targets contain relative class information?",
+          "ru": "Содержат ли мягкие цели учителя информацию об относительных классах?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The distribution conveys probabilities beyond the top class.",
+          "ru": "Распределение передаёт вероятности помимо самого вероятного класса."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "deep-training-project",
+    "title": {
+      "en": "Regularization ablation",
+      "ru": "Абляция регуляризации"
+    },
+    "summary": {
+      "en": "Run a local PyTorch experiment with one baseline and controlled changes.",
+      "ru": "Проведите локальный эксперимент PyTorch с baseline и контролируемыми изменениями."
+    },
+    "steps": [
+      {
+        "en": "Fix dataset split, seed, architecture and metric.",
+        "ru": "Зафиксируйте разбиение данных, seed, архитектуру и метрику."
+      },
+      {
+        "en": "Compare baseline, dropout, AdamW and scheduling one change at a time.",
+        "ru": "Сравните baseline, dropout, AdamW и расписание, изменяя по одному фактору."
+      },
+      {
+        "en": "Report mean and spread over three seeds, train/validation curves and compute cost.",
+        "ru": "Представьте среднее и разброс по трём seed, кривые обучения/валидации и стоимость вычислений."
+      }
+    ]
+  }
+}

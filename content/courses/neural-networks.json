@@ -1,0 +1,734 @@
+{
+  "id": "neural-networks",
+  "direction": "deep-learning",
+  "requires": [
+    "python-foundations",
+    "linear-regression"
+  ],
+  "module": "neural-networks",
+  "modules": [
+    {
+      "id": "neural-networks-part-1",
+      "title": {
+        "en": "Foundations",
+        "ru": "Основы"
+      },
+      "lessons": [
+        "neural-networks-perceptron",
+        "neural-networks-activation",
+        "neural-networks-mlp",
+        "neural-networks-backprop"
+      ]
+    },
+    {
+      "id": "neural-networks-part-2",
+      "title": {
+        "en": "Applications",
+        "ru": "Применение"
+      },
+      "lessons": [
+        "neural-networks-autograd",
+        "neural-networks-initialization",
+        "neural-networks-update"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Neural networks from scratch",
+    "ru": "Нейросети с нуля"
+  },
+  "track": {
+    "en": "Deep Learning",
+    "ru": "Глубокое обучение"
+  },
+  "summary": {
+    "en": "Derive and implement the components of neural learning without a framework.",
+    "ru": "Выведите и реализуйте компоненты обучения нейросетей без фреймворка."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "mit-dl",
+      "title": {
+        "en": "Introduction to Deep Learning",
+        "ru": "Введение в глубокое обучение"
+      },
+      "author": "MIT 6.S191",
+      "href": "https://introtodeeplearning.com/2026/",
+      "usage": "reference"
+    },
+    {
+      "id": "karpathy",
+      "title": {
+        "en": "Neural Networks: Zero to Hero",
+        "ru": "Нейросети с нуля"
+      },
+      "author": "Andrej Karpathy",
+      "href": "https://karpathy.ai/zero-to-hero.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "neural-networks-perceptron",
+      "minutes": 25,
+      "title": {
+        "en": "Perceptron",
+        "ru": "Перцептрон"
+      },
+      "summary": {
+        "en": "A neuron combines features linearly and applies a threshold",
+        "ru": "Нейрон вычисляет линейную комбинацию признаков и применяет порог"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "neural-networks-perceptron-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Perceptron",
+            "ru": "Перцептрон"
+          },
+          "text": {
+            "en": "A neuron combines features linearly and applies a threshold. A perceptron separates points by a hyperplane; XOR is not linearly separable. Bias shifts the decision boundary away from the origin.",
+            "ru": "Нейрон вычисляет линейную комбинацию признаков и применяет порог. Перцептрон разделяет точки гиперплоскостью; XOR линейно неразделим. Смещение перемещает границу относительно начала координат."
+          }
+        },
+        {
+          "id": "neural-networks-perceptron-math",
+          "type": "math",
+          "latex": "z=w^Tx+b,\\qquad y=\\mathbb{1}[z\\geq0]"
+        },
+        {
+          "id": "neural-networks-perceptron-example",
+          "type": "code",
+          "language": "python",
+          "code": "def neuron(x,w,b):\n    return int(sum(a*c for a,c in zip(x,w))+b>=0)"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-perceptron-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def neuron(x,w,b):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "XOR requires a nonlinear boundary.",
+          "ru": "XOR требует нелинейной границы."
+        },
+        "solution": "def neuron(x,w,b):\n    return int(sum(a*c for a,c in zip(x,w))+b>=0)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "neuron([1,0],[2,-1],-1)==1 and neuron([0,1],[2,-1],-1)==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can a single threshold neuron solve XOR?",
+          "ru": "Может ли один пороговый нейрон решить XOR?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "XOR requires a nonlinear boundary.",
+          "ru": "XOR требует нелинейной границы."
+        }
+      }
+    },
+    {
+      "id": "neural-networks-activation",
+      "minutes": 25,
+      "title": {
+        "en": "Activation functions",
+        "ru": "Функции активации"
+      },
+      "summary": {
+        "en": "Stacking affine layers without an activation is equivalent to one affine map",
+        "ru": "Несколько аффинных слоёв без активации сводятся к одному аффинному преобразованию"
+      },
+      "prerequisites": [
+        "neural-networks-perceptron"
+      ],
+      "blocks": [
+        {
+          "id": "neural-networks-activation-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Activation functions",
+            "ru": "Функции активации"
+          },
+          "text": {
+            "en": "Stacking affine layers without an activation is equivalent to one affine map. ReLU produces a piecewise-linear function; sigmoid maps to (0,1) but saturates far from zero. Gradients must follow the activation derivative.",
+            "ru": "Несколько аффинных слоёв без активации сводятся к одному аффинному преобразованию. ReLU кусочно-линеен; сигмоида отображает в (0,1), но насыщается вдали от нуля. Градиент зависит от производной активации."
+          }
+        },
+        {
+          "id": "neural-networks-activation-math",
+          "type": "math",
+          "latex": "\\operatorname{ReLU}(x)=\\max(0,x),\\quad \\sigma(x)=1/(1+e^{-x})"
+        },
+        {
+          "id": "neural-networks-activation-example",
+          "type": "code",
+          "language": "python",
+          "code": "def relu(x):\n    return max(0,x)"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-activation-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def relu(x):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Without nonlinearities, composition remains affine.",
+          "ru": "Без нелинейностей композиция остаётся аффинной."
+        },
+        "solution": "def relu(x):\n    return max(0,x)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "relu(-3)==0 and relu(0)==0 and relu(5)==5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why add an activation?",
+          "ru": "Зачем нужна активация?"
+        },
+        "choices": [
+          {
+            "en": "To represent nonlinear mappings",
+            "ru": "Для нелинейных отображений"
+          },
+          {
+            "en": "To remove every bias",
+            "ru": "Чтобы убрать все смещения"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Without nonlinearities, composition remains affine.",
+          "ru": "Без нелинейностей композиция остаётся аффинной."
+        }
+      }
+    },
+    {
+      "id": "neural-networks-mlp",
+      "minutes": 25,
+      "title": {
+        "en": "Forward pass of an MLP",
+        "ru": "Прямой проход MLP"
+      },
+      "summary": {
+        "en": "An MLP has hidden representations",
+        "ru": "MLP строит скрытые представления"
+      },
+      "prerequisites": [
+        "neural-networks-activation"
+      ],
+      "blocks": [
+        {
+          "id": "neural-networks-mlp-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Forward pass of an MLP",
+            "ru": "Прямой проход MLP"
+          },
+          "text": {
+            "en": "An MLP has hidden representations. Each layer maps the previous feature vector into a new one using a weight matrix and bias vector. The output layer may remain linear for regression.",
+            "ru": "MLP строит скрытые представления. Каждый слой преобразует предыдущий вектор матрицей весов и вектором смещений. Выходной слой может быть линейным для регрессии."
+          }
+        },
+        {
+          "id": "neural-networks-mlp-math",
+          "type": "math",
+          "latex": "h=\\operatorname{ReLU}(W_1x+b_1),\\quad \\hat y=W_2h+b_2"
+        },
+        {
+          "id": "neural-networks-mlp-example",
+          "type": "code",
+          "language": "python",
+          "code": "def forward(x,W,b,v,c):\n    h=[max(0,sum(a*q for a,q in zip(row,x))+s) for row,s in zip(W,b)]\n    return sum(a*q for a,q in zip(v,h))+c"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-mlp-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def forward(x,W,b,v,c):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The hidden layer supplies the nonlinearity.",
+          "ru": "Нелинейность дают скрытые слои."
+        },
+        "solution": "def forward(x,W,b,v,c):\n    h=[max(0,sum(a*q for a,q in zip(row,x))+s) for row,s in zip(W,b)]\n    return sum(a*q for a,q in zip(v,h))+c",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "forward([1,2],[[1,1],[-1,-1]],[0,0],[2,5],1)==7"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can an MLP use a linear output for regression?",
+          "ru": "Допустим ли линейный выход MLP для регрессии?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "Never",
+            "ru": "Никогда"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The hidden layer supplies the nonlinearity.",
+          "ru": "Нелинейность дают скрытые слои."
+        }
+      }
+    },
+    {
+      "id": "neural-networks-backprop",
+      "minutes": 25,
+      "title": {
+        "en": "Chain rule and backpropagation",
+        "ru": "Цепное правило и обратное распространение"
+      },
+      "summary": {
+        "en": "Backpropagation computes derivatives in reverse order through a graph",
+        "ru": "Обратное распространение вычисляет производные по графу в обратном порядке"
+      },
+      "prerequisites": [
+        "neural-networks-mlp"
+      ],
+      "blocks": [
+        {
+          "id": "neural-networks-backprop-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Chain rule and backpropagation",
+            "ru": "Цепное правило и обратное распространение"
+          },
+          "text": {
+            "en": "Backpropagation computes derivatives in reverse order through a graph. For one scalar weight in squared error, apply derivative of the loss to the prediction and multiply by derivative of the prediction. Gradients describe local sensitivity, not guaranteed global improvement.",
+            "ru": "Обратное распространение вычисляет производные по графу в обратном порядке. Для одного веса и квадратичной ошибки умножьте производную потерь по предсказанию на производную предсказания. Градиент описывает локальную чувствительность, а не гарантированный глобальный выигрыш."
+          }
+        },
+        {
+          "id": "neural-networks-backprop-math",
+          "type": "math",
+          "latex": "L=(wx-y)^2,\\quad \\partial L/\\partial w=2(wx-y)x"
+        },
+        {
+          "id": "neural-networks-backprop-example",
+          "type": "code",
+          "language": "python",
+          "code": "def gradient(w,x,y):\n    return 2*(w*x-y)*x"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-backprop-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def gradient(w,x,y):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The chain rule links derivatives through intermediate values.",
+          "ru": "Цепное правило связывает производные через промежуточные значения."
+        },
+        "solution": "def gradient(w,x,y):\n    return 2*(w*x-y)*x",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "gradient(2,3,5)==6 and gradient(1,2,2)==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does backprop multiply?",
+          "ru": "Что перемножает backprop?"
+        },
+        "choices": [
+          {
+            "en": "Local derivatives along paths",
+            "ru": "Локальные производные по путям"
+          },
+          {
+            "en": "The raw labels only",
+            "ru": "Только метки"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The chain rule links derivatives through intermediate values.",
+          "ru": "Цепное правило связывает производные через промежуточные значения."
+        }
+      }
+    },
+    {
+      "id": "neural-networks-autograd",
+      "minutes": 25,
+      "title": {
+        "en": "Reverse-mode automatic differentiation",
+        "ru": "Автоматическое дифференцирование обратным режимом"
+      },
+      "summary": {
+        "en": "A tape stores intermediate values and local derivatives",
+        "ru": "Лента хранит промежуточные значения и локальные производные"
+      },
+      "prerequisites": [
+        "neural-networks-backprop"
+      ],
+      "blocks": [
+        {
+          "id": "neural-networks-autograd-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Reverse-mode automatic differentiation",
+            "ru": "Автоматическое дифференцирование обратным режимом"
+          },
+          "text": {
+            "en": "A tape stores intermediate values and local derivatives. Reverse-mode accumulates contributions for shared nodes; for x*x both input positions refer to x. Finite differences can test derivatives but suffer rounding and truncation.",
+            "ru": "Лента хранит промежуточные значения и локальные производные. Обратный режим суммирует вклады общих узлов: в x*x обе позиции относятся к x. Конечные разности проверяют производную, но содержат ошибки округления и аппроксимации."
+          }
+        },
+        {
+          "id": "neural-networks-autograd-math",
+          "type": "math",
+          "latex": "\\frac{d(x^2+x)}{dx}=2x+1"
+        },
+        {
+          "id": "neural-networks-autograd-example",
+          "type": "code",
+          "language": "python",
+          "code": "def value_grad(x):\n    return x*x+x, x+x+1"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-autograd-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def value_grad(x):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Both paths contribute to the final derivative.",
+          "ru": "Оба пути вносят вклад в итоговую производную."
+        },
+        "solution": "def value_grad(x):\n    return x*x+x, x+x+1",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "value_grad(3)==(12,7) and value_grad(-1)==(0,-1)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "When a node has two downstream paths, gradients are…",
+          "ru": "При двух исходящих путях градиенты…"
+        },
+        "choices": [
+          {
+            "en": "Added",
+            "ru": "Складываются"
+          },
+          {
+            "en": "Overwritten",
+            "ru": "Перезаписываются"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Both paths contribute to the final derivative.",
+          "ru": "Оба пути вносят вклад в итоговую производную."
+        }
+      }
+    },
+    {
+      "id": "neural-networks-initialization",
+      "minutes": 25,
+      "title": {
+        "en": "Initialization and gradient flow",
+        "ru": "Инициализация и поток градиентов"
+      },
+      "summary": {
+        "en": "Identically initialized hidden units can learn the same features",
+        "ru": "Одинаково инициализированные скрытые нейроны могут учить одни признаки"
+      },
+      "prerequisites": [
+        "neural-networks-autograd"
+      ],
+      "blocks": [
+        {
+          "id": "neural-networks-initialization-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Initialization and gradient flow",
+            "ru": "Инициализация и поток градиентов"
+          },
+          "text": {
+            "en": "Identically initialized hidden units can learn the same features. Random symmetric initialization breaks this symmetry. He initialization sets variance near 2/fan-in for ReLU; multiplying many derivatives smaller than one causes vanishing gradients.",
+            "ru": "Одинаково инициализированные скрытые нейроны могут учить одни признаки. Случайная симметричная инициализация нарушает эту симметрию. Инициализация He задаёт дисперсию около 2/fan-in для ReLU; произведение многих производных меньше единицы вызывает затухание градиента."
+          }
+        },
+        {
+          "id": "neural-networks-initialization-math",
+          "type": "math",
+          "latex": "\\sigma_w=\\sqrt{2/n_{in}}"
+        },
+        {
+          "id": "neural-networks-initialization-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef he_std(fan_in):\n    return math.sqrt(2/fan_in)"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-initialization-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def he_std(fan_in):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Different initial values allow distinct feature learning.",
+          "ru": "Разные начальные значения позволяют выучить отличающиеся признаки."
+        },
+        "solution": "import math\ndef he_std(fan_in):\n    return math.sqrt(2/fan_in)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(he_std(8)-0.5)<1e-10"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why not initialize every hidden weight identically?",
+          "ru": "Почему нельзя инициализировать все скрытые веса одинаково?"
+        },
+        "choices": [
+          {
+            "en": "Units may stay symmetric",
+            "ru": "Нейроны могут остаться симметричными"
+          },
+          {
+            "en": "The training data disappear",
+            "ru": "Обучающие данные исчезают"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Different initial values allow distinct feature learning.",
+          "ru": "Разные начальные значения позволяют выучить отличающиеся признаки."
+        }
+      }
+    },
+    {
+      "id": "neural-networks-update",
+      "minutes": 25,
+      "title": {
+        "en": "Gradient descent and gradient checking",
+        "ru": "Градиентный спуск и проверка производной"
+      },
+      "summary": {
+        "en": "An update moves opposite the gradient with a chosen learning rate",
+        "ru": "Обновление идёт против градиента с выбранной скоростью обучения"
+      },
+      "prerequisites": [
+        "neural-networks-initialization"
+      ],
+      "blocks": [
+        {
+          "id": "neural-networks-update-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Gradient descent and gradient checking",
+            "ru": "Градиентный спуск и проверка производной"
+          },
+          "text": {
+            "en": "An update moves opposite the gradient with a chosen learning rate. Too large a step may increase loss. Compare analytical gradients to centered finite differences on small deterministic examples before training a larger network.",
+            "ru": "Обновление идёт против градиента с выбранной скоростью обучения. Слишком большой шаг может увеличить потери. Перед обучением большой сети сравните аналитические градиенты с центральными конечными разностями на маленьком детерминированном примере."
+          }
+        },
+        {
+          "id": "neural-networks-update-math",
+          "type": "math",
+          "latex": "w_{t+1}=w_t-\\eta\\nabla_w L(w_t)"
+        },
+        {
+          "id": "neural-networks-update-example",
+          "type": "code",
+          "language": "python",
+          "code": "def step(w,g,lr):\n    return w-lr*g"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-update-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def step(w,g,lr):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Overshooting can increase the objective.",
+          "ru": "Слишком большой шаг может повысить значение функции."
+        },
+        "solution": "def step(w,g,lr):\n    return w-lr*g",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(step(2,6,.1)-1.4)<1e-10"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does a larger learning rate always help?",
+          "ru": "Всегда ли полезна большая скорость обучения?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Overshooting can increase the objective.",
+          "ru": "Слишком большой шаг может повысить значение функции."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "neural-networks-project",
+    "title": {
+      "en": "Learn XOR",
+      "ru": "Научите сеть решать XOR"
+    },
+    "summary": {
+      "en": "Build a two-hidden-unit ReLU MLP and document derivative checks and predictions.",
+      "ru": "Соберите ReLU MLP с двумя скрытыми нейронами, проверьте производные и предсказания."
+    },
+    "steps": [
+      {
+        "en": "Create the four XOR examples and choose two hidden units.",
+        "ru": "Создайте четыре примера XOR и выберите два скрытых нейрона."
+      },
+      {
+        "en": "Implement a forward pass and gradients for squared error; compare with finite differences away from ReLU zero.",
+        "ru": "Реализуйте прямой проход и градиенты MSE; сравните с конечными разностями вдали от нуля ReLU."
+      },
+      {
+        "en": "Train with multiple seeds and report all four predictions, failure cases, and loss curve.",
+        "ru": "Обучите на нескольких seed и представьте все четыре предсказания, неудачные запуски и кривую потерь."
+      }
+    ]
+  }
+}
