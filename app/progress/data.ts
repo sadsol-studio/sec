@@ -33,12 +33,18 @@ export const exerciseProgressSchema = z.strictObject({
 });
 export const emptyExercise = { draft: null, revealed: false, assisted: false, independent: false };
 
+const studyDaysSchema = z.record(z.iso.date(), z.number().int().min(0).max(86400)).refine((days) => Object.keys(days).length <= 730);
+const historyEventSchema = z.strictObject({ id: z.uuid(), at: z.iso.datetime(), kind: z.enum(["lesson", "quiz", "practice", "assisted"]), target: lessonId });
+
 export const progressSchema = z.strictObject({
   completed: z.array(lessonId).max(2000),
   passed: z.array(lessonId).max(2000),
   lastLesson: lessonId.nullable(),
   plan: planSchema.nullable().default(null),
   careerGoal: careerGoalSchema.nullable().default(null),
+  weeklyMinutes: z.number().int().min(5).max(10080).nullable().default(null),
+  studyDays: studyDaysSchema.default({}),
+  history: z.array(historyEventSchema).max(250).refine((events) => new Set(events.map(({ id }) => id)).size === events.length).default([]),
   python: exerciseProgressSchema.default(emptyExercise),
   exercises: z.record(lessonId, exerciseProgressSchema).refine(
     (exercises) => Object.keys(exercises).length <= 1000 && new TextEncoder().encode(JSON.stringify(exercises)).length <= 1_500_000,
@@ -60,7 +66,7 @@ export type Progress = z.infer<typeof progressSchema>;
 export type LessonNote = z.infer<typeof note>;
 export type ProgressBackup = z.infer<typeof backupSchema>;
 
-export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, careerGoal: null, python: emptyExercise, exercises: {} };
+export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, careerGoal: null, weeklyMinutes: null, studyDays: {}, history: [], python: emptyExercise, exercises: {} };
 
 function legacyIds(value: unknown) {
   if (!Array.isArray(value)) return [];
@@ -98,6 +104,27 @@ export function exerciseProgress(progress: Progress, id: string): ExerciseProgre
   return id === legacyExerciseId ? progress.python : progress.exercises[id] ?? emptyExercise;
 }
 
+export type HistoryEvent = z.infer<typeof historyEventSchema>;
+
+export function mergeHistory(current: HistoryEvent[], incoming: HistoryEvent[]) {
+  return [...new Map([...incoming, ...current].map((event) => [event.id, event])).values()]
+    .sort((a,b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-250);
+}
+
+export function addHistory(progress: Progress, kind: HistoryEvent["kind"], target: string): Progress {
+  return { ...progress, history: mergeHistory(progress.history, [{ id: crypto.randomUUID(), at: new Date().toISOString(), kind, target }]) };
+}
+
+export function trimStudyDays(days: Progress["studyDays"]) {
+  return Object.fromEntries(Object.entries(days).sort(([a],[b]) => a.localeCompare(b)).slice(-730));
+}
+
+function mergeStudyDays(current: Progress["studyDays"], incoming: Progress["studyDays"]) {
+  return trimStudyDays(Object.fromEntries([...new Set([...Object.keys(current), ...Object.keys(incoming)])].map((day) => [
+    day, Math.max(current[day] ?? 0, incoming[day] ?? 0),
+  ])));
+}
+
 export function mergeProgress(current: Progress, incoming: Progress): Progress {
   const notes = [...current.notes];
   const ids = new Set(notes.map(({ id }) => id));
@@ -119,6 +146,9 @@ export function mergeProgress(current: Progress, incoming: Progress): Progress {
     lastLesson: current.lastLesson ?? incoming.lastLesson,
     plan: current.plan ?? incoming.plan,
     careerGoal: current.careerGoal ?? incoming.careerGoal,
+    weeklyMinutes: current.weeklyMinutes ?? incoming.weeklyMinutes,
+    studyDays: mergeStudyDays(current.studyDays, incoming.studyDays),
+    history: mergeHistory(current.history, incoming.history),
     python: mergeExerciseProgress(current.python, incoming.python),
     exercises: Object.fromEntries([...new Set([...Object.keys(current.exercises), ...Object.keys(incoming.exercises)])].map((id) => [
       id,

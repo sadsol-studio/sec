@@ -17,7 +17,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     points: z.array(z.tuple([z.number().min(-1000).max(1000), z.number().min(-1000).max(1000)])).min(2).max(100),
     weight: z.number().min(-5).max(5), bias: z.number().min(-10).max(10),
   }),
-  z.strictObject({ id, type: z.literal("code"), language: z.literal("python"), code: z.string() }),
+  z.strictObject({ id, type: z.literal("code"), language: z.literal("python"), code: z.string().max(16000), runtime: z.enum(["browser", "local"]).optional(), expectedOutput: z.string().max(8192).optional() }),
   z.strictObject({ id, type: z.literal("figure"), src: media, caption: enRu, alt: enRu }),
   z.strictObject({ id, type: z.literal("link"), href: httpsUrl, title: enRu }),
   z.strictObject({

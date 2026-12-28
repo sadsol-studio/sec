@@ -1,4 +1,4 @@
-import { emptyExercise, mergeProgress, progressSchema, type ExerciseProgress, type Progress } from "./data";
+import { emptyExercise, mergeProgress, mergeHistory, trimStudyDays, progressSchema, type ExerciseProgress, type Progress } from "./data";
 
 export const sameData = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -35,6 +35,22 @@ function reconcileExercises(base: Progress["exercises"], local: Progress["exerci
   return results;
 }
 
+function reconcileStudyDays(base: Progress["studyDays"], local: Progress["studyDays"], remote: Progress["studyDays"]) {
+  const result: Progress["studyDays"] = {};
+  for (const day of new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])) {
+    if (base[day] === local[day]) {
+      if (remote[day] !== undefined) result[day] = remote[day];
+    } else if (local[day] === undefined) {
+      if (remote[day] !== undefined && remote[day] !== base[day]) result[day] = remote[day];
+    } else if (remote[day] === undefined || remote[day] === base[day]) {
+      result[day] = local[day];
+    } else {
+      result[day] = Math.min(86400, Math.max(0, remote[day] + local[day] - (base[day] ?? 0)));
+    }
+  }
+  return trimStudyDays(result);
+}
+
 export function reconcileProgress(base: Progress, local: Progress, remote: Progress): Progress {
   if (sameData(base, local)) return remote;
   if (sameData(base, remote)) return local;
@@ -56,6 +72,12 @@ export function reconcileProgress(base: Progress, local: Progress, remote: Progr
     lastLesson: local.lastLesson === base.lastLesson ? remote.lastLesson : local.lastLesson,
     plan: sameData(local.plan, base.plan) ? remote.plan : local.plan,
     careerGoal: sameData(local.careerGoal, base.careerGoal) ? remote.careerGoal : local.careerGoal,
+    weeklyMinutes: base.weeklyMinutes === local.weeklyMinutes ? remote.weeklyMinutes : local.weeklyMinutes,
+    studyDays: reconcileStudyDays(base.studyDays, local.studyDays, remote.studyDays),
+    history: mergeHistory(
+      remote.history.filter((event) => !base.history.some((baseEvent) => baseEvent.id === event.id) || local.history.some((localEvent) => localEvent.id === event.id)),
+      local.history.filter((event) => !base.history.some((baseEvent) => baseEvent.id === event.id)),
+    ),
     python: reconcileExercise(base.python, local.python, remote.python),
     exercises: reconcileExercises(base.exercises, local.exercises, remote.exercises),
     notes,

@@ -1,5 +1,4 @@
-import regression from "../../content/courses/linear-regression.json" with { type: "json" };
-import python from "../../content/courses/python-foundations.json" with { type: "json" };
+import { manifests } from "./course-index.generated";
 import { courseSchema, type Course } from "./course-schema";
 
 export function validateCatalog(manifests: unknown[]): Course[] {
@@ -35,7 +34,7 @@ export function validateCatalog(manifests: unknown[]): Course[] {
   return courses;
 }
 
-export const catalog = validateCatalog([python, regression]);
+export const catalog = validateCatalog(manifests);
 export function getCourse(id: string | null | undefined) {
   return catalog.find((course) => course.id === id);
 }

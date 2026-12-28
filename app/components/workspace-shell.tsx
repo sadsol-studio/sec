@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { BookOpen, Code, Compass, FolderOpen, GearSix, List, SquaresFour, Sun, UserCircle, X } from "@phosphor-icons/react";
+import { BookOpen, Code, Compass, FolderOpen, GearSix, GitPullRequest, List, SquaresFour, Sun, UserCircle, X } from "@phosphor-icons/react";
 import { Link, NavLink, useLocation } from "react-router";
 import type { Locale } from "../content/regression";
 import type { LearningState, Theme } from "../learning-state";
@@ -10,6 +10,7 @@ export const pages = {
   paths: ["Learning paths", "Маршруты", Compass],
   practice: ["Practice", "Практика", Code],
   projects: ["Projects", "Проекты", FolderOpen],
+  contribute: ["Contribute", "Внести вклад", GitPullRequest],
   settings: ["Settings", "Настройки", GearSix],
 } as const;
 

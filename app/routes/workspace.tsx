@@ -7,6 +7,7 @@ import { catalog, getCourse, courseForLesson, coursePath, catalogLessonPath, pro
 import type { Course } from "../content/course-schema";
 import { directions, directionIdForCourse } from "../content/directions";
 import { SkillProfile } from "../personalization/skill-profile";
+import { StudyStatistics, useStudyTimer } from "../personalization/study-statistics";
 import { CareerGoals } from "../personalization/career-goals";
 import { exerciseProgress } from "../progress/data";
 import { useLearningState, type LearningState } from "../learning-state";
@@ -280,16 +281,28 @@ function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Задания по каждому курсу с проверкой ответа." : "Questions from each course, with feedback after each answer."} />{catalog.map((course) => <section key={course.id} className="practice-course"><h2>{course.title[locale]}</h2><div className="practice-list">{course.lessons.map((lesson) => <section key={lesson.id} className="plain-panel"><h3>{lesson.title[locale]}</h3><Quiz lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={() => state.passQuiz(lesson.id)} /></section>)}</div></section>)}<Link className="button secondary" to={`/${locale}${lessonPath("measure-the-error")}#python-exercise-heading`}>{ru ? "Практика Python" : "Python practice"}</Link></>;
     case "projects":
       return <ProjectsPage locale={locale} state={state}/>;
+    case "contribute":
+      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Создавайте и улучшайте открытые образовательные материалы." : "Create and improve open educational materials."} />
+        <section className="plain-panel"><h2>{ru ? "Как добавить курс" : "Add a course"}</h2><ol>
+          <li>{ru ? "Создайте JSON-манифест в " : "Create a JSON manifest in "}<code>content/courses/</code>{ru ? " по существующему шаблону." : " using an existing course as the template."}</li>
+          <li>{ru ? "Указывайте постоянные ID, обе локали, зависимость уроков, исходные материалы, квизы, упражнения и проект." : "Provide stable IDs, both languages, prerequisites, sources, quizzes, exercises, and a project."}</li>
+          <li>{ru ? "Проверьте авторство, лицензию и право встраивания внешних лекций. Не копируйте закрытые материалы." : "Verify attribution, licenses and permission to embed third-party lectures. Do not copy restricted materials."}</li>
+          <li><code>npm run content:sync</code> · <code>npm run check</code> · <code>npm test</code> · <code>npm run build</code></li>
+        </ol><p>{ru ? "Вклад будет приниматься через GitHub после открытия репозитория. До публикации проверяются переводы, точность и работоспособность задач." : "Contributions will use GitHub after the repository is made public. Translations, accuracy, and exercise behavior require review before publication."}</p>
+        <a href="https://github.com/sadsol-studio/ml" className="button secondary" target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={16}/></a></section></>;
     case "settings":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Настройте учебное пространство и управляйте прогрессом." : "Manage the look of your workspace and your learning data."} /><section className="plain-panel settings-block"><h2>{ru ? "Тема" : "Theme"}</h2><ThemeOptions state={state} ru={ru} /></section><section className="plain-panel settings-block"><h2>{ru ? "Язык" : "Language"}</h2><div className="settings-languages"><Link className="button secondary" to="/en/settings" lang="en" aria-current={ru ? undefined : "page"}>English</Link><Link className="button secondary" to="/ru/settings" lang="ru" aria-current={ru ? "page" : undefined}>Русский</Link></div></section><ProgressSettings locale={locale} state={state} /><Link className="button secondary" to={`/${locale}/account`}>{ru ? "Настройки аккаунта" : "Account settings"}</Link></>;
     case "profile":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Прогресс и результаты практики." : "Your progress and practice results."} />{catalog.map((course) => <section key={course.id} className="plain-panel profile-panel"><h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h2><CourseProgress course={course} locale={locale} state={state} /><p>{ru ? "Проверочных заданий зачтено" : "Practice questions passed"} <strong>{course.lessons.filter(({ id }) => state.progress.passed.includes(id)).length}</strong></p></section>)}
-      <SkillProfile locale={locale} state={state} />
+      <SkillProfile locale={locale} state={state} /><StudyStatistics key={`statistics:${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state}/>
       <section className="plain-panel"><h2>{ru ? "Проекты" : "Projects"}</h2>
         <p>{ru ? "Подтверждено проектов" : "Verified projects"}: {catalog.filter((course) => course.project?.exercise && exerciseProgress(state.progress, course.project.exercise.id).independent).length}</p>
         <ul>{catalog.filter((course) => course.project?.exercise && exerciseProgress(state.progress, course.project.exercise.id).independent).map((course) => <li key={course.id}><Link to={`/${locale}${projectPath(course.id, course.project!.id)}`}>{course.project!.title[locale]}</Link></li>)}</ul>
       </section><section className="plain-panel"><h2>{ru ? "Навыки" : "Skills"}</h2>
-        {catalog.flatMap((course) => course.lessons).flatMap((lesson) => lesson.exercise ? [lesson.exercise] : []).map((exercise) => {
+        {catalog.flatMap((course) => course.lessons).flatMap((lesson) => lesson.exercise ? [lesson.exercise] : []).filter((exercise) => {
+          const evidence = exerciseProgress(state.progress, exercise.id);
+          return evidence.draft !== null || evidence.independent || evidence.assisted;
+        }).map((exercise) => {
           const evidence = exerciseProgress(state.progress, exercise.id);
           return <div className="exercise-skill" key={exercise.id}><p>{exercise.id === "regression-mse" ? (ru ? "Измерение ошибки модели" : "Measuring model error") : exercise.title[locale]}</p>
             <p>{evidence.independent ? (ru ? "Подтверждено в Python" : "Verified in Python") : evidence.assisted
@@ -306,6 +319,7 @@ export default function Workspace() {
   const learning = useLearningState(session.account?.id ?? null);
   const state = { ...learning, ready: learning.ready && session.config !== null };
   const { visitLesson } = state;
+  useStudyTimer(state.ready && (page === "lesson" || page === "project"), state.accountId, state.recordStudyTime);
 
   useEffect(() => {
     if (lessonId && session.config && state.ready) visitLesson(lessonId);

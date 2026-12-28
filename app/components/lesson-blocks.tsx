@@ -3,6 +3,7 @@ import Markdown from "react-markdown";
 import katex from "katex";
 import type { LessonBlock, Locale } from "../content/course-schema";
 import "katex/dist/katex.min.css";
+import { CodeExample } from "./code-example";
 import { LinearFit } from "./linear-fit";
 
 type Video = Extract<LessonBlock, { type: "video" }>;
@@ -67,7 +68,8 @@ export function LessonBlocks({ blocks, locale }: { blocks: LessonBlock[]; locale
           __html: katex.renderToString(block.latex, { displayMode: true, output: "htmlAndMathml", trust: false, throwOnError: false, maxExpand: 200, maxSize: 10 }),
         }} />;
       case "code":
-        return <pre id={block.id} key={block.id}><code>{block.code}</code></pre>;
+        return block.runtime === "local" ? <section key={block.id} id={block.id}><p>{locale === "ru" ? "Для локального Python или Colab" : "For local Python or Colab"}</p><pre><code>{block.code}</code></pre></section>
+          : <CodeExample id={block.id} code={block.code} locale={locale} key={block.id}/>;
       case "figure":
         return <figure id={block.id} key={block.id} className="lesson-figure"><img src={block.src} alt={block.alt[locale]} loading="lazy" /><figcaption>{block.caption[locale]}</figcaption></figure>;
       case "link":

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { emptyProgress, exerciseProgress, legacyExerciseId, maxNoteLength, maxNotes, mergeProgress, type CareerGoal, type ExerciseProgress, type LessonNote, type Progress, type StudyPlan } from "./progress/data";
+import { emptyProgress, addHistory, trimStudyDays, exerciseProgress, legacyExerciseId, maxNoteLength, maxNotes, mergeProgress, type CareerGoal, type ExerciseProgress, type LessonNote, type Progress, type StudyPlan } from "./progress/data";
 import { openProgressStorage, type ProgressStorage } from "./progress/storage.client";
 import { syncAccount } from "./account/sync.client";
 
@@ -66,11 +66,12 @@ export function useLearningState(accountId: string | null = null) {
     recordActivity((value) => {
       const marked = value.completed.includes(id);
       if (marked === completed) return value;
-      return {
+      const next = {
         ...value,
         completed: completed ? [...value.completed, id] : value.completed.filter((item) => item !== id),
         lastLesson: id,
       };
+      return completed ? addHistory(next, "lesson", id) : next;
     });
   }
 
@@ -79,7 +80,7 @@ export function useLearningState(accountId: string | null = null) {
   }, [recordActivity]);
 
   function passQuiz(id: string) {
-    recordActivity((value) => value.passed.includes(id) ? value : { ...value, passed: [...value.passed, id] });
+    recordActivity((value) => value.passed.includes(id) ? value : addHistory({ ...value, passed: [...value.passed, id] }, "quiz", id));
   }
 
   function addNote(lessonId: string, value: string) {
@@ -126,12 +127,26 @@ export function useLearningState(accountId: string | null = null) {
     return update((value) => ({ ...value, careerGoal }));
   }
 
+  function saveWeeklyMinutes(weeklyMinutes: number | null) {
+    return update((value) => ({ ...value, weeklyMinutes }));
+  }
+
+  const recordStudyTime = useCallback((day: string, seconds: number) => {
+    if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 60) return;
+    recordActivity((value) => ({
+      ...value, studyDays: trimStudyDays({ ...value.studyDays, [day]: Math.min(86400, (value.studyDays[day] ?? 0) + Math.floor(seconds)) }),
+    }));
+  }, [recordActivity]);
+
   function updateExercise(id: string, updateFields: Partial<ExerciseProgress>) {
     return update((value) => {
-      const next = { ...exerciseProgress(value, id), ...updateFields };
-      return id === legacyExerciseId
+      const previous = exerciseProgress(value, id);
+      const next = { ...previous, ...updateFields };
+      const updated = id === legacyExerciseId
         ? { ...value, python: next }
         : { ...value, exercises: { ...value.exercises, [id]: next } };
+      return next.independent && !previous.independent ? addHistory(updated, "practice", id)
+        : next.assisted && !previous.assisted ? addHistory(updated, "assisted", id) : updated;
     });
   }
 
@@ -171,6 +186,8 @@ export function useLearningState(accountId: string | null = null) {
     exportProgress,
     saveStudyPlan,
     saveCareerGoal,
+    saveWeeklyMinutes,
+    recordStudyTime,
     updateExercise,
     synchronize,
     copyGuestData,
