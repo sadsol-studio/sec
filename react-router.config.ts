@@ -1,11 +1,14 @@
 import type { Config } from "@react-router/dev/config";
-import { course, lessonPath } from "./app/content/regression";
+import { catalog, coursePath, catalogLessonPath } from "./app/content/catalog";
 
 export default {
   async prerender() {
     return ["en", "ru"].flatMap((locale) => [
       `/${locale}/courses`,
-      ...course.lessons.map(({ id }) => `/${locale}${lessonPath(id)}`),
+      ...catalog.flatMap((course) => [
+        `/${locale}${coursePath(course.id)}`,
+        ...course.lessons.map(({ id }) => `/${locale}${catalogLessonPath(course.id, id)}`),
+      ]),
     ]);
   },
 } satisfies Config;

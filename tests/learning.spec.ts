@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("a completed lesson is available from the overview after reload", async ({ page }) => {
-  await page.goto("/en");
+  await page.goto("/en/courses/linear-regression");
   await page.getByRole("link", { name: "Start course" }).click({ timeout: 4000 });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("From data to a prediction");
   await page.getByRole("button", { name: "Mark lesson complete" }).click();
@@ -26,10 +26,10 @@ test("a locale switch preserves the lesson and the selected theme persists", asy
 test("practice grades an incorrect answer and persists a successful attempt", async ({ page }) => {
   await page.goto("/en/practice");
   await page.getByRole("radio", { name: "The bias" }).check({ timeout: 4000 });
-  await page.getByRole("button", { name: "Check answer" }).first().click();
+  await page.locator(".practice-course").filter({ hasText: "Linear regression" }).getByRole("button", { name: "Check answer" }).first().click();
   await expect(page.getByRole("status").filter({ hasText: "Try again" })).toBeVisible();
   await page.getByRole("radio", { name: "The feature" }).check();
-  await page.getByRole("button", { name: "Check answer" }).first().click();
+  await page.locator(".practice-course").filter({ hasText: "Linear regression" }).getByRole("button", { name: "Check answer" }).first().click();
   await expect(page.getByRole("status").filter({ hasText: "Correct" })).toBeVisible();
   await page.reload();
   await expect(page.getByText("Passed", { exact: true })).toBeVisible();

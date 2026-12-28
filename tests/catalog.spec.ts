@@ -1,0 +1,49 @@
+import { expect, test } from "@playwright/test";
+
+test("catalog contains the original and introductory courses", async ({ request }) => {
+  const response = await request.get("/en/courses");
+  expect(response.status()).toBe(200);
+  const html = await response.text();
+  expect(html).toContain("Linear regression");
+  expect(html).toContain("Python foundations");
+});
+
+test("course landing page and lesson are independent and localized", async ({ request }) => {
+  const course = await request.get("/en/courses/python-foundations");
+  expect(course.status()).toBe(200);
+  expect(await course.text()).toContain("Python foundations");
+  const lesson = await request.get("/ru/courses/python-foundations/python-variables");
+  expect(lesson.status()).toBe(200);
+  expect(await lesson.text()).toContain("Переменные и типы");
+});
+
+test("lesson IDs cannot be borrowed by another course", async ({ request }) => {
+  const invalid = await request.get("/en/courses/python-foundations/measure-the-error");
+  expect(invalid.status()).toBe(404);
+  const preserved = await request.get("/en/courses/linear-regression/measure-the-error");
+  expect(preserved.status()).toBe(200);
+});
+
+test("unknown courses return 404", async ({ request }) => {
+  expect((await request.get("/en/courses/no-such-course")).status()).toBe(404);
+});
+
+test("new learners start with Python and maintain separate course progress", async ({ page }) => {
+  await page.goto("/en");
+  await page.getByRole("link", { name: "Start course" }).click({ timeout: 6000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Variables and types");
+  await page.getByRole("button", { name: "Mark lesson complete" }).click();
+  await expect(page.getByRole("button", { name: "Mark as incomplete" })).toBeVisible();
+  await page.getByRole("link", { name: "My profile" }).click();
+  await expect(page.locator(".profile-panel").filter({ hasText: "Python foundations" })).toContainText("1 of 3 lessons complete");
+  await expect(page.locator(".profile-panel").filter({ hasText: "Linear regression" })).toContainText("0 of 3 lessons complete");
+  await page.goto("/en");
+  await expect(page.getByRole("link", { name: "Continue course" })).toHaveAttribute("href", /python-functions$/);
+});
+
+test("catalog rejects globally duplicate lesson IDs and unknown course prerequisites", async () => {
+  const { catalog, validateCatalog } = await import("../app/content/catalog");
+  const [intro, regression] = catalog;
+  expect(() => validateCatalog([intro, { ...regression, lessons: [{ ...regression.lessons[0], id: intro.lessons[0].id }] }])).toThrow("Duplicate lesson ID");
+  expect(() => validateCatalog([{ ...intro, requires: ["unknown-course"] }, regression])).toThrow("Course prerequisites");
+});

@@ -1,8 +1,6 @@
-import manifest from "../../content/courses/linear-regression.json";
-import { courseSchema } from "./course-schema";
-
+import { getCourse, catalogLessonPath } from "./catalog";
 export type { Locale } from "./course-schema";
 
-export const course = courseSchema.parse(manifest);
+export const course = getCourse("linear-regression")!;
 export const observations = course.observations;
-export function lessonPath(id: string) { return `/courses/${course.id}/${id}`; }
+export function lessonPath(id: string) { return catalogLessonPath(course.id, id); }

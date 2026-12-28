@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export type Locale = "en" | "ru";
-const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const id = z.string().max(128).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const enRu = z.strictObject({ en: z.string().min(1), ru: z.string().min(1) });
 const httpsUrl = z.url({ protocol: /^https$/ });
 const media = z.string().regex(/^\/media\/[a-z0-9/_-]+\.[a-z0-9]+$/);
@@ -35,6 +35,7 @@ const lessonSchema = z.strictObject({
 export const courseSchema = z.strictObject({
   id,
   direction: id,
+  requires: z.array(id).default([]),
   module: id,
   release: z.string().regex(/^\d+\.\d+\.\d+$/),
   title: enRu,

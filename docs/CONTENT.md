@@ -17,3 +17,11 @@ Courses live in `content/courses/`. The linear regression course demonstrates th
 Every lesson includes translated quiz prompts, choices, and explanations. The zero-based answer index is shared between languages. Cite sources in the manifest even where the course draws on them only as references.
 
 Run `npm run build` to validate the manifest and generate both language versions of the public lessons. Run `npm test` to verify learning flows and the executable Python exercise. Review the language pair and any claims or reused media before the pull request is merged.
+
+## Catalog and prerequisites
+
+Register a new manifest in `app/content/catalog.ts`, in curriculum order. Its `requires` array identifies recommended earlier courses; every course and lesson stays open. All course IDs and **all lesson IDs across the catalog** must be unique. Existing IDs must not be renamed: guest/account progress uses stable lesson IDs. The dynamic routes and prerender configuration expose the same course and lesson URLs for both languages without editing route definitions.
+
+Open third-party lecture pages via `link` blocks on the appropriate lessons. Include the original course/instructor in `sources`; distinguish the language of a linked lecture from the interface language. Do not copy or rehost recordings without checking the license.
+
+The current catalog contains the introductory Python module and linear regression (six lessons). This is not the complete planned curriculum.

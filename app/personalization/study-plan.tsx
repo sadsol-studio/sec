@@ -65,6 +65,7 @@ export function StudyPlanner({ locale, state }: { locale: Locale; state: Learnin
   return (
     <section className="plain-panel" aria-labelledby="study-planner">
       <h2 id="study-planner">{ru ? "Входная диагностика" : "Starting assessment"}</h2>
+      <p>{ru ? "Пока диагностика оценивает только готовность к линейной регрессии. Для обучения с нуля откройте курс Python." : "This assessment currently covers linear regression only. Start with the Python course if you are new to programming."}</p>
       {recommended && plan && <div className="plan-result">
         <h3>{ru ? "Следующий рекомендуемый урок" : "Recommended next lesson"}</h3>
         <p>{goals[plan.goal][locale]} · {plan.diagnostic.filter(Boolean).length}/3 {ru ? "верных ответов" : "correct answers"}</p>
