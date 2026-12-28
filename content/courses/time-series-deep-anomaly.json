@@ -1,0 +1,625 @@
+{
+  "id": "time-series-deep-anomaly",
+  "direction": "time-series",
+  "requires": [
+    "time-series-statistical",
+    "neural-networks"
+  ],
+  "module": "time-series-deep-anomaly-core",
+  "modules": [
+    {
+      "id": "time-series-deep-anomaly-core",
+      "title": {
+        "en": "Concepts and implementation",
+        "ru": "Принципы и реализация"
+      },
+      "lessons": [
+        "time-series-deep-anomaly-tensors",
+        "time-series-deep-anomaly-recurrent",
+        "time-series-deep-anomaly-attention",
+        "time-series-deep-anomaly-multistep",
+        "time-series-deep-anomaly-anomaly"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Deep time series and anomaly detection",
+    "ru": "Глубокие модели рядов и поиск аномалий"
+  },
+  "track": {
+    "en": "Time series",
+    "ru": "Временные ряды"
+  },
+  "summary": {
+    "en": "Model sequential patterns, multi-step forecasting and anomalous events with defensible evaluation.",
+    "ru": "Моделируйте последовательные закономерности, многошаговый прогноз и аномальные события с корректной оценкой."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "tsd-fpp3",
+      "title": {
+        "en": "Forecasting: Principles and Practice",
+        "ru": "Forecasting: Principles and Practice — учебник"
+      },
+      "author": "Rob J. Hyndman, George Athanasopoulos",
+      "href": "https://otexts.com/fpp3/",
+      "usage": "reference"
+    },
+    {
+      "id": "tsd-torch",
+      "title": {
+        "en": "PyTorch tutorials",
+        "ru": "Учебные материалы PyTorch"
+      },
+      "author": "PyTorch contributors",
+      "href": "https://docs.pytorch.org/tutorials/",
+      "usage": "reference"
+    },
+    {
+      "id": "tsd-sklearn",
+      "title": {
+        "en": "Novelty and outlier detection",
+        "ru": "Обнаружение новизны и выбросов"
+      },
+      "author": "scikit-learn developers",
+      "href": "https://scikit-learn.org/stable/modules/outlier_detection.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "time-series-deep-anomaly-tensors",
+      "minutes": 35,
+      "title": {
+        "en": "Windows and sequence tensors",
+        "ru": "Окна и тензоры последовательностей"
+      },
+      "summary": {
+        "en": "Sequence models consume batches of windows, often arranged as (batch,time,features)",
+        "ru": "Модели последовательностей потребляют пакеты окон, обычно в форме (batch,time,features)"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "time-series-deep-anomaly-tensors-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Windows and sequence tensors",
+            "ru": "Окна и тензоры последовательностей"
+          },
+          "text": {
+            "en": "Sequence models consume batches of windows, often arranged as (batch,time,features). Keep the time order intact inside a window. Normalize features using training statistics, not the full timeline. For multivariate inputs, each timestamp contains aligned values for one or more variables.",
+            "ru": "Модели последовательностей потребляют пакеты окон, обычно в форме (batch,time,features). Сохраняйте порядок времени внутри окна. Нормализуйте признаки статистиками обучения, а не всей временной шкалы. В многомерном входе каждая метка содержит выровненные значения нескольких переменных."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-tensors-example",
+          "type": "code",
+          "language": "python",
+          "code": "x=[[1,2],[3,4],[5,6]]; print([x[i:i+2] for i in range(2)])"
+        },
+        {
+          "id": "time-series-deep-anomaly-tensors-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local PyTorch notebook: inspect a batch-first sequence tensor.\n\n```python\nimport torch\nx=torch.tensor([[[1.,2.],[3.,4.]],[[3.,4.],[5.,6.]]])\nprint(x.shape)\nrnn=torch.nn.GRU(2,8,batch_first=True)\ny,h=rnn(x); print(y.shape,h.shape)\n```",
+            "ru": "Локальный ноутбук PyTorch: изучите тензор последовательностей с batch первым.\n\n```python\nimport torch\nx=torch.tensor([[[1.,2.],[3.,4.]],[[3.,4.],[5.,6.]]])\nprint(x.shape)\nrnn=torch.nn.GRU(2,8,batch_first=True)\ny,h=rnn(x); print(y.shape,h.shape)\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "time-series-deep-anomaly-tensors-exercise",
+        "title": {
+          "en": "Practice: Windows and sequence tensors",
+          "ru": "Практика: Окна и тензоры последовательностей"
+        },
+        "description": {
+          "en": "Return full width-k windows over aligned feature rows without target labels.",
+          "ru": "Верните все полные окна ширины k по выровненным строкам признаков без целей."
+        },
+        "starter": "def windows(x,k):\n    pass",
+        "hint": {
+          "en": "A complete window must end within the sequence.",
+          "ru": "Полное окно должно заканчиваться внутри последовательности."
+        },
+        "explanation": {
+          "en": "A complete window must end within the sequence.",
+          "ru": "Полное окно должно заканчиваться внутри последовательности."
+        },
+        "solution": "def windows(x,k):\n    return [x[i:i+k] for i in range(len(x)-k+1)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "windows([[1],[2],[3]],2)==[[[1],[2]],[[2],[3]]]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "windows([[1]],2)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which dimension contains ordered observations?",
+          "ru": "Какая ось содержит упорядоченные наблюдения?"
+        },
+        "choices": [
+          {
+            "en": "Time axis",
+            "ru": "Ось времени"
+          },
+          {
+            "en": "Batch axis",
+            "ru": "Ось батчей"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Batch separates independent windows.",
+          "ru": "Batch разделяет независимые окна."
+        }
+      }
+    },
+    {
+      "id": "time-series-deep-anomaly-recurrent",
+      "minutes": 35,
+      "title": {
+        "en": "RNN, LSTM and GRU",
+        "ru": "RNN, LSTM и GRU"
+      },
+      "summary": {
+        "en": "A recurrent layer updates hidden state at each observation from current features and previous state",
+        "ru": "Рекуррентный слой обновляет скрытое состояние при каждом наблюдении из текущих признаков и прошлого состояния"
+      },
+      "prerequisites": [
+        "time-series-deep-anomaly-tensors"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-deep-anomaly-recurrent-theory",
+          "type": "theory",
+          "heading": {
+            "en": "RNN, LSTM and GRU",
+            "ru": "RNN, LSTM и GRU"
+          },
+          "text": {
+            "en": "A recurrent layer updates hidden state at each observation from current features and previous state. LSTM and GRU gates regulate which information survives. Training over long sequences can be hard; truncated windows and gradient clipping are ordinary techniques, but check whether truncation removes important temporal information.",
+            "ru": "Рекуррентный слой обновляет скрытое состояние при каждом наблюдении из текущих признаков и прошлого состояния. В LSTM и GRU вентили регулируют сохранение информации. Обучение длинных последовательностей затруднено; укороченные окна и ограничение градиентов могут помочь, но проверяйте, не теряется ли важная дальняя зависимость."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-recurrent-example",
+          "type": "code",
+          "language": "python",
+          "code": "h=0.0\nfor x in [2,4,6]: h=.5*h+.5*x\nprint(h)"
+        },
+        {
+          "id": "time-series-deep-anomaly-official-lecture",
+          "type": "youtube-lecture",
+          "videoId": "oKGryixEiHc",
+          "title": {
+            "en": "Deep learning for time series forecasting and classification in practice",
+            "ru": "Глубокое обучение для прогноза и классификации временных рядов"
+          },
+          "author": "Isaac Godfried / PyData",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=oKGryixEiHc"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-deep-anomaly-recurrent-exercise",
+        "title": {
+          "en": "Practice: RNN, LSTM and GRU",
+          "ru": "Практика: RNN, LSTM и GRU"
+        },
+        "description": {
+          "en": "Compute every state in the simple recurrence h=decay*h+(1-decay)*x, starting at zero.",
+          "ru": "Вычислите все состояния рекурсии h=decay*h+(1-decay)*x с нулевого состояния."
+        },
+        "starter": "def states(xs,decay):\n    pass",
+        "hint": {
+          "en": "Update the state in chronological order.",
+          "ru": "Обновляйте состояние по времени."
+        },
+        "explanation": {
+          "en": "Update the state in chronological order.",
+          "ru": "Обновляйте состояние по времени."
+        },
+        "solution": "def states(xs,decay):\n    h=0;out=[]\n    for x in xs:\n        h=decay*h+(1-decay)*x;out.append(h)\n    return out",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "states([2,4],0.5)==[1,2.5]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "states([3,1],0)==[3,1]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What carries information through recurrent steps?",
+          "ru": "Что переносит информацию между шагами RNN?"
+        },
+        "choices": [
+          {
+            "en": "Hidden state",
+            "ru": "Скрытое состояние"
+          },
+          {
+            "en": "Only batch index",
+            "ru": "Только индекс батча"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Hidden state summarizes prior context.",
+          "ru": "Скрытое состояние обобщает предшествующий контекст."
+        }
+      }
+    },
+    {
+      "id": "time-series-deep-anomaly-attention",
+      "minutes": 35,
+      "title": {
+        "en": "Temporal attention and future masks",
+        "ru": "Временное внимание и маски будущего"
+      },
+      "summary": {
+        "en": "Attention assigns data-dependent weights across timestamps",
+        "ru": "Attention присваивает зависящие от данных веса временным позициям"
+      },
+      "prerequisites": [
+        "time-series-deep-anomaly-recurrent"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-deep-anomaly-attention-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Temporal attention and future masks",
+            "ru": "Временное внимание и маски будущего"
+          },
+          "text": {
+            "en": "Attention assigns data-dependent weights across timestamps. In an autoregressive setting, each query can attend only to known past positions and itself; a causal mask prevents inspecting later targets. In encoder-style forecasting, attention may use all historical inputs, not unknown future observations. Time or positional features distinguish order.",
+            "ru": "Attention присваивает зависящие от данных веса временным позициям. В авторегрессионном режиме запрос видит только известное прошлое и себя; причинная маска закрывает поздние цели. В прогнозе с энкодером внимание может использовать все исторические входы, но не неизвестные будущие наблюдения. Временные или позиционные признаки различают порядок."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-attention-example",
+          "type": "code",
+          "language": "python",
+          "code": "n=3; print([[j<=i for j in range(n)] for i in range(n)])"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-deep-anomaly-attention-exercise",
+        "title": {
+          "en": "Practice: Temporal attention and future masks",
+          "ru": "Практика: Временное внимание и маски будущего"
+        },
+        "description": {
+          "en": "Build an n by n allowed-attention mask where row i can inspect j<=i.",
+          "ru": "Постройте маску разрешённого внимания n на n, где строка i видит j<=i."
+        },
+        "starter": "def causal(n):\n    pass",
+        "hint": {
+          "en": "Cells above the diagonal must be False.",
+          "ru": "Ячейки выше диагонали должны быть False."
+        },
+        "explanation": {
+          "en": "Cells above the diagonal must be False.",
+          "ru": "Ячейки выше диагонали должны быть False."
+        },
+        "solution": "def causal(n):\n    return [[j<=i for j in range(n)] for i in range(n)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "causal(3)==[[True,False,False],[True,True,False],[True,True,True]]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "causal(0)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why apply a causal mask?",
+          "ru": "Зачем причинная маска?"
+        },
+        "choices": [
+          {
+            "en": "Prevent access to unknown future information",
+            "ru": "Закрыть доступ к неизвестному будущему"
+          },
+          {
+            "en": "Remove every past value",
+            "ru": "Убрать все прошлые значения"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Only information known by the query time is permitted.",
+          "ru": "Разрешена только известная к моменту запроса информация."
+        }
+      }
+    },
+    {
+      "id": "time-series-deep-anomaly-multistep",
+      "minutes": 35,
+      "title": {
+        "en": "Direct and recursive horizons",
+        "ru": "Прямой и рекурсивный горизонт"
+      },
+      "summary": {
+        "en": "A recursive forecast predicts one step then feeds it back; errors can accumulate across the horizon",
+        "ru": "Рекурсивный прогноз выдаёт следующий шаг и подаёт его обратно; ошибки накапливаются по горизонту"
+      },
+      "prerequisites": [
+        "time-series-deep-anomaly-attention"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-deep-anomaly-multistep-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Direct and recursive horizons",
+            "ru": "Прямой и рекурсивный горизонт"
+          },
+          "text": {
+            "en": "A recursive forecast predicts one step then feeds it back; errors can accumulate across the horizon. A direct multi-output model predicts all required future positions together. Evaluate each forecast horizon and compare with seasonal naive. Known future covariates such as calendar variables can be valid; measured future covariates are unavailable unless genuinely known.",
+            "ru": "Рекурсивный прогноз выдаёт следующий шаг и подаёт его обратно; ошибки накапливаются по горизонту. Прямая многоцелевая модель прогнозирует все будущие позиции одновременно. Оценивайте каждый горизонт и сравнивайте с сезонным наивным. Известные будущие признаки вроде календаря допустимы; будущие измерения недоступны, пока действительно не известны."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-multistep-example",
+          "type": "code",
+          "language": "python",
+          "code": "actual=[[1,2],[3,4]];pred=[[1,3],[5,4]];print([sum(abs(a[j]-p[j]) for a,p in zip(actual,pred))/2 for j in range(2)])"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-deep-anomaly-multistep-exercise",
+        "title": {
+          "en": "Practice: Direct and recursive horizons",
+          "ru": "Практика: Прямой и рекурсивный горизонт"
+        },
+        "description": {
+          "en": "Return MAE at each horizon from nonempty rectangular actual/predicted matrices.",
+          "ru": "Верните MAE каждого горизонта по непустым прямоугольным матрицам фактов и прогнозов."
+        },
+        "starter": "def horizon_mae(y,p):\n    pass",
+        "hint": {
+          "en": "Aggregate each horizon across forecast origins.",
+          "ru": "Агрегируйте каждый горизонт по точкам начала прогноза."
+        },
+        "explanation": {
+          "en": "Aggregate each horizon across forecast origins.",
+          "ru": "Агрегируйте каждый горизонт по точкам начала прогноза."
+        },
+        "solution": "def horizon_mae(y,p):\n    return [sum(abs(a[j]-b[j]) for a,b in zip(y,p))/len(y) for j in range(len(y[0]))]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "horizon_mae([[1,2],[3,4]],[[1,3],[5,4]])==[1,0.5]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "horizon_mae([[2]],[[2]])==[0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why report each horizon separately?",
+          "ru": "Зачем отдельно оценивать горизонты?"
+        },
+        "choices": [
+          {
+            "en": "Errors may grow differently over time",
+            "ru": "Ошибки могут по-разному расти во времени"
+          },
+          {
+            "en": "All horizons are always equally hard",
+            "ru": "Все горизонты всегда одинаково сложны"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "A single aggregate can hide distant forecast failures.",
+          "ru": "Одна сводная метрика скрывает проблемы дальнего прогноза."
+        }
+      }
+    },
+    {
+      "id": "time-series-deep-anomaly-anomaly",
+      "minutes": 35,
+      "title": {
+        "en": "Anomaly scoring and alert quality",
+        "ru": "Оценка аномалий и качества сигналов"
+      },
+      "summary": {
+        "en": "An anomaly is a deviation relative to an expected pattern, not necessarily a large raw value",
+        "ru": "Аномалия — отклонение от ожидаемой закономерности, а не обязательно большое исходное значение"
+      },
+      "prerequisites": [
+        "time-series-deep-anomaly-multistep"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-deep-anomaly-anomaly-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Anomaly scoring and alert quality",
+            "ru": "Оценка аномалий и качества сигналов"
+          },
+          "text": {
+            "en": "An anomaly is a deviation relative to an expected pattern, not necessarily a large raw value. Use forecast residual magnitude, reconstruction error or a novelty detector as a score. Fit thresholds on validation periods, not labeled test events. Report precision, recall and false alerts over time; event-level evaluation matters when one incident spans many timestamps.",
+            "ru": "Аномалия — отклонение от ожидаемой закономерности, а не обязательно большое исходное значение. В качестве оценки используйте модуль остатка прогноза, ошибку восстановления или детектор новизны. Порог подбирайте на валидации, а не размеченных тестовых событиях. Оценивайте precision, recall и ложные тревоги во времени; оценка по событиям важна, если инцидент занимает много меток."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-anomaly-example",
+          "type": "code",
+          "language": "python",
+          "code": "a=[10,12,31]; p=[10,11,13];print([abs(x-y) for x,y in zip(a,p)])"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-deep-anomaly-anomaly-exercise",
+        "title": {
+          "en": "Practice: Anomaly scoring and alert quality",
+          "ru": "Практика: Оценка аномалий и качества сигналов"
+        },
+        "description": {
+          "en": "Flag observations when absolute prediction error strictly exceeds threshold.",
+          "ru": "Отметьте наблюдения, когда модуль ошибки строго превышает порог."
+        },
+        "starter": "def flags(y,p,threshold):\n    pass",
+        "hint": {
+          "en": "Use deviations from expected values, not raw magnitudes.",
+          "ru": "Используйте отклонения от ожидаемых значений, а не сырые величины."
+        },
+        "explanation": {
+          "en": "Use deviations from expected values, not raw magnitudes.",
+          "ru": "Используйте отклонения от ожидаемых значений, а не сырые величины."
+        },
+        "solution": "def flags(y,p,threshold):\n    return [abs(a-b)>threshold for a,b in zip(y,p)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "flags([10,30,12],[10,10,10],2)==[False,True,False]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "flags([],[],3)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which data selects the alert threshold?",
+          "ru": "Какие данные выбирают порог тревоги?"
+        },
+        "choices": [
+          {
+            "en": "Validation period",
+            "ru": "Валидационный период"
+          },
+          {
+            "en": "Final test labels",
+            "ru": "Метки финального теста"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Test data is reserved for unbiased evaluation.",
+          "ru": "Тестовые данные предназначены для независимой оценки."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "time-series-deep-anomaly-capstone",
+    "title": {
+      "en": "Synthetic sensor anomaly monitor",
+      "ru": "Монитор аномалий учебного датчика"
+    },
+    "summary": {
+      "en": "Compare a residual-based baseline with a small sequence model locally.",
+      "ru": "Сравните baseline по остаткам с небольшой моделью последовательностей локально."
+    },
+    "steps": [
+      {
+        "en": "Generate periodic numeric data, noise and marked anomaly intervals.",
+        "ru": "Создайте периодические данные, шум и отмеченные интервалы аномалий."
+      },
+      {
+        "en": "Train on clean past data; fit a threshold on validation residuals and leave future data untouched.",
+        "ru": "Обучитесь на чистом прошлом; подберите порог по валидационным остаткам и не трогайте будущее."
+      },
+      {
+        "en": "Compare a simple forecast and local GRU, report point and event precision/recall, and inspect missed incidents.",
+        "ru": "Сравните простой прогноз и локальную GRU, оцените precision/recall по точкам и событиям, изучите пропущенные инциденты."
+      }
+    ],
+    "exercise": {
+      "id": "time-series-deep-anomaly-project-core",
+      "title": {
+        "en": "Detect events from forecast residuals",
+        "ru": "Поиск событий по остаткам прогноза"
+      },
+      "description": {
+        "en": "Implement anomaly_events(actual,predicted,threshold). Return each maximal contiguous interval of indices where |actual-predicted|>threshold, inclusive start/end. Equal-length inputs; an empty input returns [].",
+        "ru": "Реализуйте anomaly_events(actual,predicted,threshold). Верните каждый максимальный непрерывный интервал индексов с |факт-прогноз|>порог, включая начало и конец. Входы одной длины; пустой вход даёт []."
+      },
+      "starter": "def anomaly_events(actual,predicted,threshold):\n    pass",
+      "solution": "def anomaly_events(actual,predicted,threshold):\n    events=[];start=None\n    for i,(a,p) in enumerate(zip(actual,predicted)):\n        if abs(a-p)>threshold:\n            if start is None: start=i\n        elif start is not None:\n            events.append((start,i-1)); start=None\n    if start is not None: events.append((start,len(actual)-1))\n    return events",
+      "hint": {
+        "en": "Open an event on its first flagged point and close it when the next point is normal.",
+        "ru": "Открывайте событие при первой аномальной точке и закрывайте при следующей нормальной."
+      },
+      "explanation": {
+        "en": "Open an event on its first flagged point and close it when the next point is normal.",
+        "ru": "Открывайте событие при первой аномальной точке и закрывайте при следующей нормальной."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Case 1",
+            "ru": "Случай 1"
+          },
+          "expression": "anomaly_events([0,5,6,0,4],[0,0,0,0,0],2)==[(1,2),(4,4)]"
+        },
+        {
+          "label": {
+            "en": "Case 2",
+            "ru": "Случай 2"
+          },
+          "expression": "anomaly_events([1,2],[0,0],2)==[]"
+        },
+        {
+          "label": {
+            "en": "Case 3",
+            "ru": "Случай 3"
+          },
+          "expression": "anomaly_events([],[],1)==[]"
+        }
+      ]
+    }
+  }
+}

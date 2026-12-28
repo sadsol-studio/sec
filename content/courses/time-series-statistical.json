@@ -1,0 +1,629 @@
+{
+  "id": "time-series-statistical",
+  "direction": "time-series",
+  "requires": [
+    "time-series-foundations"
+  ],
+  "module": "time-series-statistical-core",
+  "modules": [
+    {
+      "id": "time-series-statistical-core",
+      "title": {
+        "en": "Concepts and implementation",
+        "ru": "Принципы и реализация"
+      },
+      "lessons": [
+        "time-series-statistical-stationarity",
+        "time-series-statistical-smoothing",
+        "time-series-statistical-autoregression",
+        "time-series-statistical-residuals",
+        "time-series-statistical-intervals"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Statistical forecasting",
+    "ru": "Статистическое прогнозирование"
+  },
+  "track": {
+    "en": "Time series",
+    "ru": "Временные ряды"
+  },
+  "summary": {
+    "en": "Build smoothing, autoregressive forecasting and calibrated uncertainty.",
+    "ru": "Постройте сглаживание, авторегрессионный прогноз и оценку неопределённости."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "tss-fpp3",
+      "title": {
+        "en": "Forecasting: Principles and Practice",
+        "ru": "Forecasting: Principles and Practice — учебник"
+      },
+      "author": "Rob J. Hyndman, George Athanasopoulos",
+      "href": "https://otexts.com/fpp3/",
+      "usage": "reference"
+    },
+    {
+      "id": "tss-statsmodels",
+      "title": {
+        "en": "Statsmodels time series analysis",
+        "ru": "Statsmodels: анализ временных рядов"
+      },
+      "author": "Statsmodels developers",
+      "href": "https://www.statsmodels.org/stable/tsa.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "time-series-statistical-stationarity",
+      "minutes": 35,
+      "title": {
+        "en": "Stationarity and differencing",
+        "ru": "Стационарность и разности"
+      },
+      "summary": {
+        "en": "Weak stationarity means a stable mean, variance and lag-dependent covariance over time",
+        "ru": "Слабая стационарность означает постоянные среднее и дисперсию, ковариацию, зависящую от лага, а не времени"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "time-series-statistical-stationarity-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Stationarity and differencing",
+            "ru": "Стационарность и разности"
+          },
+          "text": {
+            "en": "Weak stationarity means a stable mean, variance and lag-dependent covariance over time. Many statistical models assume stationarity after appropriate transformation. Differencing subtracts the previous value, helping remove a changing level; seasonal differencing subtracts the value one seasonal cycle earlier. Differencing is not a universal cure and may amplify noise.",
+            "ru": "Слабая стационарность означает постоянные среднее и дисперсию, ковариацию, зависящую от лага, а не времени. Многие статистические модели предполагают стационарность после преобразования. Разность вычитает прошлое значение, помогая устранить меняющийся уровень; сезонная разность вычитает значение прошлого цикла. Разности не универсальны и могут усиливать шум."
+          }
+        },
+        {
+          "id": "time-series-statistical-stationarity-example",
+          "type": "code",
+          "language": "python",
+          "code": "x=[4,6,9]; print([b-a for a,b in zip(x,x[1:])])"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-statistical-stationarity-exercise",
+        "title": {
+          "en": "Practice: Stationarity and differencing",
+          "ru": "Практика: Стационарность и разности"
+        },
+        "description": {
+          "en": "Compute lag-k differences for a series. Assume k>=1.",
+          "ru": "Вычислите разности с лагом k. k>=1."
+        },
+        "starter": "def differences(xs,k):\n    pass",
+        "hint": {
+          "en": "Subtract the observation k positions earlier.",
+          "ru": "Вычтите наблюдение на k позиций раньше."
+        },
+        "explanation": {
+          "en": "Subtract the observation k positions earlier.",
+          "ru": "Вычтите наблюдение на k позиций раньше."
+        },
+        "solution": "def differences(xs,k):\n    return [xs[i]-xs[i-k] for i in range(k,len(xs))]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "differences([2,5,8],1)==[3,3]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "differences([1,4,5,9],2)==[4,5]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What can first differencing remove?",
+          "ru": "Что могут устранить первые разности?"
+        },
+        "choices": [
+          {
+            "en": "A linear trend in the level",
+            "ru": "Линейный тренд уровня"
+          },
+          {
+            "en": "Every kind of noise",
+            "ru": "Любой шум"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Linear increments become constant under first differencing.",
+          "ru": "Линейные приращения становятся постоянными после первых разностей."
+        }
+      }
+    },
+    {
+      "id": "time-series-statistical-smoothing",
+      "minutes": 35,
+      "title": {
+        "en": "Exponential smoothing",
+        "ru": "Экспоненциальное сглаживание"
+      },
+      "summary": {
+        "en": "Simple exponential smoothing updates a level estimate with alpha*y_t+(1-alpha)*previous_level",
+        "ru": "Простое экспоненциальное сглаживание обновляет уровень по формуле alpha*y_t+(1-alpha)*previous_level"
+      },
+      "prerequisites": [
+        "time-series-statistical-stationarity"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-statistical-smoothing-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Exponential smoothing",
+            "ru": "Экспоненциальное сглаживание"
+          },
+          "text": {
+            "en": "Simple exponential smoothing updates a level estimate with alpha*y_t+(1-alpha)*previous_level. Alpha near one prioritizes recent observations; alpha near zero gives a slower response. It represents a changing level rather than trend or seasonal structure. Holt methods add trend; Holt-Winters adds seasonal components.",
+            "ru": "Простое экспоненциальное сглаживание обновляет уровень по формуле alpha*y_t+(1-alpha)*previous_level. Alpha около единицы даёт высокий вес последним значениям; около нуля — медленную реакцию. Оно описывает меняющийся уровень, но не тренд или сезонность. Методы Хольта добавляют тренд, Хольта—Уинтерса — сезонность."
+          }
+        },
+        {
+          "id": "time-series-statistical-smoothing-example",
+          "type": "code",
+          "language": "python",
+          "code": "level=5; alpha=.5\nfor v in [7,9]: level=alpha*v+(1-alpha)*level\nprint(level)"
+        },
+        {
+          "id": "time-series-statistical-smoothing-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local statsmodels notebook: fit a level model on observations and forecast next periods.\n\n```python\nfrom statsmodels.tsa.holtwinters import SimpleExpSmoothing\nr=SimpleExpSmoothing([4,5,7,6,8]).fit()\nprint(r.forecast(3))\n```",
+            "ru": "Локальный ноутбук statsmodels: обучите модель уровня и спрогнозируйте следующие периоды.\n\n```python\nfrom statsmodels.tsa.holtwinters import SimpleExpSmoothing\nr=SimpleExpSmoothing([4,5,7,6,8]).fit()\nprint(r.forecast(3))\n```"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "time-series-statistical-smoothing-exercise",
+        "title": {
+          "en": "Practice: Exponential smoothing",
+          "ru": "Практика: Экспоненциальное сглаживание"
+        },
+        "description": {
+          "en": "Return the final smoothed level initialized from the first observation, 0<=alpha<=1.",
+          "ru": "Верните итоговый сглаженный уровень с инициализацией первым наблюдением, 0<=alpha<=1."
+        },
+        "starter": "def smooth(xs,alpha):\n    pass",
+        "hint": {
+          "en": "Update level sequentially.",
+          "ru": "Обновляйте уровень последовательно."
+        },
+        "explanation": {
+          "en": "Update level sequentially.",
+          "ru": "Обновляйте уровень последовательно."
+        },
+        "solution": "def smooth(xs,alpha):\n    level=xs[0]\n    for v in xs[1:]: level=alpha*v+(1-alpha)*level\n    return level",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "smooth([2,6,8],0.5)==6"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "smooth([2,6],1)==6"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "smooth([2,6],0)==2"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which alpha responds fastest?",
+          "ru": "Какое alpha реагирует быстрее?"
+        },
+        "choices": [
+          {
+            "en": "alpha=1",
+            "ru": "alpha=1"
+          },
+          {
+            "en": "alpha=0",
+            "ru": "alpha=0"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Alpha=1 retains only the newest observation.",
+          "ru": "Alpha=1 сохраняет только новое наблюдение."
+        }
+      }
+    },
+    {
+      "id": "time-series-statistical-autoregression",
+      "minutes": 35,
+      "title": {
+        "en": "Autoregression and ARIMA",
+        "ru": "Авторегрессия и ARIMA"
+      },
+      "summary": {
+        "en": "An AR(p) model predicts from p lagged values using estimated coefficients",
+        "ru": "Модель AR(p) прогнозирует по p задержанным значениям с оцениваемыми коэффициентами"
+      },
+      "prerequisites": [
+        "time-series-statistical-smoothing"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-statistical-autoregression-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Autoregression and ARIMA",
+            "ru": "Авторегрессия и ARIMA"
+          },
+          "text": {
+            "en": "An AR(p) model predicts from p lagged values using estimated coefficients. ARIMA combines autoregression, differencing and moving-average error terms; the MA part uses past errors, not a simple sliding mean of observed values. Seasonal ARIMA includes seasonal counterparts. Estimate orders and coefficients on training data, then check residual autocorrelation and forecast quality.",
+            "ru": "Модель AR(p) прогнозирует по p задержанным значениям с оцениваемыми коэффициентами. ARIMA объединяет авторегрессию, разности и компоненты скользящего среднего ошибок; MA использует прошлые ошибки, а не обычное среднее наблюдений. Сезонная ARIMA добавляет сезонные аналоги. Оценивайте порядки и коэффициенты на обучении, проверяйте автокорреляцию остатков и качество."
+          }
+        },
+        {
+          "id": "time-series-statistical-autoregression-example",
+          "type": "code",
+          "language": "python",
+          "code": "past=[4,6]; c=1; print(c+.5*past[-1]+.25*past[-2])"
+        },
+        {
+          "id": "time-series-statistical-autoregression-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local statsmodels example on synthetic values; inspect residuals and test on future data.\n\n```python\nfrom statsmodels.tsa.arima.model import ARIMA\ny=[10,11,9,12,11,13,12,14,15,14,16,15]\nfit=ARIMA(y,order=(1,1,0)).fit()\nprint(fit.forecast(2))\n```",
+            "ru": "Локальный пример statsmodels на учебных значениях; изучите остатки и проверяйте на будущем.\n\n```python\nfrom statsmodels.tsa.arima.model import ARIMA\ny=[10,11,9,12,11,13,12,14,15,14,16,15]\nfit=ARIMA(y,order=(1,1,0)).fit()\nprint(fit.forecast(2))\n```"
+          }
+        },
+        {
+          "id": "time-series-statistical-official-lecture",
+          "type": "youtube-lecture",
+          "videoId": "_vQ0W_qXMxk",
+          "title": {
+            "en": "Time series forecasting: statistical and machine learning models",
+            "ru": "Прогноз рядов: статистические модели и ML"
+          },
+          "author": "Jeffrey Yau / PyData",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=_vQ0W_qXMxk"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-statistical-autoregression-exercise",
+        "title": {
+          "en": "Practice: Autoregression and ARIMA",
+          "ru": "Практика: Авторегрессия и ARIMA"
+        },
+        "description": {
+          "en": "Compute recursive AR forecast given intercept and lag coefficients in most-recent-first order.",
+          "ru": "Вычислите рекурсивный прогноз AR по интерсепту и лаговым коэффициентам от самого свежего."
+        },
+        "starter": "def ar_forecast(xs,c,coef,h):\n    pass",
+        "hint": {
+          "en": "Append each predicted point to the history.",
+          "ru": "Добавляйте прогнозную точку в историю."
+        },
+        "explanation": {
+          "en": "Append each predicted point to the history.",
+          "ru": "Добавляйте прогнозную точку в историю."
+        },
+        "solution": "def ar_forecast(xs,c,coef,h):\n    history=list(xs); out=[]\n    for _ in range(h):\n        v=c+sum(a*history[-j] for j,a in enumerate(coef,1))\n        history.append(v); out.append(v)\n    return out",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "ar_forecast([4],1,[0.5],2)==[3,2.5]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "ar_forecast([2,4],0,[0.5,0.5],2)==[3,3.5]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does the MA component model?",
+          "ru": "Что моделирует компонента MA?"
+        },
+        "choices": [
+          {
+            "en": "Previous forecast errors",
+            "ru": "Предыдущие ошибки прогноза"
+          },
+          {
+            "en": "Only the raw rolling average",
+            "ru": "Только среднее сырых наблюдений"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The ARIMA MA term acts on innovations.",
+          "ru": "MA в ARIMA работает с инновациями — ошибками."
+        }
+      }
+    },
+    {
+      "id": "time-series-statistical-residuals",
+      "minutes": 35,
+      "title": {
+        "en": "Residual diagnostics",
+        "ru": "Диагностика остатков"
+      },
+      "summary": {
+        "en": "Residual errors describe model fit after accounting for its prediction",
+        "ru": "Остаточные ошибки описывают соответствие модели данным после учёта прогноза"
+      },
+      "prerequisites": [
+        "time-series-statistical-autoregression"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-statistical-residuals-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Residual diagnostics",
+            "ru": "Диагностика остатков"
+          },
+          "text": {
+            "en": "Residual errors describe model fit after accounting for its prediction. A systematic nonzero mean suggests bias; remaining autocorrelation suggests unmodeled temporal structure. Residual variance may change over time. Diagnostics help identify deficiencies but do not replace forecasting evaluation on withheld future observations.",
+            "ru": "Остаточные ошибки описывают соответствие модели данным после учёта прогноза. Систематически ненулевое среднее указывает на смещение; оставшаяся автокорреляция — на неучтённую временную структуру. Дисперсия остатков может меняться. Диагностика помогает искать недостатки, но не заменяет оценку на отложенном будущем."
+          }
+        },
+        {
+          "id": "time-series-statistical-residuals-example",
+          "type": "code",
+          "language": "python",
+          "code": "errors=[a-b for a,b in zip([3,5,4],[2,4,3])];print(errors)"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-statistical-residuals-exercise",
+        "title": {
+          "en": "Practice: Residual diagnostics",
+          "ru": "Практика: Диагностика остатков"
+        },
+        "description": {
+          "en": "Return average signed residual given actual and predicted nonempty values.",
+          "ru": "Верните средний знаковый остаток для непустых фактических и прогнозных значений."
+        },
+        "starter": "def bias(y,p):\n    pass",
+        "hint": {
+          "en": "Use actual minus predicted; positive means underprediction.",
+          "ru": "Вычитайте прогноз из факта; положительное значение означает занижение."
+        },
+        "explanation": {
+          "en": "Use actual minus predicted; positive means underprediction.",
+          "ru": "Вычитайте прогноз из факта; положительное значение означает занижение."
+        },
+        "solution": "def bias(y,p):\n    return sum(a-b for a,b in zip(y,p))/len(y)",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "bias([3,5],[2,4])==1"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "bias([2,3],[3,2])==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does zero mean error prove model quality?",
+          "ru": "Доказывает ли нулевое среднее ошибок качество?"
+        },
+        "choices": [
+          {
+            "en": "No, large opposing errors can cancel",
+            "ru": "Нет, большие ошибки разных знаков компенсируются"
+          },
+          {
+            "en": "Yes, always",
+            "ru": "Да, всегда"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Check absolute errors and temporal dependence too.",
+          "ru": "Проверяйте также абсолютные ошибки и временную зависимость."
+        }
+      }
+    },
+    {
+      "id": "time-series-statistical-intervals",
+      "minutes": 35,
+      "title": {
+        "en": "Prediction intervals",
+        "ru": "Прогнозные интервалы"
+      },
+      "summary": {
+        "en": "A point forecast is a single estimate; a prediction interval expresses uncertainty about a future observation",
+        "ru": "Точечный прогноз — единичная оценка; прогнозный интервал выражает неопределённость будущего наблюдения"
+      },
+      "prerequisites": [
+        "time-series-statistical-residuals"
+      ],
+      "blocks": [
+        {
+          "id": "time-series-statistical-intervals-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Prediction intervals",
+            "ru": "Прогнозные интервалы"
+          },
+          "text": {
+            "en": "A point forecast is a single estimate; a prediction interval expresses uncertainty about a future observation. Under suitable Gaussian residual assumptions, an approximate symmetric interval is forecast ± z*sigma. Forecast uncertainty often widens with horizon. Check empirical interval coverage on withheld windows and report interval width; coverage alone rewards overly broad intervals.",
+            "ru": "Точечный прогноз — единичная оценка; прогнозный интервал выражает неопределённость будущего наблюдения. При подходящих гауссовских предположениях об остатках примерный симметричный интервал равен прогноз ± z*sigma. Неопределённость часто растёт с горизонтом. Проверяйте эмпирическое покрытие на отложенных окнах и ширину интервалов; одно покрытие вознаграждает слишком широкие интервалы."
+          }
+        },
+        {
+          "id": "time-series-statistical-intervals-example",
+          "type": "code",
+          "language": "python",
+          "code": "f=10; s=2; print((f-1.96*s,f+1.96*s))"
+        }
+      ],
+      "exercise": {
+        "id": "time-series-statistical-intervals-exercise",
+        "title": {
+          "en": "Practice: Prediction intervals",
+          "ru": "Практика: Прогнозные интервалы"
+        },
+        "description": {
+          "en": "Return the fraction of actual values captured by their inclusive intervals.",
+          "ru": "Верните долю фактических значений, попавших в свои интервалы с включёнными границами."
+        },
+        "starter": "def coverage(y,intervals):\n    pass",
+        "hint": {
+          "en": "Count covered observations and divide by n.",
+          "ru": "Посчитайте покрытые наблюдения и разделите на n."
+        },
+        "explanation": {
+          "en": "Count covered observations and divide by n.",
+          "ru": "Посчитайте покрытые наблюдения и разделите на n."
+        },
+        "solution": "def coverage(y,intervals):\n    return sum(lo<=v<=hi for v,(lo,hi) in zip(y,intervals))/len(y)",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "coverage([1,5,7],[(0,2),(0,4),(7,9)])==2/3"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "coverage([3],[(3,3)])==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What should accompany coverage?",
+          "ru": "Что должно сопровождать покрытие?"
+        },
+        "choices": [
+          {
+            "en": "Interval width",
+            "ru": "Ширина интервала"
+          },
+          {
+            "en": "Only the model name",
+            "ru": "Только имя модели"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Coverage and sharpness are both relevant.",
+          "ru": "Важны и покрытие, и узость интервалов."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "time-series-statistical-capstone",
+    "title": {
+      "en": "Statistical forecast comparison",
+      "ru": "Сравнение статистических прогнозов"
+    },
+    "summary": {
+      "en": "Compare smoothing and autoregression against the seasonal naive baseline.",
+      "ru": "Сравните сглаживание и авторегрессию с сезонным наивным baseline."
+    },
+    "steps": [
+      {
+        "en": "Generate a synthetic trend with repeated seasonal variation.",
+        "ru": "Создайте ряд с трендом и повторяющейся сезонностью."
+      },
+      {
+        "en": "Use the same cutoffs and horizons for all three methods; fit only on past observations.",
+        "ru": "Используйте одинаковые границы и горизонты для трёх методов; обучайтесь только на прошлом."
+      },
+      {
+        "en": "Compare error, signed bias, residual pattern and prediction interval coverage.",
+        "ru": "Сравните ошибку, знаковое смещение, остатки и покрытие интервалов."
+      }
+    ],
+    "exercise": {
+      "id": "time-series-statistical-project-core",
+      "title": {
+        "en": "Forecast with level and AR model",
+        "ru": "Прогноз уровнем и AR-моделью"
+      },
+      "description": {
+        "en": "Implement forecasts(xs,alpha,coef,c,h): return (level_forecasts, ar_forecasts). Smooth history using level initialized to first point, repeat the result h times. For AR(1), start from last observation and recursively apply c+coef*previous.",
+        "ru": "Реализуйте forecasts(xs,alpha,coef,c,h): верните (прогнозы уровня, прогнозы AR). Сгладьте историю с уровнем из первой точки, повторите результат h раз. Для AR(1) начните с последнего наблюдения и рекурсивно применяйте c+coef*предыдущее."
+      },
+      "starter": "def forecasts(xs,alpha,coef,c,h):\n    pass",
+      "solution": "def forecasts(xs,alpha,coef,c,h):\n    level=xs[0]\n    for x in xs[1:]: level=alpha*x+(1-alpha)*level\n    ar=[]; last=xs[-1]\n    for _ in range(h):\n        last=c+coef*last;ar.append(last)\n    return [level]*h,ar",
+      "hint": {
+        "en": "Maintain a separate state for each statistical method.",
+        "ru": "Поддерживайте отдельное состояние каждого статистического метода."
+      },
+      "explanation": {
+        "en": "Maintain a separate state for each statistical method.",
+        "ru": "Поддерживайте отдельное состояние каждого статистического метода."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Case 1",
+            "ru": "Случай 1"
+          },
+          "expression": "forecasts([2,6,8],.5,.5,1,2)==([6,6],[5,3.5])"
+        },
+        {
+          "label": {
+            "en": "Case 2",
+            "ru": "Случай 2"
+          },
+          "expression": "forecasts([4],1,1,0,3)==([4,4,4],[4,4,4])"
+        },
+        {
+          "label": {
+            "en": "Case 3",
+            "ru": "Случай 3"
+          },
+          "expression": "forecasts([1,3],.5,.2,1,0)==([],[])"
+        }
+      ]
+    }
+  }
+}

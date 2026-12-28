@@ -1,0 +1,993 @@
+{
+  "id": "vision-classification",
+  "direction": "computer-vision",
+  "requires": [
+    "vision-image-processing",
+    "deep-architectures"
+  ],
+  "module": "vision-classification",
+  "modules": [
+    {
+      "id": "vision-classification-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "vision-classification-baseline",
+        "vision-classification-conv",
+        "vision-classification-learning"
+      ]
+    },
+    {
+      "id": "vision-classification-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "vision-classification-metrics",
+        "vision-classification-transfer"
+      ]
+    },
+    {
+      "id": "vision-classification-applied-extension",
+      "title": {
+        "en": "Architecture and applied experiments",
+        "ru": "Архитектура и прикладные эксперименты"
+      },
+      "lessons": [
+        "vision-classification-resnet",
+        "vision-classification-digit-lab"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Image classification and CNNs",
+    "ru": "Классификация изображений и CNN"
+  },
+  "track": {
+    "en": "Computer Vision",
+    "ru": "Компьютерное зрение"
+  },
+  "summary": {
+    "en": "Train and evaluate classifiers, from linear models to transferred convolutional backbones.",
+    "ru": "Обучение и оценка классификаторов от линейных моделей до предобученных CNN."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "vision-classification-cs231n",
+      "title": {
+        "en": "CS231n course schedule and resources",
+        "ru": "Программа и материалы CS231n"
+      },
+      "author": "Stanford University",
+      "href": "https://cs231n.stanford.edu/2025/schedule.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-classification-torch",
+      "title": {
+        "en": "PyTorch vision tutorial",
+        "ru": "Практикум PyTorch для изображений"
+      },
+      "author": "PyTorch",
+      "href": "https://docs.pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-classification-resnet-paper",
+      "title": {
+        "en": "Deep Residual Learning for Image Recognition",
+        "ru": "Статья Deep Residual Learning"
+      },
+      "author": "He et al.",
+      "href": "https://arxiv.org/abs/1512.03385",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-classification-uci-optdigits",
+      "title": {
+        "en": "Optical Recognition of Handwritten Digits (CC BY 4.0)",
+        "ru": "Распознавание рукописных цифр UCI (CC BY 4.0)"
+      },
+      "author": "UCI Machine Learning Repository",
+      "href": "https://archive.ics.uci.edu/dataset/80/optical%2Brecognition%2Bof%2Bhandwritten%2B",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "vision-classification-baseline",
+      "minutes": 25,
+      "title": {
+        "en": "Linear classification and logits",
+        "ru": "Линейная классификация и логиты"
+      },
+      "summary": {
+        "en": "Compute all logits for a flattened feature vector.",
+        "ru": "Вычислите логиты для вектора признаков."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "vision-classification-baseline-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Flattening an image makes a vector suitable for a linear classifier. Each class receives a score from its weight vector; this baseline is useful to reveal label errors before expensive training. It does not exploit spatial locality and is sensitive to shifts. Softmax converts scores into normalized weights, but those weights are not necessarily calibrated probabilities.",
+            "ru": "Развёртка изображения создаёт вектор для линейного классификатора. Каждый класс получает оценку от вектора весов; такой baseline выявляет ошибки разметки до дорогого обучения. Он не учитывает пространственную локальность и чувствителен к сдвигам. Softmax нормирует оценки, но не гарантирует калиброванные вероятности."
+          }
+        },
+        {
+          "id": "vision-classification-baseline-formula",
+          "type": "math",
+          "latex": "z_k=w_k^Tx+b_k"
+        },
+        {
+          "id": "vision-classification-baseline-demo",
+          "type": "code",
+          "language": "python",
+          "code": "x=[2,1]\nprint([sum(a*b for a,b in zip(w,x)) for w in [[1,2],[-1,3]]])"
+        },
+        {
+          "id": "vision-classification-baseline-lab",
+          "type": "markdown",
+          "text": {
+            "en": "In torchvision, use synthetic 8x8 shapes, flatten them and train nn.Linear(64,2). Test on shifted shapes.",
+            "ru": "В torchvision создайте синтетические фигуры 8×8, разверните и обучите nn.Linear(64,2). Проверьте на сдвинутых фигурах."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-classification-baseline-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute all logits for a flattened feature vector.",
+          "ru": "Вычислите логиты для вектора признаков."
+        },
+        "starter": "def logits(x,W,b):\n    raise NotImplementedError",
+        "hint": {
+          "en": "One dot product per class plus bias.",
+          "ru": "Одно скалярное произведение на класс плюс смещение."
+        },
+        "explanation": {
+          "en": "One dot product per class plus bias.",
+          "ru": "Одно скалярное произведение на класс плюс смещение."
+        },
+        "solution": "def logits(x,W,b):\n    return [sum(a*c for a,c in zip(x,w))+v for w,v in zip(W,b)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "logits([2,1],[[1,2],[-1,3]],[0,1])==[4,2]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "logits([0],[[99]],[4])==[4]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does a large softmax score guarantee the model is correct?",
+          "ru": "Гарантирует ли высокий softmax правильный ответ?"
+        },
+        "choices": [
+          {
+            "en": "No, confidence may be miscalibrated",
+            "ru": "Нет, уверенность может быть некалибрована"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "Only for CNNs",
+            "ru": "Только для CNN"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Probability calibration and classification accuracy differ.",
+          "ru": "Калибровка вероятностей и точность классификации — разные свойства."
+        }
+      }
+    },
+    {
+      "id": "vision-classification-conv",
+      "minutes": 35,
+      "title": {
+        "en": "Convolutional layers and dimensions",
+        "ru": "Свёрточные слои и размеры"
+      },
+      "summary": {
+        "en": "Return the output size for a standard convolution along one spatial axis.",
+        "ru": "Верните размер обычной свёртки вдоль одной оси."
+      },
+      "prerequisites": [
+        "vision-classification-baseline"
+      ],
+      "blocks": [
+        {
+          "id": "vision-classification-conv-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Convolutional filters share parameters across locations and recognize patterns locally. Stacking layers expands the receptive field. Stride trades spatial detail for reduced computation; padding controls output shape and border behavior. Pooling can reduce sensitivity to small shifts but loses exact position, so use task-appropriate downsampling.",
+            "ru": "Свёрточные фильтры используют общие параметры для разных координат и распознают локальные паттерны. Стек слоёв увеличивает рецептивное поле. Stride обменивает пространственные детали на меньшие вычисления; padding определяет размер и границы. Pooling снижает чувствительность к малым сдвигам, но теряет точное положение."
+          }
+        },
+        {
+          "id": "vision-classification-conv-formula",
+          "type": "math",
+          "latex": "n_{out}=\\left\\lfloor\\frac{n+2p-k}{s}\\right\\rfloor+1"
+        },
+        {
+          "id": "vision-classification-conv-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print((32+2-3)//2+1)"
+        },
+        {
+          "id": "vision-classification-conv-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Build nn.Conv2d and nn.MaxPool2d on a random tensor of shape (4,3,32,32); inspect shapes and parameter counts.",
+            "ru": "Создайте nn.Conv2d и nn.MaxPool2d для тензора (4,3,32,32); проверьте размеры и число параметров."
+          }
+        },
+        {
+          "id": "vision-classification-conv-lecture",
+          "type": "youtube-lecture",
+          "videoId": "f3g1zGdxptI",
+          "title": {
+            "en": "CS231n Lecture 5: CNN image classification",
+            "ru": "CS231n, лекция 5: классификация CNN"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=f3g1zGdxptI"
+        }
+      ],
+      "exercise": {
+        "id": "vision-classification-conv-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Return the output size for a standard convolution along one spatial axis.",
+          "ru": "Верните размер обычной свёртки вдоль одной оси."
+        },
+        "starter": "def outsize(n,k,p,s):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use integer floor division.",
+          "ru": "Используйте целочисленное деление."
+        },
+        "explanation": {
+          "en": "Use integer floor division.",
+          "ru": "Используйте целочисленное деление."
+        },
+        "solution": "def outsize(n,k,p,s):\n    return (n+2*p-k)//s+1",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "outsize(32,3,1,2)==16"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "outsize(7,3,0,1)==5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why does a convolution use fewer parameters than a location-specific fully connected detector?",
+          "ru": "Почему свёртка имеет меньше параметров, чем отдельный детектор для каждой позиции?"
+        },
+        "choices": [
+          {
+            "en": "It needs no weights",
+            "ru": "У неё нет весов"
+          },
+          {
+            "en": "It memorizes labels",
+            "ru": "Она запоминает метки"
+          },
+          {
+            "en": "It shares weights across locations",
+            "ru": "Она разделяет веса по координатам"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "The same small kernel is applied at many positions.",
+          "ru": "Одно малое ядро применяется в разных местах."
+        }
+      }
+    },
+    {
+      "id": "vision-classification-learning",
+      "minutes": 25,
+      "title": {
+        "en": "Classification loss and learning",
+        "ru": "Функция потерь классификации"
+      },
+      "summary": {
+        "en": "Compute stable single-example cross-entropy from logits.",
+        "ru": "Вычислите устойчивую кросс-энтропию одного примера из логитов."
+      },
+      "prerequisites": [
+        "vision-classification-conv"
+      ],
+      "blocks": [
+        {
+          "id": "vision-classification-learning-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Cross-entropy penalizes small probability assigned to the correct class. Calculate it from logits via logsumexp to avoid overflow. During training, gradients propagate into filters. Keep evaluation independent of training; selecting hyperparameters on final test data biases reported accuracy. Dropout and augmentation are training-time choices, not arbitrary test changes.",
+            "ru": "Кросс-энтропия штрафует малую вероятность верного класса. Вычисляйте её из логитов через logsumexp, избегая переполнения. При обучении градиенты проходят к фильтрам. Оценка должна быть независима: подбор гиперпараметров по тесту завышает точность. Dropout и аугментации относятся к обучению, а не произвольной модификации теста."
+          }
+        },
+        {
+          "id": "vision-classification-learning-formula",
+          "type": "math",
+          "latex": "\\ell(z,y)=\\log\\sum_j e^{z_j}-z_y"
+        },
+        {
+          "id": "vision-classification-learning-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(math.log(2))"
+        },
+        {
+          "id": "vision-classification-learning-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Train a small CNN using CrossEntropyLoss; log train and validation loss separately; try two learning rates and evaluate the untouched test set once.",
+            "ru": "Обучите малую CNN с CrossEntropyLoss; отдельно записывайте train/validation loss, сравните две скорости обучения и один раз оцените нетронутый тест."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-classification-learning-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute stable single-example cross-entropy from logits.",
+          "ru": "Вычислите устойчивую кросс-энтропию одного примера из логитов."
+        },
+        "starter": "def cross_entropy(z,y):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Subtract the maximum before exponentiation.",
+          "ru": "Вычтите максимум до экспоненты."
+        },
+        "explanation": {
+          "en": "Subtract the maximum before exponentiation.",
+          "ru": "Вычтите максимум до экспоненты."
+        },
+        "solution": "def cross_entropy(z,y):\n    import math\n    m=max(z)\n    return m+math.log(sum(math.exp(v-m) for v in z))-z[y]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(cross_entropy([0,0],1)-0.69314718056)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "abs(cross_entropy([1000,1000],0)-0.69314718056)<1e-8"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why not select the architecture using final test accuracy?",
+          "ru": "Почему не выбирают архитектуру по финальной тестовой точности?"
+        },
+        "choices": [
+          {
+            "en": "The metric becomes negative",
+            "ru": "Метрика станет отрицательной"
+          },
+          {
+            "en": "It leaks test-set information into selection",
+            "ru": "Информация теста попадёт в подбор"
+          },
+          {
+            "en": "It removes all gradients",
+            "ru": "Удаляет все градиенты"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "A held-out validation split guides selection, and the test split estimates generalization.",
+          "ru": "Validation используется для подбора; test оценивает обобщение."
+        }
+      }
+    },
+    {
+      "id": "vision-classification-metrics",
+      "minutes": 25,
+      "title": {
+        "en": "Confusion and macro metrics",
+        "ru": "Матрица ошибок и macro-метрики"
+      },
+      "summary": {
+        "en": "Build a k by k confusion matrix with true rows and predicted columns.",
+        "ru": "Постройте матрицу k×k, строки — истина, столбцы — предсказания."
+      },
+      "prerequisites": [
+        "vision-classification-learning"
+      ],
+      "blocks": [
+        {
+          "id": "vision-classification-metrics-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Overall accuracy can hide failure on a minority class. A confusion matrix counts true/predicted pairs, with row conventions documented. Recall measures how many true members of a class are recovered; precision measures how many predicted members are correct. Macro averaging weights classes equally, while micro aggregates counts; neither replaces per-class inspection.",
+            "ru": "Общая точность скрывает провал на редком классе. Матрица ошибок считает пары истинной и предсказанной меток; укажите ориентацию строк. Recall измеряет найденную долю истинного класса; precision — верную долю предсказаний класса. Macro одинаково взвешивает классы, micro агрегирует количества; обе метрики не заменяют анализа по классам."
+          }
+        },
+        {
+          "id": "vision-classification-metrics-formula",
+          "type": "math",
+          "latex": "R_c=\\frac{TP_c}{TP_c+FN_c}"
+        },
+        {
+          "id": "vision-classification-metrics-demo",
+          "type": "code",
+          "language": "python",
+          "code": "y=[0,0,1,1]\np=[0,1,1,0]\nprint(sum(a==b for a,b in zip(y,p))/len(y))"
+        },
+        {
+          "id": "vision-classification-metrics-lab",
+          "type": "markdown",
+          "text": {
+            "en": "For a deliberately imbalanced synthetic set, compare accuracy, per-class recall and macro recall. Plot a confusion matrix.",
+            "ru": "Для несбалансированной синтетики сравните accuracy, recall по классам и macro recall. Постройте матрицу."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-classification-metrics-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Build a k by k confusion matrix with true rows and predicted columns.",
+          "ru": "Постройте матрицу k×k, строки — истина, столбцы — предсказания."
+        },
+        "starter": "def confusion(y,p,k):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Increment matrix[true][predicted] for each pair.",
+          "ru": "Увеличивайте matrix[true][predicted] для каждой пары."
+        },
+        "explanation": {
+          "en": "Increment matrix[true][predicted] for each pair.",
+          "ru": "Увеличивайте matrix[true][predicted] для каждой пары."
+        },
+        "solution": "def confusion(y,p,k):\n    m=[[0]*k for _ in range(k)]\n    for a,b in zip(y,p): m[a][b]+=1\n    return m",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "confusion([0,0,1,1],[0,1,1,0],2)==[[1,1],[1,1]]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "confusion([2],[1],3)==[[0,0,0],[0,0,0],[0,1,0]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which metric weights each class equally?",
+          "ru": "Какая метрика одинаково взвешивает классы?"
+        },
+        "choices": [
+          {
+            "en": "Macro average",
+            "ru": "Macro average"
+          },
+          {
+            "en": "Raw correct count",
+            "ru": "Абсолютное число верных"
+          },
+          {
+            "en": "Total pixel count",
+            "ru": "Число пикселей"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Macro computes each class score first, then averages them.",
+          "ru": "Macro сначала вычисляет метрику для каждого класса, затем усредняет."
+        }
+      }
+    },
+    {
+      "id": "vision-classification-transfer",
+      "minutes": 25,
+      "title": {
+        "en": "Transfer learning and leakage",
+        "ru": "Transfer learning и утечки"
+      },
+      "summary": {
+        "en": "Detect original-image group IDs present in both splits.",
+        "ru": "Найдите ID групп исходных изображений, присутствующих в обоих сплитах."
+      },
+      "prerequisites": [
+        "vision-classification-metrics"
+      ],
+      "blocks": [
+        {
+          "id": "vision-classification-transfer-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A pretrained backbone provides useful representations but domain mismatch can reduce their value. Freeze it initially and optimize a small classification head, then optionally fine-tune with a smaller learning rate. Keep BatchNorm state and train/eval mode consistent. Prevent leakage from near-duplicate files or augmented versions of the same original by splitting groups before augmentation.",
+            "ru": "Предобученный backbone даёт полезные представления, но несовпадение домена снижает их ценность. Сначала заморозьте его и обучите небольшую голову, затем при необходимости fine-tune с меньшим learning rate. Соблюдайте режимы train/eval и состояние BatchNorm. Предотвращайте утечки дубликатов и аугментаций, разделяя группы до аугментации."
+          }
+        },
+        {
+          "id": "vision-classification-transfer-formula",
+          "type": "math",
+          "latex": "\\mathcal{G}_{train}\\cap \\mathcal{G}_{test}=\\varnothing"
+        },
+        {
+          "id": "vision-classification-transfer-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(set(['part-a','part-b'])&set(['part-a']))"
+        },
+        {
+          "id": "vision-classification-transfer-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Use torchvision ResNet18 with weights=None locally first; freeze all parameters except fc and verify trainable counts. If downloading published pretrained weights, review their terms first.",
+            "ru": "Сначала используйте torchvision ResNet18 с weights=None; заморозьте параметры кроме fc и проверьте их число. При загрузке предобученных весов проверьте условия."
+          }
+        },
+        {
+          "id": "vision-classification-transfer-resource",
+          "type": "link",
+          "href": "https://docs.pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html",
+          "title": {
+            "en": "PyTorch vision tutorial",
+            "ru": "Практикум PyTorch для изображений"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-classification-transfer-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Detect original-image group IDs present in both splits.",
+          "ru": "Найдите ID групп исходных изображений, присутствующих в обоих сплитах."
+        },
+        "starter": "def group_overlap(train,test):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Intersect the unique identifiers and sort.",
+          "ru": "Найдите пересечение уникальных идентификаторов и отсортируйте."
+        },
+        "explanation": {
+          "en": "Intersect the unique identifiers and sort.",
+          "ru": "Найдите пересечение уникальных идентификаторов и отсортируйте."
+        },
+        "solution": "def group_overlap(train,test):\n    return sorted(set(train)&set(test))",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "group_overlap(['a','b','b'],['b','c'])==['b']"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "group_overlap(['a'],['z'])==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "When should you split near-duplicate image groups?",
+          "ru": "Когда разделять группы почти одинаковых фотографий?"
+        },
+        "choices": [
+          {
+            "en": "After test selection",
+            "ru": "После подбора по тесту"
+          },
+          {
+            "en": "Never",
+            "ru": "Никогда"
+          },
+          {
+            "en": "Before augmentation",
+            "ru": "До аугментации"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Grouping originals prevents variants of a training image leaking to evaluation.",
+          "ru": "Группировка оригиналов не допускает попадания вариантов train в оценку."
+        }
+      }
+    },
+    {
+      "id": "vision-classification-resnet",
+      "minutes": 45,
+      "title": {
+        "en": "Residual networks and architectural tradeoffs",
+        "ru": "Residual Networks и компромиссы архитектуры"
+      },
+      "summary": {
+        "en": "Understand residual connections, stage widths and downsampling in ResNet.",
+        "ru": "Разберитесь в residual-связях, ширине стадий и downsampling ResNet."
+      },
+      "prerequisites": [
+        "vision-classification-transfer"
+      ],
+      "blocks": [
+        {
+          "id": "vision-classification-resnet-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and practical details",
+            "ru": "Концепция и практические детали"
+          },
+          "text": {
+            "en": "A residual block learns a correction F(x) that is added to a shortcut h(x). Identity shortcuts provide a direct information and gradient path when spatial and channel dimensions agree. When the block changes resolution or width, learned 1×1 projection can align the shortcut with F(x). Original ResNet uses stacks of such blocks; ResNet-18 uses basic two-convolution blocks while deeper variants may use bottlenecks. BatchNorm behavior differs between training and inference. A deeper architecture can cost more memory and time, and should be compared with an equally trained smaller baseline rather than selected by depth alone.",
+            "ru": "Residual-блок учит поправку F(x), прибавляемую к shortcut h(x). Identity shortcut даёт прямой путь информации и градиентам при совпадении пространственных и канальных размеров. При изменении разрешения или ширины обучаемая проекция 1×1 может согласовать shortcut с F(x). Оригинальная ResNet складывает такие блоки: ResNet-18 использует basic-блоки с двумя свёртками, более глубокие варианты могут использовать bottleneck. BatchNorm различается в train и eval. Более глубокая архитектура требует больше памяти/времени; сравнивайте её с одинаково обученным меньшим baseline, не выбирайте только по глубине."
+          }
+        },
+        {
+          "id": "vision-classification-resnet-math",
+          "type": "math",
+          "latex": "y=F(x)+h(x),\\quad \\frac{\\partial y}{\\partial x}=I+\\frac{\\partial F}{\\partial x}\\quad (h(x)=x)"
+        },
+        {
+          "id": "vision-classification-resnet-example",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "print([a+b for a,b in zip([1,2],[0.1,-0.3])])"
+        },
+        {
+          "id": "vision-classification-resnet-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torchvision.models import resnet18\n# No download; model begins with random weights.\nmodel=resnet18(weights=None).eval()\nmodel.fc=torch.nn.Linear(model.fc.in_features,10)\nwith torch.no_grad():\n    y=model(torch.zeros(2,3,64,64))\nprint(y.shape)\nprint(sum(p.numel() for p in model.parameters()))"
+        },
+        {
+          "id": "vision-classification-resnet-resnet-paper",
+          "type": "link",
+          "href": "https://arxiv.org/abs/1512.03385",
+          "title": {
+            "en": "Deep Residual Learning for Image Recognition",
+            "ru": "Статья Deep Residual Learning"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-classification-resnet-exercise",
+        "title": {
+          "en": "Implement the core",
+          "ru": "Реализуйте ядро"
+        },
+        "description": {
+          "en": "Given vectors x and residual, optionally project x with a row-major matrix before adding the residual. Reject output-length mismatch; without projection use identity shortcut.",
+          "ru": "Для векторов x и residual при необходимости спроецируйте x матрицей построчно, затем прибавьте residual. Отклоните несовпадение выходных длин; без проекции используйте identity shortcut."
+        },
+        "starter": "def residual_add(x, residual, projection=None):\n    raise NotImplementedError",
+        "hint": {
+          "en": "A matrix row gives one dot product; add aligned shortcut and residual componentwise.",
+          "ru": "Строка матрицы задаёт скалярное произведение; сложите shortcut и residual по компонентам."
+        },
+        "explanation": {
+          "en": "The shortcut must match residual shape. A zero learned correction preserves the shortcut's representation.",
+          "ru": "Размер shortcut должен совпадать с residual. Нулевая коррекция сохраняет представление shortcut."
+        },
+        "solution": "def residual_add(x,residual,projection=None):\n    skip=x if projection is None else [sum(a*b for a,b in zip(row,x)) for row in projection]\n    if len(skip)!=len(residual): raise ValueError()\n    return [a+b for a,b in zip(skip,residual)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Identity shortcut",
+              "ru": "Identity shortcut"
+            },
+            "expression": "residual_add([7,3],[0,0])==[7,3]"
+          },
+          {
+            "label": {
+              "en": "Residual correction",
+              "ru": "Residual-поправка"
+            },
+            "expression": "residual_add([1,2],[2,-1])==[3,1]"
+          },
+          {
+            "label": {
+              "en": "Projected shortcut width change",
+              "ru": "Изменение ширины проекцией"
+            },
+            "expression": "residual_add([2,3],[1],[[1,2]])==[9]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why can a residual block need projection?",
+          "ru": "Почему residual-блоку может понадобиться проекция?"
+        },
+        "choices": [
+          {
+            "en": "To discard training labels",
+            "ru": "Чтобы отбросить метки"
+          },
+          {
+            "en": "To align shortcut dimensions with residual",
+            "ru": "Чтобы согласовать размеры shortcut и residual"
+          },
+          {
+            "en": "To force all weights to zero",
+            "ru": "Чтобы обнулить все веса"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Addition requires compatible dimensions; 1×1 convolution can align channels and stride.",
+          "ru": "Сложение требует совместимых размеров; свёртка 1×1 может согласовать каналы и stride."
+        }
+      }
+    },
+    {
+      "id": "vision-classification-digit-lab",
+      "minutes": 45,
+      "title": {
+        "en": "Local lab: classification and augmentation",
+        "ru": "Локальная лаборатория: классификация и аугментация"
+      },
+      "summary": {
+        "en": "Train a small CNN for handwritten digit class labels, compare training-only augmentation on the same original split.",
+        "ru": "Обучите малую CNN распознаванию класса рукописной цифры, сравните train-only аугментацию на исходном split."
+      },
+      "prerequisites": [
+        "vision-classification-resnet"
+      ],
+      "blocks": [
+        {
+          "id": "vision-classification-digit-lab-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and practical details",
+            "ru": "Концепция и практические детали"
+          },
+          "text": {
+            "en": "Use the UCI Optical Recognition of Handwritten Digits dataset, DOI 10.24432/C50P49, CC BY 4.0. The official preprocessed optdigits.tra and optdigits.tes files contain 64 integer features per item (8×8 intensity values in 0..16), plus a digit label. Download manually from the official source after reading its license; retain creator/source attribution. Keep the official train/test split and train augmentation on train only. Compare two runs started from the same random seed: original images versus small bounded shifts. Do not flip digits arbitrarily, since the label may change or the sample become unrealistic. The lab recognizes digit content only, never authorship, writer identity or biometrics. Measure held-out accuracy under the same test set. Local code requires PyTorch and NumPy; no pretrained weights or automatic dataset download. Results depend on data/hardware and are not automatically graded.",
+            "ru": "Используйте UCI Optical Recognition of Handwritten Digits, DOI 10.24432/C50P49, CC BY 4.0. Исходные предобработанные файлы optdigits.tra и optdigits.tes содержат 64 целочисленных признака (яркость 8×8 в 0..16) и метку цифры. Скачайте вручную из официального источника после ознакомления с лицензией; сохраните атрибуцию авторов/источника. Не смешивайте официальный train/test; аугментацию применяйте только к train. Сравните два запуска с одинаковым seed: исходные изображения и малые сдвиги. Не переворачивайте цифры произвольно: метка может измениться. Лаборатория распознаёт содержимое цифры, не авторство, личность писавшего или биометрию. Измерьте accuracy на одинаковом test. Локальный код требует PyTorch и NumPy; нет автоматической загрузки данных или весов. Результат зависит от данных/устройства и автоматически не оценивается."
+          }
+        },
+        {
+          "id": "vision-classification-digit-lab-math",
+          "type": "math",
+          "latex": "A_{test}=\\frac{1}{N_{test}}\\sum_i\\mathbf1[\\arg\\max_k z_{ik}=y_i]"
+        },
+        {
+          "id": "vision-classification-digit-lab-example",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "print(sum(a==b for a,b in zip([1,0,2],[1,1,2]))/3)"
+        },
+        {
+          "id": "vision-classification-digit-lab-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# LOCAL: manually place original optdigits.tra and optdigits.tes in data/\n# Keep source attribution: UCI, DOI 10.24432/C50P49, CC BY 4.0.\nimport numpy as np\nimport torch\nfrom torch import nn\nfrom torch.utils.data import DataLoader, TensorDataset\n\ndef load(path):\n    a=np.loadtxt(path,delimiter=',')\n    x=torch.tensor(a[:,:64],dtype=torch.float32).reshape(-1,1,8,8)/16\n    y=torch.tensor(a[:,64],dtype=torch.long)\n    return x,y\n\nx,y=load('data/optdigits.tra')\nxt,yt=load('data/optdigits.tes')\n\ndef augment(batch):\n    padded=nn.functional.pad(batch,(1,1,1,1))\n    shifts=torch.randint(-1,2,(len(batch),2))\n    return torch.stack([padded[i,:,1-int(dy):9-int(dy),1-int(dx):9-int(dx)]\n                        for i,(dy,dx) in enumerate(shifts)])\n\ndef experiment(use_aug):\n    torch.manual_seed(13)\n    model=nn.Sequential(nn.Conv2d(1,16,3,padding=1),nn.ReLU(),\n                        nn.MaxPool2d(2),nn.Conv2d(16,32,3,padding=1),\n                        nn.ReLU(),nn.Flatten(),nn.Linear(32*4*4,10))\n    opt=torch.optim.Adam(model.parameters(),lr=1e-3)\n    loader=DataLoader(TensorDataset(x,y),batch_size=64,shuffle=True,\n                      generator=torch.Generator().manual_seed(13))\n    for epoch in range(5):\n        model.train()\n        for xb,yb in loader:\n            if use_aug: xb=augment(xb)\n            loss=nn.functional.cross_entropy(model(xb),yb)\n            opt.zero_grad(); loss.backward(); opt.step()\n    model.eval()\n    with torch.no_grad():\n        return (model(xt).argmax(1)==yt).float().mean().item()\n\n# Prespecified comparison, not a search over test scores.\nprint({'baseline':experiment(False),'train_only_shift':experiment(True)})"
+        },
+        {
+          "id": "vision-classification-digit-lab-uci-optdigits",
+          "type": "link",
+          "href": "https://archive.ics.uci.edu/dataset/80/optical%2Brecognition%2Bof%2Bhandwritten%2B",
+          "title": {
+            "en": "Optical Recognition of Handwritten Digits (CC BY 4.0)",
+            "ru": "Распознавание рукописных цифр UCI (CC BY 4.0)"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-classification-digit-lab-exercise",
+        "title": {
+          "en": "Implement the core",
+          "ru": "Реализуйте ядро"
+        },
+        "description": {
+          "en": "Shift an image by dy rows and dx columns, pad missing samples with zeros, preserve dimensions (no wraparound). Auto-checks verify only this augmentation component.",
+          "ru": "Сдвиньте изображение на dy строк и dx столбцов, отсутствующие значения заполните нулями, сохраните размеры (без wraparound). Автопроверки только этого ядра аугментации."
+        },
+        "starter": "def translate_zero(image, dy, dx):\n    raise NotImplementedError",
+        "hint": {
+          "en": "For destination i,j, read source i-dy,j-dx if in bounds.",
+          "ru": "Для назначения i,j считывайте источник i-dy,j-dx внутри границ."
+        },
+        "explanation": {
+          "en": "Zero-filling prevents pixels wrapping around from one edge to the opposite edge; even a small shift must preserve the intended class.",
+          "ru": "Нулевое заполнение не даёт пикселям переноситься с края на противоположный; даже малый сдвиг должен сохранять класс."
+        },
+        "solution": "def translate_zero(image,dy,dx):\n    h,w=len(image),len(image[0])\n    return [[image[i-dy][j-dx] if 0<=i-dy<h and 0<=j-dx<w else 0 for j in range(w)] for i in range(h)]",
+        "checks": [
+          {
+            "label": {
+              "en": "One column right",
+              "ru": "На один столбец вправо"
+            },
+            "expression": "translate_zero([[1,2],[3,4]],0,1)==[[0,1],[0,3]]"
+          },
+          {
+            "label": {
+              "en": "One row up",
+              "ru": "На строку вверх"
+            },
+            "expression": "translate_zero([[1,2],[3,4]],-1,0)==[[3,4],[0,0]]"
+          },
+          {
+            "label": {
+              "en": "No wraparound",
+              "ru": "Без переноса края"
+            },
+            "expression": "translate_zero([[1,2],[3,4]],2,0)==[[0,0],[0,0]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "When should augmentation be applied to avoid contaminating evaluation?",
+          "ru": "Когда применять аугментацию, чтобы не загрязнять оценку?"
+        },
+        "choices": [
+          {
+            "en": "After selecting by final test scores",
+            "ru": "После подбора по финальному test"
+          },
+          {
+            "en": "Before splitting all copies randomly",
+            "ru": "До случайного разделения всех копий"
+          },
+          {
+            "en": "To training samples only, after fixing the split",
+            "ru": "Только к train после фиксации split"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "The held-out data must be untouched by training and model selection.",
+          "ru": "Тестовые данные должны быть независимы от обучения и подбора."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "vision-classification-project",
+    "title": {
+      "en": "Small shape classifier",
+      "ru": "Классификатор простых фигур"
+    },
+    "summary": {
+      "en": "Train a reproducible model and honestly report failure cases. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Обучите воспроизводимую модель и честно опишите ошибки. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Generate circles, rectangles and triangles with controlled seed, split by generation group.",
+        "ru": "Создайте круги, прямоугольники и треугольники с заданным seed, делите по группам."
+      },
+      {
+        "en": "Compare a linear baseline and a small CNN under equal splits.",
+        "ru": "Сравните линейный baseline и небольшую CNN на одинаковых сплитах."
+      },
+      {
+        "en": "Record per-class metrics, robustness to shifts and source code.",
+        "ru": "Запишите метрики по классам, устойчивость к сдвигам и код."
+      }
+    ],
+    "exercise": {
+      "id": "vision-classification-project-core",
+      "title": {
+        "en": "Evaluate the shape classifier",
+        "ru": "Оценка классификатора фигур"
+      },
+      "description": {
+        "en": "On nonempty pairs of integer true and predicted labels in 0..k-1, return (accuracy, macro_recall) with absent true classes scoring zero recall. Use this for controlled experiments; actual CNN training is a separate local project.",
+        "ru": "Для непустых пар целочисленных истинных и предсказанных меток 0..k-1 верните (accuracy, macro_recall), задав нулевой recall для отсутствующих истинных классов. Это ядро контролируемого эксперимента; обучение CNN — отдельный локальный проект."
+      },
+      "starter": "def classify_metrics(y, pred, k):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Count correct predictions and total examples for every true class; average class recalls over all k classes.",
+        "ru": "Подсчитайте корректные предсказания и число примеров каждого истинного класса; усредните recall всех k классов."
+      },
+      "explanation": {
+        "en": "Accuracy counts samples equally, while the declared macro recall gives each class equal weight; absent classes must be handled explicitly.",
+        "ru": "Accuracy равно взвешивает примеры; заявленный macro recall одинаково взвешивает классы. Отсутствующие классы нужно обрабатывать явно."
+      },
+      "solution": "def classify_metrics(y,pred,k):\n    total=[0]*k; correct=[0]*k\n    for a,b in zip(y,pred):\n        total[a]+=1\n        correct[a]+=int(a==b)\n    return sum(correct)/len(y), sum(c/t if t else 0 for c,t in zip(correct,total))/k",
+      "checks": [
+        {
+          "label": {
+            "en": "Balanced correct",
+            "ru": "Верная сбалансированная выборка"
+          },
+          "expression": "classify_metrics([0,1],[0,1],2)==(1,1)"
+        },
+        {
+          "label": {
+            "en": "Imbalanced failure",
+            "ru": "Ошибка на редком классе"
+          },
+          "expression": "classify_metrics([0,0,0,1],[0,0,0,0],2)==(.75,.5)"
+        },
+        {
+          "label": {
+            "en": "Absent true class convention",
+            "ru": "Отсутствующий класс"
+          },
+          "expression": "classify_metrics([0,0],[0,1],2)==(.5,.25)"
+        }
+      ]
+    }
+  }
+}

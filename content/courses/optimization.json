@@ -1,0 +1,967 @@
+{
+  "id": "optimization",
+  "direction": "mathematics",
+  "requires": [
+    "linear-algebra",
+    "calculus"
+  ],
+  "module": "optimization-module",
+  "modules": [
+    {
+      "id": "optimization-module",
+      "title": {
+        "en": "Optimization for ML",
+        "ru": "Оптимизация для ML"
+      },
+      "lessons": [
+        "optimization-convex",
+        "optimization-gd",
+        "optimization-sgd",
+        "optimization-momentum",
+        "optimization-adam",
+        "optimization-newton",
+        "optimization-constraints"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Optimization for ML",
+    "ru": "Оптимизация для ML"
+  },
+  "track": {
+    "en": "Mathematics for ML",
+    "ru": "Математика для ML"
+  },
+  "summary": {
+    "en": "Train models with gradient, stochastic, adaptive and second-order methods.",
+    "ru": "Обучаем модели градиентными, стохастическими, адаптивными методами и методами второго порядка."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "optimization-source",
+      "title": {
+        "en": "Convex Optimization — Boyd and Vandenberghe",
+        "ru": "Выпуклая оптимизация — Бойд и Ванденберге"
+      },
+      "author": "Stanford / Stephen Boyd and Lieven Vandenberghe",
+      "href": "https://web.stanford.edu/~boyd/cvxbook/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "optimization-convex",
+      "minutes": 25,
+      "title": {
+        "en": "Convexity and objective functions",
+        "ru": "Выпуклость и целевые функции"
+      },
+      "summary": {
+        "en": "Convexity and objective functions in practice",
+        "ru": "Выпуклость и целевые функции на практике"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Concept",
+            "ru": "Понятие"
+          },
+          "text": {
+            "en": "A convex function on a convex domain lies below the chord between any two points. Every local minimum is global; strict convexity ensures at most one minimizer. Differentiable convex functions lie above each tangent plane.",
+            "ru": "Выпуклая функция на выпуклой области лежит ниже хорды между двумя точками. Каждый локальный минимум глобален; строгая выпуклость обеспечивает не более одного минимума. Дифференцируемая выпуклая функция лежит выше касательной."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "f(tx+(1-t)y)\\le tf(x)+(1-t)f(y),\\quad0\\le t\\le1"
+        },
+        {
+          "id": "application",
+          "type": "theory",
+          "heading": {
+            "en": "ML application and interpretation",
+            "ru": "Применение в ML и интерпретация"
+          },
+          "text": {
+            "en": "Linear regression with squared error is convex in weights. Neural-network training is usually nonconvex because composition of layers is nonlinear in jointly trained parameters. Regularization adds a penalty: L2 favors bounded weights and can improve conditioning.",
+            "ru": "Линейная регрессия с квадратичной ошибкой выпукла по весам. Обучение нейросетей обычно невыпукло из-за нелинейной зависимости от совместно обучаемых параметров. Регуляризация добавляет штраф: L2 ограничивает веса и может улучшить обусловленность."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "f=lambda x:x*x\nassert f((1+3)/2)<(f(1)+f(3))/2"
+        },
+        {
+          "id": "university-lecture",
+          "type": "youtube-lecture",
+          "videoId": "McLq1hEq3UY",
+          "title": {
+            "en": "Introduction to Convex Optimization",
+            "ru": "Введение в выпуклую оптимизацию"
+          },
+          "author": "Stanford Engineering Everywhere / Stephen Boyd",
+          "language": "en",
+          "source": "https://see.stanford.edu/Course/EE364A/85"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "University reference and further study",
+            "ru": "Университетский источник для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Is every local minimum of a convex function global?",
+          "ru": "Каждый ли локальный минимум выпуклой функции глобален?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Convexity excludes a better separated basin.",
+          "ru": "Выпуклость исключает отдельную более выгодную впадину."
+        }
+      },
+      "exercise": {
+        "id": "optimization-convex-practice",
+        "title": {
+          "en": "Regularized squared loss",
+          "ru": "Квадратичная ошибка со штрафом"
+        },
+        "description": {
+          "en": "Return (w*x−y)^2+lambda*w^2 for one sample.",
+          "ru": "Верните (w*x−y)^2+lambda*w^2 для объекта."
+        },
+        "starter": "def objective(w,x,y,lam):\n    return None",
+        "hint": {
+          "en": "Add penalty to squared residual.",
+          "ru": "Добавьте штраф к квадрату остатка."
+        },
+        "explanation": {
+          "en": "A nonnegative coefficient preserves convexity.",
+          "ru": "Неотрицательный коэффициент сохраняет выпуклость."
+        },
+        "solution": "def objective(w,x,y,lam):\n    return (w*x-y)**2+lam*w*w",
+        "checks": [
+          {
+            "label": {
+              "en": "Penalty",
+              "ru": "Штраф"
+            },
+            "expression": "objective(2,1,2,.5)==2"
+          },
+          {
+            "label": {
+              "en": "Residual",
+              "ru": "Остаток"
+            },
+            "expression": "objective(2,1,3,0)==1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "optimization-gd",
+      "minutes": 25,
+      "title": {
+        "en": "Gradient descent and learning rate",
+        "ru": "Градиентный спуск и скорость обучения"
+      },
+      "summary": {
+        "en": "Gradient descent and learning rate in practice",
+        "ru": "Градиентный спуск и скорость обучения на практике"
+      },
+      "prerequisites": [
+        "optimization-convex"
+      ],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Concept",
+            "ru": "Понятие"
+          },
+          "text": {
+            "en": "Gradient descent subtracts a scaled gradient each iteration. Too small a learning rate causes slow progress; too large can oscillate or diverge. For a quadratic with scalar curvature a>0, convergence needs 0<η<2/a.",
+            "ru": "Градиентный спуск вычитает масштабированный градиент на каждой итерации. Слишком малая скорость даёт медленный прогресс; слишком большая приводит к колебаниям или расходимости. Для квадратичной функции с кривизной a>0 сходимость требует 0<η<2/a."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "w_{t+1}=w_t-\\eta\\nabla f(w_t)"
+        },
+        {
+          "id": "application",
+          "type": "theory",
+          "heading": {
+            "en": "ML application and interpretation",
+            "ru": "Применение в ML и интерпретация"
+          },
+          "text": {
+            "en": "For f(w)=(w−3)² the update with η=0.25 halves the distance to optimum each step. Loss curves help diagnose divergence; gradient norm alone can be small in flat or saddle regions.",
+            "ru": "Для f(w)=(w−3)² обновление с η=0,25 вдвое сокращает расстояние до оптимума за шаг. График ошибки помогает выявить расходимость; норма градиента может быть мала в плоской области или седловой точке."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "w=0\nfor _ in range(4):\n    w-=.25*2*(w-3)\nprint(w)"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "University reference and further study",
+            "ru": "Университетский источник для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "For the quadratic with curvature a=2, is η=1.5 convergent?",
+          "ru": "Для квадратичной функции кривизны a=2 сходится ли η=1,5?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "The error multiplier 1−ηa has magnitude 2.",
+          "ru": "Модуль множителя ошибки 1−ηa равен 2."
+        }
+      },
+      "exercise": {
+        "id": "optimization-gd-practice",
+        "title": {
+          "en": "Gradient step",
+          "ru": "Шаг градиента"
+        },
+        "description": {
+          "en": "Return next scalar weight for gradient g and learning rate eta.",
+          "ru": "Верните следующее скалярное значение веса при g и eta."
+        },
+        "starter": "def step(w,g,eta):\n    return None",
+        "hint": {
+          "en": "Move opposite gradient.",
+          "ru": "Двигайтесь против градиента."
+        },
+        "explanation": {
+          "en": "Subtract eta*g.",
+          "ru": "Вычтите eta*g."
+        },
+        "solution": "def step(w,g,eta):\n    return w-eta*g",
+        "checks": [
+          {
+            "label": {
+              "en": "Negative",
+              "ru": "Отрицательный"
+            },
+            "expression": "step(0,-6,.25)==1.5"
+          },
+          {
+            "label": {
+              "en": "Stationary",
+              "ru": "Стационарный"
+            },
+            "expression": "step(2,0,.1)==2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "optimization-sgd",
+      "minutes": 25,
+      "title": {
+        "en": "SGD and mini-batches",
+        "ru": "SGD и мини-пакеты"
+      },
+      "summary": {
+        "en": "SGD and mini-batches in practice",
+        "ru": "SGD и мини-пакеты на практике"
+      },
+      "prerequisites": [
+        "optimization-gd"
+      ],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Concept",
+            "ru": "Понятие"
+          },
+          "text": {
+            "en": "Full-batch GD computes gradients over every training example. SGD uses a sample or mini-batch; uniform sampling yields an unbiased gradient estimate for average loss. Mini-batches reduce noise and can exploit parallel hardware.",
+            "ru": "Полный GD вычисляет градиент по всем обучающим объектам. SGD использует объект или мини-пакет; равномерный отбор даёт несмещённую оценку градиента средней ошибки. Мини-пакеты снижают шум и используют параллельное оборудование."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "g_B(w)=\\frac1{|B|}\\sum_{i\\in B}\\nabla\\ell_i(w)"
+        },
+        {
+          "id": "application",
+          "type": "theory",
+          "heading": {
+            "en": "ML application and interpretation",
+            "ru": "Применение в ML и интерпретация"
+          },
+          "text": {
+            "en": "One epoch visits all training examples once (for a shuffled without-replacement pass). A smaller batch increases update frequency and gradient variation; a large batch reduces noise but uses more memory. Shuffle observations only when sequence constraints permit.",
+            "ru": "Одна эпоха проходит все объекты обучения один раз при перемешивании без возвращения. Меньший пакет повышает частоту обновлений и изменчивость градиента; большой снижает шум, но требует больше памяти. Перемешивайте лишь при допустимом нарушении последовательности."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "data=[(1,2),(2,4)]\nw=0\nfor x,y in data: w-=.1*2*(w*x-y)*x\nprint(w)"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "University reference and further study",
+            "ru": "Университетский источник для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Should a mini-batch gradient usually average sample gradients?",
+          "ru": "Следует ли обычно усреднять градиенты объектов мини-пакета?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "This estimates the average-loss gradient.",
+          "ru": "Это оценка градиента средней ошибки."
+        }
+      },
+      "exercise": {
+        "id": "optimization-sgd-practice",
+        "title": {
+          "en": "Mini-batch gradient",
+          "ru": "Градиент мини-пакета"
+        },
+        "description": {
+          "en": "Compute d mean squared error / dw for pairs (x,y) and prediction w*x.",
+          "ru": "Вычислите d MSE / dw для пар (x,y) и прогноза w*x."
+        },
+        "starter": "def batch_grad(batch,w):\n    return None",
+        "hint": {
+          "en": "Average sample derivatives.",
+          "ru": "Усредните производные объектов."
+        },
+        "explanation": {
+          "en": "Residual times x times 2.",
+          "ru": "Остаток умножьте на x и 2."
+        },
+        "solution": "def batch_grad(batch,w):\n    return 2*sum((w*x-y)*x for x,y in batch)/len(batch)",
+        "checks": [
+          {
+            "label": {
+              "en": "Two pairs",
+              "ru": "Две пары"
+            },
+            "expression": "batch_grad([(1,2),(2,4)],1)==-5"
+          },
+          {
+            "label": {
+              "en": "Perfect",
+              "ru": "Точно"
+            },
+            "expression": "batch_grad([(1,2),(2,4)],2)==0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "optimization-momentum",
+      "minutes": 25,
+      "title": {
+        "en": "Momentum",
+        "ru": "Моментум"
+      },
+      "summary": {
+        "en": "Momentum in practice",
+        "ru": "Моментум на практике"
+      },
+      "prerequisites": [
+        "optimization-sgd"
+      ],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Concept",
+            "ru": "Понятие"
+          },
+          "text": {
+            "en": "Momentum maintains a running velocity of gradients. This low-pass filtering smooths noisy updates and can accelerate a valley direction; unlike simple GD, the next step depends on history. Definitions vary; here v=βv+g.",
+            "ru": "Моментум поддерживает накопленную скорость градиентов. Такое сглаживание уменьшает шум и ускоряет движение вдоль долины; в отличие от GD следующий шаг зависит от истории. Существуют разные соглашения; здесь v=βv+g."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "v_t=\\beta v_{t-1}+g_t,\\quad w_t=w_{t-1}-\\eta v_t"
+        },
+        {
+          "id": "application",
+          "type": "theory",
+          "heading": {
+            "en": "ML application and interpretation",
+            "ru": "Применение в ML и интерпретация"
+          },
+          "text": {
+            "en": "Momentum may overshoot minima even when current gradient is zero because prior velocity is nonzero. Tune learning rate together with β. Do not confuse optimizer momentum with physical acceleration units.",
+            "ru": "Моментум может проскочить минимум даже при нулевом текущем градиенте из-за накопленной скорости. Настраивайте скорость обучения вместе с β. Не путайте соглашение оптимизатора с размерностями физического ускорения."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "v=0;w=0\nfor _ in range(4):\n    v=.8*v+2*(w-3)\n    w-=.1*v\nprint(w)"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "University reference and further study",
+            "ru": "Университетский источник для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Can momentum move when current gradient is zero?",
+          "ru": "Может ли моментум двигаться при нулевом текущем градиенте?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Previous velocity survives decay.",
+          "ru": "Предыдущая скорость сохраняется после затухания."
+        }
+      },
+      "exercise": {
+        "id": "optimization-momentum-practice",
+        "title": {
+          "en": "Momentum step",
+          "ru": "Шаг моментума"
+        },
+        "description": {
+          "en": "Return (new_weight,new_velocity) with v=beta*v+g.",
+          "ru": "Верните (новый_вес,новая_скорость) при v=beta*v+g."
+        },
+        "starter": "def momentum(w,v,g,eta,beta):\n    return None",
+        "hint": {
+          "en": "Update velocity first.",
+          "ru": "Сначала обновите скорость."
+        },
+        "explanation": {
+          "en": "Weight uses new velocity.",
+          "ru": "Вес использует новую скорость."
+        },
+        "solution": "def momentum(w,v,g,eta,beta):\n    v=beta*v+g\n    return w-eta*v,v",
+        "checks": [
+          {
+            "label": {
+              "en": "History",
+              "ru": "История"
+            },
+            "expression": "momentum(4,2,0,.5,.5)==(3.5,1)"
+          },
+          {
+            "label": {
+              "en": "First",
+              "ru": "Первый"
+            },
+            "expression": "momentum(0,0,-2,.5,.9)==(1,-2)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "optimization-adam",
+      "minutes": 25,
+      "title": {
+        "en": "Adam and adaptive steps",
+        "ru": "Adam и адаптивные шаги"
+      },
+      "summary": {
+        "en": "Adam and adaptive steps in practice",
+        "ru": "Adam и адаптивные шаги на практике"
+      },
+      "prerequisites": [
+        "optimization-momentum"
+      ],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Concept",
+            "ru": "Понятие"
+          },
+          "text": {
+            "en": "Adam maintains exponential averages of gradient and squared gradient. Bias correction compensates for initialization at zero; coordinate-specific normalization adapts step sizes. Epsilon prevents division by zero.",
+            "ru": "Adam хранит экспоненциальные средние градиента и его квадрата. Коррекция смещения компенсирует начальный ноль; покоординатная нормализация адаптирует шаги. Epsilon предотвращает деление на ноль."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "m_t=\\beta_1m_{t-1}+(1-\\beta_1)g_t,\\quad v_t=\\beta_2v_{t-1}+(1-\\beta_2)g_t^2,\\quad w_t=w_{t-1}-\\eta\\frac{m_t/(1-\\beta_1^t)}{\\sqrt{v_t/(1-\\beta_2^t)}+\\epsilon}"
+        },
+        {
+          "id": "application",
+          "type": "theory",
+          "heading": {
+            "en": "ML application and interpretation",
+            "ru": "Применение в ML и интерпретация"
+          },
+          "text": {
+            "en": "Use Adam for noisy, differently scaled gradients but monitor validation loss. Weight decay and L2 penalty are not identical under adaptive scaling; AdamW decouples weight decay. A popular default is not a convergence guarantee.",
+            "ru": "Adam полезен при шумных градиентах разных масштабов, но отслеживайте validation loss. Weight decay и L2-штраф не тождественны при адаптивном масштабе; AdamW отделяет weight decay. Популярные параметры не гарантируют сходимость."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "g=4;m=.1*g;v=.001*g*g\nprint(m/.1/((v/.001)**.5+1e-8))"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "University reference and further study",
+            "ru": "Университетский источник для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Does Adam track squared gradients?",
+          "ru": "Хранит ли Adam квадраты градиентов?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The second moment controls coordinate scaling.",
+          "ru": "Второй момент определяет покоординатный масштаб."
+        }
+      },
+      "exercise": {
+        "id": "optimization-adam-practice",
+        "title": {
+          "en": "Adam scalar update",
+          "ru": "Скалярный шаг Adam"
+        },
+        "description": {
+          "en": "Return (w,m,v) after timestep t≥1 with default beta values.",
+          "ru": "Верните (w,m,v) после шага t≥1 с beta по умолчанию."
+        },
+        "starter": "def adam(w,m,v,g,t,eta=.01,b1=.9,b2=.999,eps=1e-8):\n    return None",
+        "hint": {
+          "en": "Correct both running moments.",
+          "ru": "Исправьте смещение обоих моментов."
+        },
+        "explanation": {
+          "en": "Use corrected second moment square root.",
+          "ru": "Используйте корень скорректированного второго момента."
+        },
+        "solution": "def adam(w,m,v,g,t,eta=.01,b1=.9,b2=.999,eps=1e-8):\n    m=b1*m+(1-b1)*g\n    v=b2*v+(1-b2)*g*g\n    mh=m/(1-b1**t); vh=v/(1-b2**t)\n    return w-eta*mh/(vh**.5+eps),m,v",
+        "checks": [
+          {
+            "label": {
+              "en": "First step",
+              "ru": "Первый шаг"
+            },
+            "expression": "abs(adam(0,0,0,4,1)[0]+.01)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Zero",
+              "ru": "Ноль"
+            },
+            "expression": "adam(3,0,0,0,1)==(3,0,0)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "optimization-newton",
+      "minutes": 25,
+      "title": {
+        "en": "Second-order methods",
+        "ru": "Методы второго порядка"
+      },
+      "summary": {
+        "en": "Second-order methods in practice",
+        "ru": "Методы второго порядка на практике"
+      },
+      "prerequisites": [
+        "optimization-adam"
+      ],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Concept",
+            "ru": "Понятие"
+          },
+          "text": {
+            "en": "The Hessian is a matrix of second derivatives. Newton optimization solves Hs=−g and updates by s. When the Hessian is positive definite, the step is locally descent; at indefinite Hessians it may not be. Damping and line search stabilize updates.",
+            "ru": "Гессиан — матрица вторых производных. Метод Ньютона решает Hs=−g и обновляет параметры на s. При положительно определённом гессиане шаг локально направлен на спуск; при неопределённом — не обязательно. Демпфирование и поиск шага стабилизируют обновления."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "w_{t+1}=w_t-H_t^{-1}\\nabla f(w_t)"
+        },
+        {
+          "id": "application",
+          "type": "theory",
+          "heading": {
+            "en": "ML application and interpretation",
+            "ru": "Применение в ML и интерпретация"
+          },
+          "text": {
+            "en": "For f(w)=3(w−2)², gradient is 6(w−2) and second derivative 6, so Newton reaches 2 in one step from any start. Full Hessians cost quadratic memory in dimension; quasi-Newton methods approximate curvature.",
+            "ru": "Для f(w)=3(w−2)² градиент 6(w−2), вторая производная 6, поэтому Ньютон достигает 2 за один шаг из любой точки. Полный гессиан требует квадратичной памяти; квазиньютоновские методы приближают кривизну."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "w=9\nassert w-6*(w-2)/6==2"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "University reference and further study",
+            "ru": "Университетский источник для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Is Newton always a descent method for indefinite Hessians?",
+          "ru": "Всегда ли Ньютон даёт направление спуска при неопределённом гессиане?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Negative curvature can reverse directions.",
+          "ru": "Отрицательная кривизна может обратить направление."
+        }
+      },
+      "exercise": {
+        "id": "optimization-newton-practice",
+        "title": {
+          "en": "Damped Newton step",
+          "ru": "Демпфированный шаг Ньютона"
+        },
+        "description": {
+          "en": "Return next scalar weight given gradient, positive curvature and damping λ≥0.",
+          "ru": "Верните следующий вес по градиенту, положительной кривизне и демпфированию λ≥0."
+        },
+        "starter": "def newton(w,g,h,lam):\n    return None",
+        "hint": {
+          "en": "Add damping to curvature.",
+          "ru": "Добавьте демпфирование к кривизне."
+        },
+        "explanation": {
+          "en": "Divide gradient by damped curvature.",
+          "ru": "Разделите градиент на скорректированную кривизну."
+        },
+        "solution": "def newton(w,g,h,lam):\n    return w-g/(h+lam)",
+        "checks": [
+          {
+            "label": {
+              "en": "Exact",
+              "ru": "Точный"
+            },
+            "expression": "newton(9,42,6,0)==2"
+          },
+          {
+            "label": {
+              "en": "Damped",
+              "ru": "С демпфированием"
+            },
+            "expression": "newton(9,42,6,6)==5.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": "optimization-constraints",
+      "minutes": 35,
+      "title": {
+        "en": "Constrained optimization and Lagrange multipliers",
+        "ru": "Условная оптимизация и множители Лагранжа"
+      },
+      "summary": {
+        "en": "Handle equality constraints and distinguish stationary points from feasible optima.",
+        "ru": "Учитываем ограничения-равенства и различаем стационарные точки и допустимые оптимумы."
+      },
+      "prerequisites": [
+        "optimization-newton"
+      ],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Concept",
+            "ru": "Понятие"
+          },
+          "text": {
+            "en": "Constrained optimization minimizes f(x) over a feasible set, not over all possible parameters. For a differentiable equality h(x)=0 and a regular constrained local optimum, the gradient of f is normal to the tangent space of the constraint. A Lagrange multiplier λ makes the gradient of L(x,λ)=f(x)+λh(x) zero in x while derivative with respect to λ enforces feasibility. With multiple independent equality constraints use a multiplier per constraint. Necessary stationarity is not sufficient in general; compare feasible candidates and boundary behavior. In convex optimization with affine equality constraints, feasible stationary points satisfying these conditions are global optima.",
+            "ru": "Условная оптимизация минимизирует f(x) по допустимому множеству, а не по всем параметрам. Для дифференцируемого равенства h(x)=0 и регулярного условного локального оптимума градиент f нормален касательному пространству ограничения. Множитель Лагранжа λ делает градиент L(x,λ)=f(x)+λh(x) нулевым по x, а производная по λ обеспечивает допустимость. При нескольких независимых равенствах каждому соответствует свой множитель. Необходимая стационарность в общем случае недостаточна: сравнивайте допустимые кандидаты и поведение на границе. В выпуклой задаче с аффинными равенствами допустимые стационарные точки, удовлетворяющие этим условиям, являются глобальными оптимумами."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "\\mathcal L(x,\\lambda)=f(x)+\\lambda h(x),\\quad\\nabla_x\\mathcal L=0,\\quad h(x)=0,\\quad w_i=a_i-\\frac{\\sum_j a_j-1}{n}"
+        },
+        {
+          "id": "application",
+          "type": "theory",
+          "heading": {
+            "en": "ML application",
+            "ru": "Применение в ML"
+          },
+          "text": {
+            "en": "Suppose two nonnegative mixture weights must sum to 1, and we minimize squared distance to target (0.8,0.5). Without the constraint the target is the minimizer, but it sums to 1.3. The equality projection subtracts a common offset (1.3−1)/2=0.15, giving (0.65,0.35). Both are nonnegative, so the equality optimum also satisfies the nonnegativity constraint here. For generic target vectors, equality projection can create negative weights; proper simplex projection handles active inequality constraints. Such constraints arise in mixture models and ensemble blending.",
+            "ru": "Пусть два неотрицательных веса смеси должны давать сумму 1, и мы минимизируем квадрат расстояния до цели (0,8,0,5). Без ограничения цель была бы минимумом, но сумма равна 1,3. Проекция на равенство вычитает общий сдвиг (1,3−1)/2=0,15, давая (0,65,0,35). Оба неотрицательны, поэтому условный минимум выполняет и ограничение неотрицательности. Для произвольной цели проекция на равенство может дать отрицательные веса; корректная проекция на симплекс учитывает активные неравенства. Такие ограничения встречаются в моделях смесей и объединении ансамблей."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "a=[.8,.5]\noffset=(sum(a)-1)/len(a)\nw=[v-offset for v in a]\nassert abs(sum(w)-1)<1e-12\nprint(w)"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "Further reading",
+            "ru": "Материалы для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Does Lagrange stationarity alone guarantee a global minimum in a nonconvex problem?",
+          "ru": "Гарантирует ли стационарность Лагранжа глобальный минимум в невыпуклой задаче?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Stationarity is necessary under regularity; other feasible candidates may be better.",
+          "ru": "Стационарность необходима при регулярности, но другие допустимые кандидаты могут быть лучше."
+        }
+      },
+      "exercise": {
+        "id": "optimization-constraints-practice",
+        "title": {
+          "en": "Equality-constrained projection",
+          "ru": "Проекция на ограничение-равенство"
+        },
+        "description": {
+          "en": "Given a nonempty target vector a, return the closest vector in L2 subject to sum(w)=1, without nonnegativity restrictions.",
+          "ru": "Для непустого целевого вектора a верните ближайший по L2 вектор при sum(w)=1 без требований неотрицательности."
+        },
+        "starter": "def project_sum(a):\n    return None",
+        "solution": "def project_sum(a):\n    offset=(sum(a)-1)/len(a)\n    return [v-offset for v in a]",
+        "hint": {
+          "en": "Subtract the same offset from all coordinates.",
+          "ru": "Вычтите одинаковый сдвиг из всех координат."
+        },
+        "explanation": {
+          "en": "The constraint normal is the all-ones vector; projection moves along it.",
+          "ru": "Нормаль ограничения — вектор единиц; проекция движется вдоль него."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Already feasible",
+              "ru": "Уже допустимо"
+            },
+            "expression": "project_sum([.25,.75])==[.25,.75]"
+          },
+          {
+            "label": {
+              "en": "Subtract equal offsets",
+              "ru": "Равные сдвиги"
+            },
+            "expression": "project_sum([1,1])==[.5,.5]"
+          },
+          {
+            "label": {
+              "en": "Negative allowed",
+              "ru": "Отрицательные разрешены"
+            },
+            "expression": "project_sum([2,0])==[1.5,-.5]"
+          }
+        ]
+      }
+    }
+  ],
+  "project": {
+    "id": "optimization-project",
+    "title": {
+      "en": "Compare optimizers on a quadratic",
+      "ru": "Сравнение оптимизаторов на квадратичной функции"
+    },
+    "summary": {
+      "en": "Compare descent trajectories for a known minimum and observe convergence versus learning rate.",
+      "ru": "Сравните траектории спуска для известного минимума и влияние скорости обучения."
+    },
+    "steps": [
+      {
+        "en": "Record objective value at the initial weight and after each update.",
+        "ru": "Запишите значение цели вначале и после каждого шага."
+      },
+      {
+        "en": "Run GD with a stable and an unstable rate; repeat for momentum and Adam using lesson code.",
+        "ru": "Запустите GD с устойчивой и неустойчивой скоростью; повторите для моментума и Adam по коду уроков."
+      },
+      {
+        "en": "Explain oscillation, overshoot and final loss relative to Newton’s exact quadratic update.",
+        "ru": "Объясните колебания, перелёт минимума и финальную ошибку относительно точного квадратичного шага Ньютона."
+      }
+    ],
+    "exercise": {
+      "id": "optimization-project-practice",
+      "title": {
+        "en": "Descent trace",
+        "ru": "Траектория спуска"
+      },
+      "description": {
+        "en": "Return initial and n updated loss values for f(w)=(w−3)^2 using scalar GD.",
+        "ru": "Верните начальную и n последующих ошибок f(w)=(w−3)^2 при GD."
+      },
+      "starter": "def trace(w,eta,n):\n    return None",
+      "hint": {
+        "en": "Store loss before the first update too.",
+        "ru": "Сохраните ошибку и до первого шага."
+      },
+      "explanation": {
+        "en": "Each iteration uses the analytic derivative.",
+        "ru": "Каждая итерация использует аналитическую производную."
+      },
+      "solution": "def trace(w,eta,n):\n    out=[(w-3)**2]\n    for _ in range(n):\n        w-=eta*2*(w-3)\n        out.append((w-3)**2)\n    return out",
+      "checks": [
+        {
+          "label": {
+            "en": "Stable",
+            "ru": "Устойчивый"
+          },
+          "expression": "trace(1,.25,2)==[4,1,.25]"
+        },
+        {
+          "label": {
+            "en": "Unstable",
+            "ru": "Неустойчивый"
+          },
+          "expression": "trace(1,1.5,2)==[4,16,64]"
+        }
+      ]
+    }
+  }
+}

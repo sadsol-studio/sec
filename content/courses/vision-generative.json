@@ -1,0 +1,715 @@
+{
+  "id": "vision-generative",
+  "direction": "computer-vision",
+  "requires": [
+    "vision-transformers",
+    "generative-models"
+  ],
+  "module": "vision-generative",
+  "modules": [
+    {
+      "id": "vision-generative-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "vision-generative-autoencoders",
+        "vision-generative-vae",
+        "vision-generative-gan"
+      ]
+    },
+    {
+      "id": "vision-generative-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "vision-generative-diffusion",
+        "vision-generative-evaluation"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Generative vision and reconstruction",
+    "ru": "Генеративное зрение и реконструкция"
+  },
+  "track": {
+    "en": "Computer Vision",
+    "ru": "Компьютерное зрение"
+  },
+  "summary": {
+    "en": "Understand autoencoders, VAEs, GAN objectives and diffusion on simple synthetic images.",
+    "ru": "Автоэнкодеры, VAE, GAN и диффузия на простых синтетических изображениях."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "vision-generative-cs231n",
+      "title": {
+        "en": "CS231n course schedule and resources",
+        "ru": "Программа и материалы CS231n"
+      },
+      "author": "Stanford University",
+      "href": "https://cs231n.stanford.edu/2025/schedule.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-generative-ddpm",
+      "title": {
+        "en": "Denoising Diffusion Probabilistic Models",
+        "ru": "Статья DDPM"
+      },
+      "author": "Ho, Jain, Abbeel",
+      "href": "https://arxiv.org/abs/2006.11239",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "vision-generative-autoencoders",
+      "minutes": 25,
+      "title": {
+        "en": "Autoencoders and reconstruction",
+        "ru": "Автоэнкодеры и реконструкция"
+      },
+      "summary": {
+        "en": "Calculate mean squared reconstruction error of aligned nonempty vectors.",
+        "ru": "Вычислите среднеквадратичную ошибку реконструкции выровненных непустых векторов."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "vision-generative-autoencoders-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "An autoencoder maps data to a compressed representation then reconstructs it. A bottleneck or regularization prevents a trivial copy; reconstruction loss measures information retained but can favor smoothed outputs. Reconstruction models do not automatically define a good prior for unconditional generation. Fit on training data and report errors for held-out samples.",
+            "ru": "Автоэнкодер преобразует данные в сжатое представление и восстанавливает их. Bottleneck или регуляризация препятствует тривиальному копированию; reconstruction loss измеряет сохранённую информацию, но может поощрять сглаживание. Модель реконструкции не задаёт автоматически хороший prior для генерации. Обучайте на train, оценивайте на test."
+          }
+        },
+        {
+          "id": "vision-generative-autoencoders-formula",
+          "type": "math",
+          "latex": "\\mathcal L=\\frac{1}{n}\\|x-g(f(x))\\|_2^2"
+        },
+        {
+          "id": "vision-generative-autoencoders-demo",
+          "type": "code",
+          "language": "python",
+          "code": "x=[0,1,2]; y=[0,2,2]\nprint(sum((a-b)**2 for a,b in zip(x,y))/len(x))"
+        },
+        {
+          "id": "vision-generative-autoencoders-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Train a small torch autoencoder on synthetic shape images and visualize reconstruction error at different bottleneck sizes.",
+            "ru": "Обучите малый torch-автоэнкодер на синтетических фигурах, визуализируйте ошибку при разных bottleneck."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-generative-autoencoders-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Calculate mean squared reconstruction error of aligned nonempty vectors.",
+          "ru": "Вычислите среднеквадратичную ошибку реконструкции выровненных непустых векторов."
+        },
+        "starter": "def mse(x,reconstruction):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Square differences and average.",
+          "ru": "Возведите разницы в квадрат и усредните."
+        },
+        "explanation": {
+          "en": "Square differences and average.",
+          "ru": "Возведите разницы в квадрат и усредните."
+        },
+        "solution": "def mse(x,reconstruction):\n    return sum((a-b)**2 for a,b in zip(x,reconstruction))/len(x)",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "mse([1,2],[1,2])==0"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "mse([0,0],[1,3])==5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does a deterministic autoencoder necessarily generate plausible images from arbitrary latent points?",
+          "ru": "Генерирует ли обычный автоэнкодер правдоподобные изображения из произвольных латентных точек?"
+        },
+        "choices": [
+          {
+            "en": "Only if MSE is positive",
+            "ru": "Только при положительном MSE"
+          },
+          {
+            "en": "No, its latent distribution may be irregular",
+            "ru": "Нет, распределение может быть нерегулярным"
+          },
+          {
+            "en": "Yes, by definition",
+            "ru": "Да по определению"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Reconstruction training alone does not enforce a sampleable latent prior.",
+          "ru": "Одна реконструкция не навязывает удобный prior."
+        }
+      }
+    },
+    {
+      "id": "vision-generative-vae",
+      "minutes": 25,
+      "title": {
+        "en": "Variational autoencoders",
+        "ru": "Вариационные автоэнкодеры"
+      },
+      "summary": {
+        "en": "Calculate KL of diagonal Gaussian to unit normal using log variances.",
+        "ru": "Вычислите KL диагональной Gaussian к стандартной нормали, используя лог-дисперсии."
+      },
+      "prerequisites": [
+        "vision-generative-autoencoders"
+      ],
+      "blocks": [
+        {
+          "id": "vision-generative-vae-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "VAE learns a distribution over latent variables, commonly diagonal Gaussian. Reparameterization expresses a differentiable sample as mean plus standard deviation multiplied by noise. The objective balances reconstruction against a KL divergence from a prior; excessive regularization can wash out details. KL is zero when the approximate posterior equals the prior.",
+            "ru": "VAE обучает распределение латентных переменных, часто диагональное гауссово. Репараметризация задаёт дифференцируемую выборку как среднее плюс СКО на шум. Цель балансирует реконструкцию и KL от prior; избыточная регуляризация стирает детали. KL равен нулю, когда approximate posterior совпадает с prior."
+          }
+        },
+        {
+          "id": "vision-generative-vae-formula",
+          "type": "math",
+          "latex": "D_{KL}=\\frac12\\sum_i(\\mu_i^2+e^{\\ell_i}-1-\\ell_i)"
+        },
+        {
+          "id": "vision-generative-vae-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(.5*(1+math.exp(0)-1-0))"
+        },
+        {
+          "id": "vision-generative-vae-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Extend your shape autoencoder with mean and log-variance heads; sample with randn_like and compare reconstructions under two KL weights.",
+            "ru": "Расширьте автоэнкодер головами mean/logvar; выбирайте randn_like и сравните реконструкции при двух KL-весах."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-generative-vae-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Calculate KL of diagonal Gaussian to unit normal using log variances.",
+          "ru": "Вычислите KL диагональной Gaussian к стандартной нормали, используя лог-дисперсии."
+        },
+        "starter": "def gaussian_kl(mu,logvar):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Apply the formula per dimension then sum.",
+          "ru": "Примените формулу к каждому измерению, затем сложите."
+        },
+        "explanation": {
+          "en": "Apply the formula per dimension then sum.",
+          "ru": "Примените формулу к каждому измерению, затем сложите."
+        },
+        "solution": "def gaussian_kl(mu,logvar):\n    import math\n    return .5*sum(m*m+math.exp(l)-1-l for m,l in zip(mu,logvar))",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "gaussian_kl([0,0],[0,0])==0"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "abs(gaussian_kl([1],[0])-.5)<1e-8"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is the KL target distribution in this example?",
+          "ru": "Какое целевое распределение KL в примере?"
+        },
+        "choices": [
+          {
+            "en": "A standard normal",
+            "ru": "Стандартное нормальное"
+          },
+          {
+            "en": "A fixed image",
+            "ru": "Фиксированное изображение"
+          },
+          {
+            "en": "A one-hot label",
+            "ru": "One-hot метка"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The Gaussian formula compares against mean zero and variance one.",
+          "ru": "Формула сравнивает с нулевым средним и единичной дисперсией."
+        }
+      }
+    },
+    {
+      "id": "vision-generative-gan",
+      "minutes": 25,
+      "title": {
+        "en": "Adversarial training",
+        "ru": "Состязательное обучение"
+      },
+      "summary": {
+        "en": "Calculate non-saturating generator loss for nonempty realness probabilities, clipping near zero.",
+        "ru": "Вычислите несатурирующий loss генератора для непустого списка вероятностей, ограничивая около нуля."
+      },
+      "prerequisites": [
+        "vision-generative-vae"
+      ],
+      "blocks": [
+        {
+          "id": "vision-generative-gan-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A GAN generator synthesizes data and a discriminator predicts real versus generated samples. The non-saturating generator objective encourages the discriminator to rate generated samples as real. Training is a two-model dynamic process: improving one network does not guarantee overall distribution quality. Mode collapse generates too little variety; evaluate coverage separately from quality.",
+            "ru": "Генератор GAN синтезирует данные, дискриминатор отличает реальные от сгенерированных. Несатурирующая цель генератора повышает вероятность принятия генерации за реальное. Это динамика двух сетей: улучшение одной не гарантирует качество распределения. Mode collapse уменьшает разнообразие; оценивайте покрытие отдельно от качества."
+          }
+        },
+        {
+          "id": "vision-generative-gan-formula",
+          "type": "math",
+          "latex": "L_G=-\\mathbb E[\\log D(G(z))]"
+        },
+        {
+          "id": "vision-generative-gan-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(-math.log(.8))"
+        },
+        {
+          "id": "vision-generative-gan-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Train tiny generator/discriminator MLPs on coordinates sampled from two synthetic clusters. Plot samples across checkpoints to diagnose coverage.",
+            "ru": "Обучите малые MLP генератора/дискриминатора на координатах двух синтетических кластеров. Постройте выборки по чекпоинтам."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-generative-gan-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Calculate non-saturating generator loss for nonempty realness probabilities, clipping near zero.",
+          "ru": "Вычислите несатурирующий loss генератора для непустого списка вероятностей, ограничивая около нуля."
+        },
+        "starter": "def gen_loss(probs):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Take the negative mean log; clip values to avoid log(0).",
+          "ru": "Возьмите отрицательное среднее логарифмов; ограничьте для log(0)."
+        },
+        "explanation": {
+          "en": "Take the negative mean log; clip values to avoid log(0).",
+          "ru": "Возьмите отрицательное среднее логарифмов; ограничьте для log(0)."
+        },
+        "solution": "def gen_loss(probs):\n    import math\n    return -sum(math.log(max(1e-12,min(1,p))) for p in probs)/len(probs)",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(gen_loss([.5])-0.69314718056)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "gen_loss([.9])<gen_loss([.1])"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is mode collapse?",
+          "ru": "Что такое mode collapse?"
+        },
+        "choices": [
+          {
+            "en": "A camera failure",
+            "ru": "Отказ камеры"
+          },
+          {
+            "en": "Perfect reconstruction",
+            "ru": "Идеальная реконструкция"
+          },
+          {
+            "en": "Loss of diversity across generated samples",
+            "ru": "Потеря разнообразия генераций"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "The generator can repeatedly produce a narrow subset of the desired distribution.",
+          "ru": "Генератор может выдавать узкую часть желаемого распределения."
+        }
+      }
+    },
+    {
+      "id": "vision-generative-diffusion",
+      "minutes": 35,
+      "title": {
+        "en": "Forward diffusion and noise targets",
+        "ru": "Прямая диффузия и шумовые цели"
+      },
+      "summary": {
+        "en": "Apply the diffusion marginal formula to aligned vectors; alpha_bar is in [0,1].",
+        "ru": "Примените формулу маргинального зашумления к выровненным векторам; alpha_bar в [0,1]."
+      },
+      "prerequisites": [
+        "vision-generative-gan"
+      ],
+      "blocks": [
+        {
+          "id": "vision-generative-diffusion-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A forward diffusion process gradually corrupts data with Gaussian noise. The marginal sample at time t can be drawn directly from clean input and noise using cumulative alpha product. A network often learns to predict noise conditioned on t; iterative reverse sampling requires a consistent scheduler and model definition. A single corruption formula is not a complete diffusion model.",
+            "ru": "Прямая диффузия постепенно зашумляет данные Gaussian noise. Маргинальная выборка в момент t получается напрямую из чистых данных и шума через кумулятивное произведение alpha. Сеть часто предсказывает шум с условием t; обратная итеративная выборка требует согласованного scheduler и модели. Одна формула зашумления не является полной диффузионной моделью."
+          }
+        },
+        {
+          "id": "vision-generative-diffusion-formula",
+          "type": "math",
+          "latex": "x_t=\\sqrt{\\bar\\alpha_t}x_0+\\sqrt{1-\\bar\\alpha_t}\\epsilon"
+        },
+        {
+          "id": "vision-generative-diffusion-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(math.sqrt(.25)*4+math.sqrt(.75)*0)"
+        },
+        {
+          "id": "vision-generative-diffusion-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement a timestep-conditioned tiny torch denoiser on generated shapes and compare predicted versus true noise at three timesteps. Do not call this a complete sampler until a reverse schedule is implemented.",
+            "ru": "Реализуйте малый torch-denoiser с условием timestep на фигурах, сравните истинный и предсказанный шум в трёх моментах. Не называйте это готовым sampler до реализации обратного расписания."
+          }
+        },
+        {
+          "id": "vision-generative-diffusion-lecture",
+          "type": "youtube-lecture",
+          "videoId": "Edr4uZFh4EE",
+          "title": {
+            "en": "CS231n Lecture 14: diffusion models",
+            "ru": "CS231n, лекция 14: диффузионные модели"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=Edr4uZFh4EE"
+        }
+      ],
+      "exercise": {
+        "id": "vision-generative-diffusion-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Apply the diffusion marginal formula to aligned vectors; alpha_bar is in [0,1].",
+          "ru": "Примените формулу маргинального зашумления к выровненным векторам; alpha_bar в [0,1]."
+        },
+        "starter": "def noisy(x,noise,alpha_bar):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Scale clean and noise terms by square roots.",
+          "ru": "Масштабируйте чистую и шумовую части квадратными корнями."
+        },
+        "explanation": {
+          "en": "Scale clean and noise terms by square roots.",
+          "ru": "Масштабируйте чистую и шумовую части квадратными корнями."
+        },
+        "solution": "def noisy(x,noise,alpha_bar):\n    import math\n    return [math.sqrt(alpha_bar)*a+math.sqrt(1-alpha_bar)*b for a,b in zip(x,noise)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "noisy([1,2],[8,9],1)==[1,2]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "noisy([1,2],[8,9],0)==[8,9]"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "noisy([4],[0],.25)==[2]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does alpha_bar approaching zero imply?",
+          "ru": "Что означает приближение alpha_bar к нулю?"
+        },
+        "choices": [
+          {
+            "en": "There is no noise",
+            "ru": "Шума нет"
+          },
+          {
+            "en": "The noise term dominates",
+            "ru": "Доминирует шум"
+          },
+          {
+            "en": "The clean term dominates",
+            "ru": "Доминирует чистый сигнал"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "The clean coefficient approaches zero and noise coefficient approaches one.",
+          "ru": "Коэффициент чистого сигнала стремится к нулю, шума — к единице."
+        }
+      }
+    },
+    {
+      "id": "vision-generative-evaluation",
+      "minutes": 25,
+      "title": {
+        "en": "Generation quality, diversity and provenance",
+        "ru": "Качество, разнообразие и происхождение генераций"
+      },
+      "summary": {
+        "en": "Compute class coverage for K allowed synthetic classes.",
+        "ru": "Вычислите покрытие K допустимых синтетических классов."
+      },
+      "prerequisites": [
+        "vision-generative-diffusion"
+      ],
+      "blocks": [
+        {
+          "id": "vision-generative-evaluation-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Generated image evaluation must distinguish perceptual quality, coverage and copying. A model may reproduce training images or generate convincing but inaccurate scenes. Use held-out references, nearest-neighbor checks and conditional correctness separately. On synthetic labeled data, class coverage is a transparent baseline; it does not replace FID or human evaluation on complex images. Record source rights, model version and known limitations.",
+            "ru": "Оценка генераций разделяет восприятие, покрытие и копирование. Модель может повторять обучающие изображения или генерировать убедительные, но неверные сцены. Применяйте тестовые эталоны, анализ ближайших соседей и условную корректность отдельно. На синтетической разметке покрытие классов — прозрачный baseline, не замена FID или оценке человека на сложных изображениях. Записывайте лицензии, версию и ограничения."
+          }
+        },
+        {
+          "id": "vision-generative-evaluation-formula",
+          "type": "math",
+          "latex": "C=\\frac{|\\{k:\\ n_k>0\\}|}{K}"
+        },
+        {
+          "id": "vision-generative-evaluation-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(len(set([0,0,2]))/3)"
+        },
+        {
+          "id": "vision-generative-evaluation-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Create a generated-sample contact sheet and compare nearest training samples, class coverage and held-out reconstruction metrics. Keep all data synthetic.",
+            "ru": "Создайте таблицу генераций и сравните ближайшие train-примеры, покрытие классов и тестовые метрики реконструкции. Все данные синтетические."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-generative-evaluation-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute class coverage for K allowed synthetic classes.",
+          "ru": "Вычислите покрытие K допустимых синтетических классов."
+        },
+        "starter": "def coverage(labels,k):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Count unique labels and divide by K; reject invalid labels.",
+          "ru": "Сосчитайте уникальные метки и разделите на K; отклоните невалидные."
+        },
+        "explanation": {
+          "en": "Count unique labels and divide by K; reject invalid labels.",
+          "ru": "Сосчитайте уникальные метки и разделите на K; отклоните невалидные."
+        },
+        "solution": "def coverage(labels,k):\n    if k<=0 or any(not 0<=x<k for x in labels): raise ValueError()\n    return len(set(labels))/k",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "coverage([0,0,2],3)==2/3"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "coverage([],4)==0"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "coverage([0,1],2)==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does coverage of all classes guarantee realistic samples?",
+          "ru": "Гарантирует ли покрытие всех классов реалистичность?"
+        },
+        "choices": [
+          {
+            "en": "No, quality within classes differs",
+            "ru": "Нет, качество внутри классов различается"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "Only on GPU",
+            "ru": "Только на GPU"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Class presence does not measure fidelity, novelty or internal variety.",
+          "ru": "Наличие класса не измеряет достоверность, новизну или внутриклассовое разнообразие."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "vision-generative-project",
+    "title": {
+      "en": "Shape diffusion prototype",
+      "ru": "Прототип диффузии фигур"
+    },
+    "summary": {
+      "en": "Study denoising with a small controlled dataset rather than pretending to train a production model. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Исследуйте denoising на малых контролируемых данных, не выдавая за production-модель. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Generate simple shape images with open synthetic labels.",
+        "ru": "Сгенерируйте простые изображения с синтетической разметкой."
+      },
+      {
+        "en": "Train a small time-conditioned denoiser and implement a documented reverse scheduler based on DDPM.",
+        "ru": "Обучите временной denoiser и реализуйте документированное обратное расписание DDPM."
+      },
+      {
+        "en": "Report noise prediction error, diversity, provenance and failures.",
+        "ru": "Сообщите ошибку предсказания шума, разнообразие, происхождение и провалы."
+      }
+    ],
+    "exercise": {
+      "id": "vision-generative-project-core",
+      "title": {
+        "en": "Toy denoising target evaluation",
+        "ru": "Оценка цели игрушечного denoising"
+      },
+      "description": {
+        "en": "Given clean pixels and aligned fixed noise, generate x_t using alpha_bar in [0,1] and calculate the mean squared error of an estimated noise vector against true noise. Return (x_t,MSE). This is only the diffusion training kernel, not a sampler, visual model or full local training project.",
+        "ru": "Для чистых пикселей и выровненного фиксированного шума с alpha_bar от 0 до 1 сгенерируйте x_t и вычислите MSE оценки шума против истинного; верните (x_t,MSE). Это лишь ядро обучения diffusion, не sampler, визуальная модель или полный локальный проект."
+      },
+      "starter": "def denoising_core(clean,noise,estimated_noise,alpha_bar):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Scale clean by sqrt(alpha_bar) and noise by sqrt(1-alpha_bar), then average squared noise prediction errors.",
+        "ru": "Масштабируйте clean на sqrt(alpha_bar), noise на sqrt(1-alpha_bar), затем усредните квадраты ошибки предсказания шума."
+      },
+      "explanation": {
+        "en": "The noise target loss tests a necessary operation, but successful reverse generation requires a trained time-conditioned model and schedule.",
+        "ru": "Ошибка цели шума проверяет необходимую операцию, но обратная генерация требует обученной временной модели и расписания."
+      },
+      "solution": "def denoising_core(clean,noise,estimated_noise,alpha_bar):\n    from math import sqrt\n    x=[sqrt(alpha_bar)*a+sqrt(1-alpha_bar)*b for a,b in zip(clean,noise)]\n    err=sum((a-b)**2 for a,b in zip(noise,estimated_noise))/len(noise)\n    return x,err",
+      "checks": [
+        {
+          "label": {
+            "en": "Clean endpoint",
+            "ru": "Чистая конечная точка"
+          },
+          "expression": "denoising_core([2,4],[1,3],[1,3],1)==([2,4],0)"
+        },
+        {
+          "label": {
+            "en": "Noise endpoint with prediction error",
+            "ru": "Шумовая точка с ошибкой"
+          },
+          "expression": "denoising_core([2,4],[1,3],[0,2],0)==([1,3],1)"
+        },
+        {
+          "label": {
+            "en": "Intermediate noise level",
+            "ru": "Промежуточный шум"
+          },
+          "expression": "denoising_core([4],[0],[3],.25)==([2],9)"
+        }
+      ]
+    }
+  }
+}

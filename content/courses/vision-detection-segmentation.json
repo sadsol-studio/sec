@@ -1,0 +1,1153 @@
+{
+  "id": "vision-detection-segmentation",
+  "direction": "computer-vision",
+  "requires": [
+    "vision-classification"
+  ],
+  "module": "vision-detection-segmentation",
+  "modules": [
+    {
+      "id": "vision-detection-segmentation-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "vision-detection-segmentation-iou",
+        "vision-detection-segmentation-matching",
+        "vision-detection-segmentation-nms"
+      ]
+    },
+    {
+      "id": "vision-detection-segmentation-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "vision-detection-segmentation-masks",
+        "vision-detection-segmentation-ap"
+      ]
+    },
+    {
+      "id": "vision-detection-segmentation-applied-extension",
+      "title": {
+        "en": "Architecture and applied experiments",
+        "ru": "Архитектура и прикладные эксперименты"
+      },
+      "lessons": [
+        "vision-detection-segmentation-detector-families",
+        "vision-detection-segmentation-unet",
+        "vision-detection-segmentation-pet-lab"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Object detection and segmentation",
+    "ru": "Детекция и сегментация объектов"
+  },
+  "track": {
+    "en": "Computer Vision",
+    "ru": "Компьютерное зрение"
+  },
+  "summary": {
+    "en": "Predict boxes and pixel masks, understand matching and metrics.",
+    "ru": "Предсказание рамок и масок, matching и метрики качества."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "vision-detection-segmentation-cs231n",
+      "title": {
+        "en": "CS231n course schedule and resources",
+        "ru": "Программа и материалы CS231n"
+      },
+      "author": "Stanford University",
+      "href": "https://cs231n.stanford.edu/2025/schedule.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-detection-segmentation-torch",
+      "title": {
+        "en": "PyTorch vision tutorial",
+        "ru": "Практикум PyTorch для изображений"
+      },
+      "author": "PyTorch",
+      "href": "https://docs.pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-detection-segmentation-yolo-paper",
+      "title": {
+        "en": "You Only Look Once (original paper)",
+        "ru": "Оригинальная статья YOLO"
+      },
+      "author": "Redmon et al.",
+      "href": "https://arxiv.org/abs/1506.02640",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-detection-segmentation-faster-rcnn-paper",
+      "title": {
+        "en": "Faster R-CNN: Region Proposal Networks",
+        "ru": "Статья Faster R-CNN"
+      },
+      "author": "Ren et al.",
+      "href": "https://arxiv.org/abs/1506.01497",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-detection-segmentation-unet-paper",
+      "title": {
+        "en": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+        "ru": "Оригинальная статья U-Net"
+      },
+      "author": "Ronneberger et al.",
+      "href": "https://arxiv.org/abs/1505.04597",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-detection-segmentation-oxford-pets",
+      "title": {
+        "en": "Oxford-IIIT Pet Dataset (CC BY-SA 4.0)",
+        "ru": "Oxford-IIIT Pet Dataset (CC BY-SA 4.0)"
+      },
+      "author": "Oxford Visual Geometry Group / IIIT Hyderabad",
+      "href": "https://www.robots.ox.ac.uk/~vgg/data/pets/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "vision-detection-segmentation-iou",
+      "minutes": 25,
+      "title": {
+        "en": "Bounding boxes and overlap",
+        "ru": "Рамки и пересечение"
+      },
+      "summary": {
+        "en": "Compute intersection-over-union for two half-open boxes.",
+        "ru": "Вычислите IoU двух полуоткрытых рамок."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-iou-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A box can be represented by half-open coordinates (x1,y1,x2,y2), so area is width times height with no plus-one. IoU compares geometric overlap, is scale-invariant under consistent scaling, and is zero for disjoint boxes. Invalid or degenerate boxes must be handled explicitly. Image-resize transforms must also transform labels.",
+            "ru": "Рамка задаётся полуоткрытыми координатами (x1,y1,x2,y2), площадь — ширина на высоту без прибавления единицы. IoU сравнивает пересечение, инвариантен к общему масштабу и равен нулю для непересекающихся рамок. Вырожденные рамки обрабатывайте явно. Изменение размера изображения должно менять и метки."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-iou-formula",
+          "type": "math",
+          "latex": "\\mathrm{IoU}(A,B)=\\frac{|A\\cap B|}{|A\\cup B|}"
+        },
+        {
+          "id": "vision-detection-segmentation-iou-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(1/(4+4-1))"
+        },
+        {
+          "id": "vision-detection-segmentation-iou-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Draw random rectangle predictions and ground truth using OpenCV; compare your implementation with torchvision.ops.box_iou.",
+            "ru": "Нарисуйте случайные рамки и эталоны OpenCV; сравните реализацию с torchvision.ops.box_iou."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-iou-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute intersection-over-union for two half-open boxes.",
+          "ru": "Вычислите IoU двух полуоткрытых рамок."
+        },
+        "starter": "def iou(a,b):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Clamp intersection dimensions to zero before multiplication.",
+          "ru": "Ограничьте размеры пересечения нулём до умножения."
+        },
+        "explanation": {
+          "en": "Clamp intersection dimensions to zero before multiplication.",
+          "ru": "Ограничьте размеры пересечения нулём до умножения."
+        },
+        "solution": "def iou(a,b):\n    def area(q): return max(0,q[2]-q[0])*max(0,q[3]-q[1])\n    inter=max(0,min(a[2],b[2])-max(a[0],b[0]))*max(0,min(a[3],b[3])-max(a[1],b[1]))\n    union=area(a)+area(b)-inter\n    return inter/union if union else 0.0",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(iou((0,0,2,2),(1,1,3,3))-1/7)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "iou((0,0,1,1),(0,0,1,1))==1"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "iou((0,0,1,1),(2,2,3,3))==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is IoU for identical nonempty boxes?",
+          "ru": "Какой IoU у одинаковых непустых рамок?"
+        },
+        "choices": [
+          {
+            "en": "0",
+            "ru": "0"
+          },
+          {
+            "en": "2",
+            "ru": "2"
+          },
+          {
+            "en": "1",
+            "ru": "1"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Intersection and union are the same area.",
+          "ru": "Площади пересечения и объединения равны."
+        }
+      }
+    },
+    {
+      "id": "vision-detection-segmentation-matching",
+      "minutes": 35,
+      "title": {
+        "en": "Matching candidates to objects",
+        "ru": "Сопоставление кандидатов объектам"
+      },
+      "summary": {
+        "en": "Rows are detections already sorted by confidence. Greedily match each one to the highest-overlap unused ground truth above or at the threshold, returning -1 if absent.",
+        "ru": "Строки — детекции по убыванию уверенности. Жадно назначьте каждой свободный эталон с максимальным IoU при IoU≥порог, иначе -1."
+      },
+      "prerequisites": [
+        "vision-detection-segmentation-iou"
+      ],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-matching-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Detectors predict a collection of boxes and classes. Two-stage detectors refine proposals; dense single-stage detectors predict on a grid; set-prediction methods use matching. In evaluation, one ground-truth object should usually match at most one detection. Greedy matching processed in descending confidence is not equivalent to global bipartite optimization. Duplicates count as false positives.",
+            "ru": "Детектор предсказывает коллекцию рамок и классов. Двухстадийный уточняет proposals, одностадийный выдаёт плотные предсказания сетки, set-prediction использует matching. При оценке эталонный объект обычно соответствует не более одной детекции. Жадное сопоставление по убывающей уверенности не эквивалентно глобальной оптимизации; дубликаты считаются ложными срабатываниями."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-matching-formula",
+          "type": "math",
+          "latex": "m_i=\\arg\\max_{j\\notin M}\\operatorname{IoU}(b_i,g_j)"
+        },
+        {
+          "id": "vision-detection-segmentation-matching-demo",
+          "type": "code",
+          "language": "python",
+          "code": "scores=[.9,.8,.2]\nprint(sorted(range(len(scores)),key=lambda i:-scores[i]))"
+        },
+        {
+          "id": "vision-detection-segmentation-matching-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Read the official CS231n detection lecture, compare dense-grid and set-based approaches on drawn rectangles.",
+            "ru": "Посмотрите лекцию CS231n о детекции и сравните подходы плотной сетки и множества на рисунках."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-matching-lecture",
+          "type": "youtube-lecture",
+          "videoId": "PTypu6GqEd4",
+          "title": {
+            "en": "CS231n Lecture 9: detection and segmentation",
+            "ru": "CS231n, лекция 9: детекция и сегментация"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=PTypu6GqEd4"
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-matching-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Rows are detections already sorted by confidence. Greedily match each one to the highest-overlap unused ground truth above or at the threshold, returning -1 if absent.",
+          "ru": "Строки — детекции по убыванию уверенности. Жадно назначьте каждой свободный эталон с максимальным IoU при IoU≥порог, иначе -1."
+        },
+        "starter": "def assign(overlaps,threshold):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Track used columns; ties can choose the smallest index.",
+          "ru": "Храните занятые столбцы; при равенстве берите меньший индекс."
+        },
+        "explanation": {
+          "en": "Track used columns; ties can choose the smallest index.",
+          "ru": "Храните занятые столбцы; при равенстве берите меньший индекс."
+        },
+        "solution": "def assign(overlaps,threshold):\n    used=set(); result=[]\n    for row in overlaps:\n        options=[j for j,v in enumerate(row) if j not in used and v>=threshold]\n        j=max(options,key=lambda j:row[j]) if options else -1\n        if j>=0: used.add(j)\n        result.append(j)\n    return result",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "assign([[.8,.2],[.9,.3]],.5)==[0,-1]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "assign([[.4,.7],[.8,.2]],.5)==[1,0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Two predictions match the same object. What is the duplicate in ordinary box evaluation?",
+          "ru": "Два предсказания соответствуют одному объекту. Как учитывается дубликат?"
+        },
+        "choices": [
+          {
+            "en": "An ignored true negative",
+            "ru": "Игнорируемый true negative"
+          },
+          {
+            "en": "A false positive",
+            "ru": "Ложное срабатывание"
+          },
+          {
+            "en": "Another true positive",
+            "ru": "Ещё один true positive"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Duplicate matches would artificially increase detected-object counts.",
+          "ru": "Повторные совпадения искусственно увеличили бы число найденных объектов."
+        }
+      }
+    },
+    {
+      "id": "vision-detection-segmentation-nms",
+      "minutes": 25,
+      "title": {
+        "en": "Non-maximum suppression",
+        "ru": "Подавление немаксимумов"
+      },
+      "summary": {
+        "en": "Implement single-class hard NMS given scores and a precomputed pairwise IoU matrix.",
+        "ru": "Реализуйте hard NMS одного класса по оценкам и заранее посчитанной матрице IoU."
+      },
+      "prerequisites": [
+        "vision-detection-segmentation-matching"
+      ],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-nms-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "NMS iteratively keeps a high-score candidate and suppresses overlapping lower-score candidates of the same class. The IoU threshold trades duplicate removal against accidentally merging nearby objects. Its output depends on confidence ordering; class-agnostic suppression can be wrong when different classes legitimately overlap. Soft-NMS reduces scores instead of strictly removing boxes.",
+            "ru": "NMS итеративно оставляет кандидата высокой уверенности и подавляет пересекающихся кандидатов меньшей уверенности того же класса. Порог IoU балансирует дубликаты и ошибочное объединение соседей. Результат зависит от порядка; class-agnostic NMS ошибается при законно пересекающихся классах. Soft-NMS снижает оценки вместо жёсткого удаления."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-nms-formula",
+          "type": "math",
+          "latex": "b_j\\;\\mathrm{removed}\\;\\mathrm{if}\\;\\mathrm{IoU}(b_i,b_j)>\\tau"
+        },
+        {
+          "id": "vision-detection-segmentation-nms-demo",
+          "type": "code",
+          "language": "python",
+          "code": "s=[.2,.9,.4]\nprint(sorted(range(3),key=lambda i:-s[i]))"
+        },
+        {
+          "id": "vision-detection-segmentation-nms-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Compare torchvision.ops.nms thresholds using two overlapping synthetic rectangles and a duplicate.",
+            "ru": "Сравните пороги torchvision.ops.nms на двух пересекающихся прямоугольниках и дубликате."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-nms-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Implement single-class hard NMS given scores and a precomputed pairwise IoU matrix.",
+          "ru": "Реализуйте hard NMS одного класса по оценкам и заранее посчитанной матрице IoU."
+        },
+        "starter": "def nms(scores,overlaps,threshold):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Select highest score and filter remaining candidates above the IoU threshold.",
+          "ru": "Выберите максимум и отфильтруйте остальных с IoU выше порога."
+        },
+        "explanation": {
+          "en": "Select highest score and filter remaining candidates above the IoU threshold.",
+          "ru": "Выберите максимум и отфильтруйте остальных с IoU выше порога."
+        },
+        "solution": "def nms(scores,overlaps,threshold):\n    pending=sorted(range(len(scores)),key=lambda i:-scores[i]); keep=[]\n    while pending:\n        i=pending.pop(0); keep.append(i)\n        pending=[j for j in pending if overlaps[i][j]<=threshold]\n    return keep",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "nms([.9,.8,.7],[[1,.8,0],[.8,1,0],[0,0,1]],.5)==[0,2]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "nms([.1,.9],[[1,0],[0,1]],.5)==[1,0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What can happen if NMS threshold is too low?",
+          "ru": "Что происходит при слишком малом пороге NMS?"
+        },
+        "choices": [
+          {
+            "en": "Nearby distinct objects can be suppressed",
+            "ru": "Соседние разные объекты могут подавиться"
+          },
+          {
+            "en": "All images grow",
+            "ru": "Все изображения увеличатся"
+          },
+          {
+            "en": "IoU becomes negative",
+            "ru": "IoU станет отрицательным"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Moderate overlap can arise from genuinely different objects.",
+          "ru": "Умеренное пересечение возможно и у разных объектов."
+        }
+      }
+    },
+    {
+      "id": "vision-detection-segmentation-masks",
+      "minutes": 25,
+      "title": {
+        "en": "Semantic and instance masks",
+        "ru": "Семантические и instance-маски"
+      },
+      "summary": {
+        "en": "Compute Dice for aligned binary masks flattened into lists; define empty-empty as perfect.",
+        "ru": "Вычислите Dice бинарных выровненных масок-списков; пустая-пустая — 1."
+      },
+      "prerequisites": [
+        "vision-detection-segmentation-nms"
+      ],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-masks-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Semantic segmentation assigns a class to each pixel; instance segmentation separates distinct objects of a class. Decoders use spatial features and upsampling, sometimes skip connections to recover local detail. Dice weights overlap relative to predicted plus true foreground. Decide how empty-empty masks are scored, and ignore unlabeled pixels consistently.",
+            "ru": "Семантическая сегментация назначает класс каждому пикселю; instance-сегментация разделяет отдельные объекты класса. Декодеры используют пространственные признаки и upsampling, часто skip-связи для деталей. Dice оценивает пересечение относительно суммы истинного и предсказанного foreground. Явно задайте оценку пустых масок и учитывайте неразмеченные пиксели."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-masks-formula",
+          "type": "math",
+          "latex": "D=\\frac{2|A\\cap B|}{|A|+|B|}"
+        },
+        {
+          "id": "vision-detection-segmentation-masks-demo",
+          "type": "code",
+          "language": "python",
+          "code": "p=[1,1,0]; y=[1,0,0]\nprint(2*sum(a*b for a,b in zip(p,y))/(sum(p)+sum(y)))"
+        },
+        {
+          "id": "vision-detection-segmentation-masks-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Create synthetic circles and polygons, train a tiny torch Conv2d encoder-decoder. Use nearest-neighbor interpolation for mask labels; compare Dice on held-out shapes.",
+            "ru": "Создайте синтетические круги и полигоны, обучите маленькую Conv2d encoder-decoder. Интерполируйте метки nearest-neighbor; сравните Dice на тестовых формах."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-masks-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute Dice for aligned binary masks flattened into lists; define empty-empty as perfect.",
+          "ru": "Вычислите Dice бинарных выровненных масок-списков; пустая-пустая — 1."
+        },
+        "starter": "def dice(p,y):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Count both areas and double overlap.",
+          "ru": "Сосчитайте обе площади и удвойте пересечение."
+        },
+        "explanation": {
+          "en": "Count both areas and double overlap.",
+          "ru": "Сосчитайте обе площади и удвойте пересечение."
+        },
+        "solution": "def dice(p,y):\n    s=sum(p)+sum(y)\n    return 2*sum(a*b for a,b in zip(p,y))/s if s else 1.0",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(dice([1,1,0],[1,0,0])-2/3)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "dice([0,0],[0,0])==1"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "dice([1,0],[0,1])==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which task distinguishes two touching instances of the same class?",
+          "ru": "Какая задача различает два соприкасающихся объекта одного класса?"
+        },
+        "choices": [
+          {
+            "en": "Only semantic segmentation",
+            "ru": "Только семантическая сегментация"
+          },
+          {
+            "en": "Global classification",
+            "ru": "Глобальная классификация"
+          },
+          {
+            "en": "Instance segmentation",
+            "ru": "Instance segmentation"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Separate instance identities are required.",
+          "ru": "Нужны отдельные идентификаторы экземпляров."
+        }
+      }
+    },
+    {
+      "id": "vision-detection-segmentation-ap",
+      "minutes": 25,
+      "title": {
+        "en": "Precision-recall and average precision",
+        "ru": "Precision-recall и AP"
+      },
+      "summary": {
+        "en": "Compute non-interpolated toy AP from ranked TP flags and ground-truth count. Zero if num_gt is zero.",
+        "ru": "Вычислите игрушечный неинтерполированный AP из отсортированных TP-флагов и числа эталонов. Ноль при num_gt=0."
+      },
+      "prerequisites": [
+        "vision-detection-segmentation-masks"
+      ],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-ap-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Detection ranking matters because changing confidence threshold changes precision and recall. Average precision summarizes a precision-recall curve under a declared matching and integration convention. Real benchmarks average across classes and often multiple IoU thresholds; a toy AP calculation is not COCO mAP. Ground truth with no prediction remains a false negative.",
+            "ru": "Порядок детекций важен: изменение порога уверенности меняет precision и recall. Average precision суммирует PR-кривую по выбранной схеме matching и интегрирования. Реальные бенчмарки усредняют классы и часто несколько IoU-порогов; игрушечный AP не равен COCO mAP. Эталон без предсказания остаётся FN."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-ap-formula",
+          "type": "math",
+          "latex": "AP=\\frac{1}{N_{gt}}\\sum_{i:t_i=1}\\frac{\\sum_{j\\le i}t_j}{i}"
+        },
+        {
+          "id": "vision-detection-segmentation-ap-demo",
+          "type": "code",
+          "language": "python",
+          "code": "hits=[1,0,1]\nprint((1+2/3)/2)"
+        },
+        {
+          "id": "vision-detection-segmentation-ap-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Generate predictions with duplicate and missed synthetic parts. Plot a precision-recall curve for two IoU thresholds.",
+            "ru": "Создайте предсказания с дубликатами и пропусками синтетических деталей. Постройте PR-кривую для двух порогов IoU."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-ap-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute non-interpolated toy AP from ranked TP flags and ground-truth count. Zero if num_gt is zero.",
+          "ru": "Вычислите игрушечный неинтерполированный AP из отсортированных TP-флагов и числа эталонов. Ноль при num_gt=0."
+        },
+        "starter": "def ap(hits,num_gt):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Accumulate precision only when recall increases.",
+          "ru": "Накапливайте precision, только когда растёт recall."
+        },
+        "explanation": {
+          "en": "Accumulate precision only when recall increases.",
+          "ru": "Накапливайте precision, только когда растёт recall."
+        },
+        "solution": "def ap(hits,num_gt):\n    if not num_gt: return 0.0\n    count=0; area=0.0\n    for i,v in enumerate(hits,1):\n        if v:\n            count+=1; area+=count/i\n    return area/num_gt",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(ap([1,0,1],2)-5/6)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "ap([1],2)==.5"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "ap([],2)==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What needs reporting beside AP?",
+          "ru": "Что нужно указать вместе с AP?"
+        },
+        "choices": [
+          {
+            "en": "Only optimizer name",
+            "ru": "Только оптимизатор"
+          },
+          {
+            "en": "Matching threshold and averaging convention",
+            "ru": "Порог matching и способ усреднения"
+          },
+          {
+            "en": "Only screen size",
+            "ru": "Только размер экрана"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Different conventions yield incomparable AP values.",
+          "ru": "Разные правила дают несопоставимые AP."
+        }
+      }
+    },
+    {
+      "id": "vision-detection-segmentation-detector-families",
+      "minutes": 30,
+      "title": {
+        "en": "YOLO and Faster R-CNN architectures",
+        "ru": "Архитектуры YOLO и Faster R-CNN"
+      },
+      "summary": {
+        "en": "Compare single-stage grid predictions with region proposal and refinement.",
+        "ru": "Сравните одностадийные предсказания сетки с proposals и уточнением."
+      },
+      "prerequisites": [
+        "vision-detection-segmentation-ap"
+      ],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-detector-families-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and practical details",
+            "ru": "Концепция и практические детали"
+          },
+          "text": {
+            "en": "Original YOLO (2015) unified detection as predictions of box geometry, object confidence and category probabilities in a single model; later YOLO-family designs have different heads, box parameterizations and matching rules. Faster R-CNN (2015) shares convolutional features between a Region Proposal Network (RPN) and region classification/regression stage. RPN proposes candidate regions, and region features (traditionally RoI pooling; later models often use RoIAlign) refine category and box. Two-stage and single-stage implementations may both use postprocessing such as NMS. Compare their recall, precision and latency on the same dataset, threshold convention and hardware; not all single-stage models are faster in practice. Only benign object detection examples are used here.",
+            "ru": "Оригинальный YOLO (2015) объединяет детекцию в предсказание геометрии рамок, object confidence и вероятностей класса одной моделью; последующие версии YOLO имеют другие головы, параметризации и matching. Faster R-CNN (2015) разделяет признаки свёрток между Region Proposal Network (RPN) и стадией классификации/регрессии региона. RPN предлагает области; признаки области (изначально RoI pooling, позднее часто RoIAlign) уточняют класс и рамку. Обе семьи могут использовать postprocessing, например NMS. Сравнивайте recall, precision и задержку на одинаковом датасете, порогах и устройстве; не все одностадийные модели быстрее на практике. Используются только безопасные примеры детекции предметов."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-detector-families-math",
+          "type": "math",
+          "latex": "s_c=P(\\mathrm{object})P(c\\mid\\mathrm{object})"
+        },
+        {
+          "id": "vision-detection-segmentation-detector-families-example",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "print([0.8*p for p in [0.2,0.8]])"
+        },
+        {
+          "id": "vision-detection-segmentation-detector-families-yolo-paper",
+          "type": "link",
+          "href": "https://arxiv.org/abs/1506.02640",
+          "title": {
+            "en": "You Only Look Once (original paper)",
+            "ru": "Оригинальная статья YOLO"
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-detector-families-faster-rcnn-paper",
+          "type": "link",
+          "href": "https://arxiv.org/abs/1506.01497",
+          "title": {
+            "en": "Faster R-CNN: Region Proposal Networks",
+            "ru": "Статья Faster R-CNN"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-detector-families-exercise",
+        "title": {
+          "en": "Implement the core",
+          "ru": "Реализуйте ядро"
+        },
+        "description": {
+          "en": "For each candidate, assign the highest-probability class (lowest index on ties), compute objectness*class probability, keep scores >= threshold, sort by descending score with input order for ties. Return tuples (candidate index,class index,score). This is a simplified scoring example, not a complete implementation of either detector.",
+          "ru": "Для каждого кандидата назначьте класс с максимальной вероятностью (наименьший индекс при равенстве), умножьте objectness на вероятность класса, оставьте score >= threshold и отсортируйте по убыванию score с исходным порядком при равенстве. Верните (индекс кандидата, индекс класса, score). Это упрощённый scoring, не реализация целого детектора."
+        },
+        "starter": "def rank_candidates(objectness,class_probs,threshold):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use max over class indices, multiply scores, then sort selected tuples by negative score.",
+          "ru": "Найдите max по индексам классов, перемножьте оценки, отсортируйте отобранные кортежи по отрицательному score."
+        },
+        "explanation": {
+          "en": "Candidate confidence helps order decisions, but matching and NMS are separate components, and scores need validation.",
+          "ru": "Уверенность упорядочивает кандидатов, но matching и NMS — отдельные операции, а оценки требуют валидации."
+        },
+        "solution": "def rank_candidates(objectness,class_probs,threshold):\n    result=[]\n    for i,(obj,p) in enumerate(zip(objectness,class_probs)):\n        c=max(range(len(p)),key=lambda j:p[j])\n        score=obj*p[c]\n        if score>=threshold: result.append((i,c,score))\n    return sorted(result,key=lambda t:-t[2])",
+        "checks": [
+          {
+            "label": {
+              "en": "Confidence ordering",
+              "ru": "Порядок уверенности"
+            },
+            "expression": "rank_candidates([.5,1],[[.2,.8],[.5,.5]],0)==[(1,0,.5),(0,1,.4)]"
+          },
+          {
+            "label": {
+              "en": "Threshold and ties",
+              "ru": "Порог и равенство"
+            },
+            "expression": "rank_candidates([.5,.5],[[1,0],[0,1]],.5)==[(0,0,.5),(1,1,.5)]"
+          },
+          {
+            "label": {
+              "en": "Reject low confidence",
+              "ru": "Отбрасывание малой уверенности"
+            },
+            "expression": "rank_candidates([.2],[[.5,.5]],.2)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which description explains the main distinction of Faster R-CNN?",
+          "ru": "Что описывает основное отличие Faster R-CNN?"
+        },
+        "choices": [
+          {
+            "en": "An RPN proposes regions refined by a region head",
+            "ru": "RPN предлагает области для уточнения region head"
+          },
+          {
+            "en": "It never learns box coordinates",
+            "ru": "Он не учит координаты рамок"
+          },
+          {
+            "en": "It has no convolutional features",
+            "ru": "У него нет свёрточных признаков"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Faster R-CNN uses a learned proposal stage and shared features followed by refinement.",
+          "ru": "Faster R-CNN использует обучаемый proposal и общие признаки, затем уточнение."
+        }
+      }
+    },
+    {
+      "id": "vision-detection-segmentation-unet",
+      "minutes": 45,
+      "title": {
+        "en": "U-Net, skip connections and aligned masks",
+        "ru": "U-Net, skip-связи и выравнивание масок"
+      },
+      "summary": {
+        "en": "Understand encoder-decoder resolution recovery and mask-specific interpolation.",
+        "ru": "Разберите восстановление разрешения encoder-decoder и интерполяцию масок."
+      },
+      "prerequisites": [
+        "vision-detection-segmentation-detector-families"
+      ],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-unet-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and practical details",
+            "ru": "Концепция и практические детали"
+          },
+          "text": {
+            "en": "U-Net builds a contracting encoder to extract context and an expanding decoder that recovers spatial detail. Encoder skip connections concatenate high-resolution features with decoder features, retaining localization cues lost through downsampling. Original U-Net cropped spatial maps before concatenating; many padded versions instead align tensor sizes explicitly. Nearest-neighbor interpolation preserves discrete mask labels, unlike bilinear interpolation. Training loss can combine per-pixel cross-entropy and Dice, but evaluation must specify how ambiguous/boundary pixels are treated.",
+            "ru": "U-Net строит сжимающий encoder для контекста и расширяющий decoder для восстановления пространственных деталей. Skip-связи конкатенируют признаки encoder высокого разрешения и decoder, сохраняя локализацию, потерянную при downsampling. Исходный U-Net обрезал карты до конкатенации; многие padded-версии явно согласуют размеры. Nearest-neighbor сохраняет дискретные метки масок, в отличие от bilinear. Loss может объединять покадровую cross-entropy и Dice; при оценке явно задайте обработку границ и неоднозначных пикселей."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-unet-math",
+          "type": "math",
+          "latex": "z_i=\\mathrm{concat}(\\mathrm{Up}(z_{i+1}),e_i)"
+        },
+        {
+          "id": "vision-detection-segmentation-unet-example",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "m=[[1,0],[0,1]]\nprint([[m[i//2][j//2] for j in range(4)] for i in range(4)])"
+        },
+        {
+          "id": "vision-detection-segmentation-unet-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\n# Minimal U-shaped network, random weights, padded convolution preserves sizes.\nenc=nn.Sequential(nn.Conv2d(1,8,3,padding=1),nn.ReLU())\nbottom=nn.Sequential(nn.MaxPool2d(2),nn.Conv2d(8,16,3,padding=1),nn.ReLU())\nup=nn.ConvTranspose2d(16,8,2,stride=2)\nhead=nn.Conv2d(16,3,1)\nx=torch.zeros(2,1,32,32)\nskip=enc(x)\nprediction=head(torch.cat([up(bottom(skip)),skip],dim=1))\nprint(prediction.shape) # B,C,H,W"
+        },
+        {
+          "id": "vision-detection-segmentation-unet-unet-paper",
+          "type": "link",
+          "href": "https://arxiv.org/abs/1505.04597",
+          "title": {
+            "en": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+            "ru": "Оригинальная статья U-Net"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-unet-exercise",
+        "title": {
+          "en": "Implement the core",
+          "ru": "Реализуйте ядро"
+        },
+        "description": {
+          "en": "Nearest-neighbor integer-factor upsample of a nonempty rectangular categorical mask. Return expanded list of lists, never interpolate numeric class IDs.",
+          "ru": "Nearest-neighbor увеличение непустой прямоугольной категориальной маски на целый factor. Верните увеличенный список списков, не интерполируйте ID классов числами."
+        },
+        "starter": "def mask_upsample(mask, factor):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Output pixel i,j reads source i//factor,j//factor.",
+          "ru": "Выходной пиксель i,j считывает источник i//factor,j//factor."
+        },
+        "explanation": {
+          "en": "Categorical interpolation must retain discrete labels; skip connection alignment is a separate feature operation.",
+          "ru": "Категориальная интерполяция сохраняет дискретные метки; согласование skip — отдельная операция над признаками."
+        },
+        "solution": "def mask_upsample(mask,factor):\n    if factor<=0: raise ValueError()\n    return [[mask[i//factor][j//factor] for j in range(len(mask[0])*factor)] for i in range(len(mask)*factor)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Two by two repetition",
+              "ru": "Повторение 2×2"
+            },
+            "expression": "mask_upsample([[1,2]],2)==[[1,1,2,2],[1,1,2,2]]"
+          },
+          {
+            "label": {
+              "en": "Preserve categories",
+              "ru": "Сохранение классов"
+            },
+            "expression": "set(sum(mask_upsample([[0,3],[5,1]],3),[]))=={0,1,3,5}"
+          },
+          {
+            "label": {
+              "en": "Identity",
+              "ru": "Тождество"
+            },
+            "expression": "mask_upsample([[2],[4]],1)==[[2],[4]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why not bilinearly resize class IDs?",
+          "ru": "Почему нельзя bilinear увеличивать ID классов?"
+        },
+        "choices": [
+          {
+            "en": "Bilinear may create values without valid class meaning",
+            "ru": "Bilinear создаёт значения без смысла класса"
+          },
+          {
+            "en": "Nearest-neighbor changes color format",
+            "ru": "Nearest-neighbor меняет цветовой формат"
+          },
+          {
+            "en": "The image no longer has pixels",
+            "ru": "В изображении исчезают пиксели"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Interpolating category indices yields artificial numeric labels between classes.",
+          "ru": "Интерполяция категориальных ID создаёт искусственные значения между классами."
+        }
+      }
+    },
+    {
+      "id": "vision-detection-segmentation-pet-lab",
+      "minutes": 45,
+      "title": {
+        "en": "Local lab: pet boxes and segmentation",
+        "ru": "Локальная лаборатория: рамки и сегментация животных"
+      },
+      "summary": {
+        "en": "Train a small controlled instance-segmentation experiment on manually selected lawful animal-only images.",
+        "ru": "Обучите контролируемый небольшой instance-segmentation эксперимент на вручную выбранных разрешённых фотографиях животных."
+      },
+      "prerequisites": [
+        "vision-detection-segmentation-unet"
+      ],
+      "blocks": [
+        {
+          "id": "vision-detection-segmentation-pet-lab-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and practical details",
+            "ru": "Концепция и практические детали"
+          },
+          "text": {
+            "en": "Oxford-IIIT Pet Dataset's official page provides images and annotations under CC BY-SA 4.0, including head boxes and foreground/background trimaps. Preserve attribution and comply with share-alike when redistributing adaptations. Manually prepare a small disjoint animal-only subset from the official trainval/test lists; exclude photos containing people and any image with unclear rights. No automatic download is performed. In this lab use trimap labels: 1 = foreground, 2 = background, 3 = boundary; deliberately define foreground-only mask and treat boundary as background for this demonstration. Derive a full-foreground half-open box from that mask, which is not the original head-box annotation. To learn joint box and mask predictions, a Mask R-CNN adds a mask head to the Faster R-CNN approach. Code starts randomly initialized, runs on local CPU or GPU, and is a tiny training smoke experiment, not pretrained quality. Report score threshold, missing detections, box IoU and mask Dice on an untouched selected test subset. Use an explicit held-out protocol before any hyperparameter selection. The browser exercise only validates mask-to-box geometry.",
+            "ru": "Официальная страница Oxford-IIIT Pet Dataset предоставляет изображения и аннотации по CC BY-SA 4.0, в том числе рамки головы и foreground/background trimaps. Укажите авторство и соблюдайте share-alike при распространении адаптаций. Вручную подготовьте небольшую непересекающуюся выборку только животных из официальных trainval/test; исключите фото с людьми и неясными правами. Автоматической загрузки нет. Метки trimap: 1 — foreground, 2 — background, 3 — boundary; для демонстрации сознательно задаём foreground-only, считая boundary фоном. Получаем полуоткрытую рамку всей области foreground из маски — это не исходная разметка рамки головы. Для совместного обучения рамок и масок Mask R-CNN добавляет mask head к Faster R-CNN. Код стартует со случайных весов на локальном CPU/GPU, это малый пробный запуск обучения, а не качество предобученной модели. Укажите порог score, пропуски, box IoU и Dice на нетронутом выбранном test. Для подбора гиперпараметров выделите отдельный validation. Браузерное задание проверяет только геометрию mask-to-box."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-pet-lab-math",
+          "type": "math",
+          "latex": "b=(\\min x,\\min y,\\max x+1,\\max y+1)"
+        },
+        {
+          "id": "vision-detection-segmentation-pet-lab-example",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "points=[(1,0),(3,2)]\nprint((min(x for x,y in points),min(y for x,y in points),max(x for x,y in points)+1,max(y for x,y in points)+1))"
+        },
+        {
+          "id": "vision-detection-segmentation-pet-lab-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# LOCAL: manually extract authorized Oxford-IIIT Pet files into data/pets.\n# Prepare train_ids.txt and test_ids.txt yourself, one animal-only image stem per line,\n# from distinct official trainval/test splits. Review images/rights beforehand.\n# Keep attribution and share-alike obligations; do not auto-download.\nfrom pathlib import Path\nfrom PIL import Image\nimport numpy as np\nimport torch\nfrom torchvision.models.detection import maskrcnn_resnet50_fpn\nfrom torchvision.ops import box_iou\nfrom torchvision.transforms import functional as F\n\nroot=Path('data/pets')\ndef ids(filename):\n    return [x.strip() for x in (root/filename).read_text().splitlines() if x.strip()]\ntrain_ids=ids('train_ids.txt'); test_ids=ids('test_ids.txt')\nassert train_ids and test_ids and not set(train_ids)&set(test_ids)\ndef sample(stem):\n    img=F.to_tensor(Image.open(root/'images'/f'{stem}.jpg').convert('RGB'))\n    trimap=np.array(Image.open(root/'annotations'/'trimaps'/f'{stem}.png'))\n    mask=torch.from_numpy((trimap==1).copy()).to(torch.uint8)\n    assert img.shape[-2:]==mask.shape\n    yy,xx=torch.where(mask>0)\n    assert len(xx)>0\n    box=torch.tensor([[xx.min().item(),yy.min().item(),\n                       xx.max().item()+1,yy.max().item()+1]],dtype=torch.float32)\n    return img,{'boxes':box,'labels':torch.ones(1,dtype=torch.int64),\n                'masks':mask[None]}\n\ntorch.manual_seed(7)\ndevice=torch.device('cuda' if torch.cuda.is_available() else 'cpu')\nmodel=maskrcnn_resnet50_fpn(weights=None,weights_backbone=None,num_classes=2,\n                           min_size=128,max_size=256).to(device)\nopt=torch.optim.Adam(model.parameters(),lr=1e-4)\n# Tiny smoke-training run; increase data/epochs locally for meaningful quality.\nmodel.train()\nfor stem in train_ids[:8]:\n    img,target=sample(stem)\n    loss=sum(model([img.to(device)],[{k:v.to(device) for k,v in target.items()}]).values())\n    opt.zero_grad(); loss.backward(); opt.step()\nmodel.eval()\nscores=[]\nwith torch.no_grad():\n    for stem in test_ids[:8]:\n        img,target=sample(stem)\n        out=model([img.to(device)])[0]\n        if len(out['scores'])==0 or float(out['scores'][0])<.5:\n            scores.append((0.,0.)); continue\n        pred=(out['masks'][0,0].cpu()>=.5)\n        true=target['masks'][0].bool()\n        dice=float(2*(pred&true).sum()/(pred.sum()+true.sum()))\n        iou=float(box_iou(out['boxes'][:1].cpu(),target['boxes'])[0,0])\n        scores.append((iou,dice))\nprint({'per_image_box_iou_dice':scores,\n       'means':tuple(np.mean(scores,axis=0))})"
+        },
+        {
+          "id": "vision-detection-segmentation-pet-lab-oxford-pets",
+          "type": "link",
+          "href": "https://www.robots.ox.ac.uk/~vgg/data/pets/",
+          "title": {
+            "en": "Oxford-IIIT Pet Dataset (CC BY-SA 4.0)",
+            "ru": "Oxford-IIIT Pet Dataset (CC BY-SA 4.0)"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-detection-segmentation-pet-lab-exercise",
+        "title": {
+          "en": "Implement the core",
+          "ru": "Реализуйте ядро"
+        },
+        "description": {
+          "en": "For a rectangular trimap, treat label 1 as foreground only. Return its half-open bounding box (x1,y1,x2,y2) or None when there is no foreground.",
+          "ru": "Для прямоугольной trimap считайте foreground только метку 1. Верните её полуоткрытую рамку (x1,y1,x2,y2) или None при отсутствии foreground."
+        },
+        "starter": "def foreground_box(trimap):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Collect foreground (x,y) positions; min gives the lower bound, max+1 gives the upper bound.",
+          "ru": "Соберите foreground координаты (x,y); min — нижняя граница, max+1 — верхняя."
+        },
+        "explanation": {
+          "en": "The box derived from a region is reproducible given the boundary policy and coordinate convention.",
+          "ru": "Рамка области воспроизводима при заданной обработке границы и соглашении координат."
+        },
+        "solution": "def foreground_box(trimap):\n    p=[(x,y) for y,row in enumerate(trimap) for x,v in enumerate(row) if v==1]\n    if not p: return None\n    xs,ys=zip(*p)\n    return min(xs),min(ys),max(xs)+1,max(ys)+1",
+        "checks": [
+          {
+            "label": {
+              "en": "One foreground pixel",
+              "ru": "Один foreground-пиксель"
+            },
+            "expression": "foreground_box([[2,2],[3,1]])==(1,1,2,2)"
+          },
+          {
+            "label": {
+              "en": "Ignored boundary expands no box",
+              "ru": "Граница не расширяет рамку"
+            },
+            "expression": "foreground_box([[3,3,3],[3,1,1],[2,2,2]])==(1,1,3,2)"
+          },
+          {
+            "label": {
+              "en": "No foreground",
+              "ru": "Нет foreground"
+            },
+            "expression": "foreground_box([[2,3],[3,2]]) is None"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can a mask-derived full-pet box be compared as the same target as a labeled head box?",
+          "ru": "Можно ли сравнивать рамку всего животного из маски как ту же цель, что исходную рамку головы?"
+        },
+        "choices": [
+          {
+            "en": "Yes without qualification",
+            "ru": "Да без оговорок"
+          },
+          {
+            "en": "No, they define different geometric targets",
+            "ru": "Нет, это различные геометрические цели"
+          },
+          {
+            "en": "Only whenever the model is fast",
+            "ru": "Только если модель быстрая"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "A head ROI and entire foreground extent have different annotation semantics.",
+          "ru": "ROI головы и вся область foreground обладают разной семантикой разметки."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "vision-detection-segmentation-project",
+    "title": {
+      "en": "Geometric part detector",
+      "ru": "Детектор геометрических деталей"
+    },
+    "summary": {
+      "en": "Evaluate detection and masks on scenes with only generated shapes. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Оцените детекцию и маски сцен с генерируемыми фигурами. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Generate labeled boxes and instance masks with controlled overlap.",
+        "ru": "Сгенерируйте размеченные рамки и instance-маски с управляемым пересечением."
+      },
+      {
+        "en": "Use torchvision model interfaces locally to prototype a small detector; report memory and latency.",
+        "ru": "Используйте интерфейсы torchvision для малого детектора; оцените память и задержку."
+      },
+      {
+        "en": "Report AP convention, Dice, and visible duplicate/missed examples.",
+        "ru": "Укажите метод AP, Dice и визуальные примеры дубликатов/пропусков."
+      }
+    ],
+    "exercise": {
+      "id": "vision-detection-segmentation-project-core",
+      "title": {
+        "en": "One-object box and mask quality",
+        "ru": "Качество рамки и маски одного объекта"
+      },
+      "description": {
+        "en": "For one synthetic object, calculate (box IoU, mask Dice) for two half-open boxes and flat aligned binary masks; zero for empty box union, one for empty mask pair. The local detector/mask model remains a separate experiment.",
+        "ru": "Для одного синтетического объекта вычислите (IoU рамок, Dice масок) двух полуоткрытых рамок и плоских выровненных бинарных масок; ноль при пустом объединении рамок, единица при двух пустых масках. Локальное обучение модели детекции/масок остаётся отдельным экспериментом."
+      },
+      "starter": "def shape_quality(box,pred_box,mask,pred_mask):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Calculate intersection and union for boxes, then twice the common foreground divided by the total mask foreground.",
+        "ru": "Вычислите пересечение и объединение рамок, затем удвоенное пересечение пикселей переднего плана поделите на суммарный foreground масок."
+      },
+      "explanation": {
+        "en": "Box quality and pixel quality are distinct: a correct rectangle need not imply an accurate shape mask.",
+        "ru": "Качество рамки и пикселей различно: правильная рамка не гарантирует точную маску формы."
+      },
+      "solution": "def shape_quality(box,pred_box,mask,pred_mask):\n    def area(b): return max(0,b[2]-b[0])*max(0,b[3]-b[1])\n    w=max(0,min(box[2],pred_box[2])-max(box[0],pred_box[0]))\n    h=max(0,min(box[3],pred_box[3])-max(box[1],pred_box[1]))\n    inter=w*h\n    union=area(box)+area(pred_box)-inter\n    m=sum(mask)+sum(pred_mask)\n    return inter/union if union else 0.0, 2*sum(a*b for a,b in zip(mask,pred_mask))/m if m else 1.0",
+      "checks": [
+        {
+          "label": {
+            "en": "Perfect agreement",
+            "ru": "Полное совпадение"
+          },
+          "expression": "shape_quality((0,0,2,2),(0,0,2,2),[1,0],[1,0])==(1,1)"
+        },
+        {
+          "label": {
+            "en": "Partially overlapping shapes",
+            "ru": "Частичное совпадение"
+          },
+          "expression": "shape_quality((0,0,2,2),(1,1,3,3),[1,1,0],[1,0,0])==(1/7,2/3)"
+        },
+        {
+          "label": {
+            "en": "Disjoint boxes and masks",
+            "ru": "Нет пересечения"
+          },
+          "expression": "shape_quality((0,0,1,1),(3,3,4,4),[1,0],[0,1])==(0,0)"
+        }
+      ]
+    }
+  }
+}

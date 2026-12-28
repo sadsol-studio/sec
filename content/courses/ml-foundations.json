@@ -2,8 +2,8 @@
   "id": "ml-foundations",
   "direction": "machine-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "scientific-python",
+    "statistics"
   ],
   "module": "ml-foundations-module",
   "modules": [
@@ -19,7 +19,9 @@
         "ml-foundations-cross-validation",
         "ml-foundations-regression-metrics",
         "ml-foundations-classification",
-        "ml-foundations-thresholds"
+        "ml-foundations-thresholds",
+        "ml-foundations-search",
+        "ml-foundations-nested-cv"
       ]
     }
   ],
@@ -66,6 +68,26 @@
       },
       "author": "scikit-learn",
       "href": "https://scikit-learn.org/stable/user_guide.html",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-foundations-search-source",
+      "title": {
+        "en": "Grid search and random search",
+        "ru": "Grid search и random search"
+      },
+      "author": "scikit-learn",
+      "href": "https://scikit-learn.org/stable/modules/grid_search.html",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-foundations-nested-cv-source",
+      "title": {
+        "en": "Nested cross-validation",
+        "ru": "Вложенная кросс-валидация"
+      },
+      "author": "scikit-learn",
+      "href": "https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html",
       "usage": "reference"
     }
   ],
@@ -675,6 +697,255 @@
         "explanation": {
           "en": "More cases qualify as positive.",
           "ru": "Больше объектов становятся положительными."
+        }
+      }
+    },
+    {
+      "id": "ml-foundations-search",
+      "title": {
+        "en": "Grid search and random search",
+        "ru": "Grid search и random search"
+      },
+      "summary": {
+        "en": "Compare candidate budgets without test leakage",
+        "ru": "Сравнивайте бюджеты подбора без утечки теста"
+      },
+      "minutes": 40,
+      "prerequisites": [
+        "ml-foundations-thresholds"
+      ],
+      "blocks": [
+        {
+          "id": "ml-foundations-search-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Grid search and random search",
+            "ru": "Grid search и random search"
+          },
+          "text": {
+            "en": "Grid search evaluates Cartesian combinations of a discrete parameter grid; total runs grow multiplicatively. Random search samples from distributions or lists, often exploring more distinct values of influential parameters under a fixed budget. Both require a validation scheme and fixed scoring protocol. Fit preprocessing inside each fold, record seeds and reserve a final test.",
+            "ru": "Grid search перебирает декартово произведение сетки параметров; число запусков растёт мультипликативно. Random search берёт случайные значения из распределений или списков и при фиксированном бюджете часто исследует больше значений важных параметров. Оба требуют схемы валидации и метрики. Обучайте предобработку внутри фолдов, фиксируйте seed и оставляйте финальный тест."
+          }
+        },
+        {
+          "id": "ml-foundations-search-formula",
+          "type": "math",
+          "latex": "N=\\prod_j|G_j|"
+        },
+        {
+          "id": "ml-foundations-search-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab, requires the packages imported below. Use a separate environment; this code is not run by the browser exercise.",
+            "ru": "Дополнительная лабораторная локально/Colab, требует установленных импортируемых пакетов. Используйте отдельную среду; это не браузерное задание."
+          }
+        },
+        {
+          "id": "ml-foundations-search-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from sklearn.datasets import load_wine\nfrom sklearn.model_selection import GridSearchCV, RandomizedSearchCV, StratifiedKFold\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\nX,y=load_wine(return_X_y=True)\npipe=make_pipeline(StandardScaler(),SVC())\nspace={\"svc__C\":[.1,1,10,100],\"svc__gamma\":[.001,.01,.1]}\nfolds=StratifiedKFold(3,shuffle=True,random_state=0)\nfor search in [GridSearchCV(pipe,space,cv=folds),RandomizedSearchCV(pipe,space,n_iter=4,cv=folds,random_state=0)]:\n    search.fit(X,y)\n    print(search.best_params_,search.best_score_)"
+        },
+        {
+          "id": "ml-foundations-search-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/modules/grid_search.html",
+          "title": {
+            "en": "Primary reference",
+            "ru": "Первичный источник"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-foundations-search-practice",
+        "title": {
+          "en": "Computational practice",
+          "ru": "Вычислительная практика"
+        },
+        "description": {
+          "en": "Build parameter combinations and return a reproducible random subset.",
+          "ru": "Постройте комбинации параметров и воспроизводимое случайное подмножество."
+        },
+        "starter": "def grid(a,b):\n    pass\ndef sample(items,n,seed):\n    pass",
+        "solution": "import random\ndef grid(a,b):\n    return [(x,y) for x in a for y in b]\ndef sample(items,n,seed):\n    return random.Random(seed).sample(items,n)",
+        "hint": {
+          "en": "Write the requested function and check edge cases.",
+          "ru": "Реализуйте функцию и проверьте граничные случаи."
+        },
+        "explanation": {
+          "en": "The reference code applies the lesson definition to explicit numerical inputs.",
+          "ru": "Эталон применяет определение урока к явным числовым входам."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Grid size",
+              "ru": "Размер сетки"
+            },
+            "expression": "len(grid([1,2],[3,4,5]))==6"
+          },
+          {
+            "label": {
+              "en": "Repeatability",
+              "ru": "Повторяемость"
+            },
+            "expression": "sample(grid([1,2],[3,4,5]),3,42)==sample(grid([1,2],[3,4,5]),3,42)"
+          },
+          {
+            "label": {
+              "en": "Without replacement",
+              "ru": "Без возвращения"
+            },
+            "expression": "len(set(sample(grid([1,2],[3,4,5]),3,42)))==3"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What happens to grid cost when adding a parameter with 4 values?",
+          "ru": "Что происходит с ценой сетки при добавлении параметра с 4 значениями?"
+        },
+        "choices": [
+          {
+            "en": "It stays constant",
+            "ru": "Остаётся прежней"
+          },
+          {
+            "en": "It multiplies by 4",
+            "ru": "Умножается на 4"
+          },
+          {
+            "en": "It halves",
+            "ru": "Уменьшается вдвое"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Grid evaluates every combination.",
+          "ru": "Сетка проверяет все комбинации."
+        }
+      }
+    },
+    {
+      "id": "ml-foundations-nested-cv",
+      "title": {
+        "en": "Nested cross-validation",
+        "ru": "Вложенная кросс-валидация"
+      },
+      "summary": {
+        "en": "Evaluate a whole model-selection procedure",
+        "ru": "Оцените всю процедуру подбора модели"
+      },
+      "minutes": 40,
+      "prerequisites": [
+        "ml-foundations-search"
+      ],
+      "blocks": [
+        {
+          "id": "ml-foundations-nested-cv-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Nested cross-validation",
+            "ru": "Вложенная кросс-валидация"
+          },
+          "text": {
+            "en": "Nested CV separates outer evaluation folds from inner hyperparameter selection. For each outer fold, train and evaluate inner candidates only using the outer training subset, choose the best settings and refit on that subset, then evaluate once on the held-out outer portion. Aggregate outer scores and spread. This measures the selection procedure, not the score of one candidate chosen from all outer test folds.",
+            "ru": "Вложенная CV отделяет внешние фолды оценки от внутренних фолдов подбора. Для каждого внешнего фолда обучайте и оценивайте кандидатов только на внешней обучающей части, выбирайте настройки, переобучайте на этой части и один раз оценивайте на внешнем отложенном фолде. Обобщите оценки и разброс. Это оценка процедуры подбора, а не результата одного кандидата, выбранного по внешним тестовым фолдам."
+          }
+        },
+        {
+          "id": "ml-foundations-nested-cv-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab, requires the packages imported below. Use a separate environment; this code is not run by the browser exercise.",
+            "ru": "Дополнительная лабораторная локально/Colab, требует установленных импортируемых пакетов. Используйте отдельную среду; это не браузерное задание."
+          }
+        },
+        {
+          "id": "ml-foundations-nested-cv-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from sklearn.datasets import load_wine\nfrom sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.svm import SVC\nX,y=load_wine(return_X_y=True)\ninner=StratifiedKFold(3,shuffle=True,random_state=0)\nouter=StratifiedKFold(5,shuffle=True,random_state=1)\nsearch=GridSearchCV(make_pipeline(StandardScaler(),SVC()),{\"svc__C\":[.1,1,10]},cv=inner)\nscores=cross_val_score(search,X,y,cv=outer)\nprint(scores,scores.mean(),scores.std())"
+        },
+        {
+          "id": "ml-foundations-nested-cv-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html",
+          "title": {
+            "en": "Primary reference",
+            "ru": "Первичный источник"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-foundations-nested-cv-practice",
+        "title": {
+          "en": "Computational practice",
+          "ru": "Вычислительная практика"
+        },
+        "description": {
+          "en": "For six observations generate three disjoint held-out outer folds and matching training indices.",
+          "ru": "Для шести наблюдений создайте три непересекающихся внешних фолда и соответствующие train индексы."
+        },
+        "starter": "def outer_splits(n,k):\n    pass",
+        "solution": "def outer_splits(n,k):\n    indices=list(range(n))\n    return [([j for j in indices if j%k!=i],[j for j in indices if j%k==i]) for i in range(k)]",
+        "hint": {
+          "en": "Write the requested function and check edge cases.",
+          "ru": "Реализуйте функцию и проверьте граничные случаи."
+        },
+        "explanation": {
+          "en": "The reference code applies the lesson definition to explicit numerical inputs.",
+          "ru": "Эталон применяет определение урока к явным числовым входам."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Complete outer coverage",
+              "ru": "Полное покрытие внешними фолдами"
+            },
+            "expression": "sorted(j for train,test in outer_splits(6,3) for j in test)==list(range(6))"
+          },
+          {
+            "label": {
+              "en": "No overlap",
+              "ru": "Отсутствие пересечений"
+            },
+            "expression": "all(not set(train)&set(test) for train,test in outer_splits(6,3))"
+          },
+          {
+            "label": {
+              "en": "Sizes",
+              "ru": "Размеры"
+            },
+            "expression": "all(len(train)==4 and len(test)==2 for train,test in outer_splits(6,3))"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "May outer held-out scores guide inner hyperparameters?",
+          "ru": "Можно ли внешними отложенными оценками выбирать внутренние гиперпараметры?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "Only for high accuracy",
+            "ru": "Только при высокой accuracy"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "This leaks outer evaluation into search.",
+          "ru": "Это создаёт утечку внешней оценки в подбор."
         }
       }
     }

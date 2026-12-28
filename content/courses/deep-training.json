@@ -2,8 +2,7 @@
   "id": "deep-training",
   "direction": "deep-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "pytorch-practice"
   ],
   "module": "deep-training",
   "modules": [
@@ -29,7 +28,10 @@
       "lessons": [
         "deep-training-schedule",
         "deep-training-transfer",
-        "deep-training-representations"
+        "deep-training-representations",
+        "deep-training-optimizer-moments",
+        "deep-training-contrastive-loss",
+        "deep-training-distillation-kl"
       ]
     }
   ],
@@ -125,6 +127,18 @@
           "type": "code",
           "language": "python",
           "code": "import math\ndef normalize(x,eps=1e-8):\n    m=sum(x)/len(x)\n    s=sum((v-m)**2 for v in x)/len(x)\n    return [(v-m)/math.sqrt(s+eps) for v in x]"
+        },
+        {
+          "id": "deep-training-normalization-lecture",
+          "type": "youtube-lecture",
+          "videoId": "P6sfmUTpUmc",
+          "title": {
+            "en": "Building makemore Part 3: Activations & Gradients, BatchNorm",
+            "ru": "Makemore, часть 3: активации, градиенты, BatchNorm"
+          },
+          "author": "Andrej Karpathy",
+          "language": "en",
+          "source": "https://karpathy.ai/zero-to-hero.html"
         }
       ],
       "exercise": {
@@ -489,6 +503,21 @@
           "type": "code",
           "language": "python",
           "code": "import math\ndef cosine_lr(t,T,hi,lo):\n    return lo+(hi-lo)*(1+math.cos(math.pi*t/T))/2"
+        },
+        {
+          "id": "deep-training-schedule-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Run a small AdamW experiment with a cosine scheduler on synthetic regression. Plot or print validation MSE separately.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Проведите маленький эксперимент AdamW с косинусным расписанием на синтетической регрессии. Отдельно выводите MSE валидации."
+          }
+        },
+        {
+          "id": "deep-training-schedule-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\ntorch.manual_seed(42)\nx=torch.linspace(-2,2,100).reshape(-1,1); y=x.square()\nmodel=nn.Sequential(nn.Linear(1,16),nn.ReLU(),nn.Linear(16,1))\nopt=torch.optim.AdamW(model.parameters(),lr=.02)\nsch=torch.optim.lr_scheduler.CosineAnnealingLR(opt,T_max=100)\nfor _ in range(100):\n    model.train();opt.zero_grad()\n    loss=(model(x[::2])-y[::2]).square().mean()\n    loss.backward();opt.step();sch.step()\nmodel.eval()\nwith torch.no_grad():print((model(x[1::2])-y[1::2]).square().mean().item())\n"
         }
       ],
       "exercise": {
@@ -724,6 +753,300 @@
           "ru": "Распределение передаёт вероятности помимо самого вероятного класса."
         }
       }
+    },
+    {
+      "id": "deep-training-optimizer-moments",
+      "minutes": 30,
+      "title": {
+        "en": "Momentum and Adam moments",
+        "ru": "Momentum и моменты Adam"
+      },
+      "summary": {
+        "en": "Momentum maintains a running velocity to combine gradients over iterations. Adam tracks an exponential average of gradients and squared gradients, corrects startup bias, and divides by a square-root second moment. Adaptive scaling changes the effective step per parameter; AdamW keeps decay separate. Compare on the same validation set.",
+        "ru": "Momentum хранит накопленную скорость для объединения градиентов по итерациям. Adam отслеживает экспоненциальное среднее градиентов и квадратов градиентов, корректирует начальное смещение и делит на корень из второго момента. Адаптивное масштабирование меняет эффективный шаг каждого параметра; AdamW отделяет decay. Сравнивайте на одинаковой валидации."
+      },
+      "prerequisites": [
+        "deep-training-representations"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-optimizer-moments-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Momentum and Adam moments",
+            "ru": "Momentum и моменты Adam"
+          },
+          "text": {
+            "en": "Momentum maintains a running velocity to combine gradients over iterations. Adam tracks an exponential average of gradients and squared gradients, corrects startup bias, and divides by a square-root second moment. Adaptive scaling changes the effective step per parameter; AdamW keeps decay separate. Compare on the same validation set.",
+            "ru": "Momentum хранит накопленную скорость для объединения градиентов по итерациям. Adam отслеживает экспоненциальное среднее градиентов и квадратов градиентов, корректирует начальное смещение и делит на корень из второго момента. Адаптивное масштабирование меняет эффективный шаг каждого параметра; AdamW отделяет decay. Сравнивайте на одинаковой валидации."
+          }
+        },
+        {
+          "id": "deep-training-optimizer-moments-formula",
+          "type": "math",
+          "latex": "m_t=\\beta_1m_{t-1}+(1-\\beta_1)g_t,\\quad v_t=\\beta_2v_{t-1}+(1-\\beta_2)g_t^2"
+        },
+        {
+          "id": "deep-training-optimizer-moments-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef adam(w,g,m,v,t,lr,b1=.9,b2=.999,eps=1e-8):\n    m=b1*m+(1-b1)*g\n    v=b2*v+(1-b2)*g*g\n    mh=m/(1-b1**t);vh=v/(1-b2**t)\n    return w-lr*mh/(math.sqrt(vh)+eps),m,v"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-optimizer-moments-exercise",
+        "title": {
+          "en": "Momentum and Adam moments",
+          "ru": "Momentum и моменты Adam"
+        },
+        "description": {
+          "en": "Implement the function and check the numerical conditions.",
+          "ru": "Реализуйте функцию и проверьте численные условия."
+        },
+        "starter": "def adam(w,g,m,v,t,lr,b1=.9,b2=.999,eps=1e-8):\n    pass",
+        "hint": {
+          "en": "Apply the formula step by step.",
+          "ru": "Применяйте формулу по шагам."
+        },
+        "explanation": {
+          "en": "The squared-gradient exponential average provides adaptive scaling.",
+          "ru": "Экспоненциальное среднее квадратов градиента задаёт адаптивный масштаб."
+        },
+        "solution": "import math\ndef adam(w,g,m,v,t,lr,b1=.9,b2=.999,eps=1e-8):\n    m=b1*m+(1-b1)*g\n    v=b2*v+(1-b2)*g*g\n    mh=m/(1-b1**t);vh=v/(1-b2**t)\n    return w-lr*mh/(math.sqrt(vh)+eps),m,v",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Пример 1"
+            },
+            "expression": "abs(adam(1,2,0,0,1,.1)[0]-.9)<1e-7"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Пример 2"
+            },
+            "expression": "adam(2,0,0,0,1,.1)==(2.,0.,0.)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does Adam track a second moment?",
+          "ru": "Отслеживает ли Adam второй момент?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The squared-gradient exponential average provides adaptive scaling.",
+          "ru": "Экспоненциальное среднее квадратов градиента задаёт адаптивный масштаб."
+        }
+      }
+    },
+    {
+      "id": "deep-training-contrastive-loss",
+      "minutes": 30,
+      "title": {
+        "en": "Contrastive objective",
+        "ru": "Контрастивная функция потерь"
+      },
+      "summary": {
+        "en": "Contrastive learning identifies positive pairs, such as two augmented views of one sample. InfoNCE compares a positive logit with negatives within a candidate set. Temperature controls concentration; low temperature emphasizes hard distinctions. Negative selection can introduce false negatives, and the evaluation must use downstream held-out data.",
+        "ru": "Контрастивное обучение выделяет положительные пары, например две аугментации образца. InfoNCE сопоставляет положительный логит с негативами среди кандидатов. Температура управляет концентрацией; низкая температура усиливает трудные различия. Выбор негативов может включать ложные негативы, а оценка должна учитывать отложенную downstream-задачу."
+      },
+      "prerequisites": [
+        "deep-training-optimizer-moments"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-contrastive-loss-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Contrastive objective",
+            "ru": "Контрастивная функция потерь"
+          },
+          "text": {
+            "en": "Contrastive learning identifies positive pairs, such as two augmented views of one sample. InfoNCE compares a positive logit with negatives within a candidate set. Temperature controls concentration; low temperature emphasizes hard distinctions. Negative selection can introduce false negatives, and the evaluation must use downstream held-out data.",
+            "ru": "Контрастивное обучение выделяет положительные пары, например две аугментации образца. InfoNCE сопоставляет положительный логит с негативами среди кандидатов. Температура управляет концентрацией; низкая температура усиливает трудные различия. Выбор негативов может включать ложные негативы, а оценка должна учитывать отложенную downstream-задачу."
+          }
+        },
+        {
+          "id": "deep-training-contrastive-loss-formula",
+          "type": "math",
+          "latex": "L=-\\log\\frac{e^{s_+/T}}{\\sum_j e^{s_j/T}}"
+        },
+        {
+          "id": "deep-training-contrastive-loss-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef info_nce(scores,pos,temp):\n    z=[s/temp for s in scores];m=max(z)\n    return m+math.log(sum(math.exp(v-m) for v in z))-z[pos]"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-contrastive-loss-exercise",
+        "title": {
+          "en": "Contrastive objective",
+          "ru": "Контрастивная функция потерь"
+        },
+        "description": {
+          "en": "Implement the function and check the numerical conditions.",
+          "ru": "Реализуйте функцию и проверьте численные условия."
+        },
+        "starter": "def info_nce(scores,pos,temp):\n    pass",
+        "hint": {
+          "en": "Apply the formula step by step.",
+          "ru": "Применяйте формулу по шагам."
+        },
+        "explanation": {
+          "en": "The denominator normalizes comparisons with all candidates.",
+          "ru": "Знаменатель нормирует сравнения всех кандидатов."
+        },
+        "solution": "import math\ndef info_nce(scores,pos,temp):\n    z=[s/temp for s in scores];m=max(z)\n    return m+math.log(sum(math.exp(v-m) for v in z))-z[pos]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Пример 1"
+            },
+            "expression": "abs(info_nce([1,1],0,1)-math.log(2))<1e-8"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Пример 2"
+            },
+            "expression": "info_nce([2,0],0,1)<info_nce([2,0],1,1)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does InfoNCE reward?",
+          "ru": "Что поощряет InfoNCE?"
+        },
+        "choices": [
+          {
+            "en": "Higher relative positive similarity",
+            "ru": "Более высокое относительное сходство позитива"
+          },
+          {
+            "en": "All scores being zero irrespective of pair",
+            "ru": "Нулевые оценки независимо от пары"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The denominator normalizes comparisons with all candidates.",
+          "ru": "Знаменатель нормирует сравнения всех кандидатов."
+        }
+      }
+    },
+    {
+      "id": "deep-training-distillation-kl",
+      "minutes": 30,
+      "title": {
+        "en": "Teacher-student distillation",
+        "ru": "Дистилляция учитель-ученик"
+      },
+      "summary": {
+        "en": "Knowledge distillation trains a student against softened teacher probabilities, optionally combined with ordinary ground-truth cross entropy. Larger temperature exposes relative logits; the conventional squared temperature factor compensates gradient scaling. Apply KL from teacher to student and compare a student trained without distillation.",
+        "ru": "Дистилляция обучает ученика по смягчённым вероятностям учителя, иногда вместе с cross entropy по истинным меткам. Повышенная температура проявляет относительные логиты; множитель квадрата температуры компенсирует масштаб градиентов. Используйте KL от учителя к ученику и сравнивайте с учеником без дистилляции."
+      },
+      "prerequisites": [
+        "deep-training-contrastive-loss"
+      ],
+      "blocks": [
+        {
+          "id": "deep-training-distillation-kl-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Teacher-student distillation",
+            "ru": "Дистилляция учитель-ученик"
+          },
+          "text": {
+            "en": "Knowledge distillation trains a student against softened teacher probabilities, optionally combined with ordinary ground-truth cross entropy. Larger temperature exposes relative logits; the conventional squared temperature factor compensates gradient scaling. Apply KL from teacher to student and compare a student trained without distillation.",
+            "ru": "Дистилляция обучает ученика по смягчённым вероятностям учителя, иногда вместе с cross entropy по истинным меткам. Повышенная температура проявляет относительные логиты; множитель квадрата температуры компенсирует масштаб градиентов. Используйте KL от учителя к ученику и сравнивайте с учеником без дистилляции."
+          }
+        },
+        {
+          "id": "deep-training-distillation-kl-formula",
+          "type": "math",
+          "latex": "D_{KL}(p\\|q)=\\sum_i p_i\\log(p_i/q_i)"
+        },
+        {
+          "id": "deep-training-distillation-kl-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef teacher_kl(p,q):\n    return sum(a*math.log(a/b) for a,b in zip(p,q) if a>0)"
+        }
+      ],
+      "exercise": {
+        "id": "deep-training-distillation-kl-exercise",
+        "title": {
+          "en": "Teacher-student distillation",
+          "ru": "Дистилляция учитель-ученик"
+        },
+        "description": {
+          "en": "Implement the function and check the numerical conditions.",
+          "ru": "Реализуйте функцию и проверьте численные условия."
+        },
+        "starter": "def teacher_kl(p,q):\n    pass",
+        "hint": {
+          "en": "Apply the formula step by step.",
+          "ru": "Применяйте формулу по шагам."
+        },
+        "explanation": {
+          "en": "KL compares relative probability assignments.",
+          "ru": "KL сравнивает распределения относительных вероятностей."
+        },
+        "solution": "import math\ndef teacher_kl(p,q):\n    return sum(a*math.log(a/b) for a,b in zip(p,q) if a>0)",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Пример 1"
+            },
+            "expression": "teacher_kl([.5,.5],[.5,.5])==0"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Пример 2"
+            },
+            "expression": "teacher_kl([.9,.1],[.5,.5])>0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does identical teacher and student probability produce zero KL?",
+          "ru": "Даёт ли совпадение вероятностей нулевой KL?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "KL compares relative probability assignments.",
+          "ru": "KL сравнивает распределения относительных вероятностей."
+        }
+      }
     }
   ],
   "project": {
@@ -738,6 +1061,10 @@
     },
     "steps": [
       {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
         "en": "Fix dataset split, seed, architecture and metric.",
         "ru": "Зафиксируйте разбиение данных, seed, архитектуру и метрику."
       },
@@ -749,6 +1076,50 @@
         "en": "Report mean and spread over three seeds, train/validation curves and compute cost.",
         "ru": "Представьте среднее и разброс по трём seed, кривые обучения/валидации и стоимость вычислений."
       }
-    ]
+    ],
+    "exercise": {
+      "id": "deep-training-project-exercise",
+      "title": {
+        "en": "Gradient clipping and step",
+        "ru": "Клиппинг градиента и шаг"
+      },
+      "description": {
+        "en": "Implement norm clipping followed by a decoupled weight-decayed update; preserve the input vectors.",
+        "ru": "Реализуйте norm clipping и следующий шаг с отдельным weight decay; не меняйте входные векторы."
+      },
+      "starter": "def update(weights,grad,lr,decay,limit):\n    pass",
+      "solution": "import math\ndef update(weights,grad,lr,decay,limit):\n    n=math.sqrt(sum(g*g for g in grad))\n    scale=min(1,limit/n) if n else 1\n    return [(1-lr*decay)*w-lr*g*scale for w,g in zip(weights,grad)]",
+      "hint": {
+        "en": "Scale all gradients by one common factor.",
+        "ru": "Масштабируйте все градиенты одним коэффициентом."
+      },
+      "explanation": {
+        "en": "Decoupled decay affects parameters independently of clipped gradients.",
+        "ru": "Отдельный decay влияет на параметры независимо от клиппированных градиентов."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Clipped",
+            "ru": "Клиппирование"
+          },
+          "expression": "all(abs(a-b)<1e-10 for a,b in zip(update([2,2],[3,4],.1,0,2.5),[1.85,1.8]))"
+        },
+        {
+          "label": {
+            "en": "No clipping",
+            "ru": "Без клиппирования"
+          },
+          "expression": "update([2],[1],1,0,5)==[1]"
+        },
+        {
+          "label": {
+            "en": "Decay without gradient",
+            "ru": "Decay без градиента"
+          },
+          "expression": "update([2],[0],.5,.5,1)==[1.5]"
+        }
+      ]
+    }
   }
 }

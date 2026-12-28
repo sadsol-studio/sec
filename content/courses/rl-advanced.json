@@ -1,0 +1,746 @@
+{
+  "id": "rl-advanced",
+  "direction": "reinforcement-learning",
+  "requires": [
+    "rl-policy"
+  ],
+  "module": "rl-advanced",
+  "modules": [
+    {
+      "id": "rl-advanced-part-1",
+      "title": {
+        "en": "Foundations",
+        "ru": "Основы"
+      },
+      "lessons": [
+        "rl-advanced-offline",
+        "rl-advanced-model",
+        "rl-advanced-planning",
+        "rl-advanced-multiagent"
+      ]
+    },
+    {
+      "id": "rl-advanced-part-2",
+      "title": {
+        "en": "Applications",
+        "ru": "Применение"
+      },
+      "lessons": [
+        "rl-advanced-preference",
+        "rl-advanced-dpo"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Advanced reinforcement learning",
+    "ru": "Продвинутое обучение с подкреплением"
+  },
+  "track": {
+    "en": "Reinforcement Learning",
+    "ru": "Обучение с подкреплением"
+  },
+  "summary": {
+    "en": "Study offline, model-based, multi-agent and preference-based learning in safe toy settings.",
+    "ru": "Изучите offline, model-based, multi-agent и обучение по предпочтениям в безопасных игрушечных средах."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "berkeley-cs285",
+      "title": {
+        "en": "Deep Reinforcement Learning",
+        "ru": "Глубокое обучение с подкреплением"
+      },
+      "author": "UC Berkeley CS285",
+      "href": "https://rail.eecs.berkeley.edu/deeprlcourse/",
+      "usage": "reference"
+    },
+    {
+      "id": "offline-rl",
+      "title": {
+        "en": "Conservative Q-Learning for Offline Reinforcement Learning",
+        "ru": "Консервативное Q-обучение"
+      },
+      "author": "Kumar et al.",
+      "href": "https://arxiv.org/abs/2006.04779",
+      "usage": "reference"
+    },
+    {
+      "id": "rlhf",
+      "title": {
+        "en": "Training language models to follow instructions with human feedback",
+        "ru": "Обучение языковых моделей с обратной связью человека"
+      },
+      "author": "Ouyang et al.",
+      "href": "https://arxiv.org/abs/2203.02155",
+      "usage": "reference"
+    },
+    {
+      "id": "dpo-paper",
+      "title": {
+        "en": "Direct Preference Optimization",
+        "ru": "Прямая оптимизация предпочтений"
+      },
+      "author": "Rafailov et al.",
+      "href": "https://arxiv.org/abs/2305.18290",
+      "usage": "reference"
+    },
+    {
+      "id": "rl-advanced-silver",
+      "title": {
+        "en": "Reinforcement learning course",
+        "ru": "Курс обучения с подкреплением"
+      },
+      "author": "David Silver, UCL",
+      "href": "https://www.davidsilver.uk/teaching/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "rl-advanced-offline",
+      "minutes": 25,
+      "title": {
+        "en": "Offline RL and coverage",
+        "ru": "Offline RL и покрытие"
+      },
+      "summary": {
+        "en": "Offline RL learns from a fixed dataset, without interacting for new samples",
+        "ru": "Offline RL обучается по фиксированному датасету без новых взаимодействий"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "rl-advanced-offline-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Offline RL and coverage",
+            "ru": "Offline RL и покрытие"
+          },
+          "text": {
+            "en": "Offline RL learns from a fixed dataset, without interacting for new samples. Unseen actions can have unreliable value predictions; a policy that exploits them may perform poorly. Dataset coverage and held-out evaluation are central.",
+            "ru": "Offline RL обучается по фиксированному датасету без новых взаимодействий. Невиданные действия имеют ненадёжные оценки; стратегия, использующая их, может работать плохо. Ключевы покрытие и отложенная оценка."
+          }
+        },
+        {
+          "id": "rl-advanced-offline-math",
+          "type": "math",
+          "latex": "\\hat p(a|s)=N(s,a)/\\sum_bN(s,b)"
+        },
+        {
+          "id": "rl-advanced-offline-example",
+          "type": "code",
+          "language": "python",
+          "code": "def coverage(counts):\n    return [c/sum(counts) for c in counts]"
+        },
+        {
+          "id": "rl-advanced-offline-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Compute observed reward means from a fixed imbalanced toy log without collecting new samples; compare selected arm against known simulator expectation.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Вычислите наблюдаемые средние награды из фиксированного несбалансированного игрушечного лога без сбора новых данных; сравните выбранный вариант с истинным ожиданием симулятора."
+          }
+        },
+        {
+          "id": "rl-advanced-offline-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import random\nr=random.Random(17)\ntruth=[.2,.7,.9]\ncounts=[0,0,0];sums=[0,0,0]\nfor _ in range(200):\n    a=0 if r.random()<.9 else 1\n    reward=int(r.random()<truth[a])\n    counts[a]+=1;sums[a]+=reward\nmeans=[s/c if c else None for c,s in zip(counts,sums)]\nbest=max((a for a in range(3) if counts[a]),key=lambda a:means[a])\nprint('coverage:',counts,'means:',means,'selected:',best,'actual expected:',truth[best])\n"
+        }
+      ],
+      "exercise": {
+        "id": "rl-advanced-offline-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def coverage(counts):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "There is no direct evidence for those actions in the dataset.",
+          "ru": "В датасете нет прямых наблюдений этих действий."
+        },
+        "solution": "def coverage(counts):\n    return [c/sum(counts) for c in counts]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "coverage([3,1,0])==[.75,.25,0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can unobserved actions be safely ranked solely from dataset values?",
+          "ru": "Можно ли надёжно ранжировать невиданные действия только по значениям датасета?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "There is no direct evidence for those actions in the dataset.",
+          "ru": "В датасете нет прямых наблюдений этих действий."
+        }
+      }
+    },
+    {
+      "id": "rl-advanced-model",
+      "minutes": 25,
+      "title": {
+        "en": "Model-based RL",
+        "ru": "Model-based RL"
+      },
+      "summary": {
+        "en": "Model-based RL learns or uses transition dynamics to plan",
+        "ru": "Model-based RL учит или использует динамику переходов для планирования"
+      },
+      "prerequisites": [
+        "rl-advanced-offline"
+      ],
+      "blocks": [
+        {
+          "id": "rl-advanced-model-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Model-based RL",
+            "ru": "Model-based RL"
+          },
+          "text": {
+            "en": "Model-based RL learns or uses transition dynamics to plan. Model prediction errors may accumulate along long imagined rollouts. Short planning horizons, held-out one-step errors and uncertainty checks can limit overconfidence.",
+            "ru": "Model-based RL учит или использует динамику переходов для планирования. Ошибки модели накапливаются вдоль длинных воображаемых rollout. Короткий горизонт, измерение одношаговой ошибки и учёт неопределённости снижают самоуверенность."
+          }
+        },
+        {
+          "id": "rl-advanced-model-math",
+          "type": "math",
+          "latex": "\\hat s_{t+1}=f_\\phi(s_t,a_t)"
+        },
+        {
+          "id": "rl-advanced-model-example",
+          "type": "code",
+          "language": "python",
+          "code": "def rollout(s,actions):\n    out=[s]\n    for a in actions:\n        s=max(0,min(4,s+a));out.append(s)\n    return out"
+        }
+      ],
+      "exercise": {
+        "id": "rl-advanced-model-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def rollout(s,actions):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Each prediction becomes an input to the next model step.",
+          "ru": "Каждый прогноз становится входом следующего шага модели."
+        },
+        "solution": "def rollout(s,actions):\n    out=[s]\n    for a in actions:\n        s=max(0,min(4,s+a));out.append(s)\n    return out",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "rollout(2,[1,1,-1])==[2,3,4,3]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can model error accumulate across predictions?",
+          "ru": "Может ли ошибка модели накапливаться по прогнозам?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Each prediction becomes an input to the next model step.",
+          "ru": "Каждый прогноз становится входом следующего шага модели."
+        }
+      }
+    },
+    {
+      "id": "rl-advanced-planning",
+      "minutes": 25,
+      "title": {
+        "en": "Planning and model-predictive control",
+        "ru": "Планирование и MPC"
+      },
+      "summary": {
+        "en": "Model-predictive control evaluates finite action sequences with a model, executes the first selected action in a simulated system, then replans after observing the next state",
+        "ru": "MPC оценивает конечные последовательности действий с моделью, исполняет первое выбранное действие в симуляции и перепланирует после наблюдения состояния"
+      },
+      "prerequisites": [
+        "rl-advanced-model"
+      ],
+      "blocks": [
+        {
+          "id": "rl-advanced-planning-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Planning and model-predictive control",
+            "ru": "Планирование и MPC"
+          },
+          "text": {
+            "en": "Model-predictive control evaluates finite action sequences with a model, executes the first selected action in a simulated system, then replans after observing the next state. Replanning helps adapt to local deviations.",
+            "ru": "MPC оценивает конечные последовательности действий с моделью, исполняет первое выбранное действие в симуляции и перепланирует после наблюдения состояния. Перепланирование помогает адаптироваться к локальным отклонениям."
+          }
+        },
+        {
+          "id": "rl-advanced-planning-math",
+          "type": "math",
+          "latex": "a_t=\\operatorname{first}(\\arg\\max_{a_{t:t+H}}\\hat G)"
+        },
+        {
+          "id": "rl-advanced-planning-example",
+          "type": "code",
+          "language": "python",
+          "code": "def plan(options):\n    return max(options,key=lambda row:row[1])[0][0]"
+        },
+        {
+          "id": "rl-advanced-planning-lecture",
+          "type": "youtube-lecture",
+          "videoId": "ItMutbeOHtc",
+          "title": {
+            "en": "Lecture 8: Integrating Learning and Planning",
+            "ru": "Лекция 8: интеграция обучения и планирования"
+          },
+          "author": "David Silver, UCL",
+          "language": "en",
+          "source": "https://www.davidsilver.uk/teaching/"
+        }
+      ],
+      "exercise": {
+        "id": "rl-advanced-planning-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def plan(options):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Only the first action of a plan is committed before updating the plan.",
+          "ru": "Перед обновлением плана используется только первое действие."
+        },
+        "solution": "def plan(options):\n    return max(options,key=lambda row:row[1])[0][0]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "plan([([-1,1],0),([1,1],2)])==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does MPC replan after a new observation?",
+          "ru": "Выполняет ли MPC перепланирование после нового наблюдения?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Only the first action of a plan is committed before updating the plan.",
+          "ru": "Перед обновлением плана используется только первое действие."
+        }
+      }
+    },
+    {
+      "id": "rl-advanced-multiagent",
+      "minutes": 25,
+      "title": {
+        "en": "Multi-agent toy games",
+        "ru": "Игрушечные многоагентные игры"
+      },
+      "summary": {
+        "en": "In multi-agent RL, each agent may adapt, making its environment nonstationary from its perspective",
+        "ru": "В multi-agent RL каждый агент может адаптироваться, делая среду нестационарной для остальных"
+      },
+      "prerequisites": [
+        "rl-advanced-planning"
+      ],
+      "blocks": [
+        {
+          "id": "rl-advanced-multiagent-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Multi-agent toy games",
+            "ru": "Игрушечные многоагентные игры"
+          },
+          "text": {
+            "en": "In multi-agent RL, each agent may adapt, making its environment nonstationary from its perspective. Cooperative games can use shared rewards; competitive games use separate payoffs. Evaluate with fixed partners or held-out strategies.",
+            "ru": "В multi-agent RL каждый агент может адаптироваться, делая среду нестационарной для остальных. Кооперативные игры могут иметь общую награду; конкурентные — отдельные выигрыши. Оценивайте с фиксированными партнёрами или отложенными стратегиями."
+          }
+        },
+        {
+          "id": "rl-advanced-multiagent-math",
+          "type": "math",
+          "latex": "R(a_1,a_2)=\\mathbb1[a_1=a_2]"
+        },
+        {
+          "id": "rl-advanced-multiagent-example",
+          "type": "code",
+          "language": "python",
+          "code": "def coordination(a,b):\n    r=int(a==b)\n    return r,r"
+        }
+      ],
+      "exercise": {
+        "id": "rl-advanced-multiagent-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def coordination(a,b):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Transition and reward distributions perceived by an agent can change.",
+          "ru": "Наблюдаемые агентом распределения переходов и наград могут меняться."
+        },
+        "solution": "def coordination(a,b):\n    r=int(a==b)\n    return r,r",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "coordination(0,0)==(1,1) and coordination(0,1)==(0,0)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can other agents changing policies cause nonstationarity?",
+          "ru": "Может ли изменение стратегий других агентов создать нестационарность?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Transition and reward distributions perceived by an agent can change.",
+          "ru": "Наблюдаемые агентом распределения переходов и наград могут меняться."
+        }
+      }
+    },
+    {
+      "id": "rl-advanced-preference",
+      "minutes": 25,
+      "title": {
+        "en": "Preference models and RLHF",
+        "ru": "Модели предпочтений и RLHF"
+      },
+      "summary": {
+        "en": "Preference learning estimates relative quality from labeled pairs rather than assuming numeric rewards are directly known",
+        "ru": "Обучение по предпочтениям оценивает относительное качество по размеченным парам, а не предполагает известные числовые награды"
+      },
+      "prerequisites": [
+        "rl-advanced-multiagent"
+      ],
+      "blocks": [
+        {
+          "id": "rl-advanced-preference-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Preference models and RLHF",
+            "ru": "Модели предпочтений и RLHF"
+          },
+          "text": {
+            "en": "Preference learning estimates relative quality from labeled pairs rather than assuming numeric rewards are directly known. In language model alignment, a policy can be optimized against a reward model while penalizing divergence from a reference. Proxy rewards can be imperfect and require independent evaluation.",
+            "ru": "Обучение по предпочтениям оценивает относительное качество по размеченным парам, а не предполагает известные числовые награды. При выравнивании языковых моделей стратегию можно оптимизировать по reward model со штрафом отклонения от reference. Прокси-награда неточна и требует независимой оценки."
+          }
+        },
+        {
+          "id": "rl-advanced-preference-math",
+          "type": "math",
+          "latex": "P(u\\succ v)=\\sigma(r(u)-r(v))"
+        },
+        {
+          "id": "rl-advanced-preference-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef preference(r1,r2):\n    d=r1-r2\n    return 1/(1+math.exp(-d)) if d>=0 else math.exp(d)/(1+math.exp(d))"
+        }
+      ],
+      "exercise": {
+        "id": "rl-advanced-preference-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def preference(r1,r2):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The reward is an imperfect proxy requiring human and independent checks.",
+          "ru": "Награда — несовершенное приближение, требующее человеческой и независимой проверки."
+        },
+        "solution": "import math\ndef preference(r1,r2):\n    d=r1-r2\n    return 1/(1+math.exp(-d)) if d>=0 else math.exp(d)/(1+math.exp(d))",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "preference(0,0)==.5 and preference(2,0)>.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does reward model accuracy guarantee real user satisfaction?",
+          "ru": "Гарантирует ли точность reward model удовлетворённость пользователя?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The reward is an imperfect proxy requiring human and independent checks.",
+          "ru": "Награда — несовершенное приближение, требующее человеческой и независимой проверки."
+        }
+      }
+    },
+    {
+      "id": "rl-advanced-dpo",
+      "minutes": 25,
+      "title": {
+        "en": "DPO and reference policies",
+        "ru": "DPO и reference-стратегии"
+      },
+      "summary": {
+        "en": "DPO uses preference pairs and reference-relative log probabilities without a separate sampled RL rollout in its standard objective",
+        "ru": "DPO использует пары предпочтений и логарифмы вероятностей относительно reference без отдельного RL rollout в стандартной цели"
+      },
+      "prerequisites": [
+        "rl-advanced-preference"
+      ],
+      "blocks": [
+        {
+          "id": "rl-advanced-dpo-theory",
+          "type": "theory",
+          "heading": {
+            "en": "DPO and reference policies",
+            "ru": "DPO и reference-стратегии"
+          },
+          "text": {
+            "en": "DPO uses preference pairs and reference-relative log probabilities without a separate sampled RL rollout in its standard objective. The loss favors the chosen response over rejected response relative to the reference. Use synthetic harmless labels to understand the loss before expensive training.",
+            "ru": "DPO использует пары предпочтений и логарифмы вероятностей относительно reference без отдельного RL rollout в стандартной цели. Потери предпочитают выбранный ответ отклонённому относительно reference. Для понимания используйте синтетические безобидные метки перед дорогим обучением."
+          }
+        },
+        {
+          "id": "rl-advanced-dpo-math",
+          "type": "math",
+          "latex": "L=-\\log\\sigma(\\beta[(\\ell_c-\\ell_r)-(\\ell_c^{ref}-\\ell_r^{ref})])"
+        },
+        {
+          "id": "rl-advanced-dpo-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef dpo(chosen,rejected,refc,refr,beta):\n    x=beta*((chosen-rejected)-(refc-refr))\n    return max(0,-x)+math.log1p(math.exp(-abs(x)))"
+        }
+      ],
+      "exercise": {
+        "id": "rl-advanced-dpo-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def dpo(chosen,rejected,refc,refr,beta):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Its loss contrasts preferred and rejected responses relative to a reference.",
+          "ru": "Цель сравнивает выбранный и отклонённый ответы относительно reference."
+        },
+        "solution": "import math\ndef dpo(chosen,rejected,refc,refr,beta):\n    x=beta*((chosen-rejected)-(refc-refr))\n    return max(0,-x)+math.log1p(math.exp(-abs(x)))",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(dpo(-1,-1,-2,-2,1)-.69314718056)<1e-9 and dpo(-1,-3,-2,-2,1)<.69315"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Is DPO a standard method for learning directly from labeled preference pairs?",
+          "ru": "Является ли DPO методом обучения непосредственно по размеченным парам предпочтений?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Its loss contrasts preferred and rejected responses relative to a reference.",
+          "ru": "Цель сравнивает выбранный и отклонённый ответы относительно reference."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "rl-advanced-project",
+    "title": {
+      "en": "Offline evaluation of a toy bandit",
+      "ru": "Offline оценка игрушечного бандита"
+    },
+    "summary": {
+      "en": "Evaluate policies from a deliberately imbalanced fixed dataset, compare with known simulator reward.",
+      "ru": "Оцените стратегии по намеренно несбалансированному фиксированному датасету и сравните с известной наградой симулятора."
+    },
+    "steps": [
+      {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
+        "en": "Generate a fixed logged dataset with three bandit actions and record behavior probabilities.",
+        "ru": "Создайте фиксированный датасет бандита с тремя действиями и вероятностями стратегии поведения."
+      },
+      {
+        "en": "Estimate per-action means and coverage, mark actions with missing observations as unknown.",
+        "ru": "Оцените средние по действиям и покрытие, пометьте действия без наблюдений как неизвестные."
+      },
+      {
+        "en": "Compare constrained greedy selection with true simulator expectation across seeds and explain estimation limits.",
+        "ru": "Сравните ограниченный жадный выбор с истинным ожиданием симулятора по seed и объясните пределы оценки."
+      }
+    ],
+    "exercise": {
+      "id": "rl-advanced-project-exercise",
+      "title": {
+        "en": "Offline bandit coverage and means",
+        "ru": "Покрытие и средние offline-бандита"
+      },
+      "description": {
+        "en": "Given number of actions and logged (action,reward) samples, compute counts and means. Use None for unobserved action means; select the best observed action, or None if no observations.",
+        "ru": "По числу действий и логу (action,reward) вычислите количества и средние. Для невиданных действий используйте None; выберите лучшее наблюдавшееся действие, либо None при пустом логе."
+      },
+      "starter": "def offline_summary(n,logs):\n    pass",
+      "solution": "def offline_summary(n,logs):\n    counts=[0]*n;sums=[0.]*n\n    for a,r in logs:counts[a]+=1;sums[a]+=r\n    means=[s/c if c else None for s,c in zip(sums,counts)]\n    seen=[i for i in range(n) if counts[i]]\n    best=max(seen,key=lambda i:means[i]) if seen else None\n    return counts,means,best",
+      "hint": {
+        "en": "Treat missing observations as unknown, not zero reward.",
+        "ru": "Отсутствие наблюдений трактуйте как неизвестность, а не нулевую награду."
+      },
+      "explanation": {
+        "en": "Greedy ranking is restricted to actions with observed samples.",
+        "ru": "Жадное ранжирование ограничено наблюдавшимися действиями."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Missing action",
+            "ru": "Ненаблюдавшееся действие"
+          },
+          "expression": "offline_summary(3,[(0,1),(0,0),(2,1)])==([2,0,1],[.5,None,1.],2)"
+        },
+        {
+          "label": {
+            "en": "Negative observed returns",
+            "ru": "Отрицательные возвраты"
+          },
+          "expression": "offline_summary(2,[(1,-2)])[2]==1"
+        },
+        {
+          "label": {
+            "en": "Empty data",
+            "ru": "Пустые данные"
+          },
+          "expression": "offline_summary(2,[])==([0,0],[None,None],None)"
+        }
+      ]
+    }
+  }
+}

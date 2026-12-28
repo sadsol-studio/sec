@@ -2,8 +2,8 @@
   "id": "generative-models",
   "direction": "deep-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "deep-architectures",
+    "information-theory"
   ],
   "module": "generative-models",
   "modules": [
@@ -408,6 +408,18 @@
           "type": "code",
           "language": "python",
           "code": "import math\ndef sequence_prob(conditionals):\n    return math.prod(conditionals)"
+        },
+        {
+          "id": "generative-models-autoregressive-lecture",
+          "type": "youtube-lecture",
+          "videoId": "PaCmpygFfXo",
+          "title": {
+            "en": "Building makemore: language modeling",
+            "ru": "Построение makemore: языковое моделирование"
+          },
+          "author": "Andrej Karpathy",
+          "language": "en",
+          "source": "https://karpathy.ai/zero-to-hero.html"
         }
       ],
       "exercise": {
@@ -590,6 +602,21 @@
           "type": "code",
           "language": "python",
           "code": "def interpolate(a,b,t):\n    return (1-t)*a+t*b,b-a"
+        },
+        {
+          "id": "generative-models-flow-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Learn a 1D conditional straight-line flow locally, then integrate the learned velocity field. The toy target has two modes; compare empirical means and histogram across seeds.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Обучите одномерное поле прямой интерполяции локально, затем интегрируйте выученную скорость. Игрушечная цель двумодальна; сравните средние и гистограмму по seed."
+          }
+        },
+        {
+          "id": "generative-models-flow-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\ntorch.manual_seed(3)\nmodel=nn.Sequential(nn.Linear(2,32),nn.Tanh(),nn.Linear(32,32),nn.Tanh(),nn.Linear(32,1))\nopt=torch.optim.Adam(model.parameters(),lr=.003)\nfor _ in range(600):\n    a=torch.randn(128,1)\n    b=(2*torch.randint(0,2,(128,1))-1)*2+.3*torch.randn(128,1)\n    t=torch.rand(128,1)\n    x=(1-t)*a+t*b\n    loss=(model(torch.cat([x,t],dim=1))-(b-a)).square().mean()\n    opt.zero_grad();loss.backward();opt.step()\nwith torch.no_grad():\n    x=torch.randn(500,1)\n    for i in range(100):\n        t=torch.full_like(x,i/100)\n        x+=model(torch.cat([x,t],dim=1))/100\nprint(x.mean().item(),x.std().item(),(x>0).float().mean().item())\n"
         }
       ],
       "exercise": {
@@ -748,6 +775,10 @@
     },
     "steps": [
       {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
         "en": "Create target samples from two Gaussians centered at -2 and 2; draw prior from standard normal.",
         "ru": "Создайте целевые выборки из двух гауссиан с центрами -2 и 2; prior — стандартное нормальное распределение."
       },
@@ -759,6 +790,50 @@
         "en": "Integrate the learned field by Euler steps from a new prior sample; compare mean, variance, histogram, coverage and sensitivity to step count.",
         "ru": "Интегрируйте выученное поле шагами Эйлера от новой выборки prior; сравните среднее, дисперсию, гистограмму, покрытие и чувствительность к числу шагов."
       }
-    ]
+    ],
+    "exercise": {
+      "id": "generative-models-project-exercise",
+      "title": {
+        "en": "Euler sampler for a known vector field",
+        "ru": "Euler sampling известного векторного поля"
+      },
+      "description": {
+        "en": "Integrate dx/dt=v(x,t) from t=0 to 1 using N equal Euler steps. Accept a Python callable velocity. This tests the numerical sampler independently of training.",
+        "ru": "Интегрируйте dx/dt=v(x,t) от t=0 до 1 за N равных шагов Эйлера. Принимайте Python-функцию velocity. Это проверяет вычислительный sampler отдельно от обучения."
+      },
+      "starter": "def euler(x,velocity,n):\n    pass",
+      "solution": "def euler(x,velocity,n):\n    dt=1/n\n    for i in range(n):\n        x+=dt*velocity(x,i*dt)\n    return x",
+      "hint": {
+        "en": "Evaluate the field using current x and time.",
+        "ru": "Вычисляйте поле по текущим x и времени."
+      },
+      "explanation": {
+        "en": "Euler adds dt times the current velocity at each step.",
+        "ru": "Метод Эйлера прибавляет dt, умноженное на текущую скорость."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Constant velocity",
+            "ru": "Постоянная скорость"
+          },
+          "expression": "euler(1,lambda x,t:2,4)==3"
+        },
+        {
+          "label": {
+            "en": "Zero velocity",
+            "ru": "Нулевая скорость"
+          },
+          "expression": "euler(-3,lambda x,t:0,5)==-3"
+        },
+        {
+          "label": {
+            "en": "Time dependent",
+            "ru": "Зависимость от времени"
+          },
+          "expression": "abs(euler(0,lambda x,t:t,10)-.45)<1e-10"
+        }
+      ]
+    }
   }
 }

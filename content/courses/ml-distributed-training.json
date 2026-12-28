@@ -1,0 +1,641 @@
+{
+  "id": "ml-distributed-training",
+  "direction": "ml-systems",
+  "requires": [
+    "ml-performance"
+  ],
+  "module": "ml-distributed-training-module",
+  "modules": [
+    {
+      "id": "ml-distributed-training-module",
+      "title": {
+        "en": "Distributed training",
+        "ru": "Распределённое обучение"
+      },
+      "lessons": [
+        "ml-distributed-training-parallel",
+        "ml-distributed-training-allreduce",
+        "ml-distributed-training-communication",
+        "ml-distributed-training-accumulation",
+        "ml-distributed-training-checkpoint"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Distributed training",
+    "ru": "Распределённое обучение"
+  },
+  "track": {
+    "en": "ML systems and research",
+    "ru": "ML-системы и исследования"
+  },
+  "summary": {
+    "en": "Understand data parallelism, communication and reproducible checkpoints.",
+    "ru": "Поймите параллелизм данных, коммуникацию и воспроизводимые контрольные точки."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "fsdl",
+      "title": {
+        "en": "Full Stack Deep Learning",
+        "ru": "Full Stack Deep Learning"
+      },
+      "author": "Full Stack Deep Learning",
+      "href": "https://fullstackdeeplearning.com/course/2022/",
+      "usage": "reference"
+    },
+    {
+      "id": "zoomcamp",
+      "title": {
+        "en": "MLOps Zoomcamp",
+        "ru": "MLOps Zoomcamp"
+      },
+      "author": "DataTalks.Club",
+      "href": "https://github.com/DataTalksClub/mlops-zoomcamp",
+      "usage": "reference"
+    },
+    {
+      "id": "python",
+      "title": {
+        "en": "Python documentation",
+        "ru": "Документация Python"
+      },
+      "author": "Python Software Foundation",
+      "href": "https://docs.python.org/3/",
+      "usage": "reference"
+    },
+    {
+      "id": "ddp",
+      "title": {
+        "en": "DistributedDataParallel",
+        "ru": "DistributedDataParallel"
+      },
+      "author": "PyTorch",
+      "href": "https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "ml-distributed-training-parallel",
+      "title": {
+        "en": "Data and model parallelism",
+        "ru": "Параллелизм данных и модели"
+      },
+      "summary": {
+        "en": "Data and model parallelism",
+        "ru": "Параллелизм данных и модели"
+      },
+      "minutes": 30,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "ml-distributed-training-parallel-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Data and model parallelism",
+            "ru": "Параллелизм данных и модели"
+          },
+          "text": {
+            "en": "Data parallelism replicates the model and distributes examples among workers. Model parallelism partitions model computation because a single device may not fit it. Pipeline parallelism assigns stages to devices; tensor parallelism splits operators. Each choice trades communication, memory and scheduling complexity.",
+            "ru": "Data parallelism реплицирует модель и распределяет объекты между worker. Model parallelism делит вычисления модели, если она не помещается на устройство. Pipeline parallelism размещает стадии на устройствах, tensor parallelism делит операции. Выбор влияет на коммуникации, память и планирование."
+          }
+        },
+        {
+          "id": "ml-distributed-training-parallel-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        },
+        {
+          "id": "ml-distributed-training-parallel-local-intro",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab demonstration. Requirements: PyTorch CPU; real multi-GPU DDP lab linked separately. Run in an isolated, authorized environment with synthetic inputs. This is not required for the browser exercise; external packages are not bundled.",
+            "ru": "Дополнительная демонстрация локально/Colab. Требования: PyTorch CPU; полноценная лабораторная DDP для нескольких GPU приведена отдельной ссылкой. Запускайте в изолированной разрешённой среде на синтетических входах. Для браузерного задания не требуется; внешние пакеты не включены."
+          }
+        },
+        {
+          "id": "ml-distributed-training-parallel-local-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch.utils.data import TensorDataset, DistributedSampler\n\ndataset = TensorDataset(torch.arange(8))\nfor rank in range(2):\n    sampler = DistributedSampler(dataset, num_replicas=2, rank=rank, shuffle=False)\n    print(rank, list(sampler))"
+        },
+        {
+          "id": "ml-distributed-training-parallel-lecture",
+          "type": "youtube-lecture",
+          "videoId": "Cvdhwx-OBBo",
+          "title": {
+            "en": "What is Distributed Data Parallel",
+            "ru": "Что такое Distributed Data Parallel"
+          },
+          "author": "PyTorch",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=Cvdhwx-OBBo"
+        },
+        {
+          "id": "ml-distributed-training-parallel-ddp-course",
+          "type": "link",
+          "href": "https://docs.pytorch.org/tutorials/beginner/ddp_series_intro",
+          "title": {
+            "en": "Optional real distributed training lab, requires multiple CUDA GPUs",
+            "ru": "Дополнительная лабораторная распределённого обучения, нужны несколько CUDA GPU"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-distributed-training-parallel-practice",
+        "title": {
+          "en": "Practice: Split eight indices evenly across two workers.",
+          "ru": "Практика: Распределите восемь индексов по двум worker."
+        },
+        "description": {
+          "en": "Split eight indices evenly across two workers.",
+          "ru": "Распределите восемь индексов по двум worker."
+        },
+        "starter": "shards=[]",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "shards=[list(range(i,8,2)) for i in range(2)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "shards==[[0,2,4,6],[1,3,5,7]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is replicated in standard data parallelism?",
+          "ru": "Что реплицируется при data parallelism?"
+        },
+        "choices": [
+          {
+            "en": "Model parameters",
+            "ru": "Параметры модели"
+          },
+          {
+            "en": "Every input identically",
+            "ru": "Каждый вход одинаково"
+          },
+          {
+            "en": "Nothing",
+            "ru": "Ничего"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Each worker computes a gradient on its data.",
+          "ru": "Worker вычисляет градиент на своей части данных."
+        }
+      }
+    },
+    {
+      "id": "ml-distributed-training-allreduce",
+      "title": {
+        "en": "Gradient synchronization and all-reduce",
+        "ru": "Синхронизация градиентов и all-reduce"
+      },
+      "summary": {
+        "en": "Gradient synchronization and all-reduce",
+        "ru": "Синхронизация градиентов и all-reduce"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-distributed-training-parallel"
+      ],
+      "blocks": [
+        {
+          "id": "ml-distributed-training-allreduce-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Gradient synchronization and all-reduce",
+            "ru": "Синхронизация градиентов и all-reduce"
+          },
+          "text": {
+            "en": "Synchronous data parallel training aggregates worker gradients before applying identical updates. If each worker has equal batch size, average worker mean gradients; otherwise weight by local count. All-reduce communicates contributions so all workers obtain the same aggregate.",
+            "ru": "Синхронное обучение агрегирует градиенты worker до одинакового обновления. При одинаковых batch можно усреднять средние градиенты, иначе взвешивать по количеству объектов. All-reduce передаёт вклады, чтобы все worker получили общий результат."
+          }
+        },
+        {
+          "id": "ml-distributed-training-allreduce-formula",
+          "type": "math",
+          "latex": "g=\\frac{\\sum_j n_jg_j}{\\sum_j n_j}"
+        },
+        {
+          "id": "ml-distributed-training-allreduce-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-distributed-training-allreduce-practice",
+        "title": {
+          "en": "Practice: Aggregate means 2 and 4 for counts 1 and 3.",
+          "ru": "Практика: Агрегируйте средние 2 и 4 для объёмов 1 и 3."
+        },
+        "description": {
+          "en": "Aggregate means 2 and 4 for counts 1 and 3.",
+          "ru": "Агрегируйте средние 2 и 4 для объёмов 1 и 3."
+        },
+        "starter": "g=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "g=(2*1+4*3)/(1+3)",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "g==3.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "How to combine means from unequal batch sizes?",
+          "ru": "Как объединить средние разных размеров batch?"
+        },
+        "choices": [
+          {
+            "en": "Average equally always",
+            "ru": "Всегда среднее без весов"
+          },
+          {
+            "en": "Weight by batch counts",
+            "ru": "Взвесить по числу объектов"
+          },
+          {
+            "en": "Choose only largest",
+            "ru": "Взять только самое большое"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Each example needs equal contribution.",
+          "ru": "Каждый объект должен вносить одинаковый вклад."
+        }
+      }
+    },
+    {
+      "id": "ml-distributed-training-communication",
+      "title": {
+        "en": "Communication and scaling efficiency",
+        "ru": "Коммуникации и эффективность масштабирования"
+      },
+      "summary": {
+        "en": "Communication and scaling efficiency",
+        "ru": "Коммуникации и эффективность масштабирования"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-distributed-training-allreduce"
+      ],
+      "blocks": [
+        {
+          "id": "ml-distributed-training-communication-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Communication and scaling efficiency",
+            "ru": "Коммуникации и эффективность масштабирования"
+          },
+          "text": {
+            "en": "Adding devices increases compute capacity, but communication, imbalance and input I/O limit speedup. Overlap communication with computation where frameworks support it. Measure per-step time and samples per second at different worker counts; normalize by total device count to assess efficiency.",
+            "ru": "Увеличение числа устройств повышает вычислительную мощность, но коммуникации, дисбаланс и I/O ограничивают ускорение. При поддержке фреймворка совмещайте коммуникации и вычисления. Измеряйте время шага и samples/sec, нормируйте по числу устройств для оценки эффективности."
+          }
+        },
+        {
+          "id": "ml-distributed-training-communication-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-distributed-training-communication-practice",
+        "title": {
+          "en": "Practice: Find speedup and efficiency for 1-device 100 and 4-device 300 samples/s.",
+          "ru": "Практика: Найдите ускорение и эффективность для 100 и 300 samples/s на 1 и 4 устройствах."
+        },
+        "description": {
+          "en": "Find speedup and efficiency for 1-device 100 and 4-device 300 samples/s.",
+          "ru": "Найдите ускорение и эффективность для 100 и 300 samples/s на 1 и 4 устройствах."
+        },
+        "starter": "speed=eff=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "speed=300/100\neff=speed/4",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "speed==3 and eff==.75"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does scaling efficiency measure?",
+          "ru": "Что оценивает эффективность масштабирования?"
+        },
+        "choices": [
+          {
+            "en": "Number of source files",
+            "ru": "Число файлов"
+          },
+          {
+            "en": "Accuracy only",
+            "ru": "Только accuracy"
+          },
+          {
+            "en": "Useful work relative to added resources",
+            "ru": "Полезную работу относительно ресурсов"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Extra devices cost resources.",
+          "ru": "Дополнительные устройства требуют ресурсов."
+        }
+      }
+    },
+    {
+      "id": "ml-distributed-training-accumulation",
+      "title": {
+        "en": "Gradient accumulation and effective batch",
+        "ru": "Накопление градиентов и effective batch"
+      },
+      "summary": {
+        "en": "Gradient accumulation and effective batch",
+        "ru": "Накопление градиентов и effective batch"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-distributed-training-communication"
+      ],
+      "blocks": [
+        {
+          "id": "ml-distributed-training-accumulation-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Gradient accumulation and effective batch",
+            "ru": "Накопление градиентов и effective batch"
+          },
+          "text": {
+            "en": "Gradient accumulation performs several microbatches before an optimizer step to reduce peak memory. Scale loss consistently; in equal microbatches divide by accumulation steps. Effective batch equals microbatch size times accumulation steps times workers, but batch-normalization and scheduler behavior may differ.",
+            "ru": "Накопление градиентов выполняет несколько microbatch до шага оптимизатора для уменьшения пиковой памяти. Масштабируйте loss согласованно; при равных microbatch делите на число шагов. Effective batch равен microbatch × accumulation × workers, но batch normalization и scheduler могут вести себя иначе."
+          }
+        },
+        {
+          "id": "ml-distributed-training-accumulation-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-distributed-training-accumulation-practice",
+        "title": {
+          "en": "Practice: Calculate effective batch for 8 examples, 4 accumulation steps and 2 workers.",
+          "ru": "Практика: Вычислите effective batch из 8 объектов, 4 шагов и 2 worker."
+        },
+        "description": {
+          "en": "Calculate effective batch for 8 examples, 4 accumulation steps and 2 workers.",
+          "ru": "Вычислите effective batch из 8 объектов, 4 шагов и 2 worker."
+        },
+        "starter": "effective=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "effective=8*4*2",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "effective==64"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does accumulation always reproduce large-batch behavior exactly?",
+          "ru": "Накопление всегда точно воспроизводит большой batch?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "Only by changing labels",
+            "ru": "Только при изменении меток"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Stateful layers or randomness may differ.",
+          "ru": "Состояние слоёв и случайность могут различаться."
+        }
+      }
+    },
+    {
+      "id": "ml-distributed-training-checkpoint",
+      "title": {
+        "en": "Checkpoints and failure recovery",
+        "ru": "Контрольные точки и восстановление"
+      },
+      "summary": {
+        "en": "Checkpoints and failure recovery",
+        "ru": "Контрольные точки и восстановление"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-distributed-training-accumulation"
+      ],
+      "blocks": [
+        {
+          "id": "ml-distributed-training-checkpoint-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Checkpoints and failure recovery",
+            "ru": "Контрольные точки и восстановление"
+          },
+          "text": {
+            "en": "Save coherent model parameters, optimizer state, scheduler, progress and random-state metadata. In many distributed frameworks one designated worker writes shared metadata or uses coordinated sharded checkpointing. Resume from a validated compatible checkpoint, and test recovery on authorized local test jobs.",
+            "ru": "Сохраняйте согласованные параметры модели, состояние оптимизатора, scheduler, прогресс и метаданные случайности. Во многих фреймворках один worker пишет общие метаданные либо используется согласованный шардированный чекпоинт. Возобновляйте с проверенной совместимой точки и тестируйте восстановление на локальных задачах."
+          }
+        },
+        {
+          "id": "ml-distributed-training-checkpoint-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-distributed-training-checkpoint-practice",
+        "title": {
+          "en": "Practice: Choose latest compatible complete checkpoint.",
+          "ru": "Практика: Выберите последний совместимый полный checkpoint."
+        },
+        "description": {
+          "en": "Choose latest compatible complete checkpoint.",
+          "ru": "Выберите последний совместимый полный checkpoint."
+        },
+        "starter": "checkpoints=[(1,True,True),(2,True,False),(3,False,True)]\nstep=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "checkpoints=[(1,True,True),(2,True,False),(3,False,True)]\nstep=max(i for i,ok,complete in checkpoints if ok and complete)",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "step==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which state is needed for faithful training resume?",
+          "ru": "Что нужно для корректного возобновления обучения?"
+        },
+        "choices": [
+          {
+            "en": "Only filename",
+            "ru": "Только имя файла"
+          },
+          {
+            "en": "Optimizer and progress alongside weights",
+            "ru": "Оптимизатор и прогресс вместе с весами"
+          },
+          {
+            "en": "Unrelated user data",
+            "ru": "Посторонние данные"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Weights alone omit optimizer history.",
+          "ru": "Весов недостаточно без истории оптимизатора."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "ml-distributed-training-project",
+    "title": {
+      "en": "Simulate synchronous data-parallel update",
+      "ru": "Симуляция синхронного обновления"
+    },
+    "summary": {
+      "en": "Aggregate gradients across workers without launching processes.",
+      "ru": "Агрегируйте градиенты worker без запуска процессов."
+    },
+    "steps": [
+      {
+        "en": "Define a reproducible input and expected behavior.",
+        "ru": "Определите воспроизводимый вход и ожидаемое поведение."
+      },
+      {
+        "en": "Implement the requested functions and verify all checks.",
+        "ru": "Реализуйте функции и пройдите проверки."
+      },
+      {
+        "en": "Vary the inputs and document what the example does not establish.",
+        "ru": "Измените входы и опишите ограничения примера."
+      }
+    ],
+    "exercise": {
+      "id": "ml-distributed-training-project-practice",
+      "title": {
+        "en": "Practice: Implement update(weights,grads,counts,lr) with count-weighted gradients.",
+        "ru": "Практика: Реализуйте update(weights,grads,counts,lr) со взвешенными градиентами."
+      },
+      "description": {
+        "en": "Implement update(weights,grads,counts,lr) with count-weighted gradients.",
+        "ru": "Реализуйте update(weights,grads,counts,lr) со взвешенными градиентами."
+      },
+      "starter": "def update(weights,grads,counts,lr):\n    pass",
+      "hint": {
+        "en": "Compute from the given observations.",
+        "ru": "Вычислите по данным наблюдениям."
+      },
+      "explanation": {
+        "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+        "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+      },
+      "solution": "def update(weights,grads,counts,lr):\n    total=sum(counts)\n    means=[sum(c*g[i] for c,g in zip(counts,grads))/total for i in range(len(weights))]\n    return [w-lr*g for w,g in zip(weights,means)]",
+      "checks": [
+        {
+          "label": {
+            "en": "Expected result",
+            "ru": "Ожидаемый результат"
+          },
+          "expression": "update([10,10],[[2,4],[6,0]],[1,3],1)==[5,9]"
+        }
+      ]
+    }
+  }
+}

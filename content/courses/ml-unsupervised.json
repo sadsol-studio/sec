@@ -2,8 +2,8 @@
   "id": "ml-unsupervised",
   "direction": "machine-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "ml-foundations",
+    "linear-algebra"
   ],
   "module": "ml-unsupervised-module",
   "modules": [
@@ -19,7 +19,10 @@
         "ml-unsupervised-hierarchical",
         "ml-unsupervised-dbscan",
         "ml-unsupervised-pca",
-        "ml-unsupervised-anomaly"
+        "ml-unsupervised-anomaly",
+        "ml-unsupervised-gmm-em",
+        "ml-unsupervised-isolation-one-class",
+        "ml-unsupervised-manifold"
       ]
     }
   ],
@@ -76,6 +79,46 @@
       },
       "author": "ODS / mlcourse.ai",
       "href": "https://mlcourse.ai/book/topic07/topic07_intro.html",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-unsupervised-gmm-em-source",
+      "title": {
+        "en": "Gaussian mixtures and EM",
+        "ru": "Гауссовы смеси и EM"
+      },
+      "author": "scikit-learn",
+      "href": "https://scikit-learn.org/stable/modules/mixture.html",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-unsupervised-isolation-one-class-source",
+      "title": {
+        "en": "Isolation Forest and One-Class SVM",
+        "ru": "Isolation Forest и One-Class SVM"
+      },
+      "author": "scikit-learn",
+      "href": "https://scikit-learn.org/stable/modules/outlier_detection.html",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-unsupervised-manifold-source",
+      "title": {
+        "en": "t-SNE and UMAP",
+        "ru": "t-SNE и UMAP"
+      },
+      "author": "UMAP project and scikit-learn",
+      "href": "https://umap-learn.readthedocs.io/en/latest/",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-unsupervised-manifold-tsne",
+      "title": {
+        "en": "scikit-learn t-SNE documentation",
+        "ru": "Документация scikit-learn t-SNE"
+      },
+      "author": "scikit-learn t-SNE",
+      "href": "https://scikit-learn.org/stable/modules/manifold.html#t-sne",
       "usage": "reference"
     }
   ],
@@ -689,6 +732,375 @@
         "explanation": {
           "en": "Geometry alone is insufficient.",
           "ru": "Одной геометрии недостаточно."
+        }
+      }
+    },
+    {
+      "id": "ml-unsupervised-gmm-em",
+      "title": {
+        "en": "Gaussian mixtures and EM",
+        "ru": "Гауссовы смеси и EM"
+      },
+      "summary": {
+        "en": "Use soft assignments to fit mixtures",
+        "ru": "Обучайте смеси с мягкими назначениями"
+      },
+      "minutes": 40,
+      "prerequisites": [
+        "ml-unsupervised-anomaly"
+      ],
+      "blocks": [
+        {
+          "id": "ml-unsupervised-gmm-em-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Gaussian mixtures and EM",
+            "ru": "Гауссовы смеси и EM"
+          },
+          "text": {
+            "en": "A Gaussian mixture represents a density as a weighted sum of Gaussian components. EM alternates an E-step (posterior responsibilities based on current component parameters) and an M-step (weighted estimates of means, covariances and mixture weights). Initialize multiple times and monitor log likelihood. Degenerate covariances can occur; regularization and enough observations help. Unlike K-means, GMM gives probabilistic memberships.",
+            "ru": "Гауссова смесь представляет плотность взвешенной суммой гауссовых компонент. EM чередует E-шаг (апостериорные ответственности по текущим параметрам) и M-шаг (взвешенные оценки средних, ковариаций и весов). Используйте несколько инициализаций и контролируйте логарифм правдоподобия. Ковариации могут вырождаться; помогают регуляризация и достаточное число объектов. В отличие от K-means, GMM даёт вероятности принадлежности."
+          }
+        },
+        {
+          "id": "ml-unsupervised-gmm-em-formula",
+          "type": "math",
+          "latex": "r_{ik}=\\frac{\\pi_k\\mathcal N(x_i|\\mu_k,\\Sigma_k)}{\\sum_j\\pi_j\\mathcal N(x_i|\\mu_j,\\Sigma_j)}"
+        },
+        {
+          "id": "ml-unsupervised-gmm-em-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab, requires the packages imported below. Use a separate environment; this code is not run by the browser exercise.",
+            "ru": "Дополнительная лабораторная локально/Colab, требует установленных импортируемых пакетов. Используйте отдельную среду; это не браузерное задание."
+          }
+        },
+        {
+          "id": "ml-unsupervised-gmm-em-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from sklearn.mixture import GaussianMixture\nX=[[0],[.2],[.4],[5],[5.2],[5.4]]\nmodel=GaussianMixture(n_components=2,n_init=5,random_state=0,reg_covar=1e-4).fit(X)\nprint(model.predict_proba([[0.3],[5.1]]))\nprint(model.converged_)"
+        },
+        {
+          "id": "ml-unsupervised-gmm-em-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/modules/mixture.html",
+          "title": {
+            "en": "Primary reference",
+            "ru": "Первичный источник"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-unsupervised-gmm-em-practice",
+        "title": {
+          "en": "Computational practice",
+          "ru": "Вычислительная практика"
+        },
+        "description": {
+          "en": "Normalize weighted component likelihoods and compute weighted mean of observations.",
+          "ru": "Нормализуйте взвешенные правдоподобия компонент и найдите взвешенное среднее."
+        },
+        "starter": "def responsibilities(priors,likes):\n    pass\ndef weighted_mean(xs,weights):\n    pass",
+        "solution": "def responsibilities(priors,likes):\n    scores=[p*l for p,l in zip(priors,likes)]\n    total=sum(scores)\n    return [s/total for s in scores]\ndef weighted_mean(xs,weights):\n    return sum(x*w for x,w in zip(xs,weights))/sum(weights)",
+        "hint": {
+          "en": "Write the requested function and check edge cases.",
+          "ru": "Реализуйте функцию и проверьте граничные случаи."
+        },
+        "explanation": {
+          "en": "The reference code applies the lesson definition to explicit numerical inputs.",
+          "ru": "Эталон применяет определение урока к явным числовым входам."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Responsibilities sum to one",
+              "ru": "Сумма ответственностей равна единице"
+            },
+            "expression": "responsibilities([.5,.5],[.8,.2])==[.8,.2]"
+          },
+          {
+            "label": {
+              "en": "Weighted M-step",
+              "ru": "Взвешенный M-шаг"
+            },
+            "expression": "weighted_mean([2,6],[1,3])==5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is updated during the E-step?",
+          "ru": "Что обновляется на E-шаге?"
+        },
+        "choices": [
+          {
+            "en": "Responsibilities",
+            "ru": "Ответственности"
+          },
+          {
+            "en": "Ground-truth targets",
+            "ru": "Реальные метки"
+          },
+          {
+            "en": "Dataset length",
+            "ru": "Размер данных"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Responsibilities are posterior weights.",
+          "ru": "Ответственности — апостериорные веса."
+        }
+      }
+    },
+    {
+      "id": "ml-unsupervised-isolation-one-class",
+      "title": {
+        "en": "Isolation Forest and One-Class SVM",
+        "ru": "Isolation Forest и One-Class SVM"
+      },
+      "summary": {
+        "en": "Compare anomaly detection assumptions",
+        "ru": "Сравните допущения детекторов аномалий"
+      },
+      "minutes": 40,
+      "prerequisites": [
+        "ml-unsupervised-gmm-em"
+      ],
+      "blocks": [
+        {
+          "id": "ml-unsupervised-isolation-one-class-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Isolation Forest and One-Class SVM",
+            "ru": "Isolation Forest и One-Class SVM"
+          },
+          "text": {
+            "en": "Isolation Forest isolates points by randomized feature and threshold splits; unusual points tend to need fewer splits. One-Class SVM estimates a boundary around typical training data in a kernel feature space; nu controls an upper bound on training errors and lower bound on support-vector fraction under the standard formulation. Both produce scores, not proof of fraud or defects. Select thresholds using validation and available labels or review budgets; scale SVM features.",
+            "ru": "Isolation Forest изолирует точки случайными разбиениями признаков и порогов; необычные точки обычно требуют меньше разбиений. One-Class SVM оценивает границу типичных данных в пространстве ядра; nu задаёт верхнюю границу обучающих ошибок и нижнюю границу доли опорных векторов в стандартной постановке. Оба дают оценки, не доказательство мошенничества или дефекта. Выбирайте пороги по валидации, меткам или бюджету ручной проверки; масштабируйте признаки SVM."
+          }
+        },
+        {
+          "id": "ml-unsupervised-isolation-one-class-formula",
+          "type": "math",
+          "latex": "s(x)=2^{-E[h(x)]/c(n)}"
+        },
+        {
+          "id": "ml-unsupervised-isolation-one-class-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab, requires the packages imported below. Use a separate environment; this code is not run by the browser exercise.",
+            "ru": "Дополнительная лабораторная локально/Colab, требует установленных импортируемых пакетов. Используйте отдельную среду; это не браузерное задание."
+          }
+        },
+        {
+          "id": "ml-unsupervised-isolation-one-class-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from sklearn.ensemble import IsolationForest\nfrom sklearn.svm import OneClassSVM\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.pipeline import make_pipeline\nX=[[0,0],[.1,.2],[-.1,0],[0,.2],[.2,-.1]]\nfor model in [IsolationForest(random_state=0),make_pipeline(StandardScaler(),OneClassSVM(nu=.2,gamma=\"scale\"))]:\n    model.fit(X)\n    print(model.decision_function([[0,0],[5,5]]))"
+        },
+        {
+          "id": "ml-unsupervised-isolation-one-class-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/modules/outlier_detection.html",
+          "title": {
+            "en": "Primary reference",
+            "ru": "Первичный источник"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-unsupervised-isolation-one-class-practice",
+        "title": {
+          "en": "Computational practice",
+          "ru": "Вычислительная практика"
+        },
+        "description": {
+          "en": "Compute the simplified isolation score for mean path h and normalizer c; select flagged indices at threshold.",
+          "ru": "Вычислите упрощённую оценку изоляции по h и c; выберите индексы по порогу."
+        },
+        "starter": "def score(h,c):\n    pass\ndef flags(paths,c,threshold):\n    pass",
+        "solution": "def score(h,c):\n    return 2**(-h/c)\ndef flags(paths,c,threshold):\n    return [i for i,h in enumerate(paths) if score(h,c)>=threshold]",
+        "hint": {
+          "en": "Write the requested function and check edge cases.",
+          "ru": "Реализуйте функцию и проверьте граничные случаи."
+        },
+        "explanation": {
+          "en": "The reference code applies the lesson definition to explicit numerical inputs.",
+          "ru": "Эталон применяет определение урока к явным числовым входам."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Score",
+              "ru": "Оценка"
+            },
+            "expression": "score(2,2)==.5"
+          },
+          {
+            "label": {
+              "en": "Review candidates",
+              "ru": "Кандидаты проверки"
+            },
+            "expression": "flags([1,4,2],2,.5)==[0,2]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which points tend to be isolated sooner?",
+          "ru": "Какие точки обычно изолируются раньше?"
+        },
+        "choices": [
+          {
+            "en": "Typical dense-center points",
+            "ru": "Типичные точки центра"
+          },
+          {
+            "en": "Every point identically",
+            "ru": "Все одинаково"
+          },
+          {
+            "en": "Unusual isolated points",
+            "ru": "Необычные изолированные точки"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Shorter isolation paths can indicate unusual observations.",
+          "ru": "Короткий путь изоляции указывает на необычность."
+        }
+      }
+    },
+    {
+      "id": "ml-unsupervised-manifold",
+      "title": {
+        "en": "t-SNE and UMAP",
+        "ru": "t-SNE и UMAP"
+      },
+      "summary": {
+        "en": "Explore nonlinear low-dimensional plots",
+        "ru": "Исследуйте нелинейные представления"
+      },
+      "minutes": 40,
+      "prerequisites": [
+        "ml-unsupervised-isolation-one-class"
+      ],
+      "blocks": [
+        {
+          "id": "ml-unsupervised-manifold-theory",
+          "type": "theory",
+          "heading": {
+            "en": "t-SNE and UMAP",
+            "ru": "t-SNE и UMAP"
+          },
+          "text": {
+            "en": "t-SNE constructs high-dimensional neighborhood similarities and minimizes divergence from low-dimensional similarities. Perplexity controls a neighborhood scale; initialization and seed affect results. UMAP builds a weighted neighborhood graph and optimizes a low-dimensional graph representation. Local structure can be informative; cluster areas and inter-cluster distances are not reliable quantitative claims. Use PCA and multiple seeds as comparisons, and validate using original features.",
+            "ru": "t-SNE строит сходства окрестностей в исходном пространстве и минимизирует расхождение с низкоразмерными сходствами. Perplexity регулирует масштаб окрестности; инициализация и seed влияют на результат. UMAP строит взвешенный граф соседей и оптимизирует низкоразмерное представление. Локальная структура информативна, но площади кластеров и расстояния между ними не дают надёжных количественных выводов. Сравнивайте с PCA и несколькими seed, подтверждайте выводы на исходных признаках."
+          }
+        },
+        {
+          "id": "ml-unsupervised-manifold-formula",
+          "type": "math",
+          "latex": "D_{KL}(P\\|Q)=\\sum_{ij}p_{ij}\\log(p_{ij}/q_{ij})"
+        },
+        {
+          "id": "ml-unsupervised-manifold-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab, requires the packages imported below. Use a separate environment; this code is not run by the browser exercise.",
+            "ru": "Дополнительная лабораторная локально/Colab, требует установленных импортируемых пакетов. Используйте отдельную среду; это не браузерное задание."
+          }
+        },
+        {
+          "id": "ml-unsupervised-manifold-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from sklearn.datasets import load_iris\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.manifold import TSNE\nfrom umap import UMAP\nX=StandardScaler().fit_transform(load_iris().data)\nfor model in [TSNE(n_components=2,perplexity=20,random_state=0),UMAP(n_components=2,n_neighbors=15,random_state=0)]:\n    z=model.fit_transform(X)\n    print(type(model).__name__,z.shape)\n# Plot only locally; compare several settings and original-feature validation."
+        },
+        {
+          "id": "ml-unsupervised-manifold-reference",
+          "type": "link",
+          "href": "https://umap-learn.readthedocs.io/en/latest/",
+          "title": {
+            "en": "Primary reference",
+            "ru": "Первичный источник"
+          }
+        },
+        {
+          "id": "ml-unsupervised-manifold-tsne",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/modules/manifold.html#t-sne",
+          "title": {
+            "en": "scikit-learn t-SNE documentation",
+            "ru": "Документация scikit-learn t-SNE"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-unsupervised-manifold-practice",
+        "title": {
+          "en": "Computational practice",
+          "ru": "Вычислительная практика"
+        },
+        "description": {
+          "en": "Compute KL divergence of probability lists and nearest neighbor indices from 1D embedding.",
+          "ru": "Вычислите KL для списков вероятностей и индексы ближайших соседей одномерной проекции."
+        },
+        "starter": "def kl(p,q):\n    pass\ndef neighbors(xs):\n    pass",
+        "solution": "import math\ndef kl(p,q):\n    return sum(a*math.log(a/b) for a,b in zip(p,q) if a>0)\ndef neighbors(xs):\n    return [min((j for j in range(len(xs)) if i!=j),key=lambda j:abs(x-xs[j])) for i,x in enumerate(xs)]",
+        "hint": {
+          "en": "Write the requested function and check edge cases.",
+          "ru": "Реализуйте функцию и проверьте граничные случаи."
+        },
+        "explanation": {
+          "en": "The reference code applies the lesson definition to explicit numerical inputs.",
+          "ru": "Эталон применяет определение урока к явным числовым входам."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Identical distributions",
+              "ru": "Совпадающие распределения"
+            },
+            "expression": "abs(kl([.3,.7],[.3,.7]))<1e-12"
+          },
+          {
+            "label": {
+              "en": "Nearest neighbors",
+              "ru": "Ближайшие соседи"
+            },
+            "expression": "neighbors([0,2,7])==[1,0,1]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does visual separation prove distinct real categories?",
+          "ru": "Доказывает ли визуальное разделение реальные категории?"
+        },
+        "choices": [
+          {
+            "en": "Yes always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Only if plot is colorful",
+            "ru": "Только при цветном графике"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Embeddings distort some distances.",
+          "ru": "Проекции искажают часть расстояний."
         }
       }
     }

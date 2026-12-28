@@ -1,0 +1,710 @@
+{
+  "id": "vision-image-processing",
+  "direction": "computer-vision",
+  "requires": [
+    "scientific-python",
+    "linear-algebra"
+  ],
+  "module": "vision-image-processing",
+  "modules": [
+    {
+      "id": "vision-image-processing-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "vision-image-processing-pixels",
+        "vision-image-processing-filter",
+        "vision-image-processing-gradient"
+      ]
+    },
+    {
+      "id": "vision-image-processing-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "vision-image-processing-morphology",
+        "vision-image-processing-quality"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Digital images and classical vision",
+    "ru": "Цифровые изображения и классическое зрение"
+  },
+  "track": {
+    "en": "Computer Vision",
+    "ru": "Компьютерное зрение"
+  },
+  "summary": {
+    "en": "Represent, transform and measure image signals before learning models.",
+    "ru": "Представление, преобразование и измерение изображения до обучения моделей."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "vision-image-processing-opencv",
+      "title": {
+        "en": "OpenCV tutorials",
+        "ru": "Учебник OpenCV"
+      },
+      "author": "OpenCV",
+      "href": "https://docs.opencv.org/4.x/d9/df8/tutorial_root.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-image-processing-cs231n",
+      "title": {
+        "en": "CS231n course schedule and resources",
+        "ru": "Программа и материалы CS231n"
+      },
+      "author": "Stanford University",
+      "href": "https://cs231n.stanford.edu/2025/schedule.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "vision-image-processing-pixels",
+      "minutes": 25,
+      "title": {
+        "en": "Pixels, channels and intensity",
+        "ru": "Пиксели, каналы и яркость"
+      },
+      "summary": {
+        "en": "Turn an RGB tensor into a grayscale intensity map.",
+        "ru": "Переведите RGB-тензор в карту интенсивностей."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "vision-image-processing-pixels-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "An image is a sampled signal I[y,x,c]. A color triplet stores red, green and blue amplitudes, not object identity. Distinguish display-encoded sRGB from linear-light intensity; the weighted grayscale approximation below is useful for many conventional tasks but is not a physical luminance measurement on encoded values. Inspect ranges and dtype before arithmetic; uint8 subtraction can wrap. OpenCV ordinarily reads BGR, while Pillow and torchvision commonly expose RGB.",
+            "ru": "Изображение — дискретный сигнал I[y,x,c]. Три числа RGB кодируют амплитуды цвета, а не смысл объекта. Различайте sRGB и линейный свет: взвешенная формула ниже удобна для обычных задач, но не измеряет физическую яркость закодированного sRGB. Проверяйте диапазон и тип перед вычислениями: вычитание uint8 может переполниться. OpenCV обычно читает BGR, Pillow и torchvision — RGB."
+          }
+        },
+        {
+          "id": "vision-image-processing-pixels-formula",
+          "type": "math",
+          "latex": "g=0.299R+0.587G+0.114B"
+        },
+        {
+          "id": "vision-image-processing-pixels-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(sum(w*p for w,p in zip([.299,.587,.114],[255,0,0])))"
+        },
+        {
+          "id": "vision-image-processing-pixels-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local lab: create a red square using NumPy; compare cv2.cvtColor with COLOR_BGR2GRAY and COLOR_RGB2GRAY. Plot both with matplotlib and explain the difference.",
+            "ru": "Локально: создайте красный квадрат в NumPy; сравните cv2.cvtColor с COLOR_BGR2GRAY и COLOR_RGB2GRAY. Постройте оба результата matplotlib и объясните разницу."
+          }
+        },
+        {
+          "id": "vision-image-processing-pixels-resource",
+          "type": "link",
+          "href": "https://docs.opencv.org/4.x/d9/df8/tutorial_root.html",
+          "title": {
+            "en": "OpenCV tutorials",
+            "ru": "Учебник OpenCV"
+          }
+        },
+        {
+          "id": "vision-image-processing-pixels-lecture",
+          "type": "youtube-lecture",
+          "videoId": "2fq9wYslV0A",
+          "title": {
+            "en": "CS231n Spring 2025 Lecture 1: Introduction",
+            "ru": "CS231n 2025, лекция 1: введение"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=2fq9wYslV0A"
+        }
+      ],
+      "exercise": {
+        "id": "vision-image-processing-pixels-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Convert a rectangular list of RGB tuples to grayscale floating-point values, keeping the shape.",
+          "ru": "Преобразуйте прямоугольный список RGB-кортежей в вещественные значения серого, сохраняя форму."
+        },
+        "starter": "def grayscale(rgb):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Compute a dot product for every pixel; avoid rounding early.",
+          "ru": "Вычислите скалярное произведение для каждого пикселя; не округляйте заранее."
+        },
+        "explanation": {
+          "en": "Compute a dot product for every pixel; avoid rounding early.",
+          "ru": "Вычислите скалярное произведение для каждого пикселя; не округляйте заранее."
+        },
+        "solution": "def grayscale(rgb):\n    return [[.299*r+.587*g+.114*b for r,g,b in row] for row in rgb]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(grayscale([[(255,0,0)]])[0][0]-76.245)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "grayscale([[(0,0,0)],[(0,0,0)]])==[[0.0],[0.0]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What can go wrong when subtracting unsigned 8-bit arrays?",
+          "ru": "Что может произойти при вычитании массивов uint8?"
+        },
+        "choices": [
+          {
+            "en": "The image doubles in size",
+            "ru": "Размер изображения удвоится"
+          },
+          {
+            "en": "Negative values can wrap",
+            "ru": "Отрицательные числа могут переполниться"
+          },
+          {
+            "en": "The image automatically becomes RGB",
+            "ru": "Изображение автоматически станет RGB"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Unsigned arithmetic cannot represent negative intensities.",
+          "ru": "Беззнаковая арифметика не представляет отрицательные интенсивности."
+        }
+      }
+    },
+    {
+      "id": "vision-image-processing-filter",
+      "minutes": 25,
+      "title": {
+        "en": "Neighborhood filtering",
+        "ru": "Оконная фильтрация"
+      },
+      "summary": {
+        "en": "Implement valid 2D filtering, inspect noise and edge effects.",
+        "ru": "Реализуйте valid-фильтрацию и исследуйте шум и края."
+      },
+      "prerequisites": [
+        "vision-image-processing-pixels"
+      ],
+      "blocks": [
+        {
+          "id": "vision-image-processing-filter-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A spatial filter combines pixels in a local window. A normalized averaging mask attenuates high-frequency variation; a large window can erase narrow structures. Many vision libraries call cross-correlation convolution: they slide an unflipped kernel. Here use cross-correlation with valid boundaries; output shrinks, so coordinate alignment matters. Padding with zeros or reflected values changes boundary artifacts.",
+            "ru": "Пространственный фильтр объединяет пиксели локального окна. Нормированная усредняющая маска подавляет высокочастотные изменения; большое окно стирает тонкие структуры. Во многих библиотеках под convolution понимается корреляция без переворота ядра. Здесь границы valid: результат уменьшается, поэтому важна привязка координат. Нулевой или отражённый padding создаёт разные пограничные эффекты."
+          }
+        },
+        {
+          "id": "vision-image-processing-filter-formula",
+          "type": "math",
+          "latex": "Y_{ij}=\\sum_{a,b}X_{i+a,j+b}K_{ab}"
+        },
+        {
+          "id": "vision-image-processing-filter-demo",
+          "type": "code",
+          "language": "python",
+          "code": "x=[[1,2],[3,4]]\nprint(sum(sum(row) for row in x)/4)"
+        },
+        {
+          "id": "vision-image-processing-filter-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Compare GaussianBlur and medianBlur in OpenCV on a synthetic image with Gaussian and impulse noise. Record edge sharpness and noise standard deviation.",
+            "ru": "Сравните GaussianBlur и medianBlur в OpenCV на синтетическом изображении с гауссовым и импульсным шумом. Запишите резкость границ и СКО шума."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-image-processing-filter-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Implement 2D cross-correlation with no padding and stride one for lists of lists.",
+          "ru": "Реализуйте двумерную корреляцию без padding и шагом 1 для списков."
+        },
+        "starter": "def correlate(x,k):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use output dimensions H-kH+1 and W-kW+1.",
+          "ru": "Размер результата H-kH+1 на W-kW+1."
+        },
+        "explanation": {
+          "en": "Use output dimensions H-kH+1 and W-kW+1.",
+          "ru": "Размер результата H-kH+1 на W-kW+1."
+        },
+        "solution": "def correlate(x,k):\n    kh,kw=len(k),len(k[0])\n    return [[sum(x[i+a][j+b]*k[a][b] for a in range(kh) for b in range(kw)) for j in range(len(x[0])-kw+1)] for i in range(len(x)-kh+1)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "correlate([[1,2],[3,4]],[[1,-1]])==[[-1],[-1]]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "correlate([[1,2],[3,4]],[[1,1],[1,1]])==[[10]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does a large averaging window usually do to a thin edge?",
+          "ru": "Что большое окно усреднения обычно делает с тонкой границей?"
+        },
+        "choices": [
+          {
+            "en": "Blurs it",
+            "ru": "Размывает"
+          },
+          {
+            "en": "Creates exact new details",
+            "ru": "Создаёт точные новые детали"
+          },
+          {
+            "en": "Preserves every gradient",
+            "ru": "Сохраняет все градиенты"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Averaging mixes intensities from both sides of the edge.",
+          "ru": "Усреднение смешивает интенсивности по обе стороны границы."
+        }
+      }
+    },
+    {
+      "id": "vision-image-processing-gradient",
+      "minutes": 25,
+      "title": {
+        "en": "Gradients and edges",
+        "ru": "Градиенты и границы"
+      },
+      "summary": {
+        "en": "Estimate local intensity changes.",
+        "ru": "Оцените локальные изменения интенсивности."
+      },
+      "prerequisites": [
+        "vision-image-processing-filter"
+      ],
+      "blocks": [
+        {
+          "id": "vision-image-processing-gradient-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Gradients describe direction and magnitude of brightness changes. A derivative responds to noise as well as meaningful structure; smoothing beforehand can reduce false edges but broadens genuine boundaries. A threshold produces binary candidates, not semantic contours. Edge pipelines can use non-maximum suppression along the gradient to retain thin ridges; hysteresis can connect weak neighbors to strong responses.",
+            "ru": "Градиент описывает направление и величину изменения яркости. Производная реагирует и на шум, и на значимые структуры; предварительное сглаживание уменьшает ложные границы, но расширяет настоящие. Порог создаёт бинарные кандидаты, а не семантические контуры. Подавление немаксимумов вдоль градиента оставляет тонкие линии; гистерезис может соединять слабые соседние отклики с сильными."
+          }
+        },
+        {
+          "id": "vision-image-processing-gradient-formula",
+          "type": "math",
+          "latex": "|\\nabla I|=\\sqrt{G_x^2+G_y^2}"
+        },
+        {
+          "id": "vision-image-processing-gradient-demo",
+          "type": "code",
+          "language": "python",
+          "code": "from math import hypot\nprint(hypot(3,4))"
+        },
+        {
+          "id": "vision-image-processing-gradient-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Draw a rectangle and a diagonal on a synthetic image. Compare Sobel and Canny edge images, sweep thresholds, and count connected edge pixels.",
+            "ru": "Нарисуйте прямоугольник и диагональ. Сравните Sobel и Canny, изменяйте пороги и считайте связанные пиксели границ."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-image-processing-gradient-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Given two equal-length derivative arrays, return their Euclidean magnitudes.",
+          "ru": "Для двух массивов производных равной длины верните евклидовы модули."
+        },
+        "starter": "def gradient_magnitudes(gx,gy):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use math.hypot; signs must not change the magnitude.",
+          "ru": "Используйте math.hypot; знаки не меняют модуль."
+        },
+        "explanation": {
+          "en": "Use math.hypot; signs must not change the magnitude.",
+          "ru": "Используйте math.hypot; знаки не меняют модуль."
+        },
+        "solution": "def gradient_magnitudes(gx,gy):\n    from math import hypot\n    return [hypot(x,y) for x,y in zip(gx,gy)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "gradient_magnitudes([3,-3],[4,4])==[5,5]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "gradient_magnitudes([0],[0])==[0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why smooth before estimating derivatives?",
+          "ru": "Почему перед производными применяют сглаживание?"
+        },
+        "choices": [
+          {
+            "en": "Guarantee object recognition",
+            "ru": "Гарантировать распознавание объектов"
+          },
+          {
+            "en": "Change RGB to BGR",
+            "ru": "Поменять RGB на BGR"
+          },
+          {
+            "en": "Reduce sensitivity to noise",
+            "ru": "Снизить чувствительность к шуму"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Noise often contains high-frequency changes that derivative filters amplify.",
+          "ru": "Шум часто содержит высокочастотные изменения, которые усиливают производные."
+        }
+      }
+    },
+    {
+      "id": "vision-image-processing-morphology",
+      "minutes": 25,
+      "title": {
+        "en": "Threshold masks and morphology",
+        "ru": "Пороговые маски и морфология"
+      },
+      "summary": {
+        "en": "Fill or shrink binary shapes using neighborhoods.",
+        "ru": "Расширьте или сожмите бинарные формы через соседей."
+      },
+      "prerequisites": [
+        "vision-image-processing-gradient"
+      ],
+      "blocks": [
+        {
+          "id": "vision-image-processing-morphology-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A binary mask assigns foreground or background per pixel. A threshold works best when the two populations are separable; uneven illumination can break this assumption. Dilation expands foreground; erosion removes isolated foreground near background. Opening and closing combine them in different orders, so thin details may vanish or small holes may close. Border conventions must be explicit.",
+            "ru": "Бинарная маска назначает каждому пикселю передний план или фон. Порог успешен, когда распределения разделимы; неравномерное освещение нарушает это. Дилатация расширяет передний план, эрозия удаляет пограничные пиксели. Открытие и закрытие комбинируют операции в разных порядках: тонкие детали могут исчезнуть, небольшие отверстия — закрыться. Правила границы важны."
+          }
+        },
+        {
+          "id": "vision-image-processing-morphology-formula",
+          "type": "math",
+          "latex": "(A\\oplus B)(p)=\\max_{b\\in B}A(p+b)"
+        },
+        {
+          "id": "vision-image-processing-morphology-demo",
+          "type": "code",
+          "language": "python",
+          "code": "a=[0,1,0,0]\nprint([max(a[max(0,i-1):i+2]) for i in range(len(a))])"
+        },
+        {
+          "id": "vision-image-processing-morphology-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Generate circles and isolated pixels with OpenCV drawing functions; compare erosion, dilation, opening and closing under 3x3 and 7x7 kernels.",
+            "ru": "Создайте круги и одиночные пиксели средствами OpenCV; сравните эрозию, дилатацию, открытие и закрытие ядрами 3×3 и 7×7."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-image-processing-morphology-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Implement binary dilation with a cross-shaped neighborhood including the center, treating exterior pixels as zero.",
+          "ru": "Реализуйте дилатацию с крестообразным окном с центром; вне изображения нули."
+        },
+        "starter": "def dilate(mask):\n    raise NotImplementedError",
+        "hint": {
+          "en": "For output (i,j), examine the center and four cardinal neighbors inside bounds.",
+          "ru": "Для результата (i,j) просмотрите центр и четырёх соседей внутри границ."
+        },
+        "explanation": {
+          "en": "For output (i,j), examine the center and four cardinal neighbors inside bounds.",
+          "ru": "Для результата (i,j) просмотрите центр и четырёх соседей внутри границ."
+        },
+        "solution": "def dilate(mask):\n    h,w=len(mask),len(mask[0])\n    return [[max(mask[a][b] for a,b in [(i,j),(i-1,j),(i+1,j),(i,j-1),(i,j+1)] if 0<=a<h and 0<=b<w) for j in range(w)] for i in range(h)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "dilate([[0,0,0],[0,1,0],[0,0,0]])==[[0,1,0],[1,1,1],[0,1,0]]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "dilate([[0]])==[[0]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which operation typically grows white foreground objects?",
+          "ru": "Какая операция обычно увеличивает белые объекты?"
+        },
+        "choices": [
+          {
+            "en": "Normalization",
+            "ru": "Нормализация"
+          },
+          {
+            "en": "Dilation",
+            "ru": "Дилатация"
+          },
+          {
+            "en": "Erosion",
+            "ru": "Эрозия"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "A foreground neighbor is sufficient for dilation to activate the output.",
+          "ru": "Для активации результата дилатации достаточно одного соседа переднего плана."
+        }
+      }
+    },
+    {
+      "id": "vision-image-processing-quality",
+      "minutes": 25,
+      "title": {
+        "en": "Metrics and reproducible preprocessing",
+        "ru": "Метрики и воспроизводимый препроцессинг"
+      },
+      "summary": {
+        "en": "Quantify reconstruction error and document preprocessing.",
+        "ru": "Измерьте ошибку восстановления и задокументируйте преобразования."
+      },
+      "prerequisites": [
+        "vision-image-processing-morphology"
+      ],
+      "blocks": [
+        {
+          "id": "vision-image-processing-quality-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Mean squared error compares aligned pixel arrays but does not fully reflect perceptual quality. PSNR uses a logarithmic transformation of MSE with a known intensity maximum. Identical images have infinite PSNR; invalid and misaligned inputs should be rejected. Report resize method, crop, normalization, interpolation, and color order so evaluation matches inference. For paired images, use identical geometry transforms.",
+            "ru": "Среднеквадратичная ошибка сравнивает выровненные пиксельные массивы, но не полностью отражает восприятие. PSNR логарифмически преобразует MSE с известным максимумом яркости. Идентичные изображения имеют бесконечный PSNR; некорректные и невыровненные данные нужно отклонять. Записывайте метод масштабирования, обрезку, нормализацию, интерполяцию и порядок цветов для совпадения оценки и инференса. Парные изображения преобразуйте одинаково."
+          }
+        },
+        {
+          "id": "vision-image-processing-quality-formula",
+          "type": "math",
+          "latex": "\\mathrm{PSNR}=10\\log_{10}\\frac{L^2}{\\mathrm{MSE}}"
+        },
+        {
+          "id": "vision-image-processing-quality-demo",
+          "type": "code",
+          "language": "python",
+          "code": "from math import log10\nprint(10*log10(255**2/25))"
+        },
+        {
+          "id": "vision-image-processing-quality-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Save a synthetic image with several JPEG qualities, decode each, then record size and PSNR; inspect visual artifacts alongside numbers.",
+            "ru": "Сохраните синтетическое изображение в JPEG с разным качеством, декодируйте, запишите размер и PSNR; сравните видимые артефакты с числами."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-image-processing-quality-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Return PSNR for non-empty aligned flat arrays, infinity when identical; reject unequal sizes.",
+          "ru": "Верните PSNR непустых выровненных массивов, бесконечность при совпадении; отклоните разную длину."
+        },
+        "starter": "def psnr(x,y,peak=255):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Compute mean squared error first, then the logarithm.",
+          "ru": "Сначала вычислите MSE, затем логарифм."
+        },
+        "explanation": {
+          "en": "Compute mean squared error first, then the logarithm.",
+          "ru": "Сначала вычислите MSE, затем логарифм."
+        },
+        "solution": "def psnr(x,y,peak=255):\n    import math\n    if not x or len(x)!=len(y) or peak<=0: raise ValueError()\n    e=sum((a-b)**2 for a,b in zip(x,y))/len(x)\n    return math.inf if e==0 else 10*math.log10(peak**2/e)",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "psnr([0],[0])==float('inf')"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "abs(psnr([0],[10],100)-20)<1e-8"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does a high PSNR guarantee perceptual similarity?",
+          "ru": "Гарантирует ли высокий PSNR сходство для человека?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "Only for grayscale",
+            "ru": "Только для серого"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Pixel errors can conceal perceptual differences and penalize small spatial shifts.",
+          "ru": "Пиксельные ошибки могут скрывать различия восприятия и штрафовать мелкие сдвиги."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "vision-image-processing-project",
+    "title": {
+      "en": "Robust inspection of synthetic parts",
+      "ru": "Устойчивая инспекция синтетических деталей"
+    },
+    "summary": {
+      "en": "Build a classical pipeline for detecting geometric imperfections without personal data. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Постройте классический подход к выявлению геометрических дефектов без персональных данных. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Generate simple parts with known masks, lighting gradients and noise.",
+        "ru": "Сгенерируйте простые детали с известными масками, градиентом света и шумом."
+      },
+      {
+        "en": "Compare smoothing and thresholds, then apply morphology.",
+        "ru": "Сравните сглаживание и пороги, затем примените морфологию."
+      },
+      {
+        "en": "Measure mask overlap and document conditions where the method fails.",
+        "ru": "Измерьте пересечение масок и опишите условия отказа."
+      }
+    ],
+    "exercise": {
+      "id": "vision-image-processing-project-core",
+      "title": {
+        "en": "Threshold and report a defect mask",
+        "ru": "Пороговая маска и отчёт о дефектах"
+      },
+      "description": {
+        "en": "Given aligned rectangular grayscale image and binary reference, threshold brightness at cutoff inclusively. Return (mask, IoU), defining empty-empty as 1. This browser exercise assesses segmentation core, not the full local inspection pipeline.",
+        "ru": "Для выровненного прямоугольного изображения в оттенках серого и бинарного эталона постройте пороговую маску по brightness >= cutoff. Верните (mask, IoU); пустая-пустая = 1. Браузер проверяет ядро сегментации, не весь локальный инспекционный pipeline."
+      },
+      "starter": "def inspect_mask(image, truth, cutoff):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Threshold, then count intersection and union for each aligned pixel.",
+        "ru": "Примените порог, затем подсчитайте пересечение и объединение по выровненным пикселям."
+      },
+      "explanation": {
+        "en": "The threshold yields a binary prediction; comparing with a reference measures localization, not merely number of bright pixels.",
+        "ru": "Порог задаёт бинарное предсказание; сравнение с эталоном оценивает локализацию, а не только число ярких пикселей."
+      },
+      "solution": "def inspect_mask(image, truth, cutoff):\n    mask=[[int(v>=cutoff) for v in row] for row in image]\n    pairs=[(a,b) for row,ref in zip(mask,truth) for a,b in zip(row,ref)]\n    intersection=sum(a and b for a,b in pairs)\n    union=sum(a or b for a,b in pairs)\n    return mask, intersection/union if union else 1.0",
+      "checks": [
+        {
+          "label": {
+            "en": "Exact boundary and shape",
+            "ru": "Точная граница и форма"
+          },
+          "expression": "inspect_mask([[0,5],[6,4]],[[0,1],[1,0]],5)==([[0,1],[1,0]],1.0)"
+        },
+        {
+          "label": {
+            "en": "Partial overlap",
+            "ru": "Частичное пересечение"
+          },
+          "expression": "inspect_mask([[7,7,0]],[[1,0,1]],5)==([[1,1,0]],1/3)"
+        },
+        {
+          "label": {
+            "en": "Empty reference and prediction",
+            "ru": "Пустые эталон и предсказание"
+          },
+          "expression": "inspect_mask([[0]],[[0]],1)==([[0]],1.0)"
+        }
+      ]
+    }
+  }
+}

@@ -2,8 +2,8 @@
   "id": "pytorch-practice",
   "direction": "deep-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "neural-networks",
+    "scientific-python"
   ],
   "module": "pytorch-practice",
   "modules": [
@@ -113,6 +113,18 @@
             "en": "**Local / Colab lab (not in the browser Python runner)**\n\nInstall from https://pytorch.org/get-started/locally/ or open Colab. Run:\n\n```python\nimport torch\nx=torch.arange(6.).reshape(2,3)\nprint(x.shape, x.dtype, x + torch.tensor([1.,2.,3.]))\n```",
             "ru": "**Лабораторная работа локально / Colab (не в браузерном Python)**\n\nУстановите https://pytorch.org/get-started/locally/ или откройте Colab. Запустите:\n\n```python\nimport torch\nx=torch.arange(6.).reshape(2,3)\nprint(x.shape, x.dtype, x + torch.tensor([1.,2.,3.]))\n```"
           }
+        },
+        {
+          "id": "pytorch-practice-tensors-lecture",
+          "type": "youtube-lecture",
+          "videoId": "IC0_FRiX-sw",
+          "title": {
+            "en": "Introduction to PyTorch",
+            "ru": "Введение в PyTorch"
+          },
+          "author": "PyTorch",
+          "language": "en",
+          "source": "https://docs.pytorch.org/tutorials/beginner/introyt/introyt1_tutorial.html"
         }
       ],
       "exercise": {
@@ -608,6 +620,21 @@
             "en": "**Local / Colab lab (not in the browser Python runner)**\n\n```python\nimport torch\nd=torch.device(\"cuda\" if torch.cuda.is_available() else \"cpu\")\na=torch.randn(512,512,device=d)\nwith torch.autocast(device_type=\"cuda\",enabled=d.type==\"cuda\"):\n    b=a@a\nprint(d,b.dtype)\n```",
             "ru": "**Лабораторная работа локально / Colab (не в браузерном Python)**\n\n```python\nimport torch\nd=torch.device(\"cuda\" if torch.cuda.is_available() else \"cpu\")\na=torch.randn(512,512,device=d)\nwith torch.autocast(device_type=\"cuda\",enabled=d.type==\"cuda\"):\n    b=a@a\nprint(d,b.dtype)\n```"
           }
+        },
+        {
+          "id": "pytorch-practice-device-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Run mixed precision training only when CUDA exists; GradScaler controls float16 gradient scaling. Otherwise run float32 on CPU.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Запускайте обучение смешанной точности только при наличии CUDA; GradScaler управляет масштабированием градиентов float16. Иначе используйте float32 на CPU."
+          }
+        },
+        {
+          "id": "pytorch-practice-device-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\ncuda=torch.cuda.is_available()\ndevice=torch.device('cuda' if cuda else 'cpu')\nmodel=nn.Linear(2,1).to(device)\nopt=torch.optim.Adam(model.parameters(),lr=.01)\nscale=torch.amp.GradScaler('cuda',enabled=cuda)\nx=torch.randn(32,2,device=device); y=x.sum(dim=1,keepdim=True)\nfor step in range(20):\n    opt.zero_grad()\n    with torch.autocast(device_type='cuda',enabled=cuda):\n        loss=(model(x)-y).square().mean()\n    scale.scale(loss).backward()\n    scale.step(opt);scale.update()\nprint(device,loss.item())\n"
         }
       ],
       "exercise": {
@@ -707,6 +734,21 @@
             "en": "**Local / Colab lab (not in the browser Python runner)**\n\n```python\nimport torch\nfrom torch import nn\nm=nn.Linear(2,1)\nh=m.register_forward_hook(lambda mod,inp,out: print(out.shape))\nm(torch.zeros(3,2)); h.remove()\ntorch.save(m.state_dict(),\"own-model.pt\")\nn=nn.Linear(2,1)\nn.load_state_dict(torch.load(\"own-model.pt\",weights_only=True))\nassert torch.equal(m.weight,n.weight)\n```",
             "ru": "**Лабораторная работа локально / Colab (не в браузерном Python)**\n\n```python\nimport torch\nfrom torch import nn\nm=nn.Linear(2,1)\nh=m.register_forward_hook(lambda mod,inp,out: print(out.shape))\nm(torch.zeros(3,2)); h.remove()\ntorch.save(m.state_dict(),\"own-model.pt\")\nn=nn.Linear(2,1)\nn.load_state_dict(torch.load(\"own-model.pt\",weights_only=True))\nassert torch.equal(m.weight,n.weight)\n```"
           }
+        },
+        {
+          "id": "pytorch-practice-checkpoint-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Inspect the output shape with a forward hook; remove it; restore your own saved state dictionary.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Посмотрите форму через forward hook; удалите его; восстановите собственный state_dict."
+          }
+        },
+        {
+          "id": "pytorch-practice-checkpoint-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch, tempfile\nfrom torch import nn\nm=nn.Sequential(nn.Linear(2,4),nn.ReLU(),nn.Linear(4,1))\nshapes=[]\ndef collect(module,inputs,output):\n    shapes.append(tuple(output.shape))\nh=m[0].register_forward_hook(collect)\nx=torch.zeros(3,2);y=m(x).detach()\nh.remove()\nassert shapes==[(3,4)]\nwith tempfile.TemporaryDirectory() as folder:\n    path=folder+'/own.pt'\n    torch.save(m.state_dict(),path)\n    n=nn.Sequential(nn.Linear(2,4),nn.ReLU(),nn.Linear(4,1))\n    n.load_state_dict(torch.load(path,weights_only=True))\n    assert torch.equal(y,n(x).detach())\nprint(shapes)\n"
         }
       ],
       "exercise": {
@@ -774,6 +816,10 @@
     },
     "steps": [
       {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
         "en": "Create a fixed-seed dataset, split before training, and build data loaders.",
         "ru": "Создайте данные с фиксированным seed, выполните разбиение и создайте loaders."
       },
@@ -785,6 +831,50 @@
         "en": "Save the state_dict, restore it, and verify identical predictions on a held-out batch.",
         "ru": "Сохраните state_dict, восстановите и проверьте совпадение предсказаний на отложенном батче."
       }
-    ]
+    ],
+    "exercise": {
+      "id": "pytorch-practice-project-exercise",
+      "title": {
+        "en": "One regression training step",
+        "ru": "Один шаг обучения регрессии"
+      },
+      "description": {
+        "en": "Write a pure-Python single gradient descent step for y=w*x+b with mean squared error, returning updated w and b. This validates the same update concept before using PyTorch locally.",
+        "ru": "Напишите один шаг градиентного спуска чистым Python для y=w*x+b с MSE, верните новые w и b. Это проверяет идею обновления перед локальным PyTorch."
+      },
+      "starter": "def regression_step(xs,ys,w,b,lr):\n    pass",
+      "solution": "def regression_step(xs,ys,w,b,lr):\n    errors=[w*x+b-y for x,y in zip(xs,ys)]\n    n=len(xs)\n    return w-lr*2*sum(e*x for e,x in zip(errors,xs))/n,b-lr*2*sum(errors)/n",
+      "hint": {
+        "en": "Differentiate MSE with respect to w and b independently.",
+        "ru": "Дифференцируйте MSE по w и b отдельно."
+      },
+      "explanation": {
+        "en": "Both updates use errors calculated from the original parameters.",
+        "ru": "Оба обновления используют ошибки от исходных параметров."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Nonzero slope",
+            "ru": "Ненулевой наклон"
+          },
+          "expression": "regression_step([1,2],[2,4],0,0,.1)==(1.0,.6000000000000001)"
+        },
+        {
+          "label": {
+            "en": "Fit unchanged",
+            "ru": "Точное решение неизменно"
+          },
+          "expression": "regression_step([1,2],[2,4],2,0,.1)==(2,0)"
+        },
+        {
+          "label": {
+            "en": "Zero learning rate",
+            "ru": "Нулевая скорость"
+          },
+          "expression": "regression_step([3],[4],7,8,0)==(7,8)"
+        }
+      ]
+    }
   }
 }

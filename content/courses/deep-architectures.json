@@ -2,8 +2,7 @@
   "id": "deep-architectures",
   "direction": "deep-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "deep-training"
   ],
   "module": "deep-architectures",
   "modules": [
@@ -592,6 +591,21 @@
           "type": "code",
           "language": "python",
           "code": "def causal_mask(n):\n    return [[j<=i for j in range(n)] for i in range(n)]"
+        },
+        {
+          "id": "deep-architectures-transformer-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Build a tiny causal encoder on a synthetic tensor and verify the masking shape. Requires PyTorch.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Постройте маленький каузальный энкодер на синтетическом тензоре и проверьте форму маски. Требуется PyTorch."
+          }
+        },
+        {
+          "id": "deep-architectures-transformer-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\nx=torch.randn(2,5,8)\nlayer=nn.TransformerEncoderLayer(8,2,dim_feedforward=16,batch_first=True,dropout=0)\nmask=torch.triu(torch.ones(5,5,dtype=torch.bool),diagonal=1)\nlayer.eval()\nwith torch.no_grad():\n    y=layer(x,src_mask=mask)\n    x2=x.clone();x2[:,3:]+=10\n    y2=layer(x2,src_mask=mask)\nassert torch.allclose(y[:,:3],y2[:,:3],atol=1e-5)\nprint(y.shape)\n"
         }
       ],
       "exercise": {
@@ -750,6 +764,10 @@
     },
     "steps": [
       {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
         "en": "Generate seeded binary sequences; labels indicate whether the first and last tokens match.",
         "ru": "Сгенерируйте бинарные последовательности с seed; метка говорит, совпадают ли первый и последний токены."
       },
@@ -761,6 +779,50 @@
         "en": "Compare accuracy, parameter counts and scaling with sequence length; record failures.",
         "ru": "Сравните accuracy, число параметров и масштабирование по длине; зафиксируйте неудачи."
       }
-    ]
+    ],
+    "exercise": {
+      "id": "deep-architectures-project-exercise",
+      "title": {
+        "en": "Causal attention on scalar values",
+        "ru": "Каузальный attention на скалярах"
+      },
+      "description": {
+        "en": "Compute one scalar attention output per query, using only keys and values up to that position. Each query/key has one dimension; use numerically stable softmax.",
+        "ru": "Вычислите один скалярный выход attention на запрос, используя только ключи и значения до этой позиции включительно. Query/key одномерны; используйте устойчивый softmax."
+      },
+      "starter": "def causal_attention(q,k,v):\n    pass",
+      "solution": "import math\ndef causal_attention(q,k,v):\n    out=[]\n    for i,qi in enumerate(q):\n        scores=[qi*ki for ki in k[:i+1]]\n        a=[math.exp(x-max(scores)) for x in scores]\n        out.append(sum(x*y for x,y in zip(a,v[:i+1]))/sum(a))\n    return out",
+      "hint": {
+        "en": "Slice the keys and values before applying softmax.",
+        "ru": "Обрежьте key и value перед softmax."
+      },
+      "explanation": {
+        "en": "The first output never depends on future tokens.",
+        "ru": "Первый выход не зависит от будущих токенов."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Uniform attention",
+            "ru": "Равномерный attention"
+          },
+          "expression": "causal_attention([0,0,0],[1,2,3],[2,4,6])==[2,3,4]"
+        },
+        {
+          "label": {
+            "en": "No future leakage",
+            "ru": "Нет утечки будущего"
+          },
+          "expression": "causal_attention([9,0],[1,2],[4,100])[0]==4"
+        },
+        {
+          "label": {
+            "en": "Stable exponentials",
+            "ru": "Устойчивые экспоненты"
+          },
+          "expression": "causal_attention([1000],[1000],[5])==[5]"
+        }
+      ]
+    }
   }
 }

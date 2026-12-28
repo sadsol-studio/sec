@@ -1,0 +1,717 @@
+{
+  "id": "vision-transformers",
+  "direction": "computer-vision",
+  "requires": [
+    "vision-classification",
+    "deep-architectures"
+  ],
+  "module": "vision-transformers",
+  "modules": [
+    {
+      "id": "vision-transformers-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "vision-transformers-patches",
+        "vision-transformers-attention",
+        "vision-transformers-position"
+      ]
+    },
+    {
+      "id": "vision-transformers-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "vision-transformers-contrastive",
+        "vision-transformers-cost"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Vision Transformers and representation learning",
+    "ru": "Vision Transformers и обучение представлений"
+  },
+  "track": {
+    "en": "Computer Vision",
+    "ru": "Компьютерное зрение"
+  },
+  "summary": {
+    "en": "Patch tokens, self-attention, positional information, transfer and contrastive objectives.",
+    "ru": "Патчи, токены, attention, позиционные признаки, перенос и контрастивные задачи."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "vision-transformers-cs231n",
+      "title": {
+        "en": "CS231n course schedule and resources",
+        "ru": "Программа и материалы CS231n"
+      },
+      "author": "Stanford University",
+      "href": "https://cs231n.stanford.edu/2025/schedule.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-transformers-vit",
+      "title": {
+        "en": "An Image is Worth 16x16 Words",
+        "ru": "Vision Transformer: статья"
+      },
+      "author": "Dosovitskiy et al.",
+      "href": "https://arxiv.org/abs/2010.11929",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "vision-transformers-patches",
+      "minutes": 25,
+      "title": {
+        "en": "Patch embedding",
+        "ru": "Эмбеддинги патчей"
+      },
+      "summary": {
+        "en": "Split a 2D image into non-overlapping flatten patches in row-major order.",
+        "ru": "Разделите 2D-изображение на непересекающиеся плоские патчи по строкам."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "vision-transformers-patches-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A ViT divides an image into fixed-size patches, flattens each and projects to a token dimension D. A 224×224 image with 16×16 patches has 196 patch tokens. Token order matters even if attention itself can reorder tokens equivariantly; learned or fixed positional information supplies spatial locations. Non-divisible dimensions require explicit resize or padding.",
+            "ru": "ViT разделяет изображение на патчи фиксированного размера, разворачивает каждый и проецирует в токен размерности D. Изображение 224×224 с патчами 16×16 имеет 196 токенов. Порядок важен даже если attention эквивариантен к перестановке; позиционные признаки указывают координаты. Некратные размеры требуют явного resize или padding."
+          }
+        },
+        {
+          "id": "vision-transformers-patches-formula",
+          "type": "math",
+          "latex": "N=(H/P)(W/P)"
+        },
+        {
+          "id": "vision-transformers-patches-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print((224//16)**2)"
+        },
+        {
+          "id": "vision-transformers-patches-lab",
+          "type": "markdown",
+          "text": {
+            "en": "In PyTorch use a Conv2d with kernel_size=stride=P to create patch embeddings, flatten spatial axes and inspect B,N,D.",
+            "ru": "В PyTorch создайте патч-эмбеддинги Conv2d с kernel_size=stride=P, разверните пространственные оси и проверьте B,N,D."
+          }
+        },
+        {
+          "id": "vision-transformers-patches-resource",
+          "type": "link",
+          "href": "https://arxiv.org/abs/2010.11929",
+          "title": {
+            "en": "An Image is Worth 16x16 Words",
+            "ru": "Vision Transformer: статья"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-transformers-patches-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Split a 2D image into non-overlapping flatten patches in row-major order.",
+          "ru": "Разделите 2D-изображение на непересекающиеся плоские патчи по строкам."
+        },
+        "starter": "def patches(x,p):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Loop over patch starts by p, then over elements.",
+          "ru": "Перебирайте начала патчей с шагом p, затем их элементы."
+        },
+        "explanation": {
+          "en": "Loop over patch starts by p, then over elements.",
+          "ru": "Перебирайте начала патчей с шагом p, затем их элементы."
+        },
+        "solution": "def patches(x,p):\n    h,w=len(x),len(x[0])\n    if p<=0 or h%p or w%p: raise ValueError()\n    return [[x[i+a][j+b] for a in range(p) for b in range(p)] for i in range(0,h,p) for j in range(0,w,p)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "patches([[1,2],[3,4]],1)==[[1],[2],[3],[4]]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "patches([[1,2],[3,4]],2)==[[1,2,3,4]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "How many patch tokens does 32×32 yield at patch size 8?",
+          "ru": "Сколько патч-токенов у 32×32 при размере 8?"
+        },
+        "choices": [
+          {
+            "en": "64",
+            "ru": "64"
+          },
+          {
+            "en": "16",
+            "ru": "16"
+          },
+          {
+            "en": "4",
+            "ru": "4"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "There are four patches along each of two axes.",
+          "ru": "По четыре патча вдоль каждой оси."
+        }
+      }
+    },
+    {
+      "id": "vision-transformers-attention",
+      "minutes": 35,
+      "title": {
+        "en": "Scaled dot-product attention",
+        "ru": "Масштабированный dot-product attention"
+      },
+      "summary": {
+        "en": "Compute one attention output vector for a single query, nonempty key and value lists.",
+        "ru": "Вычислите выход attention одного запроса, непустых ключей и значений."
+      },
+      "prerequisites": [
+        "vision-transformers-patches"
+      ],
+      "blocks": [
+        {
+          "id": "vision-transformers-attention-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Attention uses query-key similarity to assign a weighted mixture of values to each query. Dividing by sqrt(d) limits typical score growth with key dimension; stable softmax subtracts each score row maximum. Multiple heads learn different projections, not manually assigned semantic meanings. Standard dense attention costs quadratic storage in sequence length.",
+            "ru": "Attention использует сходство query/key для взвешивания values каждого запроса. Деление на sqrt(d) сдерживает рост оценок с размерностью; устойчивый softmax вычитает максимум строки. Головы учат разные проекции, а не вручную назначенные смыслы. Плотный attention требует квадратичной памяти по длине последовательности."
+          }
+        },
+        {
+          "id": "vision-transformers-attention-formula",
+          "type": "math",
+          "latex": "\\mathrm{Attn}(Q,K,V)=\\mathrm{softmax}(QK^T/\\sqrt{d})V"
+        },
+        {
+          "id": "vision-transformers-attention-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(math.sqrt(64))"
+        },
+        {
+          "id": "vision-transformers-attention-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Use torch.nn.MultiheadAttention with batch_first=True. Verify input/output shapes and visualize learned attention only as diagnostic, not a causal explanation.",
+            "ru": "Используйте torch.nn.MultiheadAttention с batch_first=True. Проверьте размеры и визуализируйте attention лишь как диагностику, не причинное объяснение."
+          }
+        },
+        {
+          "id": "vision-transformers-attention-lecture",
+          "type": "youtube-lecture",
+          "videoId": "RQowiOF_FvQ",
+          "title": {
+            "en": "CS231n Lecture 8: Attention and Transformers",
+            "ru": "CS231n, лекция 8: attention и трансформеры"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=RQowiOF_FvQ"
+        }
+      ],
+      "exercise": {
+        "id": "vision-transformers-attention-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute one attention output vector for a single query, nonempty key and value lists.",
+          "ru": "Вычислите выход attention одного запроса, непустых ключей и значений."
+        },
+        "starter": "def attend(q,keys,values):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Normalize logits across keys, then take a weighted value mean.",
+          "ru": "Нормируйте логиты по ключам, затем взвешивайте values."
+        },
+        "explanation": {
+          "en": "Normalize logits across keys, then take a weighted value mean.",
+          "ru": "Нормируйте логиты по ключам, затем взвешивайте values."
+        },
+        "solution": "def attend(q,keys,values):\n    import math\n    scores=[sum(a*b for a,b in zip(q,k))/math.sqrt(len(q)) for k in keys]\n    m=max(scores); w=[math.exp(s-m) for s in scores]; t=sum(w)\n    return [sum(a*v[j] for a,v in zip(w,values))/t for j in range(len(values[0]))]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "attend([0],[[1],[2]],[[2,4],[4,6]])==[3,5]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "abs(attend([1],[[0],[0]],[[5],[7]])[0]-6)<1e-8"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What happens to dense attention score count when token count doubles?",
+          "ru": "Что происходит с числом оценок dense attention при удвоении токенов?"
+        },
+        "choices": [
+          {
+            "en": "It quadruples",
+            "ru": "Увеличивается в четыре раза"
+          },
+          {
+            "en": "It doubles",
+            "ru": "Удваивается"
+          },
+          {
+            "en": "It stays constant",
+            "ru": "Не меняется"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Every query interacts with every key, producing N squared scores.",
+          "ru": "Каждый query взаимодействует с каждым key, образуя N² оценок."
+        }
+      }
+    },
+    {
+      "id": "vision-transformers-position",
+      "minutes": 25,
+      "title": {
+        "en": "Positional information and pooling",
+        "ru": "Позиционная информация и pooling"
+      },
+      "summary": {
+        "en": "Average nonempty token vectors across tokens.",
+        "ru": "Усредните непустые векторы токенов вдоль последовательности."
+      },
+      "prerequisites": [
+        "vision-transformers-attention"
+      ],
+      "blocks": [
+        {
+          "id": "vision-transformers-position-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Without positional information, self-attention treats the sequence as an unordered collection up to output permutation. Image classification can average patch tokens or use a learned class token. Mean pooling is cheap but spatially invariant; adding learned coordinate embeddings helps distinguish arrangements. When changing resolution, positional grids may need interpolation while special tokens remain separate.",
+            "ru": "Без позиционных признаков self-attention относится к последовательности как к неупорядоченному набору с точностью до перестановки выхода. Классификация может усреднять токены или использовать обучаемый class token. Mean pooling дешёв, но пространственно инвариантен; позиционные эмбеддинги различают расположение. При изменении разрешения позиционные сетки могут интерполироваться отдельно от специальных токенов."
+          }
+        },
+        {
+          "id": "vision-transformers-position-formula",
+          "type": "math",
+          "latex": "\\bar{x}=\\frac{1}{N}\\sum_{i=1}^N x_i"
+        },
+        {
+          "id": "vision-transformers-position-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print([(1+3)/2,(2+4)/2])"
+        },
+        {
+          "id": "vision-transformers-position-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Train a tiny transformer to classify left-right versus right-left toy patterns; compare with and without positional embeddings.",
+            "ru": "Обучите маленький трансформер отличать порядок игрушечных паттернов слева-направо и наоборот; сравните с позиционными признаками и без."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-transformers-position-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Average nonempty token vectors across tokens.",
+          "ru": "Усредните непустые векторы токенов вдоль последовательности."
+        },
+        "starter": "def mean_pool(tokens):\n    raise NotImplementedError",
+        "hint": {
+          "en": "For each feature index, take the average over all tokens.",
+          "ru": "Для каждого признака усредните его по всем токенам."
+        },
+        "explanation": {
+          "en": "For each feature index, take the average over all tokens.",
+          "ru": "Для каждого признака усредните его по всем токенам."
+        },
+        "solution": "def mean_pool(tokens):\n    return [sum(t[j] for t in tokens)/len(tokens) for j in range(len(tokens[0]))]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "mean_pool([[1,2],[3,4]])==[2,3]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "mean_pool([[5]])==[5]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can mean pooling alone distinguish reversed token order?",
+          "ru": "Различает ли mean pooling обратный порядок токенов?"
+        },
+        "choices": [
+          {
+            "en": "Always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "Only at even length",
+            "ru": "Только при чётной длине"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Addition and averaging are permutation-invariant.",
+          "ru": "Сложение и усреднение инвариантны к перестановкам."
+        }
+      }
+    },
+    {
+      "id": "vision-transformers-contrastive",
+      "minutes": 25,
+      "title": {
+        "en": "Contrastive visual representations",
+        "ru": "Контрастивные представления"
+      },
+      "summary": {
+        "en": "Compute cosine similarity; return zero when a norm is zero.",
+        "ru": "Вычислите косинусную близость; при нулевой норме верните 0."
+      },
+      "prerequisites": [
+        "vision-transformers-position"
+      ],
+      "blocks": [
+        {
+          "id": "vision-transformers-contrastive-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Self-supervised methods can build representations without human class labels, e.g. two augmentations of the same source as a positive pair. Contrastive losses push paired embeddings together relative to negatives; an overly aggressive augmentation may destroy the task-relevant signal. Cosine similarity compares direction rather than magnitude. Collapse remains a concern when objectives provide insufficient diversity.",
+            "ru": "Self-supervised методы строят представления без ручных классов, например по двум аугментациям одного оригинала. Контрастивный loss сближает пары относительно негативов; чрезмерная аугментация уничтожает сигнал задачи. Косинусная близость сравнивает направление вместо величины. При недостаточном разнообразии цели возможен collapse."
+          }
+        },
+        {
+          "id": "vision-transformers-contrastive-formula",
+          "type": "math",
+          "latex": "\\mathrm{cos}(u,v)=\\frac{u^Tv}{\\|u\\|\\|v\\|}"
+        },
+        {
+          "id": "vision-transformers-contrastive-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(1/(2**.5))"
+        },
+        {
+          "id": "vision-transformers-contrastive-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Create augmented shape pairs in PyTorch; compare cosine distributions for same-shape and different-shape pairs before and after learning a small encoder.",
+            "ru": "В PyTorch создайте пары аугментированных фигур; сравните распределения cosine одинаковых и разных фигур до и после обучения энкодера."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-transformers-contrastive-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute cosine similarity; return zero when a norm is zero.",
+          "ru": "Вычислите косинусную близость; при нулевой норме верните 0."
+        },
+        "starter": "def cosine(u,v):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use dot product divided by the product of Euclidean norms.",
+          "ru": "Скалярное произведение делите на произведение евклидовых норм."
+        },
+        "explanation": {
+          "en": "Use dot product divided by the product of Euclidean norms.",
+          "ru": "Скалярное произведение делите на произведение евклидовых норм."
+        },
+        "solution": "def cosine(u,v):\n    import math\n    n=math.sqrt(sum(a*a for a in u)*sum(b*b for b in v))\n    return sum(a*b for a,b in zip(u,v))/n if n else 0.0",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(cosine([1,1],[2,2])-1)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "cosine([1,0],[0,1])==0"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "cosine([0,0],[1,1])==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What may happen if every image gets the same learned representation?",
+          "ru": "Что может случиться, если все изображения получают одно представление?"
+        },
+        "choices": [
+          {
+            "en": "Guaranteed calibration",
+            "ru": "Гарантированная калибровка"
+          },
+          {
+            "en": "Representation collapse",
+            "ru": "Коллапс представлений"
+          },
+          {
+            "en": "Perfect separability",
+            "ru": "Идеальная разделимость"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Identical embeddings cannot discriminate examples.",
+          "ru": "Одинаковые эмбеддинги не отличают примеры."
+        }
+      }
+    },
+    {
+      "id": "vision-transformers-cost",
+      "minutes": 25,
+      "title": {
+        "en": "Scaling vision transformers",
+        "ru": "Масштабирование ViT"
+      },
+      "summary": {
+        "en": "Compute the dense attention score count for divisible H,W,P, excluding extra tokens.",
+        "ru": "Вычислите число оценок dense attention при кратных H,W,P, без дополнительных токенов."
+      },
+      "prerequisites": [
+        "vision-transformers-contrastive"
+      ],
+      "blocks": [
+        {
+          "id": "vision-transformers-cost-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Reducing patch size increases token count quadratically for a fixed image side, and dense attention cost then rises approximately as the fourth power of inverse patch size. Local/windowed attention reduces score count by restricting interactions but must communicate across windows through added mechanisms. Compare latency and memory on target hardware rather than only FLOP estimates.",
+            "ru": "Уменьшение патча увеличивает число токенов квадратично для фиксированной стороны изображения, а dense attention требует примерно четвёртой степени обратного размера патча. Оконный attention ограничивает взаимодействия, но требует дополнительных механизмов связи между окнами. Сравнивайте задержку и память на целевом устройстве, не только FLOPs."
+          }
+        },
+        {
+          "id": "vision-transformers-cost-formula",
+          "type": "math",
+          "latex": "S_{dense}=N^2"
+        },
+        {
+          "id": "vision-transformers-cost-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print((224//16)**4)"
+        },
+        {
+          "id": "vision-transformers-cost-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Profile a small PyTorch transformer for two patch sizes, recording actual CPU runtime separately from theoretical counts.",
+            "ru": "Измерьте маленький PyTorch-трансформер при двух размерах патча, отдельно запишите CPU-время и теоретическое число оценок."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-transformers-cost-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute the dense attention score count for divisible H,W,P, excluding extra tokens.",
+          "ru": "Вычислите число оценок dense attention при кратных H,W,P, без дополнительных токенов."
+        },
+        "starter": "def score_count(h,w,p):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Calculate the token grid area, then square it.",
+          "ru": "Вычислите площадь сетки токенов и возведите в квадрат."
+        },
+        "explanation": {
+          "en": "Calculate the token grid area, then square it.",
+          "ru": "Вычислите площадь сетки токенов и возведите в квадрат."
+        },
+        "solution": "def score_count(h,w,p):\n    n=(h//p)*(w//p)\n    return n*n",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "score_count(32,32,8)==256"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "score_count(32,32,4)==4096"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Halving patch size at fixed image size approximately multiplies dense score count by what?",
+          "ru": "Как изменится число оценок dense attention при уменьшении патча вдвое?"
+        },
+        "choices": [
+          {
+            "en": "16",
+            "ru": "16"
+          },
+          {
+            "en": "2",
+            "ru": "2"
+          },
+          {
+            "en": "4",
+            "ru": "4"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Token count grows by four, and score count squares this growth.",
+          "ru": "Число токенов растёт в четыре раза, число оценок — в квадрате."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "vision-transformers-project",
+    "title": {
+      "en": "Compare CNN and tiny ViT",
+      "ru": "Сравнение CNN и маленького ViT"
+    },
+    "summary": {
+      "en": "Use the same synthetic data and resource limits for both architectures. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Используйте одну синтетику и одинаковые ресурсные ограничения. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Build patch projector, transformer blocks and pooling head.",
+        "ru": "Соберите проектор патчей, блоки трансформера и pooling head."
+      },
+      {
+        "en": "Train with the same splits and report parameter count, latency and accuracy.",
+        "ru": "Обучите на одинаковых сплитах и сообщите параметры, задержку и accuracy."
+      },
+      {
+        "en": "Ablate positional embeddings and patch size.",
+        "ru": "Проведите ablation позиционных признаков и размера патча."
+      }
+    ],
+    "exercise": {
+      "id": "vision-transformers-project-core",
+      "title": {
+        "en": "Patch token summary with positions",
+        "ru": "Патч-токены с координатами"
+      },
+      "description": {
+        "en": "For a rectangular 2D image whose positive height and width are divisible by p, return row-major tokens (patch-row, patch-column, average pixel). This is a tiny positional encoder, not a trained ViT; the full transformer model is in the local project.",
+        "ru": "Для прямоугольного 2D-изображения с высотой и шириной, кратными положительному p, верните токены по строкам (номер строки патча, номер столбца патча, среднее пикселей). Это маленький позиционный энкодер, не обученный ViT; полный трансформер в локальном проекте."
+      },
+      "starter": "def positional_patch_tokens(image,p):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Iterate patch starts with step p; divide starts by p to get the logical grid position, average p*p pixels.",
+        "ru": "Перебирайте начала патчей шагом p, делите начала на p для координат сетки, усредняйте p*p пикселей."
+      },
+      "explanation": {
+        "en": "Adding spatial location preserves layout information lost by averaging patch values alone.",
+        "ru": "Координаты сохраняют информацию о раскладке, которая теряется при одном усреднении значений."
+      },
+      "solution": "def positional_patch_tokens(image,p):\n    return [(i//p,j//p,sum(image[i+a][j+b] for a in range(p) for b in range(p))/(p*p)) for i in range(0,len(image),p) for j in range(0,len(image[0]),p)]",
+      "checks": [
+        {
+          "label": {
+            "en": "One-pixel tokens preserve order",
+            "ru": "Однопиксельные токены сохраняют порядок"
+          },
+          "expression": "positional_patch_tokens([[1,2],[3,4]],1)==[(0,0,1),(0,1,2),(1,0,3),(1,1,4)]"
+        },
+        {
+          "label": {
+            "en": "Whole image patch",
+            "ru": "Патч на всё изображение"
+          },
+          "expression": "positional_patch_tokens([[1,2],[3,4]],2)==[(0,0,2.5)]"
+        },
+        {
+          "label": {
+            "en": "Rectangular patch grid",
+            "ru": "Прямоугольная сетка"
+          },
+          "expression": "positional_patch_tokens([[1,1,3,3],[1,1,3,3]],2)==[(0,0,1),(0,1,3)]"
+        }
+      ]
+    }
+  }
+}

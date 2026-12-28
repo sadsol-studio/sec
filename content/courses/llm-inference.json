@@ -1,0 +1,839 @@
+{
+  "id": "llm-inference",
+  "direction": "nlp-llm",
+  "requires": [
+    "llm-foundations",
+    "deep-training"
+  ],
+  "module": "llm-inference-module",
+  "release": "0.1.0",
+  "title": {
+    "en": "LLM inference and optimization",
+    "ru": "Инференс и оптимизация LLM"
+  },
+  "track": {
+    "en": "NLP & LLM",
+    "ru": "NLP и LLM"
+  },
+  "summary": {
+    "en": "Understand cache memory, quantization, throughput and deployment tradeoffs.",
+    "ru": "Разбираем память кэша, квантование, пропускную способность и развёртывание."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "llm-inference-cs336",
+      "title": {
+        "en": "CS336 Language Modeling from Scratch",
+        "ru": "CS336 Language Modeling from Scratch"
+      },
+      "author": "Stanford University",
+      "href": "https://cs336.stanford.edu/spring2025/",
+      "usage": "reference"
+    },
+    {
+      "id": "llm-inference-hf",
+      "title": {
+        "en": "LLM Course",
+        "ru": "LLM Course"
+      },
+      "author": "Hugging Face",
+      "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+      "usage": "reference"
+    },
+    {
+      "id": "llm-inference-triton-kernels-ref",
+      "title": {
+        "en": "Triton tutorials — vector operations",
+        "ru": "Triton tutorials — vector operations"
+      },
+      "author": "Triton project",
+      "href": "https://triton-lang.org/main/getting-started/tutorials/01-vector-add.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "llm-inference-cache",
+      "minutes": 25,
+      "title": {
+        "en": "Prefill, decoding and KV cache",
+        "ru": "Prefill, декодинг и KV-cache"
+      },
+      "summary": {
+        "en": "Prefill processes prompt tokens and builds keys and values; decoding generates future tokens one by one",
+        "ru": "Prefill обрабатывает токены промпта и строит ключи и значения; декодирование генерирует будущие токены по одному"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "llm-inference-cache-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Prefill processes prompt tokens and builds keys and values; decoding generates future tokens one by one. A KV cache avoids recomputing cached projections but grows with batch size, context, number of layers and KV heads. Grouped-query attention reduces the head factor relative to multi-head attention.",
+            "ru": "Prefill обрабатывает токены промпта и строит ключи и значения; декодирование генерирует будущие токены по одному. KV-cache избегает повторного расчёта проекций, но растёт с батчем, контекстом, слоями и KV-головами. Grouped-query attention уменьшает число KV-голов."
+          }
+        },
+        {
+          "id": "llm-inference-cache-math",
+          "type": "math",
+          "latex": "M=2BTLH_{kv}d_hs"
+        },
+        {
+          "id": "llm-inference-cache-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per) counting both keys and values, ignoring metadata.",
+            "ru": "Реализуйте kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per), считая ключи и значения без метаданных."
+          }
+        },
+        {
+          "id": "llm-inference-cache-source",
+          "type": "link",
+          "href": "https://cs336.stanford.edu/spring2025/",
+          "title": {
+            "en": "Further study: CS336 Language Modeling from Scratch",
+            "ru": "Дополнительное изучение: CS336 Language Modeling from Scratch"
+          }
+        },
+        {
+          "id": "llm-inference-cache-video-fcgpyo3otv0",
+          "type": "youtube-lecture",
+          "videoId": "fcgPYo3OtV0",
+          "title": {
+            "en": "CS336: Inference",
+            "ru": "CS336: Инференс"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://cs336.stanford.edu/spring2025/"
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "What doubles cache memory at fixed other factors?",
+          "ru": "Что удваивает память кэша при прочих равных?"
+        },
+        "choices": [
+          {
+            "en": "Doubling cached tokens",
+            "ru": "Удвоение закэшированных токенов"
+          },
+          {
+            "en": "Halving token count",
+            "ru": "Уменьшение токенов вдвое"
+          },
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Prefill processes prompt tokens and builds keys and values; decoding generates future tokens one by one. A KV cache avoids recomputing cached projections but grows with batch size, context, number of layers and KV heads. Grouped-query attention reduces the head factor relative to multi-head attention.",
+          "ru": "Prefill обрабатывает токены промпта и строит ключи и значения; декодирование генерирует будущие токены по одному. KV-cache избегает повторного расчёта проекций, но растёт с батчем, контекстом, слоями и KV-головами. Grouped-query attention уменьшает число KV-голов."
+        }
+      },
+      "exercise": {
+        "id": "llm-inference-cache-exercise",
+        "title": {
+          "en": "Prefill, decoding and KV cache — practice",
+          "ru": "Prefill, декодинг и KV-cache — практика"
+        },
+        "description": {
+          "en": "Implement kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per) counting both keys and values, ignoring metadata.",
+          "ru": "Реализуйте kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per), считая ключи и значения без метаданных."
+        },
+        "starter": "def kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per):\n    return 0\n",
+        "hint": {
+          "en": "Do not forget there are two cached matrices, K and V.",
+          "ru": "Не забудьте, что кэш содержит две матрицы, K и V."
+        },
+        "explanation": {
+          "en": "Do not forget there are two cached matrices, K and V. Check both the ordinary example and the edge case.",
+          "ru": "Не забудьте, что кэш содержит две матрицы, K и V. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per):\n    return 2*batch*tokens*layers*kv_heads*head_dim*bytes_per\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "kv_bytes(1,4,2,2,8,2)==512"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "kv_bytes(1,0,2,2,8,2)==0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-inference-quantization",
+      "minutes": 25,
+      "title": {
+        "en": "INT8, INT4 and model storage",
+        "ru": "INT8, INT4 и хранение моделей"
+      },
+      "summary": {
+        "en": "Quantization approximates weights using fewer bits with scales and sometimes zero points",
+        "ru": "Квантование приближает веса меньшим числом бит со scale и иногда zero point"
+      },
+      "prerequisites": [
+        "llm-inference-cache"
+      ],
+      "blocks": [
+        {
+          "id": "llm-inference-quantization-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Quantization approximates weights using fewer bits with scales and sometimes zero points. Integer codes represent intervals, so resolution is traded for memory reduction. Real formats add metadata and different kernels; GGUF is a container format, not a guarantee of quality. Calibration and evaluation help measure degradation.",
+            "ru": "Квантование приближает веса меньшим числом бит со scale и иногда zero point. Целые коды представляют интервалы, поэтому точность меняется на экономию памяти. Реальные форматы добавляют метаданные и разные ядра; GGUF — контейнер, не гарантия качества. Калибровка и оценка измеряют деградацию."
+          }
+        },
+        {
+          "id": "llm-inference-quantization-math",
+          "type": "math",
+          "latex": "M_{ideal}=\\left\\lceil\\frac{Nb}{8}\\right\\rceil"
+        },
+        {
+          "id": "llm-inference-quantization-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement ideal_bytes(params,bits), rounding up fractional bytes. Actual model memory is larger.",
+            "ru": "Реализуйте ideal_bytes(params,bits) с округлением вверх до целого байта. Реальная память модели больше."
+          }
+        },
+        {
+          "id": "llm-inference-quantization-source",
+          "type": "link",
+          "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+          "title": {
+            "en": "Further study: LLM Course",
+            "ru": "Дополнительное изучение: LLM Course"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Does ideal weight size equal total VRAM?",
+          "ru": "Равен ли идеальный размер весов всей VRAM?"
+        },
+        "choices": [
+          {
+            "en": "Yes exactly",
+            "ru": "Да, точно"
+          },
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          },
+          {
+            "en": "No, caches, metadata and activations also matter",
+            "ru": "Нет, важны кэши, метаданные и активации"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Quantization approximates weights using fewer bits with scales and sometimes zero points. Integer codes represent intervals, so resolution is traded for memory reduction. Real formats add metadata and different kernels; GGUF is a container format, not a guarantee of quality. Calibration and evaluation help measure degradation.",
+          "ru": "Квантование приближает веса меньшим числом бит со scale и иногда zero point. Целые коды представляют интервалы, поэтому точность меняется на экономию памяти. Реальные форматы добавляют метаданные и разные ядра; GGUF — контейнер, не гарантия качества. Калибровка и оценка измеряют деградацию."
+        }
+      },
+      "exercise": {
+        "id": "llm-inference-quantization-exercise",
+        "title": {
+          "en": "INT8, INT4 and model storage — practice",
+          "ru": "INT8, INT4 и хранение моделей — практика"
+        },
+        "description": {
+          "en": "Implement ideal_bytes(params,bits), rounding up fractional bytes. Actual model memory is larger.",
+          "ru": "Реализуйте ideal_bytes(params,bits) с округлением вверх до целого байта. Реальная память модели больше."
+        },
+        "starter": "def ideal_bytes(params,bits):\n    return 0\n",
+        "hint": {
+          "en": "Ceiling integer division by 8 can be implemented with (x+7)//8.",
+          "ru": "Округление вверх деления на 8 реализуется (x+7)//8."
+        },
+        "explanation": {
+          "en": "Ceiling integer division by 8 can be implemented with (x+7)//8. Check both the ordinary example and the edge case.",
+          "ru": "Округление вверх деления на 8 реализуется (x+7)//8. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def ideal_bytes(params,bits):\n    return (params*bits+7)//8\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "ideal_bytes(3,4)==2"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "ideal_bytes(10,8)==10"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-inference-attention-io",
+      "minutes": 25,
+      "title": {
+        "en": "FlashAttention and block computation",
+        "ru": "FlashAttention и блочные вычисления"
+      },
+      "summary": {
+        "en": "Standard attention often materializes a sequence-length squared score matrix",
+        "ru": "Стандартное attention часто материализует квадратную по длине матрицу баллов"
+      },
+      "prerequisites": [
+        "llm-inference-quantization"
+      ],
+      "blocks": [
+        {
+          "id": "llm-inference-attention-io-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Standard attention often materializes a sequence-length squared score matrix. FlashAttention rearranges computations into tiles and uses online softmax statistics to reduce high-bandwidth memory traffic. Exact dense attention still has quadratic arithmetic in sequence length; improvements depend on hardware and kernels.",
+            "ru": "Стандартное attention часто материализует квадратную по длине матрицу баллов. FlashAttention реорганизует расчёты в блоки и использует онлайн-статистики softmax для уменьшения обмена с памятью. Точная плотная attention всё ещё требует квадратичной арифметики; выигрыш зависит от устройства и ядер."
+          }
+        },
+        {
+          "id": "llm-inference-attention-io-math",
+          "type": "math",
+          "latex": "M=Hn^2s"
+        },
+        {
+          "id": "llm-inference-attention-io-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement score_bytes(n,heads,bytes_per) for one fully materialized attention score tensor. Compare n=1024 and 2048.",
+            "ru": "Реализуйте score_bytes(n,heads,bytes_per) для одного полностью материализованного тензора баллов. Сравните n=1024 и 2048."
+          }
+        },
+        {
+          "id": "llm-inference-attention-io-source",
+          "type": "link",
+          "href": "https://cs336.stanford.edu/spring2025/",
+          "title": {
+            "en": "Further study: CS336 Language Modeling from Scratch",
+            "ru": "Дополнительное изучение: CS336 Language Modeling from Scratch"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Is exact dense FlashAttention linear in arithmetic?",
+          "ru": "Линейна ли точная плотная FlashAttention по арифметике?"
+        },
+        "choices": [
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          },
+          {
+            "en": "No, it primarily reduces memory traffic",
+            "ru": "Нет, уменьшается прежде всего обмен с памятью"
+          },
+          {
+            "en": "Yes for all hardware",
+            "ru": "Да для любого устройства"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Standard attention often materializes a sequence-length squared score matrix. FlashAttention rearranges computations into tiles and uses online softmax statistics to reduce high-bandwidth memory traffic. Exact dense attention still has quadratic arithmetic in sequence length; improvements depend on hardware and kernels.",
+          "ru": "Стандартное attention часто материализует квадратную по длине матрицу баллов. FlashAttention реорганизует расчёты в блоки и использует онлайн-статистики softmax для уменьшения обмена с памятью. Точная плотная attention всё ещё требует квадратичной арифметики; выигрыш зависит от устройства и ядер."
+        }
+      },
+      "exercise": {
+        "id": "llm-inference-attention-io-exercise",
+        "title": {
+          "en": "FlashAttention and block computation — practice",
+          "ru": "FlashAttention и блочные вычисления — практика"
+        },
+        "description": {
+          "en": "Implement score_bytes(n,heads,bytes_per) for one fully materialized attention score tensor. Compare n=1024 and 2048.",
+          "ru": "Реализуйте score_bytes(n,heads,bytes_per) для одного полностью материализованного тензора баллов. Сравните n=1024 и 2048."
+        },
+        "starter": "def score_bytes(n,heads,bytes_per):\n    return 0\n",
+        "hint": {
+          "en": "Multiply the number of cells in a square matrix by heads and bytes.",
+          "ru": "Умножьте число ячеек квадратной матрицы на головы и байты."
+        },
+        "explanation": {
+          "en": "Multiply the number of cells in a square matrix by heads and bytes. Check both the ordinary example and the edge case.",
+          "ru": "Умножьте число ячеек квадратной матрицы на головы и байты. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def score_bytes(n,heads,bytes_per):\n    return n*n*heads*bytes_per\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "score_bytes(4,2,2)==64"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "score_bytes(8,2,2)==4*score_bytes(4,2,2)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-inference-triton-kernels",
+      "minutes": 30,
+      "title": {
+        "en": "Triton kernels, tiling and coalescing",
+        "ru": "Ядра Triton, тайлинг и coalescing"
+      },
+      "summary": {
+        "en": "Map vector operations to GPU blocks and reason about memory movement.",
+        "ru": "Отображаем векторные вычисления на GPU-блоки и анализируем обмен памятью."
+      },
+      "prerequisites": [
+        "llm-inference-attention-io"
+      ],
+      "blocks": [
+        {
+          "id": "llm-inference-triton-kernels-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Theory and mechanics",
+            "ru": "Теория и механика"
+          },
+          "text": {
+            "en": "A GPU kernel executes many lanes concurrently. Triton describes computations on blocks of indices; the grid determines how many program instances cover the array. Consecutive lanes reading neighboring addresses often permit fewer memory transactions than scattered access, but actual transaction size and cache behavior depend on hardware. Tile size controls parallel work and register use. At the tail, mask lanes whose indices fall outside the array. Roofline reasoning distinguishes arithmetic-bound from bandwidth-bound workloads: a vector add does one addition per two loaded and one stored scalar. A larger tile need not improve speed if register pressure or occupancy becomes worse. Benchmark correctness before performance.",
+            "ru": "GPU-ядро выполняет много lane параллельно. Triton описывает вычисления блоками индексов; grid определяет число экземпляров программы. Соседние lane, читающие соседние адреса, часто требуют меньше транзакций, чем разрозненный доступ, но размер транзакций и кэш зависят от устройства. Размер тайла влияет на параллельность и регистры. В последнем блоке маскируйте индексы за пределами массива. Roofline различает ограничение вычислениями и пропускной способностью: сложение векторов — одно сложение на две загрузки и одну запись скаляра. Больший тайл не всегда быстрее из-за регистров и occupancy. Сначала проверяйте корректность."
+          }
+        },
+        {
+          "id": "llm-inference-triton-kernels-formula",
+          "type": "math",
+          "latex": "G=\\left\\lceil\\frac{N}{B}\\right\\rceil,\\qquad I_{add}=\\frac{1}{3s}\\ \\mathrm{FLOP/byte}"
+        },
+        {
+          "id": "llm-inference-triton-kernels-lab",
+          "type": "markdown",
+          "text": {
+            "en": "GPU-local only: install compatible PyTorch/Triton separately on supported hardware; no package or model is downloaded by this snippet. The code checks a tiled doubling kernel against a tensor reference, including a partial final tile. Compare block sizes 128, 256 and 512 with GPU timing separately. CPU/browser exercise computes tile coverage only.",
+            "ru": "Только локальный GPU: отдельно установите совместимые PyTorch/Triton на поддерживаемом устройстве; фрагмент не загружает пакеты или модели. Код проверяет блочное удвоение против тензорного эталона, включая неполный последний тайл. Отдельно сравните 128, 256 и 512 средствами GPU-тайминга. CPU/браузерное упражнение считает только покрытие тайлами."
+          }
+        },
+        {
+          "id": "llm-inference-triton-kernels-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nimport triton\nimport triton.language as tl\n\n@triton.jit\ndef double_kernel(x, y, n, BLOCK: tl.constexpr):\n    offsets = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)\n    active = offsets < n\n    v = tl.load(x + offsets, mask=active, other=0.0)\n    tl.store(y + offsets, 2.0 * v, mask=active)\n\nx = torch.arange(1003, device=\"cuda\", dtype=torch.float32)\ny = torch.empty_like(x)\ndouble_kernel[(triton.cdiv(x.numel(), 256),)](x, y, x.numel(), BLOCK=256)\nassert torch.allclose(y, 2*x)\nprint(\"Correct\")\n"
+        },
+        {
+          "id": "llm-inference-triton-kernels-source",
+          "type": "link",
+          "href": "https://triton-lang.org/main/getting-started/tutorials/01-vector-add.html",
+          "title": {
+            "en": "Triton tutorials — vector operations",
+            "ru": "Triton tutorials — vector operations"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "llm-inference-triton-kernels-exercise",
+        "title": {
+          "en": "Tile occupancy",
+          "ru": "Заполнение тайлов"
+        },
+        "description": {
+          "en": "Implement tile_plan(n,block) returning (program_count,active_lanes_per_program), for n≥0 and block>0.",
+          "ru": "Реализуйте tile_plan(n,block), возвращающую (число программ,активные lane каждой программы), n≥0, block>0."
+        },
+        "starter": "def tile_plan(n,block):\n    return 0,[]\n",
+        "hint": {
+          "en": "Use ceiling integer division; the last tile covers min(block, remaining).",
+          "ru": "Используйте целочисленное округление вверх; последний тайл покрывает min(block, остаток)."
+        },
+        "explanation": {
+          "en": "The sum of active lanes equals n even when the final block is partial.",
+          "ru": "Сумма активных lane равна n даже при частичном последнем блоке."
+        },
+        "solution": "def tile_plan(n,block):\n    g=(n+block-1)//block\n    return g,[min(block,n-i*block) for i in range(g)]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Partial tile",
+              "ru": "Неполный тайл"
+            },
+            "expression": "tile_plan(10,4)==(3,[4,4,2])"
+          },
+          {
+            "label": {
+              "en": "Exact multiple",
+              "ru": "Точная кратность"
+            },
+            "expression": "tile_plan(8,4)==(2,[4,4])"
+          },
+          {
+            "label": {
+              "en": "Empty input",
+              "ru": "Пустой вход"
+            },
+            "expression": "tile_plan(0,4)==(0,[])"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why mask the final tile?",
+          "ru": "Зачем маскировать последний тайл?"
+        },
+        "choices": [
+          {
+            "en": "Prevent loads and stores outside array bounds",
+            "ru": "Не допустить чтение и запись за пределами массива"
+          },
+          {
+            "en": "Increase array length",
+            "ru": "Увеличить длину массива"
+          },
+          {
+            "en": "Force random memory access",
+            "ru": "Принудительно сделать доступ случайным"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Ceiling division can produce inactive positions at the end; no access is valid there.",
+          "ru": "Округление вверх создаёт неактивные позиции в конце; обращаться к ним нельзя."
+        }
+      }
+    },
+    {
+      "id": "llm-inference-serving",
+      "minutes": 25,
+      "title": {
+        "en": "Batching and speculative decoding",
+        "ru": "Батчинг и спекулятивное декодирование"
+      },
+      "summary": {
+        "en": "Continuous batching schedules active sequences as requests finish",
+        "ru": "Continuous batching планирует активные последовательности по завершении запросов"
+      },
+      "prerequisites": [
+        "llm-inference-triton-kernels"
+      ],
+      "blocks": [
+        {
+          "id": "llm-inference-serving-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Continuous batching schedules active sequences as requests finish. Higher batch sizes may boost aggregate throughput but extend individual latency; impose queue limits. Speculative decoding proposes tokens from a draft model and validates them against the target distribution; correct rejection sampling preserves the target distribution under its assumptions.",
+            "ru": "Continuous batching планирует активные последовательности по завершении запросов. Больший батч может повысить суммарную пропускную способность, но увеличить индивидуальную задержку; ограничивайте очереди. Speculative decoding предлагает токены draft-моделью и проверяет целевой; корректный rejection sampling сохраняет целевое распределение при его предпосылках."
+          }
+        },
+        {
+          "id": "llm-inference-serving-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement tokens_per_second(tokens,seconds) for positive seconds. In a local vLLM or llama.cpp experiment, record aggregate and individual rates separately.",
+            "ru": "Реализуйте tokens_per_second(tokens,seconds) при положительных секундах. Локально в vLLM или llama.cpp отдельно записывайте суммарную и индивидуальную скорости."
+          }
+        },
+        {
+          "id": "llm-inference-serving-source",
+          "type": "link",
+          "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+          "title": {
+            "en": "Further study: LLM Course",
+            "ru": "Дополнительное изучение: LLM Course"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Why measure latency separately from throughput?",
+          "ru": "Зачем измерять задержку отдельно от throughput?"
+        },
+        "choices": [
+          {
+            "en": "A faster aggregate can still delay individuals",
+            "ru": "Более высокая суммарная скорость может задерживать отдельные запросы"
+          },
+          {
+            "en": "They are always identical",
+            "ru": "Они всегда одинаковы"
+          },
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Continuous batching schedules active sequences as requests finish. Higher batch sizes may boost aggregate throughput but extend individual latency; impose queue limits. Speculative decoding proposes tokens from a draft model and validates them against the target distribution; correct rejection sampling preserves the target distribution under its assumptions.",
+          "ru": "Continuous batching планирует активные последовательности по завершении запросов. Больший батч может повысить суммарную пропускную способность, но увеличить индивидуальную задержку; ограничивайте очереди. Speculative decoding предлагает токены draft-моделью и проверяет целевой; корректный rejection sampling сохраняет целевое распределение при его предпосылках."
+        }
+      },
+      "exercise": {
+        "id": "llm-inference-serving-exercise",
+        "title": {
+          "en": "Batching and speculative decoding — practice",
+          "ru": "Батчинг и спекулятивное декодирование — практика"
+        },
+        "description": {
+          "en": "Implement tokens_per_second(tokens,seconds) for positive seconds. In a local vLLM or llama.cpp experiment, record aggregate and individual rates separately.",
+          "ru": "Реализуйте tokens_per_second(tokens,seconds) при положительных секундах. Локально в vLLM или llama.cpp отдельно записывайте суммарную и индивидуальную скорости."
+        },
+        "starter": "def tokens_per_second(tokens,seconds):\n    return 0\n",
+        "hint": {
+          "en": "Divide count by elapsed duration in seconds.",
+          "ru": "Разделите количество на длительность в секундах."
+        },
+        "explanation": {
+          "en": "Divide count by elapsed duration in seconds. Check both the ordinary example and the edge case.",
+          "ru": "Разделите количество на длительность в секундах. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def tokens_per_second(tokens,seconds):\n    return tokens/seconds\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "tokens_per_second(120,3)==40"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "tokens_per_second(0,1)==0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-inference-deployment",
+      "minutes": 25,
+      "title": {
+        "en": "Runtime choices and benchmarking",
+        "ru": "Выбор runtime и бенчмаркинг"
+      },
+      "summary": {
+        "en": "Choose runtime by model format, supported operators, target hardware and concurrency",
+        "ru": "Выбирайте runtime по формату модели, операторам, аппаратуре и конкурентности"
+      },
+      "prerequisites": [
+        "llm-inference-serving"
+      ],
+      "blocks": [
+        {
+          "id": "llm-inference-deployment-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Choose runtime by model format, supported operators, target hardware and concurrency. ONNX Runtime can execute exported graphs; llama.cpp or Ollama can support local generation; vLLM specializes high-throughput serving. Validate model provenance, keep secrets external, set resource limits, test memory peaks and compare identical prompts before deployment.",
+            "ru": "Выбирайте runtime по формату модели, операторам, аппаратуре и конкурентности. ONNX Runtime запускает экспортированные графы; llama.cpp/Ollama поддерживают локальную генерацию; vLLM ориентирован на высокую пропускную способность. Проверяйте происхождение модели, храните секреты отдельно, ограничивайте ресурсы, измеряйте пики и сравнивайте одинаковые промпты."
+          }
+        },
+        {
+          "id": "llm-inference-deployment-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement percentile_nearest(values,p) with sorted nearest-rank index ceil(p*n)-1, nonempty values and 0<p≤1. Local lab: measure p50/p95 latency from repeated benign prompts.",
+            "ru": "Реализуйте percentile_nearest(values,p): сортировка и индекс ceil(p*n)-1, непустые значения и 0<p≤1. Локально измерьте p50/p95 задержки повторных безопасных промптов."
+          }
+        },
+        {
+          "id": "llm-inference-deployment-source",
+          "type": "link",
+          "href": "https://cs336.stanford.edu/spring2025/",
+          "title": {
+            "en": "Further study: CS336 Language Modeling from Scratch",
+            "ru": "Дополнительное изучение: CS336 Language Modeling from Scratch"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Why report p95 as well as mean?",
+          "ru": "Зачем сообщать p95 вместе со средним?"
+        },
+        "choices": [
+          {
+            "en": "Hide outliers",
+            "ru": "Скрыть выбросы"
+          },
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          },
+          {
+            "en": "Expose slow tail requests",
+            "ru": "Показать медленные хвостовые запросы"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Choose runtime by model format, supported operators, target hardware and concurrency. ONNX Runtime can execute exported graphs; llama.cpp or Ollama can support local generation; vLLM specializes high-throughput serving. Validate model provenance, keep secrets external, set resource limits, test memory peaks and compare identical prompts before deployment.",
+          "ru": "Выбирайте runtime по формату модели, операторам, аппаратуре и конкурентности. ONNX Runtime запускает экспортированные графы; llama.cpp/Ollama поддерживают локальную генерацию; vLLM ориентирован на высокую пропускную способность. Проверяйте происхождение модели, храните секреты отдельно, ограничивайте ресурсы, измеряйте пики и сравнивайте одинаковые промпты."
+        }
+      },
+      "exercise": {
+        "id": "llm-inference-deployment-exercise",
+        "title": {
+          "en": "Runtime choices and benchmarking — practice",
+          "ru": "Выбор runtime и бенчмаркинг — практика"
+        },
+        "description": {
+          "en": "Implement percentile_nearest(values,p) with sorted nearest-rank index ceil(p*n)-1, nonempty values and 0<p≤1. Local lab: measure p50/p95 latency from repeated benign prompts.",
+          "ru": "Реализуйте percentile_nearest(values,p): сортировка и индекс ceil(p*n)-1, непустые значения и 0<p≤1. Локально измерьте p50/p95 задержки повторных безопасных промптов."
+        },
+        "starter": "def percentile_nearest(values,p):\n    return 0\n",
+        "hint": {
+          "en": "Sort and index by ceiling of p times count minus one.",
+          "ru": "Отсортируйте и возьмите индекс: потолок p×количество минус один."
+        },
+        "explanation": {
+          "en": "Sort and index by ceiling of p times count minus one. Check both the ordinary example and the edge case.",
+          "ru": "Отсортируйте и возьмите индекс: потолок p×количество минус один. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "import math\ndef percentile_nearest(values,p):\n    return sorted(values)[math.ceil(p*len(values))-1]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "percentile_nearest([1,4,2,3],.95)==4"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "percentile_nearest([5],.5)==5"
+          }
+        ]
+      }
+    }
+  ],
+  "project": {
+    "id": "llm-inference-project",
+    "title": {
+      "en": "Local inference benchmark",
+      "ru": "Бенчмарк локального инференса"
+    },
+    "summary": {
+      "en": "Measure a small licensed model on local hardware with benign synthetic prompts.",
+      "ru": "Измерьте небольшую лицензированную модель локально на вымышленных безопасных промптах."
+    },
+    "steps": [
+      {
+        "en": "Complete the browser-checked mini-project below first. The remaining steps form a larger local experiment and do not run inside the browser.",
+        "ru": "Сначала выполните мини-проект с автопроверкой ниже. Остальные шаги образуют расширенный локальный эксперимент и не выполняются внутри браузера."
+      },
+      {
+        "en": "Record hardware memory, prompt length and quantization format.",
+        "ru": "Запишите память устройства, длину промпта и формат квантования."
+      },
+      {
+        "en": "Measure first-token latency and decode tokens per second separately.",
+        "ru": "Измерьте задержку первого токена и токены/с декодирования отдельно."
+      },
+      {
+        "en": "Compare answer quality and memory before choosing a configuration.",
+        "ru": "Сравните качество ответов и память перед выбором конфигурации."
+      }
+    ],
+    "exercise": {
+      "id": "llm-inference-project-exercise",
+      "title": {
+        "en": "Context-window memory budget",
+        "ru": "Бюджет памяти контекстного окна"
+      },
+      "description": {
+        "en": "Implement max_context(budget,params,bits,layers,heads,dim,cache_bytes,batch,reserve) returning the maximum integer number of cached tokens per sequence. Budget and reserve are bytes, params is number of weights, bits is bits per weight. Account for ceil(params*bits/8) weight bytes and 2*layers*heads*dim*cache_bytes*batch bytes per context token. Clamp negative result to 0. Positive dimensions are guaranteed.",
+        "ru": "Реализуйте max_context(budget,params,bits,layers,heads,dim,cache_bytes,batch,reserve): максимум целых токенов кэша на последовательность. Budget и reserve — байты, params — количество весов, bits — бит на вес. Учтите ceil(params*bits/8) байт весов и 2*layers*heads*dim*cache_bytes*batch байт на токен. Отрицательный результат замените нулём. Размерности положительные."
+      },
+      "starter": "def max_context(budget,params,bits,layers,heads,dim,cache_bytes,batch,reserve):\n    return 0\n",
+      "hint": {
+        "en": "Subtract ideal weights and reserve, divide remaining bytes by the token-cache cost, floor and clamp.",
+        "ru": "Вычтите идеальные веса и резерв, разделите остаток на стоимость токена кэша, округлите вниз и ограничьте нулём."
+      },
+      "explanation": {
+        "en": "This is a planning estimate, not actual VRAM usage. Deployment must verify peak memory because allocator overhead and kernels vary.",
+        "ru": "Это оценка при планировании, а не реальная VRAM. При развёртывании проверяйте пик памяти из-за накладных расходов аллокатора и ядер."
+      },
+      "solution": "def max_context(budget,params,bits,layers,heads,dim,cache_bytes,batch,reserve):\n    weights=(params*bits+7)//8\n    per_token=2*layers*heads*dim*cache_bytes*batch\n    return max(0,(budget-weights-reserve)//per_token)\n",
+      "checks": [
+        {
+          "label": {
+            "en": "Budget with reserve",
+            "ru": "Бюджет с резервом"
+          },
+          "expression": "max_context(1000,100,8,2,1,5,2,1,100)==20"
+        },
+        {
+          "label": {
+            "en": "Insufficient memory",
+            "ru": "Недостаточно памяти"
+          },
+          "expression": "max_context(10,100,8,2,1,5,2,1,0)==0"
+        },
+        {
+          "label": {
+            "en": "Batch costs more",
+            "ru": "Батч требует больше памяти"
+          },
+          "expression": "max_context(1000,100,8,2,1,5,2,2,100)==10"
+        }
+      ]
+    }
+  },
+  "modules": [
+    {
+      "id": "llm-inference-module",
+      "title": {
+        "en": "LLM inference and optimization",
+        "ru": "Инференс и оптимизация LLM"
+      },
+      "lessons": [
+        "llm-inference-cache",
+        "llm-inference-quantization",
+        "llm-inference-attention-io",
+        "llm-inference-triton-kernels",
+        "llm-inference-serving",
+        "llm-inference-deployment"
+      ]
+    }
+  ]
+}

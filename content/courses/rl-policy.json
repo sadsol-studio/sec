@@ -1,0 +1,736 @@
+{
+  "id": "rl-policy",
+  "direction": "reinforcement-learning",
+  "requires": [
+    "rl-dqn"
+  ],
+  "module": "rl-policy",
+  "modules": [
+    {
+      "id": "rl-policy-part-1",
+      "title": {
+        "en": "Foundations",
+        "ru": "Основы"
+      },
+      "lessons": [
+        "rl-policy-reinforce",
+        "rl-policy-advantage",
+        "rl-policy-a2c",
+        "rl-policy-ppo"
+      ]
+    },
+    {
+      "id": "rl-policy-part-2",
+      "title": {
+        "en": "Applications",
+        "ru": "Применение"
+      },
+      "lessons": [
+        "rl-policy-sac",
+        "rl-policy-gae"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Policy optimization",
+    "ru": "Оптимизация стратегий"
+  },
+  "track": {
+    "en": "Reinforcement Learning",
+    "ru": "Обучение с подкреплением"
+  },
+  "summary": {
+    "en": "Learn policy gradients, actor-critic methods and stable updates in small environments.",
+    "ru": "Изучите градиенты стратегий, actor-critic и стабильные обновления в небольших средах."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "berkeley-cs285",
+      "title": {
+        "en": "Deep Reinforcement Learning",
+        "ru": "Глубокое обучение с подкреплением"
+      },
+      "author": "UC Berkeley CS285",
+      "href": "https://rail.eecs.berkeley.edu/deeprlcourse/",
+      "usage": "reference"
+    },
+    {
+      "id": "ppo-paper",
+      "title": {
+        "en": "Proximal Policy Optimization Algorithms",
+        "ru": "Алгоритмы PPO"
+      },
+      "author": "Schulman et al.",
+      "href": "https://arxiv.org/abs/1707.06347",
+      "usage": "reference"
+    },
+    {
+      "id": "sac-paper",
+      "title": {
+        "en": "Soft Actor-Critic",
+        "ru": "Soft Actor-Critic"
+      },
+      "author": "Haarnoja et al.",
+      "href": "https://arxiv.org/abs/1801.01290",
+      "usage": "reference"
+    },
+    {
+      "id": "rl-policy-silver",
+      "title": {
+        "en": "Reinforcement learning course",
+        "ru": "Курс обучения с подкреплением"
+      },
+      "author": "David Silver, UCL",
+      "href": "https://www.davidsilver.uk/teaching/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "rl-policy-reinforce",
+      "minutes": 25,
+      "title": {
+        "en": "REINFORCE",
+        "ru": "REINFORCE"
+      },
+      "summary": {
+        "en": "A parameterized stochastic policy can optimize expected reward directly",
+        "ru": "Параметризованная стохастическая стратегия напрямую оптимизирует ожидаемую награду"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "rl-policy-reinforce-theory",
+          "type": "theory",
+          "heading": {
+            "en": "REINFORCE",
+            "ru": "REINFORCE"
+          },
+          "text": {
+            "en": "A parameterized stochastic policy can optimize expected reward directly. The score-function estimator multiplies the gradient of log action probability by sampled return. Variance may be high; subtracting an action-independent baseline preserves the expected gradient.",
+            "ru": "Параметризованная стохастическая стратегия напрямую оптимизирует ожидаемую награду. Score-function оценка умножает градиент логарифма вероятности действия на возврат. Дисперсия может быть высокой; вычитание baseline, не зависящего от действия, сохраняет ожидаемый градиент."
+          }
+        },
+        {
+          "id": "rl-policy-reinforce-math",
+          "type": "math",
+          "latex": "\\nabla J\\approx G_t\\nabla\\log\\pi_\\theta(a_t|s_t)"
+        },
+        {
+          "id": "rl-policy-reinforce-example",
+          "type": "code",
+          "language": "python",
+          "code": "def bernoulli_grad(action,prob,g):\n    return (action-prob)*g"
+        },
+        {
+          "id": "rl-policy-reinforce-lecture",
+          "type": "youtube-lecture",
+          "videoId": "KHZVXao4qXs",
+          "title": {
+            "en": "Lecture 7: Policy Gradient Methods",
+            "ru": "Лекция 7: методы градиента стратегии"
+          },
+          "author": "David Silver, UCL",
+          "language": "en",
+          "source": "https://www.davidsilver.uk/teaching/"
+        },
+        {
+          "id": "rl-policy-reinforce-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Train a scalar policy on a harmless two-arm synthetic Bernoulli bandit.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Обучите скалярную стратегию на безвредном двухруком синтетическом бандите."
+          }
+        },
+        {
+          "id": "rl-policy-reinforce-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import random,math\nr=random.Random(42)\nlogit=0.;base=0.\nfor t in range(1,1001):\n    p=1/(1+math.exp(-logit))\n    a=int(r.random()<p)\n    reward=int(r.random()<(.8 if a else .2))\n    logit+=.05*(reward-base)*(a-p)\n    base+=(reward-base)/t\nprint('P(action 1) =',1/(1+math.exp(-logit)))\n"
+        }
+      ],
+      "exercise": {
+        "id": "rl-policy-reinforce-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def bernoulli_grad(action,prob,g):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "It estimates gradients from sampled trajectories.",
+          "ru": "Она оценивает градиенты по выборкам траекторий."
+        },
+        "solution": "def bernoulli_grad(action,prob,g):\n    return (action-prob)*g",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "bernoulli_grad(1,.5,2)==1 and bernoulli_grad(0,.5,2)==-1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does REINFORCE require a known transition model?",
+          "ru": "Нужна ли REINFORCE известная модель переходов?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "It estimates gradients from sampled trajectories.",
+          "ru": "Она оценивает градиенты по выборкам траекторий."
+        }
+      }
+    },
+    {
+      "id": "rl-policy-advantage",
+      "minutes": 25,
+      "title": {
+        "en": "Actor-critic and advantage",
+        "ru": "Actor-critic и advantage"
+      },
+      "summary": {
+        "en": "The actor specifies a policy; the critic estimates value and supplies a lower-variance signal",
+        "ru": "Актор задаёт стратегию; критик оценивает ценность и даёт сигнал с меньшей дисперсией"
+      },
+      "prerequisites": [
+        "rl-policy-reinforce"
+      ],
+      "blocks": [
+        {
+          "id": "rl-policy-advantage-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Actor-critic and advantage",
+            "ru": "Actor-critic и advantage"
+          },
+          "text": {
+            "en": "The actor specifies a policy; the critic estimates value and supplies a lower-variance signal. Advantage estimates compare an action return with state baseline. TD error is a one-step advantage estimator and may be biased when the critic is inaccurate.",
+            "ru": "Актор задаёт стратегию; критик оценивает ценность и даёт сигнал с меньшей дисперсией. Advantage сравнивает возврат действия с baseline состояния. TD-ошибка — одношаговая оценка advantage, потенциально смещённая при неточном критике."
+          }
+        },
+        {
+          "id": "rl-policy-advantage-math",
+          "type": "math",
+          "latex": "A_t\\approx r_t+\\gamma V(s_{t+1})-V(s_t)"
+        },
+        {
+          "id": "rl-policy-advantage-example",
+          "type": "code",
+          "language": "python",
+          "code": "def advantage(r,v,nextv,gamma):\n    return r+gamma*nextv-v"
+        }
+      ],
+      "exercise": {
+        "id": "rl-policy-advantage-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def advantage(r,v,nextv,gamma):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "An imperfect bootstrapped estimate can be biased.",
+          "ru": "Неточная bootstrap-оценка может быть смещённой."
+        },
+        "solution": "def advantage(r,v,nextv,gamma):\n    return r+gamma*nextv-v",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "advantage(2,1,4,.5)==3"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can a critic introduce bias?",
+          "ru": "Может ли критик внести смещение?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "An imperfect bootstrapped estimate can be biased.",
+          "ru": "Неточная bootstrap-оценка может быть смещённой."
+        }
+      }
+    },
+    {
+      "id": "rl-policy-a2c",
+      "minutes": 25,
+      "title": {
+        "en": "A2C and parallel rollouts",
+        "ru": "A2C и параллельные rollout"
+      },
+      "summary": {
+        "en": "A2C collects short trajectories, estimates advantages and updates actor and critic synchronously",
+        "ru": "A2C собирает короткие траектории, оценивает advantage и синхронно обновляет актор и критик"
+      },
+      "prerequisites": [
+        "rl-policy-advantage"
+      ],
+      "blocks": [
+        {
+          "id": "rl-policy-a2c-theory",
+          "type": "theory",
+          "heading": {
+            "en": "A2C and parallel rollouts",
+            "ru": "A2C и параллельные rollout"
+          },
+          "text": {
+            "en": "A2C collects short trajectories, estimates advantages and updates actor and critic synchronously. Multiple independent toy environments can increase sample diversity. Value loss and entropy regularization balance different training signals.",
+            "ru": "A2C собирает короткие траектории, оценивает advantage и синхронно обновляет актор и критик. Несколько независимых игрушечных сред повышают разнообразие. Value loss и регуляризация энтропией балансируют сигналы."
+          }
+        },
+        {
+          "id": "rl-policy-a2c-math",
+          "type": "math",
+          "latex": "L=-\\log\\pi(a|s)A+c_v(V-G)^2-c_H H(\\pi)"
+        },
+        {
+          "id": "rl-policy-a2c-example",
+          "type": "code",
+          "language": "python",
+          "code": "def a2c_loss(logp,a,v,g,entropy,cv,ch):\n    return -logp*a+cv*(v-g)**2-ch*entropy"
+        }
+      ],
+      "exercise": {
+        "id": "rl-policy-a2c-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def a2c_loss(logp,a,v,g,entropy,cv,ch):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The critic compares predicted value against a return target.",
+          "ru": "Критик сравнивает предсказание с целевым возвратом."
+        },
+        "solution": "def a2c_loss(logp,a,v,g,entropy,cv,ch):\n    return -logp*a+cv*(v-g)**2-ch*entropy",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "a2c_loss(-1,2,0,2,1,.5,.5)==3.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which loss term trains value predictions?",
+          "ru": "Какой член обучает прогноз ценности?"
+        },
+        "choices": [
+          {
+            "en": "Squared value error",
+            "ru": "Квадрат ошибки ценности"
+          },
+          {
+            "en": "Entropy alone",
+            "ru": "Только энтропия"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The critic compares predicted value against a return target.",
+          "ru": "Критик сравнивает предсказание с целевым возвратом."
+        }
+      }
+    },
+    {
+      "id": "rl-policy-ppo",
+      "minutes": 25,
+      "title": {
+        "en": "Proximal Policy Optimization",
+        "ru": "Проксимальная оптимизация стратегии"
+      },
+      "summary": {
+        "en": "PPO optimizes a surrogate involving the new-to-old action probability ratio",
+        "ru": "PPO оптимизирует суррогат с отношением новой вероятности действия к старой"
+      },
+      "prerequisites": [
+        "rl-policy-a2c"
+      ],
+      "blocks": [
+        {
+          "id": "rl-policy-ppo-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Proximal Policy Optimization",
+            "ru": "Проксимальная оптимизация стратегии"
+          },
+          "text": {
+            "en": "PPO optimizes a surrogate involving the new-to-old action probability ratio. Clipping limits incentive for overly large improvements on sampled actions. It is not a hard constraint on all policy changes; monitor KL divergence and returns.",
+            "ru": "PPO оптимизирует суррогат с отношением новой вероятности действия к старой. Clipping ограничивает стимул чрезмерного улучшения на выбранных действиях. Это не строгий предел всех изменений; отслеживайте KL-дивергенцию и возвраты."
+          }
+        },
+        {
+          "id": "rl-policy-ppo-math",
+          "type": "math",
+          "latex": "L=\\min(r_t A_t,\\operatorname{clip}(r_t,1-\\epsilon,1+\\epsilon)A_t)"
+        },
+        {
+          "id": "rl-policy-ppo-example",
+          "type": "code",
+          "language": "python",
+          "code": "def surrogate(r,a,eps):\n    return min(r*a,max(1-eps,min(1+eps,r))*a)"
+        }
+      ],
+      "exercise": {
+        "id": "rl-policy-ppo-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def surrogate(r,a,eps):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The clipped objective is evaluated on sampled transitions.",
+          "ru": "Clipped-цель оценивается на выбранных переходах."
+        },
+        "solution": "def surrogate(r,a,eps):\n    return min(r*a,max(1-eps,min(1+eps,r))*a)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "abs(surrogate(1.5,2,.2)-2.4)<1e-9 and abs(surrogate(.5,-2,.2)+1.6)<1e-9"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does clipping guarantee a globally small policy change?",
+          "ru": "Гарантирует ли clipping глобально малое изменение стратегии?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The clipped objective is evaluated on sampled transitions.",
+          "ru": "Clipped-цель оценивается на выбранных переходах."
+        }
+      }
+    },
+    {
+      "id": "rl-policy-sac",
+      "minutes": 25,
+      "title": {
+        "en": "Soft Actor-Critic",
+        "ru": "Soft Actor-Critic"
+      },
+      "summary": {
+        "en": "SAC maximizes expected reward plus policy entropy, encouraging diverse actions",
+        "ru": "SAC максимизирует ожидаемую награду плюс энтропию стратегии, поощряя разнообразие действий"
+      },
+      "prerequisites": [
+        "rl-policy-ppo"
+      ],
+      "blocks": [
+        {
+          "id": "rl-policy-sac-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Soft Actor-Critic",
+            "ru": "Soft Actor-Critic"
+          },
+          "text": {
+            "en": "SAC maximizes expected reward plus policy entropy, encouraging diverse actions. It learns a critic and stochastic actor from replayed transitions. Entropy temperature controls the relative incentive for randomness. Continuous actions typically use a squashed distribution.",
+            "ru": "SAC максимизирует ожидаемую награду плюс энтропию стратегии, поощряя разнообразие действий. Он учит критика и стохастический актор по replay-переходам. Температура энтропии регулирует стимул случайности. Непрерывные действия обычно используют ограниченное распределение."
+          }
+        },
+        {
+          "id": "rl-policy-sac-math",
+          "type": "math",
+          "latex": "J(\\pi)=\\mathbb E[\\sum_t\\gamma^t(r_t+\\alpha H(\\pi(\\cdot|s_t)))]"
+        },
+        {
+          "id": "rl-policy-sac-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\ndef entropy(p):\n    return -sum(x*math.log(x) for x in p if x>0)"
+        }
+      ],
+      "exercise": {
+        "id": "rl-policy-sac-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def entropy(p):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Entropy adds a bonus for stochastic choices.",
+          "ru": "Энтропия добавляет бонус стохастическим выборам."
+        },
+        "solution": "import math\ndef entropy(p):\n    return -sum(x*math.log(x) for x in p if x>0)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "entropy([1,0])==0 and abs(entropy([.5,.5])-.693147)<1e-6"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does positive entropy temperature encourage?",
+          "ru": "Что поощряет положительная температура энтропии?"
+        },
+        "choices": [
+          {
+            "en": "Action diversity",
+            "ru": "Разнообразие действий"
+          },
+          {
+            "en": "Only deterministic actions",
+            "ru": "Только детерминированные действия"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Entropy adds a bonus for stochastic choices.",
+          "ru": "Энтропия добавляет бонус стохастическим выборам."
+        }
+      }
+    },
+    {
+      "id": "rl-policy-gae",
+      "minutes": 25,
+      "title": {
+        "en": "Generalized advantage estimation",
+        "ru": "Обобщённая оценка advantage"
+      },
+      "summary": {
+        "en": "GAE combines exponentially weighted temporal differences",
+        "ru": "GAE объединяет экспоненциально взвешенные временные разности"
+      },
+      "prerequisites": [
+        "rl-policy-sac"
+      ],
+      "blocks": [
+        {
+          "id": "rl-policy-gae-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Generalized advantage estimation",
+            "ru": "Обобщённая оценка advantage"
+          },
+          "text": {
+            "en": "GAE combines exponentially weighted temporal differences. Lambda trades variance and bias of the estimator in typical settings. Reset recursion at true episode boundaries and separate continuing time limits where appropriate.",
+            "ru": "GAE объединяет экспоненциально взвешенные временные разности. Lambda обычно балансирует дисперсию и смещение. Сбрасывайте рекурсию на истинных границах эпизода и отделяйте ограничения времени продолжающейся задачи."
+          }
+        },
+        {
+          "id": "rl-policy-gae-math",
+          "type": "math",
+          "latex": "\\hat A_t=\\delta_t+\\gamma\\lambda\\hat A_{t+1}"
+        },
+        {
+          "id": "rl-policy-gae-example",
+          "type": "code",
+          "language": "python",
+          "code": "def gae(deltas,gamma,lam):\n    out=[];a=0\n    for d in reversed(deltas):\n        a=d+gamma*lam*a;out.append(a)\n    return out[::-1]"
+        }
+      ],
+      "exercise": {
+        "id": "rl-policy-gae-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def gae(deltas,gamma,lam):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Later temporal differences receive zero weight.",
+          "ru": "Поздние временные разности получают нулевой вес."
+        },
+        "solution": "def gae(deltas,gamma,lam):\n    out=[];a=0\n    for d in reversed(deltas):\n        a=d+gamma*lam*a;out.append(a)\n    return out[::-1]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "gae([1,2],.5,1)==[2,2] and gae([1,2],.5,0)==[1,2]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "At lambda zero, does GAE equal the one-step TD error?",
+          "ru": "При lambda=0 совпадает ли GAE с одношаговой TD-ошибкой?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Later temporal differences receive zero weight.",
+          "ru": "Поздние временные разности получают нулевой вес."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "rl-policy-project",
+    "title": {
+      "en": "Policy-gradient bandit",
+      "ru": "Policy gradient для бандита"
+    },
+    "summary": {
+      "en": "Train a Bernoulli policy on two synthetic arms with different reward probabilities.",
+      "ru": "Обучите стратегию Бернулли на двух синтетических вариантах с разными вероятностями награды."
+    },
+    "steps": [
+      {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
+        "en": "Create seeded rewards with probabilities 0.2 and 0.8.",
+        "ru": "Создайте награды с вероятностями 0.2 и 0.8 и фиксированным seed."
+      },
+      {
+        "en": "Train a scalar logit with REINFORCE, compare with a running reward baseline.",
+        "ru": "Обучите скалярный logit методом REINFORCE, сравните с running baseline."
+      },
+      {
+        "en": "Plot action probability and average return over seeds; explain exploration failures.",
+        "ru": "Постройте вероятности действий и средний возврат по seed; объясните неудачное исследование."
+      }
+    ],
+    "exercise": {
+      "id": "rl-policy-project-exercise",
+      "title": {
+        "en": "Policy gradient for a two-arm bandit",
+        "ru": "Policy gradient для двухрукого бандита"
+      },
+      "description": {
+        "en": "For a Bernoulli logit l, probability of action 1 is sigmoid(l). Implement one REINFORCE ascent update with baseline.",
+        "ru": "Для logit l вероятность действия 1 равна sigmoid(l). Реализуйте один шаг REINFORCE ascent с baseline."
+      },
+      "starter": "def reinforce(logit,action,reward,baseline,lr):\n    pass",
+      "solution": "import math\ndef reinforce(logit,action,reward,baseline,lr):\n    p=1/(1+math.exp(-logit)) if logit>=0 else math.exp(logit)/(1+math.exp(logit))\n    return logit+lr*(reward-baseline)*(action-p)",
+      "hint": {
+        "en": "The derivative of log Bernoulli probability is action minus p.",
+        "ru": "Производная логарифма вероятности Бернулли равна action минус p."
+      },
+      "explanation": {
+        "en": "Positive advantage makes the selected action more likely; negative advantage does the reverse.",
+        "ru": "Положительный advantage повышает вероятность выбранного действия, отрицательный — снижает."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Reward action one",
+            "ru": "Награда действия один"
+          },
+          "expression": "reinforce(0,1,2,0,.5)==.5"
+        },
+        {
+          "label": {
+            "en": "Reward action zero",
+            "ru": "Награда действия ноль"
+          },
+          "expression": "reinforce(0,0,2,0,.5)==-.5"
+        },
+        {
+          "label": {
+            "en": "Zero advantage",
+            "ru": "Нулевое преимущество"
+          },
+          "expression": "reinforce(5,1,3,3,.5)==5"
+        }
+      ]
+    }
+  }
+}

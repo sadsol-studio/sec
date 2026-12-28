@@ -1,0 +1,1130 @@
+{
+  "id": "llm-training",
+  "direction": "nlp-llm",
+  "requires": [
+    "llm-foundations",
+    "deep-training"
+  ],
+  "module": "llm-training-module",
+  "release": "0.1.0",
+  "title": {
+    "en": "Pretraining and alignment",
+    "ru": "Предобучение и alignment"
+  },
+  "track": {
+    "en": "NLP & LLM",
+    "ru": "NLP и LLM"
+  },
+  "summary": {
+    "en": "Plan data, scaling, distributed training, instruction tuning and evaluation.",
+    "ru": "Планируем данные, масштабирование, распределённое обучение, инструкционное обучение и оценку."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "llm-training-cs336",
+      "title": {
+        "en": "CS336 Language Modeling from Scratch",
+        "ru": "CS336 Language Modeling from Scratch"
+      },
+      "author": "Stanford University",
+      "href": "https://cs336.stanford.edu/spring2025/",
+      "usage": "reference"
+    },
+    {
+      "id": "llm-training-mit",
+      "title": {
+        "en": "MIT 6.S191",
+        "ru": "MIT 6.S191"
+      },
+      "author": "MIT",
+      "href": "https://introtodeeplearning.com/2026/",
+      "usage": "reference"
+    },
+    {
+      "id": "llm-training-hf",
+      "title": {
+        "en": "LLM Course",
+        "ru": "LLM Course"
+      },
+      "author": "Hugging Face",
+      "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+      "usage": "reference"
+    },
+    {
+      "id": "llm-training-moe-ref",
+      "title": {
+        "en": "Stanford CS336 — Language Modeling from Scratch",
+        "ru": "Stanford CS336 — Language Modeling from Scratch"
+      },
+      "author": "Stanford University",
+      "href": "https://cs336.stanford.edu/spring2025/",
+      "usage": "reference"
+    },
+    {
+      "id": "llm-training-dataset-experiment-ref",
+      "title": {
+        "en": "Hugging Face Datasets — create a dataset",
+        "ru": "Hugging Face Datasets — create a dataset"
+      },
+      "author": "Hugging Face",
+      "href": "https://huggingface.co/docs/datasets/en/create_dataset",
+      "usage": "reference"
+    },
+    {
+      "id": "llm-training-peft-practice-ref",
+      "title": {
+        "en": "Hugging Face PEFT quickstart",
+        "ru": "Hugging Face PEFT quickstart"
+      },
+      "author": "Hugging Face",
+      "href": "https://huggingface.co/docs/peft/en/quicktour",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "llm-training-data",
+      "minutes": 25,
+      "title": {
+        "en": "Data governance and deduplication",
+        "ru": "Управление данными и дедупликация"
+      },
+      "summary": {
+        "en": "Pretraining quality depends on representative, lawfully usable text, provenance and filtering",
+        "ru": "Качество предобучения зависит от репрезентативных законно используемых текстов, происхождения и фильтрации"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "llm-training-data-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Pretraining quality depends on representative, lawfully usable text, provenance and filtering. Deduplicate before splitting to reduce contamination. Exact hashing cannot detect paraphrases; near-duplicate approaches use shingles and similarity. Remove sensitive personal information and document exclusions.",
+            "ru": "Качество предобучения зависит от репрезентативных законно используемых текстов, происхождения и фильтрации. Дедуплицируйте до разделения для снижения загрязнения. Точные хеши не обнаруживают перефразирование; близкие дубликаты ищут по шинглам и сходству. Удаляйте чувствительные данные и документируйте исключения."
+          }
+        },
+        {
+          "id": "llm-training-data-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement unique(texts) preserving first occurrence after casefold and whitespace normalization; return original strings.",
+            "ru": "Реализуйте unique(texts), сохраняя первые вхождения после casefold и нормализации пробелов; возвращайте оригиналы."
+          }
+        },
+        {
+          "id": "llm-training-data-source",
+          "type": "link",
+          "href": "https://cs336.stanford.edu/spring2025/",
+          "title": {
+            "en": "Further study: CS336 Language Modeling from Scratch",
+            "ru": "Дополнительное изучение: CS336 Language Modeling from Scratch"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "When should deduplication happen?",
+          "ru": "Когда выполнять дедупликацию?"
+        },
+        "choices": [
+          {
+            "en": "Only after measuring test accuracy",
+            "ru": "Только после измерения test"
+          },
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          },
+          {
+            "en": "Before dataset split",
+            "ru": "До разделения данных"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Pretraining quality depends on representative, lawfully usable text, provenance and filtering. Deduplicate before splitting to reduce contamination. Exact hashing cannot detect paraphrases; near-duplicate approaches use shingles and similarity. Remove sensitive personal information and document exclusions.",
+          "ru": "Качество предобучения зависит от репрезентативных законно используемых текстов, происхождения и фильтрации. Дедуплицируйте до разделения для снижения загрязнения. Точные хеши не обнаруживают перефразирование; близкие дубликаты ищут по шинглам и сходству. Удаляйте чувствительные данные и документируйте исключения."
+        }
+      },
+      "exercise": {
+        "id": "llm-training-data-exercise",
+        "title": {
+          "en": "Data governance and deduplication — practice",
+          "ru": "Управление данными и дедупликация — практика"
+        },
+        "description": {
+          "en": "Implement unique(texts) preserving first occurrence after casefold and whitespace normalization; return original strings.",
+          "ru": "Реализуйте unique(texts), сохраняя первые вхождения после casefold и нормализации пробелов; возвращайте оригиналы."
+        },
+        "starter": "def unique(texts):\n    return texts\n",
+        "hint": {
+          "en": "Track normalized keys in a set while preserving original text.",
+          "ru": "Отслеживайте нормализованные ключи в множестве, сохраняя оригиналы."
+        },
+        "explanation": {
+          "en": "Track normalized keys in a set while preserving original text. Check both the ordinary example and the edge case.",
+          "ru": "Отслеживайте нормализованные ключи в множестве, сохраняя оригиналы. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def unique(texts):\n    seen=set();out=[]\n    for s in texts:\n        k=\" \".join(s.casefold().split())\n        if k not in seen:seen.add(k);out.append(s)\n    return out\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "unique(['A B','a  b','C'])==['A B','C']"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "unique([])==[]"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-training-dataset-experiment",
+      "minutes": 30,
+      "title": {
+        "en": "Datasets: reproducible local corpus experiment",
+        "ru": "Datasets: воспроизводимый локальный эксперимент"
+      },
+      "summary": {
+        "en": "Construct real Arrow-backed dataset splits and compare a unigram baseline.",
+        "ru": "Создаём реальные Arrow-наборы и сравниваем униграммный baseline."
+      },
+      "prerequisites": [
+        "llm-training-data"
+      ],
+      "blocks": [
+        {
+          "id": "llm-training-dataset-experiment-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Theory and mechanics",
+            "ru": "Теория и механика"
+          },
+          "text": {
+            "en": "Hugging Face Datasets can build an Arrow-backed Dataset from in-memory rows or local files, transform fields, and preserve separate splits with DatasetDict. A reproducible corpus experiment keeps document families apart, computes vocabulary only on training, and evaluates token probabilities on frozen test data. A unigram model ignores context and is a transparent baseline; additive smoothing keeps probabilities nonzero, including reserved unknown token. Evaluate cross-entropy with the same tokenizer and log aggregate held-out perplexity. A tiny synthetic corpus demonstrates mechanics, not generalization to real news or conversation.",
+            "ru": "Hugging Face Datasets строит Arrow-набор Dataset из локальных строк или файлов, преобразует поля и хранит отдельные split через DatasetDict. Воспроизводимый эксперимент разделяет семейства документов, строит словарь только на train и оценивает вероятности токенов на фиксированном test. Униграммная модель игнорирует контекст и служит прозрачной базой; аддитивное сглаживание оставляет ненулевые вероятности, включая зарезервированный неизвестный токен. Оценивайте cross-entropy одним токенизатором и записывайте итоговую test-перплексию. Маленький синтетический корпус демонстрирует механику, а не обобщение на новости или диалоги."
+          }
+        },
+        {
+          "id": "llm-training-dataset-experiment-formula",
+          "type": "math",
+          "latex": "p(w)=\\frac{c(w)+1}{N+|V|+1},\\qquad \\mathrm{NLL}=-\\frac1m\\sum_t\\log p(w_t)"
+        },
+        {
+          "id": "llm-training-dataset-experiment-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local only: use datasets package. The code creates real Dataset objects from six invented texts, splits by topic-independent source IDs, calls map for tokens, fits unigram counts and evaluates held-out tokens. No external API or network. Repeat with alternative split and report sensitivity, including unknown token fraction.",
+            "ru": "Только локально: пакет datasets. Код создаёт реальные объекты Dataset из шести вымышленных текстов, делит по независимым ID источников, вызывает map для токенов, обучает униграммные частоты и проверяет отложенные токены. Без внешнего API и сети. Повторите с альтернативным разделением, опишите чувствительность и долю неизвестных токенов."
+          }
+        },
+        {
+          "id": "llm-training-dataset-experiment-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import math\nfrom collections import Counter\nfrom datasets import Dataset, DatasetDict\nrows = [\n {\"source\":\"a\",\"text\":\"blue boat crosses water\"},\n {\"source\":\"a\",\"text\":\"red boat crosses river\"},\n {\"source\":\"b\",\"text\":\"small green boat\"},\n {\"source\":\"b\",\"text\":\"green river water\"},\n {\"source\":\"c\",\"text\":\"blue boat enters port\"},\n {\"source\":\"c\",\"text\":\"red river boat\"},\n]\nraw = Dataset.from_list(rows)\nparts = DatasetDict(train=raw.filter(lambda r:r[\"source\"]!=\"c\"),\n                    test=raw.filter(lambda r:r[\"source\"]==\"c\"))\nparts = parts.map(lambda r:{\"tokens\":r[\"text\"].casefold().split()})\ncounts = Counter(w for row in parts[\"train\"][\"tokens\"] for w in row)\nden = sum(counts.values())+len(counts)+1\ntest = [w for row in parts[\"test\"][\"tokens\"] for w in row]\nnll = -sum(math.log((counts.get(w,0)+1)/den) for w in test)/len(test)\nprint(\"ppl\", math.exp(nll), \"unknown_fraction\", sum(w not in counts for w in test)/len(test))\n"
+        },
+        {
+          "id": "llm-training-dataset-experiment-source",
+          "type": "link",
+          "href": "https://huggingface.co/docs/datasets/en/create_dataset",
+          "title": {
+            "en": "Hugging Face Datasets — create a dataset",
+            "ru": "Hugging Face Datasets — create a dataset"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "llm-training-dataset-experiment-exercise",
+        "title": {
+          "en": "Fit and score unigram model",
+          "ru": "Обучите и оцените униграммную модель"
+        },
+        "description": {
+          "en": "Implement unigram_nll(train,test) with lists of tokens and nonempty test. Use add-one smoothing and reserve one unknown class; return average negative natural log likelihood.",
+          "ru": "Реализуйте unigram_nll(train,test) для списков токенов с непустым test. Используйте add-one сглаживание и один зарезервированный класс неизвестных; верните средний отрицательный натуральный логарифм правдоподобия."
+        },
+        "starter": "def unigram_nll(train,test):\n    return 0.0\n",
+        "hint": {
+          "en": "Count training tokens and use N + len(counts) + 1 in the denominator.",
+          "ru": "Посчитайте train-токены и используйте N + len(counts) + 1 в знаменателе."
+        },
+        "explanation": {
+          "en": "All unseen words receive the same reserved probability; denominator accounts for that class.",
+          "ru": "Все неизвестные слова получают одну резервную вероятность, знаменатель учитывает этот класс."
+        },
+        "solution": "import math\nfrom collections import Counter\ndef unigram_nll(train,test):\n    c=Counter(train);den=len(train)+len(c)+1\n    return -sum(math.log((c.get(w,0)+1)/den) for w in test)/len(test)\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Seen token score",
+              "ru": "Балл известного токена"
+            },
+            "expression": "abs(unigram_nll(['a','a'],['a'])-.28768207245)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Unknown score",
+              "ru": "Балл неизвестного"
+            },
+            "expression": "abs(unigram_nll(['a','a'],['z'])-1.38629436112)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Empty training prior",
+              "ru": "Пустой train"
+            },
+            "expression": "unigram_nll([],['a','b'])==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why create vocabulary only from train data?",
+          "ru": "Почему словарь строится только по train?"
+        },
+        "choices": [
+          {
+            "en": "To prevent the test corpus from influencing fitted statistics",
+            "ru": "Чтобы test-корпус не влиял на обученные статистики"
+          },
+          {
+            "en": "To guarantee identical words in both splits",
+            "ru": "Чтобы гарантировать одинаковые слова в обеих выборках"
+          },
+          {
+            "en": "To remove all smoothing",
+            "ru": "Чтобы убрать сглаживание"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The reserved unknown token lets unseen test words be evaluated without adapting vocabulary to them.",
+          "ru": "Зарезервированный неизвестный токен позволяет оценивать новые test-слова без адаптации словаря."
+        }
+      }
+    },
+    {
+      "id": "llm-training-scaling",
+      "minutes": 25,
+      "title": {
+        "en": "Token budgets and scaling",
+        "ru": "Бюджет токенов и масштабирование"
+      },
+      "summary": {
+        "en": "Dense transformer training is often approximated by 6ND operations for N parameters and D training tokens; this ignores architecture-specific work, optimizer and communication",
+        "ru": "Обучение плотного трансформера часто оценивают в 6ND операций при N параметров и D токенах; приближение не учитывает детали архитектуры, оптимизатора и коммуникаций"
+      },
+      "prerequisites": [
+        "llm-training-dataset-experiment"
+      ],
+      "blocks": [
+        {
+          "id": "llm-training-scaling-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Dense transformer training is often approximated by 6ND operations for N parameters and D training tokens; this ignores architecture-specific work, optimizer and communication. Scaling laws fit empirical trends across controlled experiments, not universal guarantees. Budget time, storage and evaluation before training.",
+            "ru": "Обучение плотного трансформера часто оценивают в 6ND операций при N параметров и D токенах; приближение не учитывает детали архитектуры, оптимизатора и коммуникаций. Scaling laws описывают эмпирические тенденции, не универсальные гарантии. Планируйте время, место и оценку заранее."
+          }
+        },
+        {
+          "id": "llm-training-scaling-math",
+          "type": "math",
+          "latex": "C\\approx 6ND"
+        },
+        {
+          "id": "llm-training-scaling-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement flop_estimate(params,tokens), returning 6ND. On paper compare 10M parameters and 100M tokens vs doubling tokens.",
+            "ru": "Реализуйте flop_estimate(params,tokens) как 6ND. На бумаге сравните 10M параметров и 100M токенов с удвоенным количеством токенов."
+          }
+        },
+        {
+          "id": "llm-training-scaling-source",
+          "type": "link",
+          "href": "https://introtodeeplearning.com/2026/",
+          "title": {
+            "en": "Further study: MIT 6.S191",
+            "ru": "Дополнительное изучение: MIT 6.S191"
+          }
+        },
+        {
+          "id": "llm-training-scaling-video-6q-esemdf4q",
+          "type": "youtube-lecture",
+          "videoId": "6Q-ESEmDf4Q",
+          "title": {
+            "en": "CS336: Scaling Laws I",
+            "ru": "CS336: Законы масштабирования I"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://cs336.stanford.edu/spring2025/"
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Doubling tokens with fixed N does what to this estimate?",
+          "ru": "Что при удвоении токенов с фиксированным N?"
+        },
+        "choices": [
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          },
+          {
+            "en": "Doubles it",
+            "ru": "Удваивает"
+          },
+          {
+            "en": "Squares it",
+            "ru": "Возводит в квадрат"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Dense transformer training is often approximated by 6ND operations for N parameters and D training tokens; this ignores architecture-specific work, optimizer and communication. Scaling laws fit empirical trends across controlled experiments, not universal guarantees. Budget time, storage and evaluation before training.",
+          "ru": "Обучение плотного трансформера часто оценивают в 6ND операций при N параметров и D токенах; приближение не учитывает детали архитектуры, оптимизатора и коммуникаций. Scaling laws описывают эмпирические тенденции, не универсальные гарантии. Планируйте время, место и оценку заранее."
+        }
+      },
+      "exercise": {
+        "id": "llm-training-scaling-exercise",
+        "title": {
+          "en": "Token budgets and scaling — practice",
+          "ru": "Бюджет токенов и масштабирование — практика"
+        },
+        "description": {
+          "en": "Implement flop_estimate(params,tokens), returning 6ND. On paper compare 10M parameters and 100M tokens vs doubling tokens.",
+          "ru": "Реализуйте flop_estimate(params,tokens) как 6ND. На бумаге сравните 10M параметров и 100M токенов с удвоенным количеством токенов."
+        },
+        "starter": "def flop_estimate(params,tokens):\n    return 0\n",
+        "hint": {
+          "en": "Multiply parameters, tokens and six.",
+          "ru": "Умножьте число параметров, токенов и шесть."
+        },
+        "explanation": {
+          "en": "Multiply parameters, tokens and six. Check both the ordinary example and the edge case.",
+          "ru": "Умножьте число параметров, токенов и шесть. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def flop_estimate(params,tokens):\n    return 6*params*tokens\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "flop_estimate(10,100)==6000"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "flop_estimate(0,100)==0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-training-moe",
+      "minutes": 30,
+      "title": {
+        "en": "Mixture of Experts, routing and balance",
+        "ru": "Mixture of Experts, роутинг и балансировка"
+      },
+      "summary": {
+        "en": "Route each token to a small subset of feed-forward experts.",
+        "ru": "Направляем токен в небольшое подмножество экспертов."
+      },
+      "prerequisites": [
+        "llm-training-scaling"
+      ],
+      "blocks": [
+        {
+          "id": "llm-training-moe-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Theory and mechanics",
+            "ru": "Теория и механика"
+          },
+          "text": {
+            "en": "In a sparse Mixture of Experts layer, a learned router computes a logit per expert for each token. Softmax estimates routing probabilities, top-k chooses experts; weights are often renormalized over chosen experts. Experts are feed-forward networks, not human specialists. Routing increases parameter capacity without evaluating every expert, but a popular expert may exceed capacity and cause communication imbalance. Load balancing combines the fraction of dispatched tokens f_i and mean router probability p_i. The auxiliary term below is one common variant for top-1 routing: balanced uniform routing gives one. It is not universal, and top-k schemes must define assignments and normalization explicitly. Capacity factors and token dropping affect quality, so measure overflow and group-specific performance.",
+            "ru": "В разреженном Mixture of Experts обучаемый роутер выдаёт логит каждому эксперту для каждого токена. Softmax оценивает вероятности, top-k выбирает экспертов; веса часто перенормируют на выбранном наборе. Эксперты — feed-forward сети, а не люди. Роутинг увеличивает ёмкость параметров без расчёта всех экспертов, но популярный эксперт может переполниться и нарушить баланс коммуникаций. Балансировка сочетает долю направленных токенов f_i и среднюю вероятность роутера p_i. Формула ниже — распространённый вариант для top-1: равномерный баланс даёт единицу. Это не универсальный вариант: для top-k нужно определить назначение и нормализацию. Capacity factor и отбрасывание токенов влияют на качество; измеряйте переполнение и качество по подгруппам."
+          }
+        },
+        {
+          "id": "llm-training-moe-formula",
+          "type": "math",
+          "latex": "L_{balance}=E\\sum_{i=1}^{E}f_i p_i"
+        },
+        {
+          "id": "llm-training-moe-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Browser: select K experts for each token and count assignments. Local optional lab: construct a toy PyTorch router with four experts; the code computes routing occupancy only, not a trained MoE. Compare load histogram under balanced and skewed inputs.",
+            "ru": "Браузер: выберите K экспертов для каждого токена и посчитайте назначения. Необязательная локальная лаборатория: игрушечный роутер на PyTorch с четырьмя экспертами; код считает загрузку, а не обучает MoE. Сравните гистограммы для равномерных и смещённых входов."
+          }
+        },
+        {
+          "id": "llm-training-moe-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\ntorch.manual_seed(7)\nx = torch.randn(12, 8)\nrouter = torch.nn.Linear(8, 4, bias=False)\nprob = router(x).softmax(-1)\nvalues,indices = prob.topk(2,dim=-1)\nweights = values / values.sum(-1, keepdim=True)\ncounts = torch.bincount(indices.flatten(), minlength=4)\nprint(counts.tolist(), weights.sum(-1).tolist())\n"
+        },
+        {
+          "id": "llm-training-moe-source",
+          "type": "link",
+          "href": "https://cs336.stanford.edu/spring2025/",
+          "title": {
+            "en": "Stanford CS336 — Language Modeling from Scratch",
+            "ru": "Stanford CS336 — Language Modeling from Scratch"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "llm-training-moe-exercise",
+        "title": {
+          "en": "Top-k router and occupancy",
+          "ru": "Роутер top-k и загрузка"
+        },
+        "description": {
+          "en": "Implement route(logits,k) returning (assignments,counts): per-token top-k expert indices, ordered by descending logit then ascending index, and count per expert. Assume rectangular nonempty logits and valid k.",
+          "ru": "Реализуйте route(logits,k), возвращающую (assignments,counts): индексы top-k экспертов каждого токена по убыванию логитов, при равенстве по индексу, и загрузку каждого эксперта. Матрица непустая, прямоугольная; k допустим."
+        },
+        "starter": "def route(logits,k):\n    return [],[]\n",
+        "hint": {
+          "en": "Sort indices for each row, then increment its chosen counters.",
+          "ru": "Отсортируйте индексы каждой строки, затем увеличьте выбранные счётчики."
+        },
+        "explanation": {
+          "en": "Every token produces exactly k assignments, hence total load equals tokens×k.",
+          "ru": "Каждый токен даёт ровно k назначений, сумма загрузки равна числу токенов×k."
+        },
+        "solution": "def route(logits,k):\n    counts=[0]*len(logits[0]); out=[]\n    for row in logits:\n        ids=sorted(range(len(row)),key=lambda i:(-row[i],i))[:k]\n        for i in ids: counts[i]+=1\n        out.append(ids)\n    return out,counts\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Two routes",
+              "ru": "Два маршрута"
+            },
+            "expression": "route([[2,1,0],[0,3,1]],2)==([[0,1],[1,2]],[1,2,1])"
+          },
+          {
+            "label": {
+              "en": "Stable ties",
+              "ru": "Стабильные равенства"
+            },
+            "expression": "route([[1,1,1]],1)==([[0]],[1,0,0])"
+          },
+          {
+            "label": {
+              "en": "Number of assignments",
+              "ru": "Число назначений"
+            },
+            "expression": "sum(route([[1,2],[2,1]],2)[1])==4"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why is load balancing useful?",
+          "ru": "Почему полезна балансировка?"
+        },
+        "choices": [
+          {
+            "en": "It guarantees identical experts",
+            "ru": "Она гарантирует одинаковых экспертов"
+          },
+          {
+            "en": "It reduces expert overload and wasted capacity",
+            "ru": "Она снижает переполнение и неиспользуемую ёмкость"
+          },
+          {
+            "en": "It removes the routing mechanism",
+            "ru": "Она удаляет роутинг"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Uneven dispatch may overload a few experts and leave others idle.",
+          "ru": "Неравномерное назначение перегружает одних экспертов, другие простаивают."
+        }
+      }
+    },
+    {
+      "id": "llm-training-distributed",
+      "minutes": 25,
+      "title": {
+        "en": "Distributed training and checkpoints",
+        "ru": "Распределённое обучение и чекпойнты"
+      },
+      "summary": {
+        "en": "Data parallelism replicates the model and synchronizes gradients; tensor parallelism splits layer operations, pipeline parallelism splits stages",
+        "ru": "Data parallelism реплицирует модель и синхронизирует градиенты, tensor parallelism делит операции слоя, pipeline parallelism — этапы"
+      },
+      "prerequisites": [
+        "llm-training-moe"
+      ],
+      "blocks": [
+        {
+          "id": "llm-training-distributed-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Data parallelism replicates the model and synchronizes gradients; tensor parallelism splits layer operations, pipeline parallelism splits stages. Gradient accumulation increases effective batch without storing all activations simultaneously. Checkpoints must preserve model, optimizer, scheduler, RNG and data position. Local or Colab multi-device experiments are optional, never required.",
+            "ru": "Data parallelism реплицирует модель и синхронизирует градиенты, tensor parallelism делит операции слоя, pipeline parallelism — этапы. Накопление градиентов увеличивает эффективный батч без одновременного хранения активаций. Чекпойнт сохраняет модель, оптимизатор, scheduler, RNG и позицию данных. Многодевайсные локальные/Colab эксперименты необязательны."
+          }
+        },
+        {
+          "id": "llm-training-distributed-math",
+          "type": "math",
+          "latex": "B=b_{micro}ra"
+        },
+        {
+          "id": "llm-training-distributed-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement effective_batch(micro,replicas,accumulation) for equal per-replica microbatches.",
+            "ru": "Реализуйте effective_batch(micro,replicas,accumulation) при равных microbatch на репликах."
+          }
+        },
+        {
+          "id": "llm-training-distributed-source",
+          "type": "link",
+          "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+          "title": {
+            "en": "Further study: LLM Course",
+            "ru": "Дополнительное изучение: LLM Course"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "What must a resume checkpoint include besides weights?",
+          "ru": "Что кроме весов нужно для точного восстановления?"
+        },
+        "choices": [
+          {
+            "en": "Optimizer, RNG and training position",
+            "ru": "Оптимизатор, RNG и позицию обучения"
+          },
+          {
+            "en": "Only a README",
+            "ru": "Только README"
+          },
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Data parallelism replicates the model and synchronizes gradients; tensor parallelism splits layer operations, pipeline parallelism splits stages. Gradient accumulation increases effective batch without storing all activations simultaneously. Checkpoints must preserve model, optimizer, scheduler, RNG and data position. Local or Colab multi-device experiments are optional, never required.",
+          "ru": "Data parallelism реплицирует модель и синхронизирует градиенты, tensor parallelism делит операции слоя, pipeline parallelism — этапы. Накопление градиентов увеличивает эффективный батч без одновременного хранения активаций. Чекпойнт сохраняет модель, оптимизатор, scheduler, RNG и позицию данных. Многодевайсные локальные/Colab эксперименты необязательны."
+        }
+      },
+      "exercise": {
+        "id": "llm-training-distributed-exercise",
+        "title": {
+          "en": "Distributed training and checkpoints — practice",
+          "ru": "Распределённое обучение и чекпойнты — практика"
+        },
+        "description": {
+          "en": "Implement effective_batch(micro,replicas,accumulation) for equal per-replica microbatches.",
+          "ru": "Реализуйте effective_batch(micro,replicas,accumulation) при равных microbatch на репликах."
+        },
+        "starter": "def effective_batch(micro,replicas,accumulation):\n    return 0\n",
+        "hint": {
+          "en": "Every replica contributes one microbatch per accumulation step.",
+          "ru": "Каждая реплика вносит один microbatch за шаг накопления."
+        },
+        "explanation": {
+          "en": "Every replica contributes one microbatch per accumulation step. Check both the ordinary example and the edge case.",
+          "ru": "Каждая реплика вносит один microbatch за шаг накопления. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def effective_batch(micro,replicas,accumulation):\n    return micro*replicas*accumulation\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "effective_batch(4,2,8)==64"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "effective_batch(1,1,1)==1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-training-sft",
+      "minutes": 25,
+      "title": {
+        "en": "Instruction tuning, LoRA and QLoRA",
+        "ru": "Instruction tuning, LoRA и QLoRA"
+      },
+      "summary": {
+        "en": "SFT adapts a pretrained model to instruction-response patterns, often masking loss on prompt tokens",
+        "ru": "SFT адаптирует предобученную модель к парам инструкция-ответ, часто маскируя loss на токенах промпта"
+      },
+      "prerequisites": [
+        "llm-training-distributed"
+      ],
+      "blocks": [
+        {
+          "id": "llm-training-sft-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "SFT adapts a pretrained model to instruction-response patterns, often masking loss on prompt tokens. LoRA freezes a dense matrix and learns a low-rank update BA. QLoRA keeps a quantized base with trainable adapters at higher precision. Fine-tuning cannot guarantee removal of unsafe behavior or factual correction.",
+            "ru": "SFT адаптирует предобученную модель к парам инструкция-ответ, часто маскируя loss на токенах промпта. LoRA замораживает плотную матрицу и обучает низкоранговое обновление BA. QLoRA хранит квантованную основу и обучаемые адаптеры большей точности. Fine-tuning не гарантирует устранение небезопасного поведения или исправление фактов."
+          }
+        },
+        {
+          "id": "llm-training-sft-math",
+          "type": "math",
+          "latex": "\\Delta W=BA,\\quad P=r(d_{in}+d_{out})"
+        },
+        {
+          "id": "llm-training-sft-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement lora_params(in_dim,out_dim,rank) ignoring bias. Local/Colab lab: PEFT adapter on a small licensed model using invented examples only; compare held-out loss.",
+            "ru": "Реализуйте lora_params(in_dim,out_dim,rank) без bias. Локально/Colab обучите PEFT-адаптер небольшой лицензированной модели лишь на вымышленных примерах; сравните отложенный loss."
+          }
+        },
+        {
+          "id": "llm-training-sft-source",
+          "type": "link",
+          "href": "https://cs336.stanford.edu/spring2025/",
+          "title": {
+            "en": "Further study: CS336 Language Modeling from Scratch",
+            "ru": "Дополнительное изучение: CS336 Language Modeling from Scratch"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Which parameters train in vanilla LoRA?",
+          "ru": "Что обучается в обычной LoRA?"
+        },
+        "choices": [
+          {
+            "en": "Every base weight",
+            "ru": "Каждый базовый вес"
+          },
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          },
+          {
+            "en": "Low-rank adapter matrices",
+            "ru": "Низкоранговые матрицы адаптера"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "SFT adapts a pretrained model to instruction-response patterns, often masking loss on prompt tokens. LoRA freezes a dense matrix and learns a low-rank update BA. QLoRA keeps a quantized base with trainable adapters at higher precision. Fine-tuning cannot guarantee removal of unsafe behavior or factual correction.",
+          "ru": "SFT адаптирует предобученную модель к парам инструкция-ответ, часто маскируя loss на токенах промпта. LoRA замораживает плотную матрицу и обучает низкоранговое обновление BA. QLoRA хранит квантованную основу и обучаемые адаптеры большей точности. Fine-tuning не гарантирует устранение небезопасного поведения или исправление фактов."
+        }
+      },
+      "exercise": {
+        "id": "llm-training-sft-exercise",
+        "title": {
+          "en": "Instruction tuning, LoRA and QLoRA — practice",
+          "ru": "Instruction tuning, LoRA и QLoRA — практика"
+        },
+        "description": {
+          "en": "Implement lora_params(in_dim,out_dim,rank) ignoring bias. Local/Colab lab: PEFT adapter on a small licensed model using invented examples only; compare held-out loss.",
+          "ru": "Реализуйте lora_params(in_dim,out_dim,rank) без bias. Локально/Colab обучите PEFT-адаптер небольшой лицензированной модели лишь на вымышленных примерах; сравните отложенный loss."
+        },
+        "starter": "def lora_params(in_dim,out_dim,rank):\n    return 0\n",
+        "hint": {
+          "en": "Add the sizes of the two rectangular adapter matrices.",
+          "ru": "Сложите размеры двух прямоугольных матриц адаптера."
+        },
+        "explanation": {
+          "en": "Add the sizes of the two rectangular adapter matrices. Check both the ordinary example and the edge case.",
+          "ru": "Сложите размеры двух прямоугольных матриц адаптера. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def lora_params(in_dim,out_dim,rank):\n    return rank*(in_dim+out_dim)\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "lora_params(128,256,4)==1536"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "lora_params(2,2,1)==4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "llm-training-peft-practice",
+      "minutes": 30,
+      "title": {
+        "en": "PEFT adapters: local optimization experiment",
+        "ru": "PEFT-адаптеры: локальный эксперимент"
+      },
+      "summary": {
+        "en": "Inspect trainable parameters and optimize a tiny adapter on synthetic examples.",
+        "ru": "Изучаем обучаемые параметры и оптимизируем маленький адаптер на синтетических примерах."
+      },
+      "prerequisites": [
+        "llm-training-sft"
+      ],
+      "blocks": [
+        {
+          "id": "llm-training-peft-practice-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Theory and mechanics",
+            "ru": "Теория и механика"
+          },
+          "text": {
+            "en": "PEFT wraps a model with parameter-efficient adapters. With LoRA, base matrices are frozen; selected low-rank factors are optimized with the normal loss. Module names depend on architecture: GPT-2 uses c_attn projection, BERT uses query/value layers. Inference needs the compatible base config and adapter. Some adapters initialize the update near zero, so a single training step may change only a subset of trainable parameters. Evaluate before and after on held-out data; random tiny models only verify gradient flow and saving behavior, not meaningful language adaptation.",
+            "ru": "PEFT оборачивает модель параметрически эффективными адаптерами. В LoRA базовые матрицы заморожены, выбранные низкоранговые множители оптимизируются обычной функцией потерь. Названия модулей зависят от архитектуры: GPT-2 использует проекцию c_attn, BERT — query/value. Для инференса нужны совместимые база и адаптер. Некоторые адаптеры инициализируют обновление около нуля, поэтому один шаг может изменить лишь часть обучаемых параметров. Оценивайте до и после на отложенных данных; мини-модели со случайными весами лишь проверяют градиенты и сохранение, а не содержательное языковое обучение."
+          }
+        },
+        {
+          "id": "llm-training-peft-practice-formula",
+          "type": "math",
+          "latex": "\\mathrm{trainable\\%}=100\\frac{P_{trainable}}{P_{total}}"
+        },
+        {
+          "id": "llm-training-peft-practice-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local CPU experiment: install torch, transformers and peft separately. Define random small GPT-2 with a toy vocabulary. The code compares trainable fraction and runs one adaptation step without downloading weights or using an external API. Use a compatible licensed local checkpoint only for meaningful adaptation.",
+            "ru": "Локальный CPU-эксперимент: отдельно установите torch, transformers и peft. Определите случайный маленький GPT-2 с игрушечным словарём. Код сравнивает долю обучаемых параметров и выполняет один шаг адаптации без скачивания весов или внешнего API. Для содержательной адаптации используйте совместимый лицензированный локальный чекпойнт."
+          }
+        },
+        {
+          "id": "llm-training-peft-practice-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom transformers import GPT2Config,GPT2LMHeadModel\nfrom peft import LoraConfig,TaskType,get_peft_model\ntorch.manual_seed(5)\nbase=GPT2LMHeadModel(GPT2Config(vocab_size=32,n_positions=16,\n  n_embd=24,n_layer=1,n_head=2,bos_token_id=1,eos_token_id=2,pad_token_id=0))\nmodel=get_peft_model(base,LoraConfig(task_type=TaskType.CAUSAL_LM,\n  r=2,lora_alpha=4,target_modules=[\"c_attn\"],lora_dropout=0.0))\nmodel.train()\nmodel.print_trainable_parameters()\nids=torch.tensor([[1,4,5,2],[1,7,8,2]])\noptimizer=torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),lr=.01)\noptimizer.zero_grad()\nloss=model(input_ids=ids,labels=ids).loss\nloss.backward()\noptimizer.step()\nprint(\"training loss\",float(loss.detach()))\n"
+        },
+        {
+          "id": "llm-training-peft-practice-source",
+          "type": "link",
+          "href": "https://huggingface.co/docs/peft/en/quicktour",
+          "title": {
+            "en": "Hugging Face PEFT quickstart",
+            "ru": "Hugging Face PEFT quickstart"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "llm-training-peft-practice-exercise",
+        "title": {
+          "en": "Parameter budget audit",
+          "ru": "Аудит бюджета параметров"
+        },
+        "description": {
+          "en": "Implement adapter_fraction(shapes,rank,other=0). shapes is list of (input,output) dimensions of dense adapted matrices, other is remaining frozen parameter count. Return added LoRA parameter count and percentage of trainable parameters including those added (0 for empty total).",
+          "ru": "Реализуйте adapter_fraction(shapes,rank,other=0). shapes — список размеров (вход,выход) адаптируемых плотных матриц; other — остальные замороженные параметры. Верните число добавленных LoRA-параметров и процент обучаемых параметров с учётом добавленных (0 при нулевой сумме)."
+        },
+        "starter": "def adapter_fraction(shapes,rank,other=0):\n    return 0,0.0\n",
+        "hint": {
+          "en": "Base counts use in×out; adapter counts use rank×(in+out); include both in total.",
+          "ru": "База: in×out; адаптер: rank×(in+out); в сумме учитывайте оба."
+        },
+        "explanation": {
+          "en": "Trainable fraction is measured against total model parameters, not only the adapted projection.",
+          "ru": "Доля обучаемых считается относительно всех параметров, не только адаптированной проекции."
+        },
+        "solution": "def adapter_fraction(shapes,rank,other=0):\n    added=sum(rank*(a+b) for a,b in shapes)\n    total=other+sum(a*b for a,b in shapes)+added\n    return added,100*added/total if total else 0.0\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Single matrix",
+              "ru": "Одна матрица"
+            },
+            "expression": "adapter_fraction([(4,4)],1)==(8,100*8/24)"
+          },
+          {
+            "label": {
+              "en": "Frozen other parameters",
+              "ru": "Прочие замороженные параметры"
+            },
+            "expression": "adapter_fraction([(4,4)],1,76)==(8,8.0)"
+          },
+          {
+            "label": {
+              "en": "Empty model",
+              "ru": "Пустая модель"
+            },
+            "expression": "adapter_fraction([],1)==(0,0.0)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which artifact is usually needed alongside adapter weights?",
+          "ru": "Что обычно требуется вместе с весами адаптера?"
+        },
+        "choices": [
+          {
+            "en": "Only generated text",
+            "ru": "Только сгенерированный текст"
+          },
+          {
+            "en": "Compatible base model and configuration",
+            "ru": "Совместимая базовая модель и конфигурация"
+          },
+          {
+            "en": "A different random tokenizer",
+            "ru": "Другой случайный токенизатор"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Adapter factors modify specified base matrices and cannot replace the full model.",
+          "ru": "Множители адаптера изменяют конкретные матрицы базы и не заменяют полную модель."
+        }
+      }
+    },
+    {
+      "id": "llm-training-preference",
+      "minutes": 25,
+      "title": {
+        "en": "Preference tuning and reasoning evaluation",
+        "ru": "Обучение по предпочтениям и оценка рассуждений"
+      },
+      "summary": {
+        "en": "RLHF often fits a reward model from comparisons and optimizes a policy with a reference penalty",
+        "ru": "RLHF часто обучает reward-модель на сравнениях и оптимизирует policy со штрафом относительно reference"
+      },
+      "prerequisites": [
+        "llm-training-peft-practice"
+      ],
+      "blocks": [
+        {
+          "id": "llm-training-preference-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "RLHF often fits a reward model from comparisons and optimizes a policy with a reference penalty. DPO directly encourages preferred responses relative to rejected ones and a reference model. Reward models can prefer superficial signals; reasoning should be evaluated on verifiable answers and robustness rather than verbosity. GRPO uses grouped sampled rewards and relative advantages.",
+            "ru": "RLHF часто обучает reward-модель на сравнениях и оптимизирует policy со штрафом относительно reference. DPO прямо поощряет предпочтительные ответы относительно отклонённых и reference. Reward-модель может предпочитать поверхностные сигналы; рассуждения оценивают проверяемыми ответами и устойчивостью, не длиной. GRPO использует групповые выборки наград и относительные преимущества."
+          }
+        },
+        {
+          "id": "llm-training-preference-math",
+          "type": "math",
+          "latex": "-\\log\\sigma\\left(\\beta[(\\log\\pi_c-\\log\\pi_r)-(\\log\\pi^0_c-\\log\\pi^0_r)]\\right)"
+        },
+        {
+          "id": "llm-training-preference-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Implement margin(chosen,rejected,ref_chosen,ref_rejected) returning the relative log-probability gap used by DPO. Evaluate benign arithmetic answers, not reward alone.",
+            "ru": "Реализуйте margin(chosen,rejected,ref_chosen,ref_rejected), возвращая относительный разрыв логвероятностей DPO. Оценивайте безопасную арифметику, не только reward."
+          }
+        },
+        {
+          "id": "llm-training-preference-source",
+          "type": "link",
+          "href": "https://introtodeeplearning.com/2026/",
+          "title": {
+            "en": "Further study: MIT 6.S191",
+            "ru": "Дополнительное изучение: MIT 6.S191"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Why use held-out verified tasks?",
+          "ru": "Зачем отложенные проверяемые задачи?"
+        },
+        "choices": [
+          {
+            "en": "Neither of these",
+            "ru": "Ни один из вариантов"
+          },
+          {
+            "en": "Detect reward overfitting",
+            "ru": "Обнаружить переобучение на reward"
+          },
+          {
+            "en": "Guarantee perfect reasoning",
+            "ru": "Гарантировать идеальные рассуждения"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "RLHF often fits a reward model from comparisons and optimizes a policy with a reference penalty. DPO directly encourages preferred responses relative to rejected ones and a reference model. Reward models can prefer superficial signals; reasoning should be evaluated on verifiable answers and robustness rather than verbosity. GRPO uses grouped sampled rewards and relative advantages.",
+          "ru": "RLHF часто обучает reward-модель на сравнениях и оптимизирует policy со штрафом относительно reference. DPO прямо поощряет предпочтительные ответы относительно отклонённых и reference. Reward-модель может предпочитать поверхностные сигналы; рассуждения оценивают проверяемыми ответами и устойчивостью, не длиной. GRPO использует групповые выборки наград и относительные преимущества."
+        }
+      },
+      "exercise": {
+        "id": "llm-training-preference-exercise",
+        "title": {
+          "en": "Preference tuning and reasoning evaluation — practice",
+          "ru": "Обучение по предпочтениям и оценка рассуждений — практика"
+        },
+        "description": {
+          "en": "Implement margin(chosen,rejected,ref_chosen,ref_rejected) returning the relative log-probability gap used by DPO. Evaluate benign arithmetic answers, not reward alone.",
+          "ru": "Реализуйте margin(chosen,rejected,ref_chosen,ref_rejected), возвращая относительный разрыв логвероятностей DPO. Оценивайте безопасную арифметику, не только reward."
+        },
+        "starter": "def margin(chosen,rejected,ref_chosen,ref_rejected):\n    return 0\n",
+        "hint": {
+          "en": "Subtract the reference gap from the policy gap.",
+          "ru": "Вычтите разрыв reference из разрыва policy."
+        },
+        "explanation": {
+          "en": "Subtract the reference gap from the policy gap. Check both the ordinary example and the edge case.",
+          "ru": "Вычтите разрыв reference из разрыва policy. Проверьте обычный пример и граничный случай."
+        },
+        "solution": "def margin(chosen,rejected,ref_chosen,ref_rejected):\n    return (chosen-rejected)-(ref_chosen-ref_rejected)\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "margin(-1,-3,-2,-3)==1"
+          },
+          {
+            "label": {
+              "en": "Edge case",
+              "ru": "Граничный случай"
+            },
+            "expression": "margin(-2,-3,-2,-3)==0"
+          }
+        ]
+      }
+    }
+  ],
+  "project": {
+    "id": "llm-training-project",
+    "title": {
+      "en": "A reproducible tiny adaptation",
+      "ru": "Воспроизводимая мини-адаптация"
+    },
+    "summary": {
+      "en": "Plan a controlled local or Colab training experiment with an open model.",
+      "ru": "Спланируйте контролируемый локальный или Colab эксперимент с открытой моделью."
+    },
+    "steps": [
+      {
+        "en": "Complete the browser-checked mini-project below first. The remaining steps form a larger local experiment and do not run inside the browser.",
+        "ru": "Сначала выполните мини-проект с автопроверкой ниже. Остальные шаги образуют расширенный локальный эксперимент и не выполняются внутри браузера."
+      },
+      {
+        "en": "Document text rights, source split and deduplication.",
+        "ru": "Зафиксируйте права на текст, разделение источников и дедупликацию."
+      },
+      {
+        "en": "Train a tiny baseline or adapter under a fixed token budget.",
+        "ru": "Обучите мини-базу или адаптер под фиксированный бюджет токенов."
+      },
+      {
+        "en": "Compare quality, resource use and refusal on a held-out benign evaluation; record limitations.",
+        "ru": "Сравните качество, ресурсы и корректные отказы на безопасной отложенной оценке; запишите ограничения."
+      }
+    ],
+    "exercise": {
+      "id": "llm-training-project-exercise",
+      "title": {
+        "en": "Deduplicated split by source",
+        "ru": "Разделение и дедупликация источников"
+      },
+      "description": {
+        "en": "Implement clean_split(rows,held_out) where rows are (source,text) pairs and held_out is a set of source IDs. Normalize text via casefold and whitespace only for duplicate detection, drop empty texts, preserve first text within each split. If a normalized text appears in both splits, retain only the held-out version. Return (train_texts,test_texts), preserving original order within each.",
+        "ru": "Реализуйте clean_split(rows,held_out), где rows — пары (источник,текст), held_out — множество ID источников. Нормализуйте текст casefold и пробелами только для дублей, отбросьте пустые тексты, сохраняйте первую версию внутри каждой выборки. Если текст встречается в обеих, оставьте только отложенную версию. Верните (train_texts,test_texts), сохраняя порядок."
+      },
+      "starter": "def clean_split(rows,held_out):\n    return [],[]\n",
+      "hint": {
+        "en": "Process held-out documents first to make a set of their normalized texts, then process training data excluding that set.",
+        "ru": "Сначала обработайте отложенные документы и сформируйте множество нормализованных текстов, затем обработайте train с исключением этого множества."
+      },
+      "explanation": {
+        "en": "Grouping by source and removing train/test duplicates helps prevent inflated evaluation. Exact normalization is only a simple baseline for deduplication.",
+        "ru": "Группировка по источнику и удаление дублей train/test снижают риск завышенной оценки. Точная нормализация — лишь базовый метод дедупликации."
+      },
+      "solution": "def clean_split(rows,held_out):\n    key=lambda s:\" \".join(s.casefold().split())\n    train=[];test=[];seen=set()\n    for source,text in rows:\n        k=key(text)\n        if source in held_out and k and k not in seen:\n            test.append(text);seen.add(k)\n    for source,text in rows:\n        k=key(text)\n        if source not in held_out and k and k not in seen:\n            train.append(text);seen.add(k)\n    return train,test\n",
+      "checks": [
+        {
+          "label": {
+            "en": "Cross-split duplication",
+            "ru": "Дубликаты между выборками"
+          },
+          "expression": "clean_split([('a','Hello'),('b','hello')],{'b'})==([],['hello'])"
+        },
+        {
+          "label": {
+            "en": "Within-split deduplication",
+            "ru": "Дубли внутри выборки"
+          },
+          "expression": "clean_split([('a','X'),('a',' x '),('b','Y')],{'b'})==(['X'],['Y'])"
+        },
+        {
+          "label": {
+            "en": "Empty examples",
+            "ru": "Пустые примеры"
+          },
+          "expression": "clean_split([('a','  '),('b','')],{'b'})==([],[])"
+        }
+      ]
+    }
+  },
+  "modules": [
+    {
+      "id": "llm-training-module",
+      "title": {
+        "en": "Pretraining and alignment",
+        "ru": "Предобучение и alignment"
+      },
+      "lessons": [
+        "llm-training-data",
+        "llm-training-dataset-experiment",
+        "llm-training-scaling",
+        "llm-training-moe",
+        "llm-training-distributed",
+        "llm-training-sft",
+        "llm-training-peft-practice",
+        "llm-training-preference"
+      ]
+    }
+  ]
+}

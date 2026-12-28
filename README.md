@@ -1,19 +1,36 @@
 # sadsol. ml
 
-**Free, open machine learning education.**
+**Free machine learning education · Бесплатное образование по машинному обучению**
 
-sadsol. ml is a machine learning platform in development at [sadsol. studio](https://sadsol.ru/). Our goal is to make the platform and its learning materials freely available as an open-source project.
+Образовательная платформа [sadsol.](https://sadsol.ru/) от Python и математики до исследовательского ML, с оригинальными материалами на русском и английском. Никаких обязательных платежей и регистрации.
 
-## Learn machine learning
+## Что внутри
 
-Start with a single lesson or work through a structured path. Courses are designed for independent study, with explanations, examples, exercises, and projects in both English and Russian. Lessons are open to everyone, and you can learn as a guest. Keep notes alongside lessons, then take your progress and notes to another device with a backup file.
+- 12 направлений, 58 курсов, 368 двуязычных уроков, 424 программных задания и 58 проектов.
+- 84 внешние лекции: Stanford, MIT, Berkeley и другие авторы. Встраивание YouTube выполняется только по запросу учащегося; материалы остаются у правообладателей.
+- Python выполняется непосредственно в изолированной браузерной среде. Более тяжёлые задания можно экспортировать в ноутбук для локального Python или Colab.
+- Карта навыков, диагностика, индивидуальные учебные цели, календарь активности, заметки и портфолио.
+- Гостевое обучение, импорт и экспорт прогресса, аккаунт для синхронизации.
 
-## The first course
+[Полная учебная программа](docs/CURRICULUM.md) · [Формат материалов](docs/CONTENT.md) · [Разработка и развёртывание](docs/DEVELOPMENT.md)
 
-**Linear Regression** introduces the basic questions behind supervised learning. What can a model learn from a dataset? How do you measure its mistakes? How can you tell whether it works on new data?
+## Запуск
 
-The course works through those questions with a straight-line model, short practice questions, a Python exercise with automatic checks, and a project that compares a fitted model with a simple baseline.
+Требуются Node.js ≥22.13, npm и Python 3 для проверки контента.
 
-## Where it’s going
+```bash
+npm ci
+npm run content:check
+npm run check
+npm run dev
+```
 
-The curriculum will grow from Python, mathematics, and classical machine learning into deep learning and specialist paths. The long-term goal is a free, community-built alternative to a university machine learning curriculum, with space for both first-time learners and experienced engineers.
+Для производственного запуска: `npm run build`, затем `npm run start`. Настройки базы, секретов и почты описаны в `.env.example` и документации разработки. Секреты не добавляются в Git.
+
+## Вклад сообщества
+
+Контент хранится в версионированных JSON-манифестах. При добавлении уроков нужны оригинальный материал или совместимая лицензия, обе локали, источники, практика и тесты. См. [CONTRIBUTING.md](CONTRIBUTING.md). Цель проекта — открытый исходный код; до публичной публикации владельцам нужно утвердить лицензии кода и оригинальных материалов.
+
+## English
+
+A free, bilingual, local-first learning platform. Learn Python, mathematics, classical ML, deep learning, computer vision, NLP and LLMs, reinforcement learning, audio, forecasting, recommender systems, ML systems and research. Practice in your browser or export notebooks for local use. Guest mode works without an account; account sync is optional. See the curriculum and development guides above.

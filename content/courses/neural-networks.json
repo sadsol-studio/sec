@@ -2,8 +2,8 @@
   "id": "neural-networks",
   "direction": "deep-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "linear-regression",
+    "optimization"
   ],
   "module": "neural-networks",
   "modules": [
@@ -29,7 +29,8 @@
       "lessons": [
         "neural-networks-autograd",
         "neural-networks-initialization",
-        "neural-networks-update"
+        "neural-networks-update",
+        "neural-networks-reverse-tape"
       ]
     }
   ],
@@ -469,6 +470,18 @@
           "type": "code",
           "language": "python",
           "code": "def value_grad(x):\n    return x*x+x, x+x+1"
+        },
+        {
+          "id": "neural-networks-autograd-lecture",
+          "type": "youtube-lecture",
+          "videoId": "VMj-3S1tku0",
+          "title": {
+            "en": "Building micrograd: neural networks and backpropagation",
+            "ru": "Построение micrograd: нейросети и обратное распространение"
+          },
+          "author": "Andrej Karpathy",
+          "language": "en",
+          "source": "https://karpathy.ai/zero-to-hero.html"
         }
       ],
       "exercise": {
@@ -704,6 +717,119 @@
           "ru": "Слишком большой шаг может повысить значение функции."
         }
       }
+    },
+    {
+      "id": "neural-networks-reverse-tape",
+      "minutes": 30,
+      "title": {
+        "en": "Reverse-mode tape implementation",
+        "ru": "Реализация ленты обратного режима"
+      },
+      "summary": {
+        "en": "The graph consists of scalar nodes and parent indices paired with local derivatives. A reverse sweep initializes the output adjoint to one, propagates each node adjoint to its parents, and adds contributions for reused inputs. The order must be topological. This implements reverse-mode AD independently of finite differences.",
+        "ru": "Граф состоит из скалярных узлов и индексов родителей с локальными производными. Обратный проход инициализирует сопряжённую переменную выхода единицей, передаёт её родителям и суммирует вклады повторно использованных входов. Порядок должен быть топологическим. Это обратный режим AD независимо от конечных разностей."
+      },
+      "prerequisites": [
+        "neural-networks-update"
+      ],
+      "blocks": [
+        {
+          "id": "neural-networks-reverse-tape-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Reverse-mode tape implementation",
+            "ru": "Реализация ленты обратного режима"
+          },
+          "text": {
+            "en": "The graph consists of scalar nodes and parent indices paired with local derivatives. A reverse sweep initializes the output adjoint to one, propagates each node adjoint to its parents, and adds contributions for reused inputs. The order must be topological. This implements reverse-mode AD independently of finite differences.",
+            "ru": "Граф состоит из скалярных узлов и индексов родителей с локальными производными. Обратный проход инициализирует сопряжённую переменную выхода единицей, передаёт её родителям и суммирует вклады повторно использованных входов. Порядок должен быть топологическим. Это обратный режим AD независимо от конечных разностей."
+          }
+        },
+        {
+          "id": "neural-networks-reverse-tape-formula",
+          "type": "math",
+          "latex": "\\bar x_i\\mathrel{+}=\\bar x_j\\frac{\\partial x_j}{\\partial x_i}"
+        },
+        {
+          "id": "neural-networks-reverse-tape-example",
+          "type": "code",
+          "language": "python",
+          "code": "def reverse_tape(parents,out):\n    adj=[0.]*len(parents);adj[out]=1.\n    for j in range(out,-1,-1):\n        for i,local in parents[j]:\n            adj[i]+=adj[j]*local\n    return adj"
+        },
+        {
+          "id": "neural-networks-reverse-tape-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Compare manual derivatives and an actual scalar PyTorch graph; pip install torch or use Colab.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Сравните ручные производные с реальным скалярным графом PyTorch; установите torch или используйте Colab."
+          }
+        },
+        {
+          "id": "neural-networks-reverse-tape-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nx=torch.tensor(3.,requires_grad=True)\nz=x*x+x\nz.backward()\nassert x.grad.item()==7.\neps=1e-3\nf=lambda t:t*t+t\nprint(x.grad.item(),(f(3+eps)-f(3-eps))/(2*eps))\n"
+        }
+      ],
+      "exercise": {
+        "id": "neural-networks-reverse-tape-exercise",
+        "title": {
+          "en": "Reverse-mode tape implementation",
+          "ru": "Реализация ленты обратного режима"
+        },
+        "description": {
+          "en": "Implement the function and check the numerical conditions.",
+          "ru": "Реализуйте функцию и проверьте численные условия."
+        },
+        "starter": "def reverse_tape(parents,out):\n    pass",
+        "hint": {
+          "en": "Apply the formula step by step.",
+          "ru": "Применяйте формулу по шагам."
+        },
+        "explanation": {
+          "en": "A node receives all downstream contributions before propagating further.",
+          "ru": "Узел получает все последующие вклады перед дальнейшей передачей."
+        },
+        "solution": "def reverse_tape(parents,out):\n    adj=[0.]*len(parents);adj[out]=1.\n    for j in range(out,-1,-1):\n        for i,local in parents[j]:\n            adj[i]+=adj[j]*local\n    return adj",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Пример 1"
+            },
+            "expression": "reverse_tape([[],[(0,3),(0,3)],[(1,1),(0,1)]],2)==[7.,1.,1.]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Пример 2"
+            },
+            "expression": "reverse_tape([[],[],[(0,2),(1,4)]],2)==[2.,4.,1.]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What happens for repeated parent edges?",
+          "ru": "Что происходит с повторными рёбрами к родителю?"
+        },
+        "choices": [
+          {
+            "en": "Contributions add",
+            "ru": "Вклады суммируются"
+          },
+          {
+            "en": "Only the last counts",
+            "ru": "Учитывается только последнее"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "A node receives all downstream contributions before propagating further.",
+          "ru": "Узел получает все последующие вклады перед дальнейшей передачей."
+        }
+      }
     }
   ],
   "project": {
@@ -718,6 +844,10 @@
     },
     "steps": [
       {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
         "en": "Create the four XOR examples and choose two hidden units.",
         "ru": "Создайте четыре примера XOR и выберите два скрытых нейрона."
       },
@@ -729,6 +859,50 @@
         "en": "Train with multiple seeds and report all four predictions, failure cases, and loss curve.",
         "ru": "Обучите на нескольких seed и представьте все четыре предсказания, неудачные запуски и кривую потерь."
       }
-    ]
+    ],
+    "exercise": {
+      "id": "neural-networks-project-exercise",
+      "title": {
+        "en": "XOR with two hidden neurons",
+        "ru": "XOR с двумя скрытыми нейронами"
+      },
+      "description": {
+        "en": "Implement XOR using two ReLU hidden units: one computes relu(x-y), the other relu(y-x); their sum is the output.",
+        "ru": "Реализуйте XOR двумя скрытыми ReLU-нейронами: relu(x-y) и relu(y-x); их сумма — выход."
+      },
+      "starter": "def xor_net(x,y):\n    pass",
+      "solution": "def xor_net(x,y):\n    return max(0,x-y)+max(0,y-x)",
+      "hint": {
+        "en": "The hidden units detect opposite differences.",
+        "ru": "Скрытые нейроны обнаруживают противоположные разности."
+      },
+      "explanation": {
+        "en": "The sum is positive exactly for unequal binary inputs.",
+        "ru": "Сумма положительна только при различных бинарных входах."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Equal zeros",
+            "ru": "Равные нули"
+          },
+          "expression": "xor_net(0,0)==0"
+        },
+        {
+          "label": {
+            "en": "Equal ones",
+            "ru": "Равные единицы"
+          },
+          "expression": "xor_net(1,1)==0"
+        },
+        {
+          "label": {
+            "en": "Different inputs",
+            "ru": "Разные входы"
+          },
+          "expression": "xor_net(1,0)==1 and xor_net(0,1)==1"
+        }
+      ]
+    }
   }
 }

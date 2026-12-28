@@ -1,0 +1,633 @@
+{
+  "id": "ml-performance",
+  "direction": "ml-systems",
+  "requires": [
+    "ml-serving",
+    "pytorch-practice"
+  ],
+  "module": "ml-performance-module",
+  "modules": [
+    {
+      "id": "ml-performance-module",
+      "title": {
+        "en": "ML profiling and optimization",
+        "ru": "Профилирование и оптимизация ML"
+      },
+      "lessons": [
+        "ml-performance-benchmark",
+        "ml-performance-cpu",
+        "ml-performance-gpu",
+        "ml-performance-precision",
+        "ml-performance-tradeoffs"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "ML profiling and optimization",
+    "ru": "Профилирование и оптимизация ML"
+  },
+  "track": {
+    "en": "ML systems and research",
+    "ru": "ML-системы и исследования"
+  },
+  "summary": {
+    "en": "Measure bottlenecks on CPU/GPU before changing implementation.",
+    "ru": "Измеряйте узкие места CPU/GPU до изменений реализации."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "fsdl",
+      "title": {
+        "en": "Full Stack Deep Learning",
+        "ru": "Full Stack Deep Learning"
+      },
+      "author": "Full Stack Deep Learning",
+      "href": "https://fullstackdeeplearning.com/course/2022/",
+      "usage": "reference"
+    },
+    {
+      "id": "zoomcamp",
+      "title": {
+        "en": "MLOps Zoomcamp",
+        "ru": "MLOps Zoomcamp"
+      },
+      "author": "DataTalks.Club",
+      "href": "https://github.com/DataTalksClub/mlops-zoomcamp",
+      "usage": "reference"
+    },
+    {
+      "id": "python",
+      "title": {
+        "en": "Python documentation",
+        "ru": "Документация Python"
+      },
+      "author": "Python Software Foundation",
+      "href": "https://docs.python.org/3/",
+      "usage": "reference"
+    },
+    {
+      "id": "profiler",
+      "title": {
+        "en": "PyTorch profiler",
+        "ru": "Профайлер PyTorch"
+      },
+      "author": "PyTorch",
+      "href": "https://docs.pytorch.org/docs/stable/profiler.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "ml-performance-benchmark",
+      "title": {
+        "en": "Reproducible benchmarks",
+        "ru": "Воспроизводимые бенчмарки"
+      },
+      "summary": {
+        "en": "Reproducible benchmarks",
+        "ru": "Воспроизводимые бенчмарки"
+      },
+      "minutes": 30,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "ml-performance-benchmark-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Reproducible benchmarks",
+            "ru": "Воспроизводимые бенчмарки"
+          },
+          "text": {
+            "en": "Benchmark a representative workload, record input size and hardware, warm up and repeat. Use a monotonic high-resolution timer and report distribution rather than fastest run. GPU operations may be asynchronous: synchronize the measured work when computing elapsed time.",
+            "ru": "Измеряйте репрезентативную нагрузку, фиксируйте размер и оборудование, выполняйте прогрев и повторения. Используйте монотонный таймер высокой точности, указывайте распределение, не только лучший результат. Операции GPU асинхронны: синхронизируйте измеряемую работу."
+          }
+        },
+        {
+          "id": "ml-performance-benchmark-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-performance-benchmark-practice",
+        "title": {
+          "en": "Practice: Compute median steady-state latency ignoring first value.",
+          "ru": "Практика: Вычислите медиану без первого значения."
+        },
+        "description": {
+          "en": "Compute median steady-state latency ignoring first value.",
+          "ru": "Вычислите медиану без первого значения."
+        },
+        "starter": "median=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "import statistics\nmedian=statistics.median([100,10,11,12,13][1:])",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "median==11.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why warm up?",
+          "ru": "Зачем прогрев?"
+        },
+        "choices": [
+          {
+            "en": "Reduce startup effects",
+            "ru": "Уменьшить эффекты инициализации"
+          },
+          {
+            "en": "Change accuracy",
+            "ru": "Изменить accuracy"
+          },
+          {
+            "en": "Avoid validation",
+            "ru": "Избежать валидации"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Startup may differ from steady state.",
+          "ru": "Инициализация отличается от установившейся нагрузки."
+        }
+      }
+    },
+    {
+      "id": "ml-performance-cpu",
+      "title": {
+        "en": "CPU profiling and vectorization",
+        "ru": "Профилирование CPU и векторизация"
+      },
+      "summary": {
+        "en": "CPU profiling and vectorization",
+        "ru": "Профилирование CPU и векторизация"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-performance-benchmark"
+      ],
+      "blocks": [
+        {
+          "id": "ml-performance-cpu-theory",
+          "type": "theory",
+          "heading": {
+            "en": "CPU profiling and vectorization",
+            "ru": "Профилирование CPU и векторизация"
+          },
+          "text": {
+            "en": "A sampling profiler identifies where time is spent; deterministic profilers record calls and timings. Separate I/O, Python-loop overhead and numerical kernels. Vectorization can shift repeated scalar operations into optimized kernels, although allocation and copies can dominate small inputs.",
+            "ru": "Сэмплирующий профилировщик показывает распределение времени; детерминированный записывает вызовы и время. Отделяйте I/O, накладные расходы циклов Python и числовые ядра. Векторизация переносит скалярные операции в оптимизированные ядра, однако выделение памяти и копирование доминируют на малых входах."
+          }
+        },
+        {
+          "id": "ml-performance-cpu-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        },
+        {
+          "id": "ml-performance-cpu-local-intro",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab demonstration. Requirements: Python standard library cProfile. Run in an isolated, authorized environment with synthetic inputs. This is not required for the browser exercise; external packages are not bundled.",
+            "ru": "Дополнительная демонстрация локально/Colab. Требования: стандартная библиотека Python cProfile. Запускайте в изолированной разрешённой среде на синтетических входах. Для браузерного задания не требуется; внешние пакеты не включены."
+          }
+        },
+        {
+          "id": "ml-performance-cpu-local-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import cProfile\nimport pstats\n\ndef workload():\n    return sum(x*x for x in range(20000))\n\nprofile = cProfile.Profile()\nprofile.enable()\nworkload()\nprofile.disable()\npstats.Stats(profile).sort_stats(\"cumulative\").print_stats(8)"
+        },
+        {
+          "id": "ml-performance-cpu-lecture",
+          "type": "youtube-lecture",
+          "videoId": "D65SlCSoS-0",
+          "title": {
+            "en": "FSDL 2022 Lab 5: Troubleshooting & Testing",
+            "ru": "FSDL 2022 лабораторная 5: диагностика и тестирование"
+          },
+          "author": "The Full Stack",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=D65SlCSoS-0"
+        }
+      ],
+      "exercise": {
+        "id": "ml-performance-cpu-practice",
+        "title": {
+          "en": "Practice: Find the greatest cumulative self-time.",
+          "ru": "Практика: Найдите функцию с максимальным self-time."
+        },
+        "description": {
+          "en": "Find the greatest cumulative self-time.",
+          "ru": "Найдите функцию с максимальным self-time."
+        },
+        "starter": "hot=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "times={\"read\":15,\"parse\":40,\"predict\":30}\nhot=max(times,key=times.get)",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "hot==\"parse\""
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What should optimization target first?",
+          "ru": "Что оптимизировать прежде всего?"
+        },
+        "choices": [
+          {
+            "en": "Random function",
+            "ru": "Случайную функцию"
+          },
+          {
+            "en": "Measured bottleneck",
+            "ru": "Измеренное узкое место"
+          },
+          {
+            "en": "Every comment",
+            "ru": "Каждый комментарий"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Measurement prevents misdirected effort.",
+          "ru": "Измерение предотвращает бесполезную работу."
+        }
+      }
+    },
+    {
+      "id": "ml-performance-gpu",
+      "title": {
+        "en": "GPU compute and memory",
+        "ru": "Вычисления GPU и память"
+      },
+      "summary": {
+        "en": "GPU compute and memory",
+        "ru": "Вычисления GPU и память"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-performance-cpu"
+      ],
+      "blocks": [
+        {
+          "id": "ml-performance-gpu-theory",
+          "type": "theory",
+          "heading": {
+            "en": "GPU compute and memory",
+            "ru": "Вычисления GPU и память"
+          },
+          "text": {
+            "en": "GPUs execute many arithmetic operations in parallel and have separate memory hierarchy and transfer costs. Increasing batch size can improve occupancy but raises activation memory. Observe device utilization, memory footprint and kernel timings; CPU preprocessing may starve the GPU.",
+            "ru": "GPU параллельно выполняет множество операций и имеет отдельную иерархию памяти и цену передачи данных. Рост batch улучшает загрузку, но повышает память активаций. Изучайте загрузку устройства, память и время ядер; CPU-предобработка может оставлять GPU без работы."
+          }
+        },
+        {
+          "id": "ml-performance-gpu-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-performance-gpu-practice",
+        "title": {
+          "en": "Practice: Estimate raw tensor memory in MiB for 1024x1024 float32.",
+          "ru": "Практика: Оцените память тензора 1024x1024 float32 в МиБ."
+        },
+        "description": {
+          "en": "Estimate raw tensor memory in MiB for 1024x1024 float32.",
+          "ru": "Оцените память тензора 1024x1024 float32 в МиБ."
+        },
+        "starter": "mib=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "mib=1024*1024*4/(1024**2)",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "mib==4"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What often grows with batch size?",
+          "ru": "Что обычно растёт с batch size?"
+        },
+        "choices": [
+          {
+            "en": "Number of model classes necessarily",
+            "ru": "Обязательно число классов"
+          },
+          {
+            "en": "Dataset schema",
+            "ru": "Схема данных"
+          },
+          {
+            "en": "Activation memory",
+            "ru": "Память активаций"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "More examples create more activations.",
+          "ru": "Больше объектов создают больше активаций."
+        }
+      }
+    },
+    {
+      "id": "ml-performance-precision",
+      "title": {
+        "en": "Mixed precision and quantization",
+        "ru": "Смешанная точность и квантование"
+      },
+      "summary": {
+        "en": "Mixed precision and quantization",
+        "ru": "Смешанная точность и квантование"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-performance-gpu"
+      ],
+      "blocks": [
+        {
+          "id": "ml-performance-precision-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Mixed precision and quantization",
+            "ru": "Смешанная точность и квантование"
+          },
+          "text": {
+            "en": "Mixed precision combines lower-precision operations with higher-precision accumulation or sensitive operations. Quantization stores weights or activations in fewer bits; calibration or training can reduce degradation. Evaluate quality, latency and memory on target devices rather than assuming lower precision always helps.",
+            "ru": "Mixed precision сочетает вычисления меньшей точности с накоплением или чувствительными операциями большей точности. Квантование хранит веса или активации в меньшем числе бит; калибровка или обучение снижают деградацию. Оценивайте качество, latency и память на целевых устройствах."
+          }
+        },
+        {
+          "id": "ml-performance-precision-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-performance-precision-practice",
+        "title": {
+          "en": "Practice: Compute size ratio int8 vs float32.",
+          "ru": "Практика: Рассчитайте отношение размеров int8 к float32."
+        },
+        "description": {
+          "en": "Compute size ratio int8 vs float32.",
+          "ru": "Рассчитайте отношение размеров int8 к float32."
+        },
+        "starter": "ratio=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "ratio=1/4",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "ratio==.25"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What should be checked after quantization?",
+          "ru": "Что проверить после квантования?"
+        },
+        "choices": [
+          {
+            "en": "Quality and performance on target",
+            "ru": "Качество и скорость на целевом устройстве"
+          },
+          {
+            "en": "Only filename",
+            "ru": "Только имя файла"
+          },
+          {
+            "en": "Nothing",
+            "ru": "Ничего"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Precision tradeoffs vary by hardware and task.",
+          "ru": "Компромиссы зависят от устройства и задачи."
+        }
+      }
+    },
+    {
+      "id": "ml-performance-tradeoffs",
+      "title": {
+        "en": "Optimization tradeoffs and Amdahl",
+        "ru": "Компромиссы оптимизации и закон Амдала"
+      },
+      "summary": {
+        "en": "Optimization tradeoffs and Amdahl",
+        "ru": "Компромиссы оптимизации и закон Амдала"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-performance-precision"
+      ],
+      "blocks": [
+        {
+          "id": "ml-performance-tradeoffs-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Optimization tradeoffs and Amdahl",
+            "ru": "Компромиссы оптимизации и закон Амдала"
+          },
+          "text": {
+            "en": "If a fraction p of runtime is accelerated by factor s, the rest remains unchanged. Amdahl’s law bounds total speedup. Reducing a tiny component cannot dramatically improve an entire workload. Recheck baseline metrics after changes, including measured quality and memory.",
+            "ru": "Если доля p ускоряется в s раз, остальная часть не меняется. Закон Амдала ограничивает итоговое ускорение. Ускорение малой части не может радикально улучшить процесс. Повторно оцените базовые метрики, качество и память."
+          }
+        },
+        {
+          "id": "ml-performance-tradeoffs-formula",
+          "type": "math",
+          "latex": "S=1/((1-p)+p/s)"
+        },
+        {
+          "id": "ml-performance-tradeoffs-reference",
+          "type": "link",
+          "href": "https://docs.python.org/3/",
+          "title": {
+            "en": "Further reading: Python documentation",
+            "ru": "Дополнительное чтение: документация Python"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-performance-tradeoffs-practice",
+        "title": {
+          "en": "Practice: Calculate speedup for p=.8, s=4.",
+          "ru": "Практика: Рассчитайте ускорение p=.8, s=4."
+        },
+        "description": {
+          "en": "Calculate speedup for p=.8, s=4.",
+          "ru": "Рассчитайте ускорение p=.8, s=4."
+        },
+        "starter": "speed=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "p,s=.8,4\nspeed=1/((1-p)+p/s)",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(speed-2.5)<1e-9"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can a small fraction yield unlimited total speedup?",
+          "ru": "Может ли малая доля дать неограниченное ускорение?"
+        },
+        "choices": [
+          {
+            "en": "Yes always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Only on CPU",
+            "ru": "Только CPU"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "The unaccelerated part remains.",
+          "ru": "Неускоренная доля сохраняется."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "ml-performance-project",
+    "title": {
+      "en": "Build a performance report",
+      "ru": "Отчёт производительности"
+    },
+    "summary": {
+      "en": "Compare baseline and optimized measurements without assuming speedup.",
+      "ru": "Сравните базовые и оптимизированные измерения без предположения об ускорении."
+    },
+    "steps": [
+      {
+        "en": "Define a reproducible input and expected behavior.",
+        "ru": "Определите воспроизводимый вход и ожидаемое поведение."
+      },
+      {
+        "en": "Implement the requested functions and verify all checks.",
+        "ru": "Реализуйте функции и пройдите проверки."
+      },
+      {
+        "en": "Vary the inputs and document what the example does not establish.",
+        "ru": "Измените входы и опишите ограничения примера."
+      }
+    ],
+    "exercise": {
+      "id": "ml-performance-project-practice",
+      "title": {
+        "en": "Practice: Return median latency, improvement ratio and quality degradation flag.",
+        "ru": "Практика: Верните медиану, отношение ускорения и флаг деградации качества."
+      },
+      "description": {
+        "en": "Return median latency, improvement ratio and quality degradation flag.",
+        "ru": "Верните медиану, отношение ускорения и флаг деградации качества."
+      },
+      "starter": "def report(base,new,old_q,new_q):\n    pass",
+      "hint": {
+        "en": "Compute from the given observations.",
+        "ru": "Вычислите по данным наблюдениям."
+      },
+      "explanation": {
+        "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+        "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+      },
+      "solution": "import statistics\ndef report(base,new,old_q,new_q):\n    b,n=statistics.median(base),statistics.median(new)\n    return n,b/n,old_q-new_q>.02",
+      "checks": [
+        {
+          "label": {
+            "en": "Expected result",
+            "ru": "Ожидаемый результат"
+          },
+          "expression": "report([10,12,14],[5,6,7],.9,.85)==(6,2,True)"
+        }
+      ]
+    }
+  }
+}

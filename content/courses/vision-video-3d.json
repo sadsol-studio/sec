@@ -1,0 +1,720 @@
+{
+  "id": "vision-video-3d",
+  "direction": "computer-vision",
+  "requires": [
+    "vision-image-processing",
+    "vision-classification"
+  ],
+  "module": "vision-video-3d",
+  "modules": [
+    {
+      "id": "vision-video-3d-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "vision-video-3d-frames",
+        "vision-video-3d-motion",
+        "vision-video-3d-tracking"
+      ]
+    },
+    {
+      "id": "vision-video-3d-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "vision-video-3d-projection",
+        "vision-video-3d-depth"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Video, tracking and 3D geometry",
+    "ru": "Видео, трекинг и 3D-геометрия"
+  },
+  "track": {
+    "en": "Computer Vision",
+    "ru": "Компьютерное зрение"
+  },
+  "summary": {
+    "en": "Model time, track non-person objects, project and reconstruct simple scenes.",
+    "ru": "Моделируйте время, отслеживайте неживые объекты, проецируйте простые сцены."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "vision-video-3d-cs231n",
+      "title": {
+        "en": "CS231n course schedule and resources",
+        "ru": "Программа и материалы CS231n"
+      },
+      "author": "Stanford University",
+      "href": "https://cs231n.stanford.edu/2025/schedule.html",
+      "usage": "reference"
+    },
+    {
+      "id": "vision-video-3d-opencv",
+      "title": {
+        "en": "OpenCV tutorials",
+        "ru": "Учебник OpenCV"
+      },
+      "author": "OpenCV",
+      "href": "https://docs.opencv.org/4.x/d9/df8/tutorial_root.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "vision-video-3d-frames",
+      "minutes": 35,
+      "title": {
+        "en": "Frames and temporal sampling",
+        "ru": "Кадры и временная дискретизация"
+      },
+      "summary": {
+        "en": "Return uniformly spaced frame indices beginning at zero.",
+        "ru": "Верните равномерные индексы кадров, начиная с нуля."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "vision-video-3d-frames-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Video is indexed by time as well as pixels. Frame rate, timestamp jitter and missing frames affect motion estimation. Uniform sampling reduces compute but may miss short events. A clip-level label is often weaker supervision than a frame label; splitting clips from the same source across train and test leaks scene details.",
+            "ru": "Видео индексируется временем и пикселями. Частота кадров, колебания меток времени и пропуски влияют на оценку движения. Равномерная выборка уменьшает вычисления, но пропускает короткие события. Метка клипа слабее покадровой; разбиение одного источника между train/test создаёт утечку."
+          }
+        },
+        {
+          "id": "vision-video-3d-frames-formula",
+          "type": "math",
+          "latex": "t_k=k/f_s"
+        },
+        {
+          "id": "vision-video-3d-frames-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print([i/25 for i in range(4)])"
+        },
+        {
+          "id": "vision-video-3d-frames-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Generate a small video of a moving ball using OpenCV and compare trajectories at different frame rates.",
+            "ru": "Создайте видео движущегося шарика OpenCV и сравните траектории при разных FPS."
+          }
+        },
+        {
+          "id": "vision-video-3d-frames-lecture",
+          "type": "youtube-lecture",
+          "videoId": "wElqklprhPE",
+          "title": {
+            "en": "CS231n Lecture 10: Video understanding",
+            "ru": "CS231n, лекция 10: понимание видео"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=wElqklprhPE"
+        }
+      ],
+      "exercise": {
+        "id": "vision-video-3d-frames-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Return uniformly spaced frame indices beginning at zero.",
+          "ru": "Верните равномерные индексы кадров, начиная с нуля."
+        },
+        "starter": "def sample_indices(n,step):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use a positive step and stop before n.",
+          "ru": "Используйте положительный шаг и остановитесь до n."
+        },
+        "explanation": {
+          "en": "Use a positive step and stop before n.",
+          "ru": "Используйте положительный шаг и остановитесь до n."
+        },
+        "solution": "def sample_indices(n,step):\n    if step<=0: raise ValueError()\n    return list(range(0,n,step))",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "sample_indices(10,3)==[0,3,6,9]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "sample_indices(0,2)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is a risk of sparse temporal sampling?",
+          "ru": "Каков риск редкой временной выборки?"
+        },
+        "choices": [
+          {
+            "en": "Short events may be missed",
+            "ru": "Короткие события могут быть пропущены"
+          },
+          {
+            "en": "All frames duplicated",
+            "ru": "Все кадры удвоятся"
+          },
+          {
+            "en": "Resolution automatically increases",
+            "ru": "Разрешение увеличится"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "An event shorter than spacing may occur between observations.",
+          "ru": "Событие короче шага может произойти между наблюдениями."
+        }
+      }
+    },
+    {
+      "id": "vision-video-3d-motion",
+      "minutes": 25,
+      "title": {
+        "en": "Motion vectors and optical flow",
+        "ru": "Движение и оптический поток"
+      },
+      "summary": {
+        "en": "Compute displacement vectors for already matched synthetic keypoints.",
+        "ru": "Вычислите векторы смещения уже сопоставленных синтетических точек."
+      },
+      "prerequisites": [
+        "vision-video-3d-frames"
+      ],
+      "blocks": [
+        {
+          "id": "vision-video-3d-motion-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Optical flow models apparent pixel movement rather than full 3D motion. Brightness constancy and local smoothness are common assumptions; reflections, occlusions and large displacements challenge them. Small patches with a single edge exhibit the aperture problem: movement along the edge is ambiguous. Use artificial translation to test the expected vector before applying flow to real footage.",
+            "ru": "Оптический поток описывает видимое движение пикселей, а не полное 3D-движение. Постоянство яркости и гладкость — типичные допущения; отражения, перекрытия и большие сдвиги нарушают их. У одиночной границы в малом окне возникает aperture problem: движение вдоль неё неоднозначно. Проверяйте вектор на искусственном сдвиге."
+          }
+        },
+        {
+          "id": "vision-video-3d-motion-formula",
+          "type": "math",
+          "latex": "I_xu+I_yv+I_t=0"
+        },
+        {
+          "id": "vision-video-3d-motion-demo",
+          "type": "code",
+          "language": "python",
+          "code": "p0=(2,3); p1=(5,2)\nprint(tuple(b-a for a,b in zip(p0,p1)))"
+        },
+        {
+          "id": "vision-video-3d-motion-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Use cv2.calcOpticalFlowFarneback on two synthetic translated textured squares; compare median flow in the textured interior to the known displacement.",
+            "ru": "Примените cv2.calcOpticalFlowFarneback к двум синтетическим текстурным квадратам со сдвигом; сравните медиану потока внутри с известным смещением."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-video-3d-motion-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute displacement vectors for already matched synthetic keypoints.",
+          "ru": "Вычислите векторы смещения уже сопоставленных синтетических точек."
+        },
+        "starter": "def displacements(before,after):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Subtract previous position from next position.",
+          "ru": "Вычитайте прежнюю координату из новой."
+        },
+        "explanation": {
+          "en": "Subtract previous position from next position.",
+          "ru": "Вычитайте прежнюю координату из новой."
+        },
+        "solution": "def displacements(before,after):\n    return [(b[0]-a[0],b[1]-a[1]) for a,b in zip(before,after)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "displacements([(1,2),(0,0)],[(4,1),(0,2)])==[(3,-1),(0,2)]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "displacements([],[])==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does optical flow directly provide metric 3D velocity?",
+          "ru": "Даёт ли optical flow напрямую метрическую 3D-скорость?"
+        },
+        "choices": [
+          {
+            "en": "Yes, without camera calibration",
+            "ru": "Да, без калибровки"
+          },
+          {
+            "en": "Always in meters",
+            "ru": "Всегда в метрах"
+          },
+          {
+            "en": "No, it describes image-plane movement",
+            "ru": "Нет, он описывает движение в плоскости кадра"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Projection, depth and camera motion influence apparent displacement.",
+          "ru": "Проекция, глубина и движение камеры влияют на видимое смещение."
+        }
+      }
+    },
+    {
+      "id": "vision-video-3d-tracking",
+      "minutes": 25,
+      "title": {
+        "en": "Tracking with gated association",
+        "ru": "Трекинг с ограниченным сопоставлением"
+      },
+      "summary": {
+        "en": "Return nearest observed point index within a Euclidean gate, or -1.",
+        "ru": "Верните индекс ближайшей точки в евклидовом пороге или -1."
+      },
+      "prerequisites": [
+        "vision-video-3d-motion"
+      ],
+      "blocks": [
+        {
+          "id": "vision-video-3d-tracking-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "For non-person objects like balls or packages, tracking links detections over time. A constant-velocity estimate predicts the next position, then association matches nearby observations. A distance gate prevents implausible jumps; occlusions require a policy for missing observations and track termination. Greedy matching can swap IDs when objects cross; evaluate such cases explicitly.",
+            "ru": "Для неживых объектов вроде шариков и коробок трекинг связывает детекции во времени. Модель постоянной скорости прогнозирует позицию, association сопоставляет ближайшие наблюдения. Порог расстояния запрещает неправдоподобные скачки; перекрытия требуют правил пропусков и завершения трека. Жадное сопоставление может менять ID при пересечении; проверяйте это отдельно."
+          }
+        },
+        {
+          "id": "vision-video-3d-tracking-formula",
+          "type": "math",
+          "latex": "\\hat{p}_{t+1}=p_t+(p_t-p_{t-1})"
+        },
+        {
+          "id": "vision-video-3d-tracking-demo",
+          "type": "code",
+          "language": "python",
+          "code": "p0=2;p1=5\nprint(p1+(p1-p0))"
+        },
+        {
+          "id": "vision-video-3d-tracking-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Track generated colored balls through crossing trajectories. Measure ID swaps against known synthetic tracks, compare greedy and global assignment.",
+            "ru": "Отслеживайте сгенерированные цветные шарики на пересекающихся траекториях. Считайте ID swaps по известному эталону, сравните greedy и global association."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-video-3d-tracking-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Return nearest observed point index within a Euclidean gate, or -1.",
+          "ru": "Верните индекс ближайшей точки в евклидовом пороге или -1."
+        },
+        "starter": "def nearest(predicted,observed,gate):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Compute distances and check the minimum against the gate.",
+          "ru": "Сосчитайте расстояния и сравните минимум с порогом."
+        },
+        "explanation": {
+          "en": "Compute distances and check the minimum against the gate.",
+          "ru": "Сосчитайте расстояния и сравните минимум с порогом."
+        },
+        "solution": "def nearest(predicted,observed,gate):\n    import math\n    if not observed: return -1\n    d=[math.hypot(x-predicted[0],y-predicted[1]) for x,y in observed]\n    i=min(range(len(d)),key=lambda j:d[j])\n    return i if d[i]<=gate else -1",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "nearest((0,0),[(4,0),(1,1)],2)==1"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "nearest((0,0),[(4,0)],2)==-1"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "nearest((0,0),[],2)==-1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is the purpose of gating?",
+          "ru": "Зачем применяется gating?"
+        },
+        "choices": [
+          {
+            "en": "Increase frame rate",
+            "ru": "Увеличивать FPS"
+          },
+          {
+            "en": "Reject implausibly distant matches",
+            "ru": "Отклонять неправдоподобно далёкие совпадения"
+          },
+          {
+            "en": "Recognize identity of people",
+            "ru": "Распознавать личность людей"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Position constraints reduce association errors but cannot solve all occlusions.",
+          "ru": "Ограничения по положению уменьшают ошибки, но не решают все перекрытия."
+        }
+      }
+    },
+    {
+      "id": "vision-video-3d-projection",
+      "minutes": 35,
+      "title": {
+        "en": "Pinhole camera projection",
+        "ru": "Камера-обскура и проекция"
+      },
+      "summary": {
+        "en": "Project a point in camera coordinates; reject non-positive depth.",
+        "ru": "Спроецируйте точку в координатах камеры; отклоните неположительную глубину."
+      },
+      "prerequisites": [
+        "vision-video-3d-tracking"
+      ],
+      "blocks": [
+        {
+          "id": "vision-video-3d-projection-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A camera transforms world points into camera coordinates using extrinsic parameters, then projects through intrinsics such as focal length and principal point. In the ideal pinhole model, image coordinates divide by positive depth. Near-zero depth leads to unstable projections; real lenses introduce distortion that needs calibration. A single pixel does not determine a unique 3D point.",
+            "ru": "Камера переводит мировые координаты в координаты камеры внешними параметрами, затем проецирует через внутренние параметры: фокус и главную точку. В идеальной pinhole-модели координаты делятся на положительную глубину. Околонулевая глубина нестабильна; реальные объективы требуют коррекции дисторсии. Один пиксель не определяет уникальную 3D-точку."
+          }
+        },
+        {
+          "id": "vision-video-3d-projection-formula",
+          "type": "math",
+          "latex": "u=f_xX/Z+c_x,\\quad v=f_yY/Z+c_y"
+        },
+        {
+          "id": "vision-video-3d-projection-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(100*2/4+50)"
+        },
+        {
+          "id": "vision-video-3d-projection-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Render a cube by projecting its eight vertices in Python/matplotlib and varying camera translation and focal length.",
+            "ru": "Отобразите куб проекцией восьми вершин в Python/matplotlib, меняйте сдвиг камеры и фокус."
+          }
+        },
+        {
+          "id": "vision-video-3d-projection-lecture",
+          "type": "youtube-lecture",
+          "videoId": "7lxrKDKtykM",
+          "title": {
+            "en": "CS231n Lecture 15: 3D Vision",
+            "ru": "CS231n, лекция 15: 3D-зрение"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=7lxrKDKtykM"
+        }
+      ],
+      "exercise": {
+        "id": "vision-video-3d-projection-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Project a point in camera coordinates; reject non-positive depth.",
+          "ru": "Спроецируйте точку в координатах камеры; отклоните неположительную глубину."
+        },
+        "starter": "def project(point,fx,fy,cx,cy):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Divide X,Y by Z, scale by focal lengths, add principal point.",
+          "ru": "Разделите X,Y на Z, умножьте на фокус и прибавьте главную точку."
+        },
+        "explanation": {
+          "en": "Divide X,Y by Z, scale by focal lengths, add principal point.",
+          "ru": "Разделите X,Y на Z, умножьте на фокус и прибавьте главную точку."
+        },
+        "solution": "def project(point,fx,fy,cx,cy):\n    x,y,z=point\n    if z<=0: raise ValueError()\n    return (fx*x/z+cx,fy*y/z+cy)",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "project((2,1,4),100,100,50,40)==(100,65)"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "project((0,0,2),10,10,4,6)==(4,6)"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why can't a single image pixel uniquely recover 3D position?",
+          "ru": "Почему один пиксель не позволяет однозначно восстановить 3D-положение?"
+        },
+        "choices": [
+          {
+            "en": "Many depths project to the same ray",
+            "ru": "Многие глубины проецируются на один луч"
+          },
+          {
+            "en": "RGB always stores meters",
+            "ru": "RGB всегда содержит метры"
+          },
+          {
+            "en": "Coordinates cannot be floats",
+            "ru": "Координаты не бывают дробными"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Perspective division discards distance along a ray without additional constraints.",
+          "ru": "Перспективное деление теряет расстояние вдоль луча без допущений."
+        }
+      }
+    },
+    {
+      "id": "vision-video-3d-depth",
+      "minutes": 25,
+      "title": {
+        "en": "Stereo depth and error",
+        "ru": "Стереоглубина и ошибка"
+      },
+      "summary": {
+        "en": "Compute depths for positive disparities and None otherwise.",
+        "ru": "Вычислите глубины положительных disparity, иначе None."
+      },
+      "prerequisites": [
+        "vision-video-3d-projection"
+      ],
+      "blocks": [
+        {
+          "id": "vision-video-3d-depth-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "In rectified stereo, points lie on corresponding horizontal epipolar lines. Disparity is the horizontal coordinate difference, and depth in an ideal calibrated pair is inversely proportional to it. Near-zero disparity yields huge uncertainty. Textureless regions and repetitive patterns create ambiguous correspondence; do not interpret every pixel depth as reliable.",
+            "ru": "В ректифицированном стерео точки лежат на соответствующих горизонтальных эпиполярных линиях. Disparity — разница горизонтальных координат; глубина калиброванной пары ей обратно пропорциональна. Почти нулевая disparity даёт большую неопределённость. Гладкие области и повторяющиеся узоры неоднозначны; не считайте каждую глубину достоверной."
+          }
+        },
+        {
+          "id": "vision-video-3d-depth-formula",
+          "type": "math",
+          "latex": "Z=\\frac{fB}{d}"
+        },
+        {
+          "id": "vision-video-3d-depth-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(100*0.2/4)"
+        },
+        {
+          "id": "vision-video-3d-depth-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Create a rectified pair by shifting textured strips by known offsets. Estimate disparity with cv2.StereoBM, mask invalid values, and compare recovered depth.",
+            "ru": "Создайте ректифицированную пару с известным сдвигом текстурных полос. Оцените disparity cv2.StereoBM, исключите невалидные значения и сравните глубину."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "vision-video-3d-depth-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute depths for positive disparities and None otherwise.",
+          "ru": "Вычислите глубины положительных disparity, иначе None."
+        },
+        "starter": "def depths(disparities,f,b):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use inverse disparity and mark invalid values.",
+          "ru": "Используйте обратную disparity, отмечайте недопустимые значения."
+        },
+        "explanation": {
+          "en": "Use inverse disparity and mark invalid values.",
+          "ru": "Используйте обратную disparity, отмечайте недопустимые значения."
+        },
+        "solution": "def depths(disparities,f,b):\n    return [f*b/d if d>0 else None for d in disparities]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "depths([2,4,0,-1],100,.2)==[10,5,None,None]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "depths([],100,1)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Where does a small disparity error typically produce large depth error?",
+          "ru": "Где небольшая ошибка disparity обычно сильно влияет на глубину?"
+        },
+        "choices": [
+          {
+            "en": "Only zero focal length",
+            "ru": "Только при нулевом фокусе"
+          },
+          {
+            "en": "At exact image center always",
+            "ru": "Всегда в центре кадра"
+          },
+          {
+            "en": "At small disparity",
+            "ru": "При малой disparity"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "The derivative of inverse disparity scales as one over disparity squared.",
+          "ru": "Производная обратной disparity масштабируется как её обратный квадрат."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "vision-video-3d-project",
+    "title": {
+      "en": "Synthetic motion and stereo scene",
+      "ru": "Синтетическая сцена движения и стерео"
+    },
+    "summary": {
+      "en": "Build a reproducible scene with known object trajectories and depths. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Создайте воспроизводимую сцену с эталонными траекториями и глубинами. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Render geometric shapes on two virtual cameras.",
+        "ru": "Постройте фигуры для двух виртуальных камер."
+      },
+      {
+        "en": "Track non-person objects and estimate their depth.",
+        "ru": "Отслеживайте неживые объекты и оцените глубину."
+      },
+      {
+        "en": "Plot errors against occlusion, sampling rate and disparity.",
+        "ru": "Постройте ошибки относительно перекрытий, FPS и disparity."
+      }
+    ],
+    "exercise": {
+      "id": "vision-video-3d-project-core",
+      "title": {
+        "en": "Reconstruct toy stereo points",
+        "ru": "Реконструкция игрушечных стереоточек"
+      },
+      "description": {
+        "en": "For rectified, calibrated synthetic stereo matches as (left_u,right_u,left_v), reconstruct camera coordinates (X,Y,Z) using positive f, baseline, principal point cx,cy; return None for disparity <=0. No actual camera or tracking is assessed; the full synthetic scene experiment runs locally.",
+        "ru": "Для ректифицированных калиброванных синтетических стереопар точек (left_u,right_u,left_v) восстановите координаты камеры (X,Y,Z) с положительными f, baseline, главной точкой cx,cy; верните None при disparity <=0. Реальная камера или трекинг не оцениваются; полный эксперимент синтетической сцены локальный."
+      },
+      "starter": "def stereo_points(matches,f,baseline,cx,cy):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Compute disparity, then Z=f*baseline/disparity and invert pinhole projection for X,Y.",
+        "ru": "Вычислите disparity, затем Z=f*baseline/disparity и обратную pinhole-проекцию для X,Y."
+      },
+      "explanation": {
+        "en": "A matched pair supplies disparity and thus depth, but invalid disparities are explicitly unknown rather than fabricated distances.",
+        "ru": "Сопоставленная пара даёт disparity и глубину, а некорректная disparity явно неизвестна вместо выдуманного расстояния."
+      },
+      "solution": "def stereo_points(matches,f,baseline,cx,cy):\n    result=[]\n    for u,ur,v in matches:\n        disparity=u-ur\n        if disparity<=0: result.append(None); continue\n        z=f*baseline/disparity\n        result.append(((u-cx)*z/f,(v-cy)*z/f,z))\n    return result",
+      "checks": [
+        {
+          "label": {
+            "en": "Known central point",
+            "ru": "Известная центральная точка"
+          },
+          "expression": "stereo_points([(50,40,50)],100,1,50,50)==[(0,0,10)]"
+        },
+        {
+          "label": {
+            "en": "Off-axis coordinate inversion",
+            "ru": "Обратная проекция вне оси"
+          },
+          "expression": "stereo_points([(70,50,60)],100,1,50,50)==[(1,.5,5)]"
+        },
+        {
+          "label": {
+            "en": "Invalid or missing depth",
+            "ru": "Недопустимая глубина"
+          },
+          "expression": "stereo_points([(2,2,1),(2,3,1)],100,1,0,0)==[None,None]"
+        }
+      ]
+    }
+  }
+}

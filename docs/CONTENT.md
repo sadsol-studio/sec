@@ -16,15 +16,15 @@ Courses live in `content/courses/`. The linear regression course demonstrates th
 
 Every lesson includes translated quiz prompts, choices, and explanations. The zero-based answer index is shared between languages. Cite sources in the manifest even where the course draws on them only as references.
 
-Run `npm run build` to validate the manifest and generate both language versions of the public lessons. Run `npm test` to verify learning flows and the executable Python exercise. Review the language pair and any claims or reused media before the pull request is merged.
+Run `npm run content:check` and `npm run build` to validate the manifest and generate both language versions of the public lessons. Run `npm test` to verify learning flows and the executable Python exercise. Review the language pair and any claims or reused media before the pull request is merged.
 
 ## Catalog and prerequisites
 
-Register a new manifest in `app/content/catalog.ts`, in curriculum order. Its `requires` array identifies recommended earlier courses; every course and lesson stays open. All course IDs and **all lesson IDs across the catalog** must be unique. Existing IDs must not be renamed: guest/account progress uses stable lesson IDs. The dynamic routes and prerender configuration expose the same course and lesson URLs for both languages without editing route definitions.
+Run `npm run content:sync` to regenerate the index automatically. Its `requires` array identifies recommended earlier courses; every course and lesson stays open. All course IDs and **all lesson IDs across the catalog** must be unique. Existing IDs must not be renamed: guest/account progress uses stable lesson IDs. The dynamic routes and prerender configuration expose the same course and lesson URLs for both languages without editing route definitions.
 
 Open third-party lecture pages via `link` blocks on the appropriate lessons. Include the original course/instructor in `sources`; distinguish the language of a linked lecture from the interface language. Do not copy or rehost recordings without checking the license.
 
-The current catalog contains the introductory Python module and linear regression (six lessons). This is not the complete planned curriculum.
+The current catalog covers 58 courses and 368 lessons across 12 directions. See [CURRICULUM.md](CURRICULUM.md).
 
 ## Python exercises
 
@@ -48,3 +48,5 @@ A course can publish one `project` with a globally unique ID, localized title, s
 
 ## Authoring workflow and skills
 Run `npm run content:sync` after adding a JSON file. This derives the static import index from validated file names and course prerequisites in curriculum order; no router changes are necessary. `npm run content:check` detects an out-of-date index. Keep authored examples small. Use `runtime: "local"` for examples requiring external Python libraries and `runtime: "browser"` for pure-Python examples; optional `expectedOutput` documents the output for verification. A runnable example uses the same bounded Worker as exercises and does not modify learner code or mastery. The contribution page provides the workflow in both languages. The skill graph receives a competency from every published exercise-backed lesson and derives prerequisite skill IDs from course and lesson dependencies. It never treats viewing content or simply marking it complete as mastery.
+
+Run `python3 scripts/check-content.py --execute-reviewed` only on reviewed, trusted course sources to execute the Python reference solutions. CI checks syntax without executing unreviewed contributed code. The browser suite verifies representative exercises from every direction; `npm run test:curriculum` can check every solution in the browser runtime.

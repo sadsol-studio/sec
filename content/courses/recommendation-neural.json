@@ -1,0 +1,622 @@
+{
+  "id": "recommendation-neural",
+  "direction": "recommendation",
+  "requires": [
+    "recommendation-foundations",
+    "neural-networks"
+  ],
+  "module": "recommendation-neural-core",
+  "modules": [
+    {
+      "id": "recommendation-neural-core",
+      "title": {
+        "en": "Concepts and implementation",
+        "ru": "Принципы и реализация"
+      },
+      "lessons": [
+        "recommendation-neural-factorization",
+        "recommendation-neural-losses",
+        "recommendation-neural-two-tower",
+        "recommendation-neural-sequence",
+        "recommendation-neural-retrieval-evaluation"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Neural recommendation and retrieval",
+    "ru": "Нейронные рекомендации и retrieval"
+  },
+  "track": {
+    "en": "Recommender systems",
+    "ru": "Рекомендательные системы"
+  },
+  "summary": {
+    "en": "Learn latent factors, pairwise losses, embeddings and two-tower retrieval.",
+    "ru": "Изучите латентные факторы, попарные функции потерь, эмбеддинги и двухбашенный retrieval."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "recn-google-rec",
+      "title": {
+        "en": "Recommendation systems course",
+        "ru": "Курс рекомендательных систем"
+      },
+      "author": "Google for Developers",
+      "href": "https://developers.google.com/machine-learning/recommendation",
+      "usage": "reference"
+    },
+    {
+      "id": "recn-tfrs",
+      "title": {
+        "en": "TensorFlow Recommenders",
+        "ru": "TensorFlow Recommenders"
+      },
+      "author": "TensorFlow contributors",
+      "href": "https://www.tensorflow.org/recommenders",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "recommendation-neural-factorization",
+      "minutes": 35,
+      "title": {
+        "en": "Matrix factorization",
+        "ru": "Матричная факторизация"
+      },
+      "summary": {
+        "en": "Represent users and items by low-dimensional vectors",
+        "ru": "Представляйте пользователей и объекты низкоразмерными векторами"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "recommendation-neural-factorization-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Matrix factorization",
+            "ru": "Матричная факторизация"
+          },
+          "text": {
+            "en": "Represent users and items by low-dimensional vectors. Their dot product predicts a score, optionally with user and item bias terms. Train factors on observed interactions rather than treating every unknown value as a zero rating. Latent dimensions can express meaningful relationships, but individual axes are not automatically interpretable.",
+            "ru": "Представляйте пользователей и объекты низкоразмерными векторами. Скалярное произведение предсказывает оценку, при необходимости добавляются смещения пользователя и объекта. Обучайте факторы на наблюдаемых взаимодействиях, не считая каждое неизвестное нулевой оценкой. Латентные измерения отражают связи, но отдельные оси не обязательно интерпретируемы."
+          }
+        },
+        {
+          "id": "recommendation-neural-factorization-example",
+          "type": "code",
+          "language": "python",
+          "code": "u=[1,2];i=[3,-1];print(sum(a*b for a,b in zip(u,i)))"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-neural-factorization-exercise",
+        "title": {
+          "en": "Practice: Matrix factorization",
+          "ru": "Практика: Матричная факторизация"
+        },
+        "description": {
+          "en": "Predict score = global bias + user bias + item bias + dot(u,v).",
+          "ru": "Вычислите оценку = общее смещение + смещения пользователя и объекта + dot(u,v)."
+        },
+        "starter": "def score(u,v,g,bu,bi):\n    pass",
+        "hint": {
+          "en": "Sum the scalar biases and dot product.",
+          "ru": "Сложите скалярные смещения и скалярное произведение."
+        },
+        "explanation": {
+          "en": "Sum the scalar biases and dot product.",
+          "ru": "Сложите скалярные смещения и скалярное произведение."
+        },
+        "solution": "def score(u,v,g,bu,bi):\n    return g+bu+bi+sum(a*b for a,b in zip(u,v))",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "score([1,2],[3,4],1,2,-1)==13"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "score([0],[5],0,0,0)==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Are unknown ratings necessarily zero?",
+          "ru": "Являются ли неизвестные оценки нулём?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Missing ratings were not observed.",
+          "ru": "Неизвестные оценки не наблюдались."
+        }
+      }
+    },
+    {
+      "id": "recommendation-neural-losses",
+      "minutes": 35,
+      "title": {
+        "en": "Implicit feedback and pairwise loss",
+        "ru": "Неявная обратная связь и попарная функция потерь"
+      },
+      "summary": {
+        "en": "For implicit feedback, learning can compare a positive interaction against a sampled alternative",
+        "ru": "При неявной обратной связи модель сравнивает положительное взаимодействие с выбранной альтернативой"
+      },
+      "prerequisites": [
+        "recommendation-neural-factorization"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-neural-losses-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Implicit feedback and pairwise loss",
+            "ru": "Неявная обратная связь и попарная функция потерь"
+          },
+          "text": {
+            "en": "For implicit feedback, learning can compare a positive interaction against a sampled alternative. A pairwise logistic loss penalizes a positive score below a negative score. Negative sampling must not accidentally use known positive items; sampled alternatives are assumptions rather than confirmed dislikes. The sampling distribution changes which ranking mistakes receive training attention.",
+            "ru": "При неявной обратной связи модель сравнивает положительное взаимодействие с выбранной альтернативой. Попарная логистическая потеря штрафует положительную оценку ниже отрицательной. Отрицательный сэмплинг не должен включать известные положительные объекты; альтернативы — предположения, а не подтверждённая неприязнь. Распределение сэмплирования меняет акцент на ошибках ранжирования."
+          }
+        },
+        {
+          "id": "recommendation-neural-losses-example",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nd=2;print(math.log1p(math.exp(-d)))"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-neural-losses-exercise",
+        "title": {
+          "en": "Practice: Implicit feedback and pairwise loss",
+          "ru": "Практика: Неявная обратная связь и попарная функция потерь"
+        },
+        "description": {
+          "en": "Return pairwise logistic loss log(1+exp(negative-positive)) using a numerically stable formulation.",
+          "ru": "Верните попарную логистическую потерю log(1+exp(negative-positive)) численно устойчивым способом."
+        },
+        "starter": "def pair_loss(pos,neg):\n    pass",
+        "hint": {
+          "en": "Use max(z,0)+log1p(exp(-abs(z))).",
+          "ru": "Используйте max(z,0)+log1p(exp(-abs(z)))."
+        },
+        "explanation": {
+          "en": "Use max(z,0)+log1p(exp(-abs(z))).",
+          "ru": "Используйте max(z,0)+log1p(exp(-abs(z)))."
+        },
+        "solution": "def pair_loss(pos,neg):\n    import math\n    z=neg-pos\n    return max(z,0)+math.log1p(math.exp(-abs(z)))",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "pair_loss(3,1)<pair_loss(1,3)"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "abs(pair_loss(2,2)-0.69314718056)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "pair_loss(0,1000)>=1000"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "When is pairwise loss lower?",
+          "ru": "Когда попарная потеря меньше?"
+        },
+        "choices": [
+          {
+            "en": "Positive score exceeds negative score",
+            "ru": "Положительная оценка выше отрицательной"
+          },
+          {
+            "en": "Negative always exceeds positive",
+            "ru": "Отрицательная всегда выше положительной"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The loss encourages positive items above alternatives.",
+          "ru": "Потеря способствует ранжированию положительных объектов выше альтернатив."
+        }
+      }
+    },
+    {
+      "id": "recommendation-neural-two-tower",
+      "minutes": 35,
+      "title": {
+        "en": "Two-tower embeddings",
+        "ru": "Двухбашенные эмбеддинги"
+      },
+      "summary": {
+        "en": "A two-tower model independently embeds user context and item features into a shared vector space",
+        "ru": "Двухбашенная модель независимо кодирует контекст пользователя и признаки объекта в общее векторное пространство"
+      },
+      "prerequisites": [
+        "recommendation-neural-losses"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-neural-two-tower-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Two-tower embeddings",
+            "ru": "Двухбашенные эмбеддинги"
+          },
+          "text": {
+            "en": "A two-tower model independently embeds user context and item features into a shared vector space. Dot products enable efficient nearest-neighbor retrieval and item embeddings can be precomputed. Rich cross-interactions between a user and an item generally need a later ranking model. Refresh embeddings when model or catalog changes.",
+            "ru": "Двухбашенная модель независимо кодирует контекст пользователя и признаки объекта в общее векторное пространство. Скалярные произведения позволяют эффективно искать ближайшие объекты, а эмбеддинги объектов можно предвычислить. Богатые перекрёстные взаимодействия пользователя и объекта обычно требуют поздней модели ранжирования. Обновляйте эмбеддинги при смене модели или каталога."
+          }
+        },
+        {
+          "id": "recommendation-neural-two-tower-example",
+          "type": "code",
+          "language": "python",
+          "code": "u=[.5,1.]; embeddings={'a':[1,0],'b':[0,1]}; print({k:sum(a*b for a,b in zip(u,v)) for k,v in embeddings.items()})"
+        },
+        {
+          "id": "recommendation-neural-two-tower-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Local PyTorch notebook: trainable user and item embeddings and dot scores.\n\n```python\nimport torch\nusers=torch.nn.Embedding(4,8)\nitems=torch.nn.Embedding(10,8)\nu=users(torch.tensor([0,1])); v=items(torch.tensor([2,3]))\nlogits=(u*v).sum(dim=-1)\nprint(logits.shape)\n```",
+            "ru": "Локальный ноутбук PyTorch: обучаемые эмбеддинги пользователей и объектов, dot-оценки.\n\n```python\nimport torch\nusers=torch.nn.Embedding(4,8)\nitems=torch.nn.Embedding(10,8)\nu=users(torch.tensor([0,1])); v=items(torch.tensor([2,3]))\nlogits=(u*v).sum(dim=-1)\nprint(logits.shape)\n```"
+          }
+        },
+        {
+          "id": "recommendation-neural-official-lecture",
+          "type": "youtube-lecture",
+          "videoId": "jz0-satrmrA",
+          "title": {
+            "en": "Intro to TensorFlow Recommenders",
+            "ru": "Введение в TensorFlow Recommenders"
+          },
+          "author": "TensorFlow",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=jz0-satrmrA"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-neural-two-tower-exercise",
+        "title": {
+          "en": "Practice: Two-tower embeddings",
+          "ru": "Практика: Двухбашенные эмбеддинги"
+        },
+        "description": {
+          "en": "Return top k item IDs sorted by descending dot score, ties by ID.",
+          "ru": "Верните k ID объектов по убыванию dot-оценки; равенства по ID."
+        },
+        "starter": "def topk(query,items,k):\n    pass",
+        "hint": {
+          "en": "Compute the dot product for each candidate.",
+          "ru": "Вычислите скалярное произведение для каждого кандидата."
+        },
+        "explanation": {
+          "en": "Compute the dot product for each candidate.",
+          "ru": "Вычислите скалярное произведение для каждого кандидата."
+        },
+        "solution": "def topk(query,items,k):\n    return sorted(items,key=lambda i:(-sum(a*b for a,b in zip(query,items[i])),i))[:k]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "topk([1,0],{\"a\":[1,1],\"b\":[3,0],\"c\":[0,1]},2)==[\"b\",\"a\"]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "topk([0],{\"b\":[2],\"a\":[3]},2)==[\"a\",\"b\"]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What may be precomputed?",
+          "ru": "Что можно предвычислить?"
+        },
+        "choices": [
+          {
+            "en": "Item embeddings",
+            "ru": "Эмбеддинги объектов"
+          },
+          {
+            "en": "Future user actions",
+            "ru": "Будущие действия пользователя"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Item vectors are independent of current query context.",
+          "ru": "Векторы объектов независимы от текущего запроса."
+        }
+      }
+    },
+    {
+      "id": "recommendation-neural-sequence",
+      "minutes": 35,
+      "title": {
+        "en": "Sequential recommendation",
+        "ru": "Последовательные рекомендации"
+      },
+      "summary": {
+        "en": "Recent behavior can signal short-term interest better than an entire history",
+        "ru": "Недавнее поведение может лучше отражать краткосрочный интерес, чем вся история"
+      },
+      "prerequisites": [
+        "recommendation-neural-two-tower"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-neural-sequence-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Sequential recommendation",
+            "ru": "Последовательные рекомендации"
+          },
+          "text": {
+            "en": "Recent behavior can signal short-term interest better than an entire history. Sequence encoders use ordered item interactions with time gaps or positional features. For next-item training, feature history must finish before the target event. Length masking prevents padded positions from influencing pooled representations.",
+            "ru": "Недавнее поведение может лучше отражать краткосрочный интерес, чем вся история. Энкодеры последовательностей используют упорядоченные взаимодействия, временные интервалы или позиционные признаки. Для обучения предсказанию следующего объекта история заканчивается до целевого события. Маска длины не даёт заполнителям влиять на итоговое представление."
+          }
+        },
+        {
+          "id": "recommendation-neural-sequence-example",
+          "type": "code",
+          "language": "python",
+          "code": "history=['a','b','c','d'];print([(history[:i],history[i]) for i in range(1,len(history))])"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-neural-sequence-exercise",
+        "title": {
+          "en": "Practice: Sequential recommendation",
+          "ru": "Практика: Последовательные рекомендации"
+        },
+        "description": {
+          "en": "Create next-item examples using at most max_len prior events, starting with one historical event.",
+          "ru": "Создайте примеры следующего объекта, используя не более max_len прошлых событий, начиная с одного."
+        },
+        "starter": "def next_examples(xs,max_len):\n    pass",
+        "hint": {
+          "en": "The target is not part of its own history.",
+          "ru": "Цель не входит в собственную историю."
+        },
+        "explanation": {
+          "en": "The target is not part of its own history.",
+          "ru": "Цель не входит в собственную историю."
+        },
+        "solution": "def next_examples(xs,max_len):\n    return [(xs[max(0,i-max_len):i],xs[i]) for i in range(1,len(xs))]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "next_examples([\"a\",\"b\",\"c\",\"d\"],2)==[([\"a\"],\"b\"),([\"a\",\"b\"],\"c\"),([\"b\",\"c\"],\"d\")]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "next_examples([\"a\"],2)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "May the target item appear in its own input just because it is convenient?",
+          "ru": "Допустимо ли включать целевой объект в собственный вход для удобства?"
+        },
+        "choices": [
+          {
+            "en": "No, that leaks the target",
+            "ru": "Нет, это утечка цели"
+          },
+          {
+            "en": "Yes, always",
+            "ru": "Да, всегда"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "An input may contain only events before the target event.",
+          "ru": "Вход включает только события до целевого взаимодействия."
+        }
+      }
+    },
+    {
+      "id": "recommendation-neural-retrieval-evaluation",
+      "minutes": 35,
+      "title": {
+        "en": "Retrieval evaluation and negative sampling",
+        "ru": "Оценка retrieval и сэмплирование отрицательных примеров"
+      },
+      "summary": {
+        "en": "Exact full-catalog top-K gives a reference for approximate nearest neighbor retrieval",
+        "ru": "Точный top-K по всему каталогу даёт эталон для приблизительного поиска соседей"
+      },
+      "prerequisites": [
+        "recommendation-neural-sequence"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-neural-retrieval-evaluation-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Retrieval evaluation and negative sampling",
+            "ru": "Оценка retrieval и сэмплирование отрицательных примеров"
+          },
+          "text": {
+            "en": "Exact full-catalog top-K gives a reference for approximate nearest neighbor retrieval. Approximation trades latency and memory for recall, so measure retrieved-neighbor overlap as well as recommendation relevance. Sampled metrics depend on the sampled negatives and cannot be directly equated with full-catalog ranking metrics.",
+            "ru": "Точный top-K по всему каталогу даёт эталон для приблизительного поиска соседей. Аппроксимация обменивает задержку и память на полноту, поэтому измеряйте пересечение найденных соседей и релевантность рекомендаций. Метрики по сэмплированным негативам зависят от выборки и не равны метрикам по полному каталогу."
+          }
+        },
+        {
+          "id": "recommendation-neural-retrieval-evaluation-example",
+          "type": "code",
+          "language": "python",
+          "code": "exact={'a','b','c'};approx={'a','c','d'};print(len(exact&approx)/len(exact))"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-neural-retrieval-evaluation-exercise",
+        "title": {
+          "en": "Practice: Retrieval evaluation and negative sampling",
+          "ru": "Практика: Оценка retrieval и сэмплирование отрицательных примеров"
+        },
+        "description": {
+          "en": "Compute approximate retrieval recall against exact nonempty top-K IDs.",
+          "ru": "Вычислите полноту приблизительного retrieval относительно непустых ID точного top-K."
+        },
+        "starter": "def retrieval_recall(exact,approx):\n    pass",
+        "hint": {
+          "en": "The reference is the exact unique top-K set.",
+          "ru": "Эталон — точное множество уникальных top-K."
+        },
+        "explanation": {
+          "en": "The reference is the exact unique top-K set.",
+          "ru": "Эталон — точное множество уникальных top-K."
+        },
+        "solution": "def retrieval_recall(exact,approx):\n    return len(set(exact)&set(approx))/len(set(exact))",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "retrieval_recall([\"a\",\"b\",\"c\"],[\"a\",\"c\",\"d\"])==2/3"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "retrieval_recall([\"x\"],[\"x\"])==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is the purpose of exact retrieval in evaluation?",
+          "ru": "Зачем точный retrieval при оценке?"
+        },
+        "choices": [
+          {
+            "en": "Provide a reference for approximation quality",
+            "ru": "Дать эталон качества аппроксимации"
+          },
+          {
+            "en": "Remove the need for relevance evaluation",
+            "ru": "Устранить необходимость оценки релевантности"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Exact-neighbor overlap and relevance measure different things.",
+          "ru": "Пересечение соседей и релевантность измеряют разные вещи."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "recommendation-neural-capstone",
+    "title": {
+      "en": "Embedding retrieval prototype",
+      "ru": "Прототип retrieval по эмбеддингам"
+    },
+    "summary": {
+      "en": "Build a small recommender with synthetic interactions and compare with popularity.",
+      "ru": "Создайте небольшой рекомендатель на учебных взаимодействиях и сравните с популярностью."
+    },
+    "steps": [
+      {
+        "en": "Generate fictional item categories and temporally ordered user histories.",
+        "ru": "Создайте вымышленные категории объектов и хронологические истории."
+      },
+      {
+        "en": "Train user and item embeddings locally on past positive and sampled alternative pairs.",
+        "ru": "Локально обучите эмбеддинги пользователей и объектов по прошлым положительным и альтернативным парам."
+      },
+      {
+        "en": "Measure exact top-5 recall and compare against the popularity baseline on later interactions; document sampling and cold start.",
+        "ru": "Измерьте точный top-5 recall и сравните с популярностью на будущих взаимодействиях; опишите сэмплирование и холодный старт."
+      }
+    ],
+    "exercise": {
+      "id": "recommendation-neural-project-core",
+      "title": {
+        "en": "Embedding-based candidate retrieval",
+        "ru": "Retrieval кандидатов по эмбеддингам"
+      },
+      "description": {
+        "en": "Implement retrieve_and_recall(query,items,seen,truth,k). Dot-score available items not in seen, descending score with ID tie-break, return (rank, recall@k); empty truth gives zero. This is exact retrieval, no neural training is required in the browser.",
+        "ru": "Реализуйте retrieve_and_recall(query,items,seen,truth,k). Оцените доступные items скалярным произведением, исключив seen, отсортируйте по убыванию с ID при равенстве; верните (rank, recall@k), пустое truth даёт ноль. Это точный retrieval без нейронного обучения в браузере."
+      },
+      "starter": "def retrieve_and_recall(query,items,seen,truth,k):\n    pass",
+      "solution": "def retrieve_and_recall(query,items,seen,truth,k):\n    rank=sorted((i for i in items if i not in seen),key=lambda i:(-sum(a*b for a,b in zip(query,items[i])),i))[:k]\n    recall=len(set(rank)&truth)/len(truth) if truth else 0\n    return rank,recall",
+      "hint": {
+        "en": "First compute exact dot-product top-k among unseen items; then compare with held-out truth.",
+        "ru": "Вычислите точный top-k по скалярному произведению среди непросмотренных; затем сравните с отложенной истиной."
+      },
+      "explanation": {
+        "en": "First compute exact dot-product top-k among unseen items; then compare with held-out truth.",
+        "ru": "Вычислите точный top-k по скалярному произведению среди непросмотренных; затем сравните с отложенной истиной."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Case 1",
+            "ru": "Случай 1"
+          },
+          "expression": "retrieve_and_recall([1,0],{\"a\":[3,1],\"b\":[2,0],\"c\":[1,1]},{\"a\"},{\"b\",\"x\"},2)==([\"b\",\"c\"],0.5)"
+        },
+        {
+          "label": {
+            "en": "Case 2",
+            "ru": "Случай 2"
+          },
+          "expression": "retrieve_and_recall([0],{\"b\":[3],\"a\":[2]},set(),{\"b\"},1)==([\"a\"],0)"
+        },
+        {
+          "label": {
+            "en": "Case 3",
+            "ru": "Случай 3"
+          },
+          "expression": "retrieve_and_recall([1],{},set(),set(),2)==([],0)"
+        }
+      ]
+    }
+  }
+}

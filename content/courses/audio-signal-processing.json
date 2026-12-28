@@ -1,0 +1,724 @@
+{
+  "id": "audio-signal-processing",
+  "direction": "audio-speech",
+  "requires": [
+    "scientific-python",
+    "linear-algebra"
+  ],
+  "module": "audio-signal-processing",
+  "modules": [
+    {
+      "id": "audio-signal-processing-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "audio-signal-processing-sampling",
+        "audio-signal-processing-windows",
+        "audio-signal-processing-spectrum"
+      ]
+    },
+    {
+      "id": "audio-signal-processing-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "audio-signal-processing-mel",
+        "audio-signal-processing-snr"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Digital audio and time-frequency representations",
+    "ru": "Цифровое аудио и частотно-временные представления"
+  },
+  "track": {
+    "en": "Audio & Speech",
+    "ru": "Аудио и речь"
+  },
+  "summary": {
+    "en": "Sampling, windowed spectra, mel features, filtering and audio quality.",
+    "ru": "Дискретизация, оконные спектры, mel-признаки, фильтрация и качество."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "audio-signal-processing-nptel-dsp",
+      "title": {
+        "en": "Digital Speech Processing",
+        "ru": "Цифровая обработка речи"
+      },
+      "author": "NPTEL / IIT",
+      "href": "https://nptel.ac.in/courses/117105145?tab=lessons",
+      "usage": "reference"
+    },
+    {
+      "id": "audio-signal-processing-librosa",
+      "title": {
+        "en": "Librosa feature extraction documentation",
+        "ru": "Документация признаков librosa"
+      },
+      "author": "librosa developers",
+      "href": "https://librosa.org/doc/0.11.0/feature.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "audio-signal-processing-sampling",
+      "minutes": 35,
+      "title": {
+        "en": "Samples, rate and aliasing",
+        "ru": "Отсчёты, частота и алиасинг"
+      },
+      "summary": {
+        "en": "Compute the duration of a sequence of audio samples.",
+        "ru": "Вычислите длительность последовательности аудиоотсчётов."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "audio-signal-processing-sampling-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Digital audio stores measurements at discrete times. For ideal band-limited sampling, frequencies above half the sample rate cannot be recovered unambiguously. A resampler should apply appropriate anti-alias filtering before downsampling. Amplitude normalization is separate from sample rate and must not be confused with bit depth or clipping. Work with generated signals or recordings you are authorized to use.",
+            "ru": "Цифровое аудио хранит измерения в дискретные моменты. При идеальной дискретизации ограниченного по полосе сигнала частоты выше половины частоты отсчётов не восстанавливаются однозначно. Resampler применяет антиалиасинговый фильтр до понижения частоты. Нормировка амплитуды отличается от частоты, битовой глубины и clipping. Используйте синтетику или разрешённые записи."
+          }
+        },
+        {
+          "id": "audio-signal-processing-sampling-formula",
+          "type": "math",
+          "latex": "f_{Nyquist}=f_s/2"
+        },
+        {
+          "id": "audio-signal-processing-sampling-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(16000/2)"
+        },
+        {
+          "id": "audio-signal-processing-sampling-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Generate a single 1 kHz tone in NumPy, downsample with naive slicing and scipy.signal.resample_poly. Repeat with a tone above the new Nyquist and compare FFT peaks.",
+            "ru": "Сгенерируйте один тон 1 кГц NumPy, понизьте частоту срезом и scipy.signal.resample_poly. Повторите для тона выше новой Nyquist и сравните пики FFT."
+          }
+        },
+        {
+          "id": "audio-signal-processing-sampling-lecture",
+          "type": "youtube-lecture",
+          "videoId": "6dFnpz_AEyA",
+          "title": {
+            "en": "NPTEL lecture: Digital Signal Processing introduction",
+            "ru": "NPTEL: введение в DSP"
+          },
+          "author": "NPTEL / IIT Delhi",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=6dFnpz_AEyA"
+        }
+      ],
+      "exercise": {
+        "id": "audio-signal-processing-sampling-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute the duration of a sequence of audio samples.",
+          "ru": "Вычислите длительность последовательности аудиоотсчётов."
+        },
+        "starter": "def duration(samples,sample_rate):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Divide sample count by samples per second.",
+          "ru": "Разделите число отсчётов на отсчёты в секунду."
+        },
+        "explanation": {
+          "en": "Divide sample count by samples per second.",
+          "ru": "Разделите число отсчётов на отсчёты в секунду."
+        },
+        "solution": "def duration(samples,sample_rate):\n    if sample_rate<=0: raise ValueError()\n    return len(samples)/sample_rate",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "duration([0]*16000,16000)==1"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "duration([0]*8000,16000)==.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What must precede downsampling an arbitrary signal?",
+          "ru": "Что должно предшествовать downsampling произвольного сигнала?"
+        },
+        "choices": [
+          {
+            "en": "Anti-alias filtering",
+            "ru": "Антиалиасинговая фильтрация"
+          },
+          {
+            "en": "Amplifying all frequencies",
+            "ru": "Усиление всех частот"
+          },
+          {
+            "en": "Converting to text",
+            "ru": "Преобразование в текст"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Content above the new Nyquist frequency aliases into the retained band.",
+          "ru": "Частоты выше новой Nyquist попадают в оставшуюся полосу и искажают её."
+        }
+      }
+    },
+    {
+      "id": "audio-signal-processing-windows",
+      "minutes": 25,
+      "title": {
+        "en": "Framing and windows",
+        "ru": "Кадрирование и окна"
+      },
+      "summary": {
+        "en": "Split samples into complete overlapping frames without padding.",
+        "ru": "Разбейте отсчёты на полные перекрывающиеся кадры без padding."
+      },
+      "prerequisites": [
+        "audio-signal-processing-sampling"
+      ],
+      "blocks": [
+        {
+          "id": "audio-signal-processing-windows-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Speech and environmental sounds change over time, so analysis usually uses overlapping short windows. A window limits discontinuities at frame boundaries: Hann reduces sidelobes compared with a rectangular window at the cost of broader peaks. Hop size controls temporal sampling, while frame duration controls how much of the signal contributes. This example drops incomplete final frames explicitly.",
+            "ru": "Речь и окружающие звуки меняются во времени, поэтому анализ использует короткие перекрывающиеся окна. Окно ограничивает разрывы на границах: Hann уменьшает боковые лепестки относительно прямоугольного, но расширяет пики. Hop задаёт временной шаг, длительность окна — объём сигнала. В примере неполные финальные окна явно отбрасываются."
+          }
+        },
+        {
+          "id": "audio-signal-processing-windows-formula",
+          "type": "math",
+          "latex": "w[n]=\\tfrac12-\\tfrac12\\cos(2\\pi n/(N-1))"
+        },
+        {
+          "id": "audio-signal-processing-windows-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint([round(.5-.5*math.cos(2*math.pi*n/4),2) for n in range(5)])"
+        },
+        {
+          "id": "audio-signal-processing-windows-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Use torch.hann_window and torch.stft on a generated chirp of known length. Compare hops while keeping n_fft fixed.",
+            "ru": "Примените torch.hann_window и torch.stft для синтетического chirp известной длины. Сравните hop при фиксированном n_fft."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-signal-processing-windows-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Split samples into complete overlapping frames without padding.",
+          "ru": "Разбейте отсчёты на полные перекрывающиеся кадры без padding."
+        },
+        "starter": "def frames(x,size,hop):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use range with upper bound len(x)-size+1.",
+          "ru": "Используйте range с верхней границей len(x)-size+1."
+        },
+        "explanation": {
+          "en": "Use range with upper bound len(x)-size+1.",
+          "ru": "Используйте range с верхней границей len(x)-size+1."
+        },
+        "solution": "def frames(x,size,hop):\n    if size<=0 or hop<=0: raise ValueError()\n    return [x[i:i+size] for i in range(0,len(x)-size+1,hop)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "frames([0,1,2,3,4],3,2)==[[0,1,2],[2,3,4]]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "frames([1],3,1)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does a smaller hop change?",
+          "ru": "Что изменяет меньший hop?"
+        },
+        "choices": [
+          {
+            "en": "Sample bit depth",
+            "ru": "Битовую глубину"
+          },
+          {
+            "en": "Physical speed of sound",
+            "ru": "Скорость звука"
+          },
+          {
+            "en": "Temporal spacing between frames",
+            "ru": "Временной интервал между кадрами"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "The same frame length is evaluated at denser time positions.",
+          "ru": "То же окно оценивается в более плотных временных позициях."
+        }
+      }
+    },
+    {
+      "id": "audio-signal-processing-spectrum",
+      "minutes": 25,
+      "title": {
+        "en": "DFT, STFT and frequency bins",
+        "ru": "DFT, STFT и частотные бины"
+      },
+      "summary": {
+        "en": "Implement one DFT coefficient of a nonempty real-valued frame.",
+        "ru": "Реализуйте один DFT-коэффициент непустого вещественного кадра."
+      },
+      "prerequisites": [
+        "audio-signal-processing-windows"
+      ],
+      "blocks": [
+        {
+          "id": "audio-signal-processing-spectrum-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "The DFT represents a finite waveform as complex frequency coefficients. Magnitudes describe amplitude by bin, while phase matters for waveform reconstruction. STFT computes a windowed DFT per frame and creates a time-frequency matrix. With FFT length N, adjacent bins are separated by fs/N; zero padding increases bin density but does not create new measured information.",
+            "ru": "DFT представляет конечную волну комплексными частотными коэффициентами. Модули описывают амплитуду бина, фаза важна для восстановления. STFT вычисляет оконный DFT каждого кадра, формируя частотно-временную матрицу. При FFT длины N бины разделены fs/N; zero padding увеличивает плотность бинов, но не создаёт новых измерений."
+          }
+        },
+        {
+          "id": "audio-signal-processing-spectrum-formula",
+          "type": "math",
+          "latex": "X[k]=\\sum_{n=0}^{N-1}x[n]e^{-j2\\pi kn/N}"
+        },
+        {
+          "id": "audio-signal-processing-spectrum-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import cmath,math\nx=[1,0,-1,0]\nprint(abs(sum(a*cmath.exp(-2j*math.pi*n/4) for n,a in enumerate(x))))"
+        },
+        {
+          "id": "audio-signal-processing-spectrum-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Generate a deterministic chirp and plot abs(torch.stft(...)) or scipy.signal.stft. Mark the true frequency curve for comparison.",
+            "ru": "Сгенерируйте детерминированный chirp, постройте abs(torch.stft(...)) или scipy.signal.stft. Отметьте истинную частоту."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-signal-processing-spectrum-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Implement one DFT coefficient of a nonempty real-valued frame.",
+          "ru": "Реализуйте один DFT-коэффициент непустого вещественного кадра."
+        },
+        "starter": "def dft_bin(x,k):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use complex exponentials and sum over sample indices.",
+          "ru": "Используйте комплексные экспоненты и сумму по индексам."
+        },
+        "explanation": {
+          "en": "Use complex exponentials and sum over sample indices.",
+          "ru": "Используйте комплексные экспоненты и сумму по индексам."
+        },
+        "solution": "def dft_bin(x,k):\n    import math,cmath\n    return sum(v*cmath.exp(-2j*math.pi*k*n/len(x)) for n,v in enumerate(x))",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(dft_bin([1,1,1,1],0)-4)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "abs(dft_bin([1,0,-1,0],1)-2)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "abs(dft_bin([1,1,1,1],1))<1e-8"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does zero padding guarantee better ability to separate near frequencies?",
+          "ru": "Гарантирует ли zero padding лучшее разделение близких частот?"
+        },
+        "choices": [
+          {
+            "en": "It removes the phase",
+            "ru": "Удаляет фазу"
+          },
+          {
+            "en": "No, measured window duration still limits resolution",
+            "ru": "Нет, разрешение ограничено длительностью окна"
+          },
+          {
+            "en": "Yes, it creates information",
+            "ru": "Да, создаёт информацию"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "Padding interpolates the sampled spectrum but adds no signal observations.",
+          "ru": "Padding интерполирует спектр, не добавляя измерений сигнала."
+        }
+      }
+    },
+    {
+      "id": "audio-signal-processing-mel",
+      "minutes": 25,
+      "title": {
+        "en": "Mel filterbanks and MFCC",
+        "ru": "Mel-фильтробанки и MFCC"
+      },
+      "summary": {
+        "en": "Apply the specified HTK-style mel conversion to nonnegative frequencies.",
+        "ru": "Примените указанный HTK-подобный mel перевод к неотрицательным частотам."
+      },
+      "prerequisites": [
+        "audio-signal-processing-spectrum"
+      ],
+      "blocks": [
+        {
+          "id": "audio-signal-processing-mel-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Mel frequency approximates human pitch perception with nonlinear spacing; a mel filterbank groups linear-frequency power into overlapping bands. Log compression reduces dynamic range, and a DCT of log-mel features produces MFCC coefficients. A mel representation discards phase and some spectral detail, so exact waveform recovery from it is not generally possible. Match preprocessing to the model checkpoint.",
+            "ru": "Mel-шкала приближает восприятие высоты нелинейным шагом; mel-фильтробанк группирует линейные мощности частот перекрывающимися полосами. Лог-компрессия снижает динамический диапазон, DCT log-mel даёт MFCC. Mel-признаки теряют фазу и детали, поэтому точное восстановление волны обычно невозможно. Препроцессинг должен соответствовать checkpoint."
+          }
+        },
+        {
+          "id": "audio-signal-processing-mel-formula",
+          "type": "math",
+          "latex": "m=2595\\log_{10}(1+f/700)"
+        },
+        {
+          "id": "audio-signal-processing-mel-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(2595*math.log10(1+1000/700))"
+        },
+        {
+          "id": "audio-signal-processing-mel-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Use librosa.feature.melspectrogram on a generated chirp, set sr, n_fft, hop_length and n_mels explicitly, compare htk=True and the default scale; inspect MFCC.",
+            "ru": "Используйте librosa.feature.melspectrogram на синтетическом chirp, явно задайте sr, n_fft, hop_length и n_mels, сравните htk=True и default, исследуйте MFCC."
+          }
+        },
+        {
+          "id": "audio-signal-processing-mel-resource",
+          "type": "link",
+          "href": "https://librosa.org/doc/0.11.0/feature.html",
+          "title": {
+            "en": "Librosa feature extraction documentation",
+            "ru": "Документация признаков librosa"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-signal-processing-mel-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Apply the specified HTK-style mel conversion to nonnegative frequencies.",
+          "ru": "Примените указанный HTK-подобный mel перевод к неотрицательным частотам."
+        },
+        "starter": "def hz_to_mel(freq):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Use log base ten, not natural log.",
+          "ru": "Используйте log10, а не натуральный лог."
+        },
+        "explanation": {
+          "en": "Use log base ten, not natural log.",
+          "ru": "Используйте log10, а не натуральный лог."
+        },
+        "solution": "def hz_to_mel(freq):\n    import math\n    return [2595*math.log10(1+f/700) for f in freq]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "hz_to_mel([0])==[0]"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "abs(hz_to_mel([1000])[0]-999.985537)<1e-3"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why must an ASR preprocessing configuration match the trained model?",
+          "ru": "Почему препроцессинг ASR должен совпадать с обученной моделью?"
+        },
+        "choices": [
+          {
+            "en": "The learned model expects a particular feature distribution",
+            "ru": "Модель ожидает конкретное распределение признаков"
+          },
+          {
+            "en": "Mel is identical under every setting",
+            "ru": "Mel одинаков при любых настройках"
+          },
+          {
+            "en": "The model learns sample rate from file name",
+            "ru": "Модель узнаёт частоту по имени файла"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Different sample rates, filterbanks and log scaling change feature values and shapes.",
+          "ru": "Разные частоты, filterbank и log scaling меняют значения и форму."
+        }
+      }
+    },
+    {
+      "id": "audio-signal-processing-snr",
+      "minutes": 25,
+      "title": {
+        "en": "Noise, clipping and SNR",
+        "ru": "Шум, clipping и SNR"
+      },
+      "summary": {
+        "en": "Compute SNR for matched signal and noise vectors with positive signal power.",
+        "ru": "Вычислите SNR выровненных векторов сигнала и шума с положительной мощностью сигнала."
+      },
+      "prerequisites": [
+        "audio-signal-processing-mel"
+      ],
+      "blocks": [
+        {
+          "id": "audio-signal-processing-snr-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Signal-to-noise ratio compares powers, not peak amplitudes. A dB value uses ten times log10 of the power ratio (or twenty for amplitude ratios under matching assumptions). Without a clean aligned reference, a noise estimate is uncertain. Clipping is nonlinear distortion and cannot be undone by simple normalization; check file levels and avoid hearing damage.",
+            "ru": "SNR сравнивает мощности, не пиковые амплитуды. dB использует десятикратный log10 отношения мощностей (или двадцатикратный для амплитуд при соответствующих условиях). Без чистого выровненного эталона оценка шума неопределённа. Clipping — нелинейное искажение, простая нормировка не восстанавливает сигнал; проверяйте уровни и берегите слух."
+          }
+        },
+        {
+          "id": "audio-signal-processing-snr-formula",
+          "type": "math",
+          "latex": "\\mathrm{SNR}_{dB}=10\\log_{10}(\\sum s_i^2/\\sum n_i^2)"
+        },
+        {
+          "id": "audio-signal-processing-snr-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(10*math.log10(100/1))"
+        },
+        {
+          "id": "audio-signal-processing-snr-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Generate a noisy waveform at three known SNR levels, apply a low-pass filter on suitable synthetic tone/noise and compare measured SNR before and after.",
+            "ru": "Сгенерируйте шумовую волну при трёх известных SNR, примените low-pass к подходящему синтетическому тону/шуму и сравните SNR."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-signal-processing-snr-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute SNR for matched signal and noise vectors with positive signal power.",
+          "ru": "Вычислите SNR выровненных векторов сигнала и шума с положительной мощностью сигнала."
+        },
+        "starter": "def snr_db(signal,noise):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Sum squares and use 10 log10; no noise means infinity.",
+          "ru": "Сложите квадраты и примените 10 log10; нулевой шум означает бесконечность."
+        },
+        "explanation": {
+          "en": "Sum squares and use 10 log10; no noise means infinity.",
+          "ru": "Сложите квадраты и примените 10 log10; нулевой шум означает бесконечность."
+        },
+        "solution": "def snr_db(signal,noise):\n    import math\n    ps=sum(s*s for s in signal); pn=sum(n*n for n in noise)\n    if ps<=0: raise ValueError()\n    return math.inf if pn==0 else 10*math.log10(ps/pn)",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(snr_db([10],[1])-20)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "snr_db([1],[0])==float('inf')"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "snr_db([1],[1])==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can lowering volume restore details lost by clipping?",
+          "ru": "Восстанавливает ли уменьшение громкости детали, потерянные при clipping?"
+        },
+        "choices": [
+          {
+            "en": "Always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "Only above 44.1 kHz",
+            "ru": "Только выше 44,1 кГц"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Clipped peaks discarded information before volume was changed.",
+          "ru": "Срезанные пики потеряли информацию до изменения громкости."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "audio-signal-processing-project",
+    "title": {
+      "en": "Audio feature explorer",
+      "ru": "Исследователь аудиопризнаков"
+    },
+    "summary": {
+      "en": "Build a reproducible feature notebook using synthetic non-musical audio. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Создайте воспроизводимый notebook признаков на синтетическом немузыкальном аудио. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Generate stationary tones, chirps and noise at a safe amplitude.",
+        "ru": "Сгенерируйте стационарные тоны, chirps и шум безопасной амплитуды."
+      },
+      {
+        "en": "Plot waveform, STFT and log-mel with documented parameters.",
+        "ru": "Постройте волну, STFT и log-mel с параметрами."
+      },
+      {
+        "en": "Vary sampling and window size, report aliasing and time-frequency tradeoffs.",
+        "ru": "Меняйте дискретизацию и окно, опишите aliasing и компромиссы."
+      }
+    ],
+    "exercise": {
+      "id": "audio-signal-processing-project-core",
+      "title": {
+        "en": "Short-time DFT power explorer",
+        "ru": "Исследователь мощности оконного DFT"
+      },
+      "description": {
+        "en": "For a synthetic waveform, form complete rectangular frames of positive size and hop. Return each frame's unnormalized DFT power for bins 0..floor(size/2). No padding. Use the browser kernel to validate spectral math; the full local project compares STFT/Mel settings and plots.",
+        "ru": "Для синтетической волны сформируйте полные прямоугольные окна положительных size и hop. Верните ненормированные мощности DFT каждого кадра для бинов 0..floor(size/2), без padding. Браузер проверяет спектральную математику; полный локальный проект сравнивает STFT/Mel и графики."
+      },
+      "starter": "def stft_power(samples,size,hop):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Iterate frame starts, use sum of complex exponentials per frequency, then square magnitude.",
+        "ru": "Итерируйте начала окон, вычислите сумму комплексных экспонент для каждой частоты, затем квадрат модуля."
+      },
+      "explanation": {
+        "en": "Time-dependent spectral energy reveals changes across windows, while the rectangular window has its own leakage behavior.",
+        "ru": "Меняющаяся во времени спектральная энергия отражает изменения между окнами; прямоугольное окно имеет характерную спектральную утечку."
+      },
+      "solution": "def stft_power(samples,size,hop):\n    import cmath,math\n    result=[]\n    for start in range(0,len(samples)-size+1,hop):\n        frame=samples[start:start+size]\n        result.append([abs(sum(v*cmath.exp(-2j*math.pi*k*n/size) for n,v in enumerate(frame)))**2 for k in range(size//2+1)])\n    return result",
+      "checks": [
+        {
+          "label": {
+            "en": "Constant frame DC and no other frequency",
+            "ru": "Постоянный кадр и только DC"
+          },
+          "expression": "abs(stft_power([1,1,1,1],4,4)[0][0]-16)<1e-8 and stft_power([1,1,1,1],4,4)[0][1]<1e-8"
+        },
+        {
+          "label": {
+            "en": "Alternating frame Nyquist peak",
+            "ru": "Чередующийся кадр и пик Nyquist"
+          },
+          "expression": "abs(stft_power([1,-1,1,-1],4,4)[0][2]-16)<1e-8 and stft_power([1,-1,1,-1],4,4)[0][0]<1e-8"
+        },
+        {
+          "label": {
+            "en": "Correct framing and no incomplete frames",
+            "ru": "Корректные рамки без неполных"
+          },
+          "expression": "len(stft_power([0]*7,4,2))==2 and all(len(row)==3 for row in stft_power([0]*7,4,2))"
+        }
+      ]
+    }
+  }
+}

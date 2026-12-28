@@ -1,0 +1,618 @@
+{
+  "id": "recommendation-foundations",
+  "direction": "recommendation",
+  "requires": [
+    "python-foundations",
+    "ml-foundations"
+  ],
+  "module": "recommendation-foundations-core",
+  "modules": [
+    {
+      "id": "recommendation-foundations-core",
+      "title": {
+        "en": "Concepts and implementation",
+        "ru": "Принципы и реализация"
+      },
+      "lessons": [
+        "recommendation-foundations-feedback",
+        "recommendation-foundations-popular",
+        "recommendation-foundations-similarity",
+        "recommendation-foundations-collaborative",
+        "recommendation-foundations-ranking-metrics"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Recommender systems foundations",
+    "ru": "Основы рекомендательных систем"
+  },
+  "track": {
+    "en": "Recommender systems",
+    "ru": "Рекомендательные системы"
+  },
+  "summary": {
+    "en": "Learn feedback, candidate retrieval, collaborative filtering and ranking evaluation.",
+    "ru": "Изучите обратную связь, получение кандидатов, коллаборативную фильтрацию и оценку ранжирования."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "recf-google-rec",
+      "title": {
+        "en": "Recommendation systems course",
+        "ru": "Курс рекомендательных систем"
+      },
+      "author": "Google for Developers",
+      "href": "https://developers.google.com/machine-learning/recommendation",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "recommendation-foundations-feedback",
+      "minutes": 35,
+      "title": {
+        "en": "Users, items and feedback",
+        "ru": "Пользователи, объекты и обратная связь"
+      },
+      "summary": {
+        "en": "A recommendation system predicts useful items for a user or context",
+        "ru": "Рекомендательная система предсказывает полезные объекты для пользователя или контекста"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "recommendation-foundations-feedback-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Users, items and feedback",
+            "ru": "Пользователи, объекты и обратная связь"
+          },
+          "text": {
+            "en": "A recommendation system predicts useful items for a user or context. Explicit feedback contains ratings; implicit feedback contains actions such as clicks or purchases. Unobserved interactions are not necessarily negative, since many items were never displayed. Record exposure context and evaluate against behavior aligned with user value.",
+            "ru": "Рекомендательная система предсказывает полезные объекты для пользователя или контекста. Явная обратная связь содержит оценки, неявная — действия вроде кликов или покупок. Отсутствие взаимодействия не обязательно негатив: множество объектов вообще не показано. Учитывайте контекст показа и оценивайте поведение, связанное с пользой для пользователя."
+          }
+        },
+        {
+          "id": "recommendation-foundations-feedback-example",
+          "type": "code",
+          "language": "python",
+          "code": "events=[('u1','a'),('u1','b'),('u2','a')];print({i for u,i in events if u=='u1'})"
+        },
+        {
+          "id": "recommendation-foundations-official-lecture",
+          "type": "youtube-lecture",
+          "videoId": "BthUPVwA59s",
+          "title": {
+            "en": "Recommendation systems overview",
+            "ru": "Обзор рекомендательных систем"
+          },
+          "author": "TensorFlow",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=BthUPVwA59s"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-foundations-feedback-exercise",
+        "title": {
+          "en": "Practice: Users, items and feedback",
+          "ru": "Практика: Пользователи, объекты и обратная связь"
+        },
+        "description": {
+          "en": "Return unique interacted items for a given user, sorted by item ID.",
+          "ru": "Верните уникальные объекты взаимодействия пользователя, по возрастанию ID."
+        },
+        "starter": "def history(events,user):\n    pass",
+        "hint": {
+          "en": "A set removes repeated interactions.",
+          "ru": "Множество убирает повторные взаимодействия."
+        },
+        "explanation": {
+          "en": "A set removes repeated interactions.",
+          "ru": "Множество убирает повторные взаимодействия."
+        },
+        "solution": "def history(events,user):\n    return sorted({i for u,i in events if u==user})",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "history([(\"u\",\"a\"),(\"u\",\"a\"),(\"v\",\"b\"),(\"u\",\"c\")],\"u\")==[\"a\",\"c\"]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "history([],\"u\")==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Is unobserved feedback necessarily dislike?",
+          "ru": "Означает ли отсутствие отклика неприязнь?"
+        },
+        "choices": [
+          {
+            "en": "No, exposure may be missing",
+            "ru": "Нет, могло не быть показа"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Missing exposure is different from negative response.",
+          "ru": "Отсутствие показа отличается от отрицательной реакции."
+        }
+      }
+    },
+    {
+      "id": "recommendation-foundations-popular",
+      "minutes": 35,
+      "title": {
+        "en": "Popularity and candidate generation",
+        "ru": "Популярность и выбор кандидатов"
+      },
+      "summary": {
+        "en": "Candidate generation reduces a large catalog to a manageable set before expensive ranking",
+        "ru": "Генерация кандидатов сокращает большой каталог перед дорогим ранжированием"
+      },
+      "prerequisites": [
+        "recommendation-foundations-feedback"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-foundations-popular-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Popularity and candidate generation",
+            "ru": "Популярность и выбор кандидатов"
+          },
+          "text": {
+            "en": "Candidate generation reduces a large catalog to a manageable set before expensive ranking. Popularity by recent distinct users is a simple baseline. It can perform well but tends to favor already popular items and ignores personal preferences. Exclude unavailable items and optionally already-consumed content according to the application.",
+            "ru": "Генерация кандидатов сокращает большой каталог перед дорогим ранжированием. Популярность по недавним уникальным пользователям — простой baseline. Он может быть сильным, но предпочитает уже популярные объекты и игнорирует личные предпочтения. Исключайте недоступное и, если подходит задаче, уже просмотренное."
+          }
+        },
+        {
+          "id": "recommendation-foundations-popular-example",
+          "type": "code",
+          "language": "python",
+          "code": "events=[('u','a'),('v','a'),('u','b')];print(sorted({i for _,i in events}))"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-foundations-popular-exercise",
+        "title": {
+          "en": "Practice: Popularity and candidate generation",
+          "ru": "Практика: Популярность и выбор кандидатов"
+        },
+        "description": {
+          "en": "Rank unseen items by number of distinct interacting users, ties by ascending ID; return at most k.",
+          "ru": "Ранжируйте непросмотренные объекты по числу уникальных пользователей, равенства по ID; верните до k."
+        },
+        "starter": "def popular(events,seen,k):\n    pass",
+        "hint": {
+          "en": "Group users by item and apply deterministic ordering.",
+          "ru": "Сгруппируйте пользователей по объекту и задайте детерминированный порядок."
+        },
+        "explanation": {
+          "en": "Group users by item and apply deterministic ordering.",
+          "ru": "Сгруппируйте пользователей по объекту и задайте детерминированный порядок."
+        },
+        "solution": "def popular(events,seen,k):\n    g={}\n    for u,i in events: g.setdefault(i,set()).add(u)\n    return sorted((i for i in g if i not in seen),key=lambda i:(-len(g[i]),i))[:k]",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "popular([(\"u\",\"a\"),(\"v\",\"a\"),(\"u\",\"b\")],set(),2)==[\"a\",\"b\"]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "popular([(\"u\",\"a\")],{\"a\"},5)==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What does popularity ranking ignore?",
+          "ru": "Что игнорирует ранжирование по популярности?"
+        },
+        "choices": [
+          {
+            "en": "Individual preferences",
+            "ru": "Индивидуальные предпочтения"
+          },
+          {
+            "en": "The number of interactions",
+            "ru": "Число взаимодействий"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The same global order is used for different users.",
+          "ru": "Разные пользователи получают один глобальный порядок."
+        }
+      }
+    },
+    {
+      "id": "recommendation-foundations-similarity",
+      "minutes": 35,
+      "title": {
+        "en": "Content and similarity",
+        "ru": "Контент и сходство"
+      },
+      "summary": {
+        "en": "Content-based recommendation represents items by features and compares them with a user preference profile",
+        "ru": "Контентные рекомендации представляют объекты признаками и сравнивают с профилем предпочтений"
+      },
+      "prerequisites": [
+        "recommendation-foundations-popular"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-foundations-similarity-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Content and similarity",
+            "ru": "Контент и сходство"
+          },
+          "text": {
+            "en": "Content-based recommendation represents items by features and compares them with a user preference profile. Cosine similarity measures orientation independent of vector magnitude, but is undefined for zero vectors. Feature scaling and normalization affect similarity. Content methods can score new items that have features but no interactions.",
+            "ru": "Контентные рекомендации представляют объекты признаками и сравнивают с профилем предпочтений. Косинусное сходство измеряет направление независимо от длины вектора, но не определено для нулевых векторов. Масштабирование и нормировка влияют на сходство. Контентный метод оценивает новые объекты с признаками, даже без взаимодействий."
+          }
+        },
+        {
+          "id": "recommendation-foundations-similarity-example",
+          "type": "code",
+          "language": "python",
+          "code": "a=[1,0];b=[1,1]; print(sum(x*y for x,y in zip(a,b))/(sum(x*x for x in a)*sum(x*x for x in b))**.5)"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-foundations-similarity-exercise",
+        "title": {
+          "en": "Practice: Content and similarity",
+          "ru": "Практика: Контент и сходство"
+        },
+        "description": {
+          "en": "Compute cosine similarity, returning 0 for a zero norm.",
+          "ru": "Вычислите косинусное сходство; для нулевой нормы верните 0."
+        },
+        "starter": "def cosine(a,b):\n    pass",
+        "hint": {
+          "en": "Dot product divided by product of norms.",
+          "ru": "Скалярное произведение делится на произведение норм."
+        },
+        "explanation": {
+          "en": "Dot product divided by product of norms.",
+          "ru": "Скалярное произведение делится на произведение норм."
+        },
+        "solution": "def cosine(a,b):\n    den=(sum(x*x for x in a)*sum(x*x for x in b))**0.5\n    return sum(x*y for x,y in zip(a,b))/den if den else 0",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "cosine([1,0],[2,0])==1"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "cosine([1,0],[0,1])==0"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "cosine([0,0],[1,1])==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can content models recommend a new item with features?",
+          "ru": "Может ли контентная модель рекомендовать новый объект с признаками?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No, always needs historical ratings",
+            "ru": "Нет, всегда нужны прошлые оценки"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Features provide a representation without item interactions.",
+          "ru": "Признаки дают представление без истории взаимодействий."
+        }
+      }
+    },
+    {
+      "id": "recommendation-foundations-collaborative",
+      "minutes": 35,
+      "title": {
+        "en": "Collaborative filtering",
+        "ru": "Коллаборативная фильтрация"
+      },
+      "summary": {
+        "en": "Collaborative filtering uses behavior overlap rather than item descriptions",
+        "ru": "Коллаборативная фильтрация использует пересечение действий вместо описаний объектов"
+      },
+      "prerequisites": [
+        "recommendation-foundations-similarity"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-foundations-collaborative-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Collaborative filtering",
+            "ru": "Коллаборативная фильтрация"
+          },
+          "text": {
+            "en": "Collaborative filtering uses behavior overlap rather than item descriptions. User-based approaches find similar histories, while item-based approaches find co-consumed items. Sparse feedback and cold start limit direct overlap; use regularization or fallback candidates and validate against time-separated feedback.",
+            "ru": "Коллаборативная фильтрация использует пересечение действий вместо описаний объектов. User-based подход ищет похожие истории, item-based — совместно потреблённые объекты. Разреженность и холодный старт ограничивают пересечение; используйте регуляризацию или запасных кандидатов, проверяйте на разделённой по времени обратной связи."
+          }
+        },
+        {
+          "id": "recommendation-foundations-collaborative-example",
+          "type": "code",
+          "language": "python",
+          "code": "a={'book','film'};b={'book','music'};print(len(a&b)/len(a|b))"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-foundations-collaborative-exercise",
+        "title": {
+          "en": "Practice: Collaborative filtering",
+          "ru": "Практика: Коллаборативная фильтрация"
+        },
+        "description": {
+          "en": "Compute Jaccard similarity of two sets; both empty gives 0.",
+          "ru": "Вычислите сходство Жаккара двух множеств; если оба пусты — 0."
+        },
+        "starter": "def jaccard(a,b):\n    pass",
+        "hint": {
+          "en": "Divide intersection size by union size.",
+          "ru": "Разделите размер пересечения на размер объединения."
+        },
+        "explanation": {
+          "en": "Divide intersection size by union size.",
+          "ru": "Разделите размер пересечения на размер объединения."
+        },
+        "solution": "def jaccard(a,b):\n    return len(a&b)/len(a|b) if a|b else 0",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "jaccard({\"a\",\"b\"},{\"a\",\"c\"})==1/3"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "jaccard(set(),set())==0"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "jaccard({\"x\"},{\"x\"})==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What drives collaborative filtering?",
+          "ru": "На чём основана коллаборативная фильтрация?"
+        },
+        "choices": [
+          {
+            "en": "Interactions across users and items",
+            "ru": "Взаимодействия пользователей и объектов"
+          },
+          {
+            "en": "Only item descriptions",
+            "ru": "Только описания объектов"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Co-consumption patterns connect items and users.",
+          "ru": "Закономерности совместного потребления связывают объекты и пользователей."
+        }
+      }
+    },
+    {
+      "id": "recommendation-foundations-ranking-metrics",
+      "minutes": 35,
+      "title": {
+        "en": "Top-K metrics and temporal evaluation",
+        "ru": "Метрики top-K и временная оценка"
+      },
+      "summary": {
+        "en": "Precision@K measures relevant hits among K displayed items; recall@K measures relevant items retrieved out of the held-out relevant set",
+        "ru": "Precision@K измеряет релевантные попадания среди K показанных объектов; recall@K — долю найденного среди отложенного релевантного множества"
+      },
+      "prerequisites": [
+        "recommendation-foundations-collaborative"
+      ],
+      "blocks": [
+        {
+          "id": "recommendation-foundations-ranking-metrics-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Top-K metrics and temporal evaluation",
+            "ru": "Метрики top-K и временная оценка"
+          },
+          "text": {
+            "en": "Precision@K measures relevant hits among K displayed items; recall@K measures relevant items retrieved out of the held-out relevant set. Ranking order matters: NDCG discounts lower positions. Hold out future interactions per user and ensure candidates represent the same time; randomly sampled negatives can overstate full-catalog performance.",
+            "ru": "Precision@K измеряет релевантные попадания среди K показанных объектов; recall@K — долю найденного среди отложенного релевантного множества. Порядок важен: NDCG уменьшает вес низких позиций. Откладывайте будущие взаимодействия пользователя и учитывайте время доступности кандидатов; случайно взятые негативы могут завышать качество для всего каталога."
+          }
+        },
+        {
+          "id": "recommendation-foundations-ranking-metrics-example",
+          "type": "code",
+          "language": "python",
+          "code": "rank=['a','b','c']; truth={'b','d'}; print(len(set(rank[:2])&truth)/len(truth))"
+        }
+      ],
+      "exercise": {
+        "id": "recommendation-foundations-ranking-metrics-exercise",
+        "title": {
+          "en": "Practice: Top-K metrics and temporal evaluation",
+          "ru": "Практика: Метрики top-K и временная оценка"
+        },
+        "description": {
+          "en": "Return recall at k, counting each relevant item once; empty truth gives 0.",
+          "ru": "Верните recall@k, считая каждый релевантный объект один раз; пустое truth даёт 0."
+        },
+        "starter": "def recall_at_k(rank,truth,k):\n    pass",
+        "hint": {
+          "en": "Intersect retrieved items with the relevant set.",
+          "ru": "Пересеките найденные объекты с релевантным множеством."
+        },
+        "explanation": {
+          "en": "Intersect retrieved items with the relevant set.",
+          "ru": "Пересеките найденные объекты с релевантным множеством."
+        },
+        "solution": "def recall_at_k(rank,truth,k):\n    return len(set(rank[:k])&truth)/len(truth) if truth else 0",
+        "checks": [
+          {
+            "label": {
+              "en": "Case 1",
+              "ru": "Случай 1"
+            },
+            "expression": "recall_at_k([\"a\",\"b\",\"c\"],{\"b\",\"d\"},2)==0.5"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "recall_at_k([\"a\",\"a\"],{\"a\",\"b\"},2)==0.5"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "recall_at_k([],set(),3)==0"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is the denominator of recall@K?",
+          "ru": "Что является знаменателем recall@K?"
+        },
+        "choices": [
+          {
+            "en": "Number of all held-out relevant items",
+            "ru": "Число всех отложенных релевантных объектов"
+          },
+          {
+            "en": "Always K",
+            "ru": "Всегда K"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Recall measures the fraction of all relevant items retrieved.",
+          "ru": "Recall измеряет долю найденных среди всех релевантных объектов."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "recommendation-foundations-capstone",
+    "title": {
+      "en": "Personalized reading list",
+      "ru": "Персональный список чтения"
+    },
+    "summary": {
+      "en": "Compare popularity, content similarity and co-consumption on synthetic reading histories.",
+      "ru": "Сравните популярность, контентное сходство и совместное потребление на учебных историях чтения."
+    },
+    "steps": [
+      {
+        "en": "Create fictional users, articles with tags and dated reading records.",
+        "ru": "Создайте вымышленных пользователей, статьи с тегами и датированные истории."
+      },
+      {
+        "en": "Hold out the latest item for each user and generate top-5 candidates with three approaches.",
+        "ru": "Отложите последнее чтение каждого пользователя и создайте топ-5 кандидатов тремя подходами."
+      },
+      {
+        "en": "Compare recall@5 and explain results for sparse histories and new items.",
+        "ru": "Сравните recall@5 и объясните результаты для коротких историй и новых объектов."
+      }
+    ],
+    "exercise": {
+      "id": "recommendation-foundations-project-core",
+      "title": {
+        "en": "Evaluate personalized reading candidates",
+        "ru": "Оценка персональных кандидатов чтения"
+      },
+      "description": {
+        "en": "Given histories mapping user IDs to ordered item lists and k, hold out each last item for users with >=2 events. Rank candidates by popularity among distinct other or same users in training, excluding each user’s seen training items. Return recall as hits/evaluable users; ties by ascending item ID; no evaluable users yields 0. Single-event histories are kept in training only.",
+        "ru": "Даны histories: словарь упорядоченных списков взаимодействий и k. Отложите последний объект пользователей с >=2 событиями. Ранжируйте по популярности среди уникальных пользователей в обучении, исключая просмотренные обучающие объекты пользователя. Верните recall как попадания/оцениваемые пользователи; равенства по ID; нет пользователей для оценки — 0. Одно событие оставляйте только в обучении."
+      },
+      "starter": "def evaluate(histories,k):\n    pass",
+      "solution": "def evaluate(histories,k):\n    train={u:xs[:-1] if len(xs)>=2 else xs for u,xs in histories.items()}\n    truth={u:xs[-1] for u,xs in histories.items() if len(xs)>=2}\n    counts={}\n    for u,xs in train.items():\n        for x in set(xs): counts[x]=counts.get(x,0)+1\n    hits=0\n    for u,t in truth.items():\n        rank=sorted((i for i in counts if i not in train[u]),key=lambda i:(-counts[i],i))[:k]\n        hits+=t in rank\n    return hits/len(truth) if truth else 0",
+      "hint": {
+        "en": "Split last interactions first, build popularity only from training histories, then count hits.",
+        "ru": "Сначала отделите последние взаимодействия, постройте популярность только по обучению, затем посчитайте попадания."
+      },
+      "explanation": {
+        "en": "Split last interactions first, build popularity only from training histories, then count hits.",
+        "ru": "Сначала отделите последние взаимодействия, постройте популярность только по обучению, затем посчитайте попадания."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Case 1",
+            "ru": "Случай 1"
+          },
+          "expression": "evaluate({\"u\":[\"a\",\"b\"],\"v\":[\"b\",\"a\"]},1)==1"
+        },
+        {
+          "label": {
+            "en": "Case 2",
+            "ru": "Случай 2"
+          },
+          "expression": "evaluate({\"u\":[\"a\",\"c\"],\"v\":[\"b\",\"d\"]},2)==0"
+        },
+        {
+          "label": {
+            "en": "Case 3",
+            "ru": "Случай 3"
+          },
+          "expression": "evaluate({\"u\":[\"a\"]},1)==0"
+        }
+      ]
+    }
+  }
+}

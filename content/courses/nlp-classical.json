@@ -1,0 +1,706 @@
+{
+  "id": "nlp-classical",
+  "direction": "nlp-llm",
+  "requires": [
+    "scientific-python",
+    "ml-foundations"
+  ],
+  "module": "nlp-classical-module",
+  "release": "0.1.0",
+  "title": {
+    "en": "Classical NLP",
+    "ru": "Классический NLP"
+  },
+  "track": {
+    "en": "NLP & LLM",
+    "ru": "NLP и LLM"
+  },
+  "summary": {
+    "en": "Turn raw text into measurable features and build transparent classifiers.",
+    "ru": "Преобразуем текст в признаки и строим интерпретируемые классификаторы."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "nlp-classical-stanford",
+      "title": {
+        "en": "Stanford CS224N",
+        "ru": "Stanford CS224N"
+      },
+      "author": "Stanford University",
+      "href": "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/",
+      "usage": "reference"
+    },
+    {
+      "id": "nlp-classical-hf",
+      "title": {
+        "en": "LLM Course",
+        "ru": "LLM Course"
+      },
+      "author": "Hugging Face",
+      "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "nlp-classical-tokenization",
+      "minutes": 25,
+      "title": {
+        "en": "Unicode and tokenization",
+        "ru": "Unicode и токенизация"
+      },
+      "summary": {
+        "en": "Normalize and segment text without losing meaning.",
+        "ru": "Нормализация и разбиение текста без потери смысла."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "nlp-classical-tokenization-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "A Unicode string is a sequence of code points, not bytes or user-visible symbols. NFC joins canonical equivalents; casefold is stronger than lowercase. A word tokenizer separates tokens using boundaries. Punctuation may encode sentiment, domains, or negation, so decide what to preserve before training. Never strip accents blindly in multilingual text. Lemmatization maps inflected forms to a dictionary form, while stemming merely applies heuristic suffix rules.",
+            "ru": "Строка Unicode — последовательность кодовых точек, а не байтов и не визуальных символов. NFC объединяет канонически эквивалентные формы; casefold сильнее lower. Токенизатор разбивает текст по границам. Пунктуация может отражать эмоции, домены и отрицание, поэтому заранее решаем, что сохранить. Нельзя бездумно удалять диакритику. Лемматизация приводит словоформы к словарной форме, стемминг эвристически отсекает окончания."
+          }
+        },
+        {
+          "id": "nlp-classical-tokenization-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Try café and café (e plus combining accent). Regex \\w+ intentionally omits punctuation: compare “not good!” to “good!”. Local lab: use spaCy with a separately installed language model and inspect lemma_, comparing Russian inflections.",
+            "ru": "Сравните café и café (e и комбинируемый акцент). Регулярное выражение \\w+ исключает знаки: сравните “not good!” и “good!”. Локальная лабораторная: установите языковую модель spaCy отдельно и сравните lemma_ для русских словоформ."
+          }
+        },
+        {
+          "id": "nlp-classical-tokenization-source",
+          "type": "link",
+          "href": "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/",
+          "title": {
+            "en": "Further study: Stanford CS224N",
+            "ru": "Дополнительное изучение: Stanford CS224N"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "What should NFC preserve?",
+          "ru": "Что сохраняет NFC?"
+        },
+        "choices": [
+          {
+            "en": "Canonical equivalence",
+            "ru": "Каноническую эквивалентность"
+          },
+          {
+            "en": "Only ASCII",
+            "ru": "Только ASCII"
+          },
+          {
+            "en": "Word counts of every language",
+            "ru": "Количество слов любого языка"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "NFC composes canonical equivalents, not transliteration.",
+          "ru": "NFC объединяет эквивалентные формы, а не транслитерирует."
+        }
+      },
+      "exercise": {
+        "id": "nlp-classical-tokenization-exercise",
+        "title": {
+          "en": "Normalize words",
+          "ru": "Нормализуйте слова"
+        },
+        "description": {
+          "en": "Return lowercase normalized word tokens using NFC and casefold.",
+          "ru": "Верните нормализованные токены слов с NFC и casefold."
+        },
+        "starter": "def words(text):\n    return []\n",
+        "hint": {
+          "en": "Use unicodedata.normalize and re.findall.",
+          "ru": "Используйте unicodedata.normalize и re.findall."
+        },
+        "explanation": {
+          "en": "Normalize before splitting to avoid inconsistent token IDs.",
+          "ru": "Нормализуем до разбиения, чтобы ID токенов были стабильны."
+        },
+        "solution": "import re, unicodedata\ndef words(text):\n    return re.findall(r\"\\w+\", unicodedata.normalize(\"NFC\",text).casefold())\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "words('CAFÉ café!')==['café','café']"
+          },
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "words('Привет, Мир!')==['привет','мир']"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nlp-classical-ngrams",
+      "minutes": 25,
+      "title": {
+        "en": "Bag of words and n-grams",
+        "ru": "Мешок слов и n-граммы"
+      },
+      "summary": {
+        "en": "Retain short-range context as count features.",
+        "ru": "Сохраняем короткий контекст в счётчиках."
+      },
+      "prerequisites": [
+        "nlp-classical-tokenization"
+      ],
+      "blocks": [
+        {
+          "id": "nlp-classical-ngrams-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "A bag of words stores token counts without order. Binary presence reduces repetition effects. Consecutive n-grams preserve limited order: “not good” is a useful feature whereas separate counts may erase negation. A vocabulary is fitted on train text only and test-only features are ignored. Sparse vectors store nonzero coordinates to avoid allocating one cell per possible string.",
+            "ru": "Мешок слов хранит частоты токенов без порядка. Бинарные признаки уменьшают влияние повторов. Последовательные n-граммы сохраняют локальный порядок: «не хорошо» даёт полезный признак, а отдельные частоты теряют отрицание. Словарь строится только на train, неизвестные признаки test игнорируются. Разреженный вектор хранит ненулевые координаты."
+          }
+        },
+        {
+          "id": "nlp-classical-ngrams-math",
+          "type": "math",
+          "latex": "c_g=\\sum_i \\mathbf{1}[w_{i:i+n}=g]"
+        },
+        {
+          "id": "nlp-classical-ngrams-lab",
+          "type": "markdown",
+          "text": {
+            "en": "For [a,b,a], unigram counts are a:2, b:1; bigrams are (a,b):1 and (b,a):1. Compare dictionary sizes as n grows.",
+            "ru": "Для [a,b,a] частоты униграмм a:2, b:1; биграммы (a,b):1 и (b,a):1. Сравните размер словаря при росте n."
+          }
+        },
+        {
+          "id": "nlp-classical-ngrams-source",
+          "type": "link",
+          "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+          "title": {
+            "en": "Further study: LLM Course",
+            "ru": "Дополнительное изучение: LLM Course"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Why split before vocabulary fitting?",
+          "ru": "Зачем разделять данные до построения словаря?"
+        },
+        "choices": [
+          {
+            "en": "Make all counts zero",
+            "ru": "Обнулить частоты"
+          },
+          {
+            "en": "Remove word order",
+            "ru": "Убрать порядок"
+          },
+          {
+            "en": "Avoid test leakage",
+            "ru": "Избежать утечки test"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Held-out data must not determine features.",
+          "ru": "Отложенные данные не должны определять признаки."
+        }
+      },
+      "exercise": {
+        "id": "nlp-classical-ngrams-exercise",
+        "title": {
+          "en": "Build n-grams",
+          "ru": "Постройте n-граммы"
+        },
+        "description": {
+          "en": "Return count dictionary of contiguous n-gram tuples; n≥1.",
+          "ru": "Верните счётчик соседних n-грамм-кортежей; n≥1."
+        },
+        "starter": "def ngrams(tokens,n):\n    return {}\n",
+        "hint": {
+          "en": "Slide a window of length n.",
+          "ru": "Сдвигайте окно длиной n."
+        },
+        "explanation": {
+          "en": "A short sequence contributes no windows when n exceeds length.",
+          "ru": "Короткая последовательность не даёт окон при n больше длины."
+        },
+        "solution": "from collections import Counter\ndef ngrams(tokens,n):\n    return dict(Counter(tuple(tokens[i:i+n]) for i in range(len(tokens)-n+1)))\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "ngrams(['a','b','a'],2)=={('a','b'):1,('b','a'):1}"
+          },
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "ngrams(['a'],2)=={}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nlp-classical-tfidf",
+      "minutes": 25,
+      "title": {
+        "en": "TF-IDF and cosine",
+        "ru": "TF-IDF и косинус"
+      },
+      "summary": {
+        "en": "Weight distinctive words for retrieval.",
+        "ru": "Взвешиваем характерные слова для поиска."
+      },
+      "prerequisites": [
+        "nlp-classical-ngrams"
+      ],
+      "blocks": [
+        {
+          "id": "nlp-classical-tfidf-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Term frequency measures occurrence within a document. Inverse document frequency discounts words found in many documents. Smooth IDF avoids a zero denominator. Cosine similarity compares directions, reducing effects of length. A rare typo can get a high weight, so pruning vocabulary or combining signals can improve ranking.",
+            "ru": "TF измеряет частоту внутри документа. IDF снижает вес слов, встречающихся во многих документах. Сглаживание избегает нулевого знаменателя. Косинус сравнивает направления, уменьшая влияние длины. Редкая опечатка может получить высокий вес, поэтому отсечение редких слов или объединение сигналов улучшает поиск."
+          }
+        },
+        {
+          "id": "nlp-classical-tfidf-math",
+          "type": "math",
+          "latex": "\\mathrm{idf}(t)=1+\\ln\\frac{N+1}{df(t)+1}"
+        },
+        {
+          "id": "nlp-classical-tfidf-lab",
+          "type": "markdown",
+          "text": {
+            "en": "With N=3, df=3 gives smoothed IDF=1; df=1 gives approximately 1.693. Compare retrieval of “blue boat” across three short documents.",
+            "ru": "При N=3, df=3 получаем сглаженный IDF=1; df=1 даёт около 1,693. Сравните поиск «синяя лодка» по трём коротким документам."
+          }
+        },
+        {
+          "id": "nlp-classical-tfidf-source",
+          "type": "link",
+          "href": "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/",
+          "title": {
+            "en": "Further study: Stanford CS224N",
+            "ru": "Дополнительное изучение: Stanford CS224N"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Which term has larger IDF?",
+          "ru": "У какого слова IDF больше?"
+        },
+        "choices": [
+          {
+            "en": "Always the longest word",
+            "ru": "Всегда самого длинного"
+          },
+          {
+            "en": "Rare across documents",
+            "ru": "Редкого среди документов"
+          },
+          {
+            "en": "Present in all documents",
+            "ru": "В каждом документе"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "The logarithm decreases as document frequency rises.",
+          "ru": "Логарифм снижается с ростом частоты документов."
+        }
+      },
+      "exercise": {
+        "id": "nlp-classical-tfidf-exercise",
+        "title": {
+          "en": "Compute IDF",
+          "ru": "Рассчитайте IDF"
+        },
+        "description": {
+          "en": "Return smoothed IDF from N and df.",
+          "ru": "Верните сглаженный IDF по N и df."
+        },
+        "starter": "def idf(N,df):\n    return 0.0\n",
+        "hint": {
+          "en": "Use natural log.",
+          "ru": "Используйте натуральный логарифм."
+        },
+        "explanation": {
+          "en": "The added 1 keeps common terms at weight one.",
+          "ru": "Добавленная единица оставляет обычные слова с весом один."
+        },
+        "solution": "import math\ndef idf(N,df):\n    return 1+math.log((N+1)/(df+1))\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(idf(3,3)-1)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(idf(3,1)-1.69314718056)<1e-8"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nlp-classical-classification",
+      "minutes": 25,
+      "title": {
+        "en": "Naive Bayes and text classification",
+        "ru": "Наивный Байес и классификация"
+      },
+      "summary": {
+        "en": "Estimate class likelihoods with smoothing.",
+        "ru": "Оцениваем правдоподобия классов со сглаживанием."
+      },
+      "prerequisites": [
+        "nlp-classical-tfidf"
+      ],
+      "blocks": [
+        {
+          "id": "nlp-classical-classification-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Multinomial Naive Bayes approximates tokens as conditionally independent given the topic. Count each token per class, add alpha to avoid zero likelihoods and add log probabilities rather than multiplying tiny values. The resulting score is a class ranking, not automatically a calibrated probability. Logistic regression and linear SVM are useful baselines with sparse text features.",
+            "ru": "Мультиномиальный наивный Байес приближённо считает токены условно независимыми при заданной теме. Считайте токены каждого класса, добавляйте alpha для ненулевых вероятностей и складывайте логарифмы вместо умножения малых величин. Итоговый балл ранжирует классы, но не гарантирует калибровку вероятностей. Логистическая регрессия и линейная SVM — полезные базовые модели."
+          }
+        },
+        {
+          "id": "nlp-classical-classification-math",
+          "type": "math",
+          "latex": "P(w\\mid c)=\\frac{n_{wc}+\\alpha}{\\sum_v n_{vc}+\\alpha|V|}"
+        },
+        {
+          "id": "nlp-classical-classification-lab",
+          "type": "markdown",
+          "text": {
+            "en": "For a two-word vocabulary with 3 counts of help and 0 billing tokens in class support, alpha=1 yields P(help|support)=4/5. Local lab: compare scikit-learn MultinomialNB and LogisticRegression on synthetic ticket texts.",
+            "ru": "Для словаря из двух слов при трёх help и нуле billing в классе support, alpha=1 даёт P(help|support)=4/5. Локально сравните scikit-learn MultinomialNB и LogisticRegression на синтетических обращениях."
+          }
+        },
+        {
+          "id": "nlp-classical-classification-source",
+          "type": "link",
+          "href": "https://huggingface.co/learn/llm-course/chapter1/1",
+          "title": {
+            "en": "Further study: LLM Course",
+            "ru": "Дополнительное изучение: LLM Course"
+          }
+        },
+        {
+          "id": "nlp-classical-classification-video-o2l2uv9pdda",
+          "type": "youtube-lecture",
+          "videoId": "O2L2Uv9pdDA",
+          "title": {
+            "en": "Multinomial Naive Bayes",
+            "ru": "Мультиномиальный наивный Байес"
+          },
+          "author": "StatQuest with Josh Starmer",
+          "language": "en",
+          "source": "https://statquest.org/video_index"
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Why add alpha?",
+          "ru": "Зачем добавлять alpha?"
+        },
+        "choices": [
+          {
+            "en": "Prevent zero likelihoods",
+            "ru": "Избежать нулевых вероятностей"
+          },
+          {
+            "en": "Guarantee perfect accuracy",
+            "ru": "Гарантировать идеальную точность"
+          },
+          {
+            "en": "Make words independent",
+            "ru": "Сделать слова независимыми"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Smoothing reserves probability mass for unseen terms.",
+          "ru": "Сглаживание оставляет массу вероятности неизвестным словам."
+        }
+      },
+      "exercise": {
+        "id": "nlp-classical-classification-exercise",
+        "title": {
+          "en": "Smoothed probability",
+          "ru": "Сглаженная вероятность"
+        },
+        "description": {
+          "en": "Return probability for given count,total,vocab and alpha.",
+          "ru": "Верните вероятность по count,total,vocab и alpha."
+        },
+        "starter": "def prob(count,total,vocab,alpha=1):\n    return 0.0\n",
+        "hint": {
+          "en": "Use the formula above.",
+          "ru": "Используйте формулу выше."
+        },
+        "explanation": {
+          "en": "The vocabulary receives one prior count per token.",
+          "ru": "Каждый токен словаря получает псевдосчётчик."
+        },
+        "solution": "def prob(count,total,vocab,alpha=1):\n    return (count+alpha)/(total+alpha*vocab)\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(prob(3,3,2)-.8)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(prob(0,3,2)-.2)<1e-9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nlp-classical-evaluation",
+      "minutes": 25,
+      "title": {
+        "en": "NER, sentiment and evaluation",
+        "ru": "NER, тональность и оценка"
+      },
+      "summary": {
+        "en": "Evaluate labels and entity spans separately.",
+        "ru": "Оцениваем метки и границы сущностей отдельно."
+      },
+      "prerequisites": [
+        "nlp-classical-classification"
+      ],
+      "blocks": [
+        {
+          "id": "nlp-classical-evaluation-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Concept and reasoning",
+            "ru": "Концепция и логика"
+          },
+          "text": {
+            "en": "Sentiment predicts attitudes; topic predicts content; named entity recognition detects typed spans such as organizations. Token accuracy can hide missed rare entities. Span-level exact matching requires boundaries and types to agree. Precision asks how many predictions are correct; recall asks how many gold items were found; F1 is their harmonic mean. Keep data splits by document or source, not adjacent sentences.",
+            "ru": "Тональность предсказывает отношение, тема — содержание, NER выделяет типизированные участки вроде организаций. Точность по токенам маскирует пропущенные редкие сущности. Точное совпадение требует одинаковых границ и типа. Precision — доля верных предсказаний, recall — доля найденных эталонов, F1 — гармоническое среднее. Разделяйте данные по документам или источникам, не соседним предложениям."
+          }
+        },
+        {
+          "id": "nlp-classical-evaluation-math",
+          "type": "math",
+          "latex": "F_1=\\frac{2TP}{2TP+FP+FN}"
+        },
+        {
+          "id": "nlp-classical-evaluation-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Annotate five invented customer messages with BIO tags; score exact (start,end,type) triples, then compare with token accuracy. Avoid personal data in examples.",
+            "ru": "Разметьте пять вымышленных сообщений BIO-метками; оцените точные тройки (start,end,type), затем сравните с точностью токенов. Не используйте персональные данные."
+          }
+        },
+        {
+          "id": "nlp-classical-evaluation-source",
+          "type": "link",
+          "href": "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/",
+          "title": {
+            "en": "Further study: Stanford CS224N",
+            "ru": "Дополнительное изучение: Stanford CS224N"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Which mistake harms exact NER F1?",
+          "ru": "Какая ошибка снижает точный F1 NER?"
+        },
+        "choices": [
+          {
+            "en": "Equal boundary and type",
+            "ru": "Совпадающие граница и тип"
+          },
+          {
+            "en": "Extra whitespace outside a span",
+            "ru": "Пробел за пределами сущности"
+          },
+          {
+            "en": "Correct type but wrong boundary",
+            "ru": "Верный тип, неверная граница"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Exact scoring requires both the type and boundaries.",
+          "ru": "Точная оценка требует совпадения типа и границ."
+        }
+      },
+      "exercise": {
+        "id": "nlp-classical-evaluation-exercise",
+        "title": {
+          "en": "Span F1",
+          "ru": "F1 сущностей"
+        },
+        "description": {
+          "en": "Return micro F1 from sets of gold and predicted spans; return 0 for two empty sets.",
+          "ru": "Вычислите micro F1 для множеств эталонных и предсказанных сущностей; для двух пустых верните 0."
+        },
+        "starter": "def f1(gold,pred):\n    return 0.0\n",
+        "hint": {
+          "en": "Use intersection and total lengths.",
+          "ru": "Используйте пересечение и сумму размеров."
+        },
+        "explanation": {
+          "en": "The denominator equals 2TP+FP+FN.",
+          "ru": "Знаменатель равен 2TP+FP+FN."
+        },
+        "solution": "def f1(gold,pred):\n    n=len(gold)+len(pred)\n    return 2*len(gold & pred)/n if n else 0.0\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(f1({(0,2,'ORG')},{(0,2,'ORG'),(4,5,'ORG')})-2/3)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "f1(set(),set())==0"
+          }
+        ]
+      }
+    }
+  ],
+  "project": {
+    "id": "nlp-classical-project",
+    "title": {
+      "en": "A tiny text classifier",
+      "ru": "Мини-классификатор текста"
+    },
+    "summary": {
+      "en": "Classify synthetic support tickets using an explainable model.",
+      "ru": "Классифицируйте синтетические обращения с помощью объяснимой модели."
+    },
+    "steps": [
+      {
+        "en": "Complete the browser-checked mini-project below first. The remaining steps form a larger local experiment and do not run inside the browser.",
+        "ru": "Сначала выполните мини-проект с автопроверкой ниже. Остальные шаги образуют расширенный локальный эксперимент и не выполняются внутри браузера."
+      },
+      {
+        "en": "Create a labeled train/test split before fitting vocabulary.",
+        "ru": "Создайте размеченные train/test до построения словаря."
+      },
+      {
+        "en": "Compare unigram and bigram scores, calculate per-class F1.",
+        "ru": "Сравните униграммы и биграммы, вычислите F1 по классам."
+      },
+      {
+        "en": "Inspect five errors and document unsupported languages.",
+        "ru": "Разберите пять ошибок и опишите языковые ограничения."
+      }
+    ],
+    "exercise": {
+      "id": "nlp-classical-project-exercise",
+      "title": {
+        "en": "Lexical document retrieval",
+        "ru": "Лексический поиск по документам"
+      },
+      "description": {
+        "en": "Implement rank_docs(docs,query) over a dictionary ID→text. Tokenize normalized lowercase words, compute TF-IDF vectors from documents using smoothed IDF and rank by descending cosine score; break ties by ID. Ignore query words absent from the document vocabulary, and assign zero when either vector is empty.",
+        "ru": "Реализуйте rank_docs(docs,query) для словаря ID→текст. Разбейте нормализованный текст на слова в нижнем регистре, вычислите TF-IDF со сглаженным IDF по документам, ранжируйте по косинусному сходству; при равенстве по ID. Игнорируйте слова запроса вне словаря, при пустом векторе верните нулевое сходство."
+      },
+      "starter": "def rank_docs(docs,query):\n    return []\n",
+      "hint": {
+        "en": "Tokenize with Unicode NFC and casefold. Use Counter, document frequencies, sparse vectors and dot products.",
+        "ru": "Токенизируйте с Unicode NFC и casefold. Используйте Counter, частоты документов, разреженные векторы и скалярное произведение."
+      },
+      "explanation": {
+        "en": "TF-IDF is fitted once from the documents. Unknown query terms do not enter the vectors and cosine removes length scaling.",
+        "ru": "TF-IDF строится только по документам. Неизвестные слова запроса не попадают в векторы, косинус убирает масштаб длины."
+      },
+      "solution": "import math,re,unicodedata\nfrom collections import Counter\ndef rank_docs(docs,query):\n    tokens=lambda s:re.findall(r\"\\w+\",unicodedata.normalize(\"NFC\",s).casefold())\n    counts={k:Counter(tokens(v)) for k,v in docs.items()}\n    vocab={w for d in counts.values() for w in d}\n    idf={w:1+math.log((len(docs)+1)/(sum(w in d for d in counts.values())+1)) for w in vocab}\n    def vec(d):return {w:v*idf[w] for w,v in d.items() if w in idf}\n    q=vec(Counter(tokens(query)))\n    def score(d):\n        v=vec(d)\n        den=math.sqrt(sum(i*i for i in v.values())*sum(i*i for i in q.values()))\n        return sum(q.get(w,0)*x for w,x in v.items())/den if den else 0\n    return sorted(docs,key=lambda k:(-score(counts[k]),k))\n",
+      "checks": [
+        {
+          "label": {
+            "en": "Rare relevant word",
+            "ru": "Редкое релевантное слово"
+          },
+          "expression": "rank_docs({'a':'apple pear','b':'pear pear'},'apple')==['a','b']"
+        },
+        {
+          "label": {
+            "en": "Unicode and case",
+            "ru": "Unicode и регистр"
+          },
+          "expression": "rank_docs({'b':'CAFÉ','a':'tea'},'café')==['b','a']"
+        },
+        {
+          "label": {
+            "en": "Out-of-vocabulary query",
+            "ru": "Запрос вне словаря"
+          },
+          "expression": "rank_docs({'b':'pear','a':''},'unknown')==['a','b']"
+        }
+      ]
+    }
+  },
+  "modules": [
+    {
+      "id": "nlp-classical-module",
+      "title": {
+        "en": "Classical NLP",
+        "ru": "Классический NLP"
+      },
+      "lessons": [
+        "nlp-classical-tokenization",
+        "nlp-classical-ngrams",
+        "nlp-classical-tfidf",
+        "nlp-classical-classification",
+        "nlp-classical-evaluation"
+      ]
+    }
+  ]
+}

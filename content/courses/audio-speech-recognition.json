@@ -1,0 +1,751 @@
+{
+  "id": "audio-speech-recognition",
+  "direction": "audio-speech",
+  "requires": [
+    "audio-signal-processing",
+    "deep-architectures",
+    "nlp-classical"
+  ],
+  "module": "audio-speech-recognition",
+  "modules": [
+    {
+      "id": "audio-speech-recognition-principles",
+      "title": {
+        "en": "Principles",
+        "ru": "Принципы"
+      },
+      "lessons": [
+        "audio-speech-recognition-pipeline",
+        "audio-speech-recognition-ctc",
+        "audio-speech-recognition-decoder"
+      ]
+    },
+    {
+      "id": "audio-speech-recognition-applications",
+      "title": {
+        "en": "Applications and evaluation",
+        "ru": "Применение и оценка"
+      },
+      "lessons": [
+        "audio-speech-recognition-wer",
+        "audio-speech-recognition-streaming"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Automatic speech recognition",
+    "ru": "Автоматическое распознавание речи"
+  },
+  "track": {
+    "en": "Audio & Speech",
+    "ru": "Аудио и речь"
+  },
+  "summary": {
+    "en": "CTC, encoder-decoder ASR, evaluation, streaming and responsible deployment.",
+    "ru": "CTC, encoder-decoder ASR, оценка, streaming и ответственное развёртывание."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "audio-speech-recognition-cs224s",
+      "title": {
+        "en": "Spoken Language Processing syllabus",
+        "ru": "Программа по обработке речи"
+      },
+      "author": "Stanford University",
+      "href": "https://web.stanford.edu/class/cs224s/semesters/2025-spring/syllabus",
+      "usage": "reference"
+    },
+    {
+      "id": "audio-speech-recognition-nptel-dsp",
+      "title": {
+        "en": "Digital Speech Processing",
+        "ru": "Цифровая обработка речи"
+      },
+      "author": "NPTEL / IIT",
+      "href": "https://nptel.ac.in/courses/117105145?tab=lessons",
+      "usage": "reference"
+    },
+    {
+      "id": "audio-speech-recognition-whisper",
+      "title": {
+        "en": "Robust Speech Recognition via Large-Scale Weak Supervision",
+        "ru": "Статья Whisper"
+      },
+      "author": "Radford et al.",
+      "href": "https://arxiv.org/abs/2212.04356",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "audio-speech-recognition-pipeline",
+      "minutes": 25,
+      "title": {
+        "en": "Speech data and tokenization",
+        "ru": "Речевые данные и токенизация"
+      },
+      "summary": {
+        "en": "Apply an explicitly limited evaluation normalization: case-folding and whitespace splitting only.",
+        "ru": "Примените ограниченную нормализацию для оценки: casefold и разбиение по пробелам."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "audio-speech-recognition-pipeline-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "ASR maps a variable-length waveform to a variable-length token sequence. A feature extractor, acoustic encoder and text decoder have different roles. Wordpieces or character tokens reduce the need for a closed full-word vocabulary; language-specific normalization affects evaluation. Split by speaker/session or source recording rather than random clips, and only collect audio with informed authorization.",
+            "ru": "ASR переводит волну переменной длины в токены переменной длины. Извлечение признаков, акустический энкодер и текстовый декодер выполняют разные роли. Wordpieces или символы уменьшают зависимость от закрытого словаря; нормализация языка влияет на оценку. Разделяйте по дикторам/сессиям или исходной записи, собирайте аудио только с информированным разрешением."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-pipeline-formula",
+          "type": "math",
+          "latex": "\\hat y=\\arg\\max_y P(y\\mid x)"
+        },
+        {
+          "id": "audio-speech-recognition-pipeline-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print('  HELLO   world '.lower().split())"
+        },
+        {
+          "id": "audio-speech-recognition-pipeline-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Record your own short permitted sentences, keep recording-session IDs, resample consistently, and produce a manifest of file, transcript and split. Do not upload recordings without consent.",
+            "ru": "Запишите собственные разрешённые фразы, сохраните ID сессий, одинаково ресэмплируйте, создайте manifest файл/текст/сплит. Не загружайте без согласия."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-pipeline-resource",
+          "type": "link",
+          "href": "https://web.stanford.edu/class/cs224s/semesters/2025-spring/syllabus",
+          "title": {
+            "en": "Spoken Language Processing syllabus",
+            "ru": "Программа по обработке речи"
+          }
+        },
+        {
+          "id": "audio-speech-recognition-pipeline-lecture",
+          "type": "youtube-lecture",
+          "videoId": "gNe3eQ1FyQk",
+          "title": {
+            "en": "NPTEL Lecture 3.1.2: Automatic Speech Recognition",
+            "ru": "NPTEL, лекция 3.1.2: автоматическое распознавание речи"
+          },
+          "author": "NPTEL-NOC IITM",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=gNe3eQ1FyQk"
+        }
+      ],
+      "exercise": {
+        "id": "audio-speech-recognition-pipeline-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Apply an explicitly limited evaluation normalization: case-folding and whitespace splitting only.",
+          "ru": "Примените ограниченную нормализацию для оценки: casefold и разбиение по пробелам."
+        },
+        "starter": "def normalize_words(s):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Do not remove punctuation or alter spelling silently.",
+          "ru": "Не удаляйте знаки препинания и не меняйте написание скрыто."
+        },
+        "explanation": {
+          "en": "Do not remove punctuation or alter spelling silently.",
+          "ru": "Не удаляйте знаки препинания и не меняйте написание скрыто."
+        },
+        "solution": "def normalize_words(s):\n    return s.casefold().split()",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "normalize_words(' A  B ')==['a','b']"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "normalize_words('Привет   Мир')==['привет','мир']"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why split audio by speaker/session rather than overlapping clips?",
+          "ru": "Почему делить аудио по дикторам/сессиям, а не перекрывающимся клипам?"
+        },
+        "choices": [
+          {
+            "en": "To double sample rate",
+            "ru": "Чтобы удвоить частоту"
+          },
+          {
+            "en": "To remove the decoder",
+            "ru": "Чтобы убрать декодер"
+          },
+          {
+            "en": "To avoid leakage of nearly identical source data",
+            "ru": "Чтобы исключить утечку почти одинаковых источников"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "Closely related clips may share acoustics and even utterance content.",
+          "ru": "Близкие клипы имеют общую акустику и даже содержание."
+        }
+      }
+    },
+    {
+      "id": "audio-speech-recognition-ctc",
+      "minutes": 25,
+      "title": {
+        "en": "CTC alignment and blank tokens",
+        "ru": "CTC: выравнивание и blank"
+      },
+      "summary": {
+        "en": "Collapse a CTC token path into output labels.",
+        "ru": "Сверните путь токенов CTC в итоговые метки."
+      },
+      "prerequisites": [
+        "audio-speech-recognition-pipeline"
+      ],
+      "blocks": [
+        {
+          "id": "audio-speech-recognition-ctc-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Connectionist Temporal Classification marginalizes over monotonic frame-level paths compatible with a text sequence. Its blank symbol allows frames without output and separates repeated labels. To collapse a path, merge adjacent repetitions first, then remove blanks. Greedy best-frame decoding is simple but need not be the highest-probability collapsed transcript because many paths contribute.",
+            "ru": "Connectionist Temporal Classification суммирует вероятности монотонных покадровых путей, совместимых с текстом. Blank позволяет кадрам не выдавать символ и разделяет повторы. Для collapse сначала объедините соседние одинаковые метки, затем удалите blank. Жадное покадровое декодирование просто, но не обязано максимизировать вероятность итогового текста: путей несколько."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-ctc-formula",
+          "type": "math",
+          "latex": "P(y\\mid x)=\\sum_{\\pi:\\ B(\\pi)=y}P(\\pi\\mid x)"
+        },
+        {
+          "id": "audio-speech-recognition-ctc-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print('a _ a'.split())"
+        },
+        {
+          "id": "audio-speech-recognition-ctc-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Construct torch.nn.CTCLoss with synthetic log-probabilities, input lengths and target IDs. Compare greedy collapsed labels from two paths with and without blank.",
+            "ru": "Соберите torch.nn.CTCLoss с синтетическими log-probabilities, длинами и target ID. Сравните greedy collapse путей с blank и без."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-speech-recognition-ctc-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Collapse a CTC token path into output labels.",
+          "ru": "Сверните путь токенов CTC в итоговые метки."
+        },
+        "starter": "def ctc_collapse(path,blank='_'):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Track previous frame token even if it is blank.",
+          "ru": "Храните предыдущий токен кадра, даже blank."
+        },
+        "explanation": {
+          "en": "Track previous frame token even if it is blank.",
+          "ru": "Храните предыдущий токен кадра, даже blank."
+        },
+        "solution": "def ctc_collapse(path,blank='_'):\n    out=[]; last=None\n    for tok in path:\n        if tok!=last and tok!=blank: out.append(tok)\n        last=tok\n    return out",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "ctc_collapse(['a','a','_','a'])==['a','a']"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "ctc_collapse(['_','b','b','_'])==['b']"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "ctc_collapse(['_','_'])==[]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which collapse order preserves a blank-separated repeated letter?",
+          "ru": "Какой порядок collapse сохраняет букву, повторённую через blank?"
+        },
+        "choices": [
+          {
+            "en": "Remove every repeated label everywhere",
+            "ru": "Убрать все повторы глобально"
+          },
+          {
+            "en": "Merge adjacent repeats, then remove blanks",
+            "ru": "Сначала объединить соседние повторы, затем убрать blanks"
+          },
+          {
+            "en": "Remove blanks first",
+            "ru": "Сначала убрать blanks"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "The blank separates repeated letters in the original path.",
+          "ru": "Blank разделяет повторяющиеся буквы исходного пути."
+        }
+      }
+    },
+    {
+      "id": "audio-speech-recognition-decoder",
+      "minutes": 25,
+      "title": {
+        "en": "Encoder-decoder ASR",
+        "ru": "Encoder-decoder ASR"
+      },
+      "summary": {
+        "en": "Sum natural log probabilities of tokens; clip zero at 1e-12.",
+        "ru": "Сложите натуральные логарифмы вероятностей токенов; ограничьте ноль 1e-12."
+      },
+      "prerequisites": [
+        "audio-speech-recognition-ctc"
+      ],
+      "blocks": [
+        {
+          "id": "audio-speech-recognition-decoder-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "Attention-based encoder-decoder models encode an acoustic sequence and autoregressively predict text conditioning on earlier tokens. This can integrate linguistic context but may hallucinate plausible text in silence or out-of-domain audio. Decoding accumulates log probabilities, with length handling and special end tokens documented. A Whisper-like multilingual model is an example of this family, not proof of perfect transcription.",
+            "ru": "Attention encoder-decoder кодирует акустическую последовательность и авторегрессионно предсказывает текст по предыдущим токенам. Языковой контекст помогает, но модель способна вставлять правдоподобный несуществующий текст в тишине или вне домена. Декодирование суммирует log-probabilities, явно учитывая длину и EOS. Whisper-подобная многоязычная модель — пример семейства, а не гарантия идеальной транскрипции."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-decoder-formula",
+          "type": "math",
+          "latex": "\\log P(y\\mid x)=\\sum_t\\log P(y_t\\mid y_{<t},x)"
+        },
+        {
+          "id": "audio-speech-recognition-decoder-demo",
+          "type": "code",
+          "language": "python",
+          "code": "import math\nprint(math.log(.8)+math.log(.5))"
+        },
+        {
+          "id": "audio-speech-recognition-decoder-lab",
+          "type": "markdown",
+          "text": {
+            "en": "If you install an authorized ASR checkpoint locally, test your own short speech, silence and generated noise. Record hallucinations and model/configuration details; do not transmit recordings.",
+            "ru": "Если установите разрешённую ASR-модель локально, проверьте собственную речь, тишину и синтетический шум. Запишите галлюцинации и конфигурацию; не передавайте записи."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-decoder-resource",
+          "type": "link",
+          "href": "https://arxiv.org/abs/2212.04356",
+          "title": {
+            "en": "Robust Speech Recognition via Large-Scale Weak Supervision",
+            "ru": "Статья Whisper"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-speech-recognition-decoder-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Sum natural log probabilities of tokens; clip zero at 1e-12.",
+          "ru": "Сложите натуральные логарифмы вероятностей токенов; ограничьте ноль 1e-12."
+        },
+        "starter": "def path_logprob(probs):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Probability products become sums in log space.",
+          "ru": "Произведение вероятностей становится суммой в лог-пространстве."
+        },
+        "explanation": {
+          "en": "Probability products become sums in log space.",
+          "ru": "Произведение вероятностей становится суммой в лог-пространстве."
+        },
+        "solution": "def path_logprob(probs):\n    import math\n    return sum(math.log(max(1e-12,p)) for p in probs)",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "abs(path_logprob([.5,.5])+1.38629436112)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "path_logprob([.9])>path_logprob([.1])"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What risk remains even with a highly capable language-conditioned ASR?",
+          "ru": "Какой риск остаётся даже у сильной языковой ASR?"
+        },
+        "choices": [
+          {
+            "en": "Plausible hallucinated text",
+            "ru": "Правдоподобный выдуманный текст"
+          },
+          {
+            "en": "Only wrong file extensions",
+            "ru": "Только неверные расширения файлов"
+          },
+          {
+            "en": "No possible errors",
+            "ru": "Ошибок не бывает"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The decoder can prefer fluent text not supported by acoustic evidence.",
+          "ru": "Декодер может предпочитать беглый текст без акустического подтверждения."
+        }
+      }
+    },
+    {
+      "id": "audio-speech-recognition-wer",
+      "minutes": 25,
+      "title": {
+        "en": "Word and character error rates",
+        "ru": "WER и CER"
+      },
+      "summary": {
+        "en": "Compute unit-cost Levenshtein distance between two token sequences.",
+        "ru": "Вычислите расстояние Левенштейна единичной стоимости двух последовательностей токенов."
+      },
+      "prerequisites": [
+        "audio-speech-recognition-decoder"
+      ],
+      "blocks": [
+        {
+          "id": "audio-speech-recognition-wer-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "WER is the minimum substitutions, insertions and deletions needed to transform reference words into the hypothesis, divided by the reference word count. The edit distance uses dynamic programming over prefixes. WER can exceed one with many insertions. For languages or domains where word boundaries differ, report CER with explicit text normalization and per-condition metrics.",
+            "ru": "WER — минимум замен, вставок и удалений для преобразования эталонных слов в гипотезу, делённый на число слов эталона. Edit distance вычисляется динамическим программированием по префиксам. WER может быть выше единицы при вставках. Для языков или доменов с разным делением на слова указывайте CER и правила нормализации, метрики по условиям."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-wer-formula",
+          "type": "math",
+          "latex": "WER=(S+D+I)/N"
+        },
+        {
+          "id": "audio-speech-recognition-wer-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print((1+0+1)/3)"
+        },
+        {
+          "id": "audio-speech-recognition-wer-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Evaluate five authorized speech clips and five noisy variants. Report corpus WER from total edits/total reference words and separate condition scores.",
+            "ru": "Оцените пять разрешённых речевых клипов и пять шумовых вариантов. Посчитайте corpus WER из суммы правок/слов и отдельно по условиям."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-speech-recognition-wer-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Compute unit-cost Levenshtein distance between two token sequences.",
+          "ru": "Вычислите расстояние Левенштейна единичной стоимости двух последовательностей токенов."
+        },
+        "starter": "def edit_distance(a,b):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Each cell is the minimum of insertion, deletion and substitution/match.",
+          "ru": "Каждая ячейка — минимум вставки, удаления и замены/совпадения."
+        },
+        "explanation": {
+          "en": "Each cell is the minimum of insertion, deletion and substitution/match.",
+          "ru": "Каждая ячейка — минимум вставки, удаления и замены/совпадения."
+        },
+        "solution": "def edit_distance(a,b):\n    prev=list(range(len(b)+1))\n    for i,x in enumerate(a,1):\n        cur=[i]\n        for j,y in enumerate(b,1):\n            cur.append(min(prev[j]+1,cur[j-1]+1,prev[j-1]+(x!=y)))\n        prev=cur\n    return prev[-1]",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "edit_distance(['a','b'],['a','c','d'])==2"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "edit_distance('kitten','sitting')==3"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "edit_distance([],['a'])==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can WER exceed 100%?",
+          "ru": "Может ли WER превысить 100%?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Only when CER is negative",
+            "ru": "Только при отрицательном CER"
+          },
+          {
+            "en": "Yes, many insertions can exceed reference length",
+            "ru": "Да, вставок может быть больше длины эталона"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "en": "The numerator counts edits, which can exceed the number of reference words.",
+          "ru": "Числитель считает правки, их число может превысить число слов."
+        }
+      }
+    },
+    {
+      "id": "audio-speech-recognition-streaming",
+      "minutes": 25,
+      "title": {
+        "en": "Chunking, endpointing and latency",
+        "ru": "Chunking, endpointing и задержка"
+      },
+      "summary": {
+        "en": "Merge token lists by the longest exact suffix-prefix overlap. This is a simple heuristic, not a general streaming decoder.",
+        "ru": "Объедините списки токенов по самому длинному точному совпадению суффикса и префикса. Это эвристика, а не полноценный streaming-декодер."
+      },
+      "prerequisites": [
+        "audio-speech-recognition-wer"
+      ],
+      "blocks": [
+        {
+          "id": "audio-speech-recognition-streaming-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Core idea and practical considerations",
+            "ru": "Основная идея и практические нюансы"
+          },
+          "text": {
+            "en": "A streaming decoder receives audio chunks before the complete utterance is known. Context windows and overlap can stabilize boundaries; overlapping transcripts need explicit merging. Partial hypotheses can change as new audio arrives. Real-time factor is processing time divided by audio duration; it does not capture endpoint latency or first-token responsiveness, which need independent metrics.",
+            "ru": "Streaming-декодер получает chunks до завершения фразы. Контекст и перекрытие стабилизируют границы; перекрывающиеся тексты требуют слияния. Частичная гипотеза может измениться. Real-time factor — отношение времени обработки к длительности аудио; он не измеряет endpoint latency или отклик первого токена, их оценивайте отдельно."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-streaming-formula",
+          "type": "math",
+          "latex": "RTF=t_{compute}/t_{audio}"
+        },
+        {
+          "id": "audio-speech-recognition-streaming-demo",
+          "type": "code",
+          "language": "python",
+          "code": "print(2/5)"
+        },
+        {
+          "id": "audio-speech-recognition-streaming-lab",
+          "type": "markdown",
+          "text": {
+            "en": "Process an authorized recorded sentence in 1s and 3s chunks with a local ASR setup. Report RTF, time to first text, final latency and boundary errors.",
+            "ru": "Обработайте разрешённую собственную фразу chunks по 1 и 3 с локальной ASR. Запишите RTF, время первого текста, финальную задержку и ошибки границ."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "audio-speech-recognition-streaming-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Merge token lists by the longest exact suffix-prefix overlap. This is a simple heuristic, not a general streaming decoder.",
+          "ru": "Объедините списки токенов по самому длинному точному совпадению суффикса и префикса. Это эвристика, а не полноценный streaming-декодер."
+        },
+        "starter": "def merge_overlap(left,right):\n    raise NotImplementedError",
+        "hint": {
+          "en": "Try overlap lengths from largest to smallest.",
+          "ru": "Перебирайте длины перекрытия от максимальной до минимальной."
+        },
+        "explanation": {
+          "en": "Try overlap lengths from largest to smallest.",
+          "ru": "Перебирайте длины перекрытия от максимальной до минимальной."
+        },
+        "solution": "def merge_overlap(left,right):\n    for k in range(min(len(left),len(right)),0,-1):\n        if left[-k:]==right[:k]: return left+right[k:]\n    return left+right",
+        "checks": [
+          {
+            "label": {
+              "en": "Check 1",
+              "ru": "Проверка 1"
+            },
+            "expression": "merge_overlap(['a','b'],['b','c'])==['a','b','c']"
+          },
+          {
+            "label": {
+              "en": "Check 2",
+              "ru": "Проверка 2"
+            },
+            "expression": "merge_overlap(['a'],['b'])==['a','b']"
+          },
+          {
+            "label": {
+              "en": "Check 3",
+              "ru": "Проверка 3"
+            },
+            "expression": "merge_overlap(['a','b'],['a','b'])==['a','b']"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does a low RTF guarantee minimal final transcript latency?",
+          "ru": "Гарантирует ли низкий RTF минимальную задержку финального текста?"
+        },
+        "choices": [
+          {
+            "en": "Only for stereo",
+            "ru": "Только для стерео"
+          },
+          {
+            "en": "No, buffering and endpointing also matter",
+            "ru": "Нет, важны буферизация и endpointing"
+          },
+          {
+            "en": "Always",
+            "ru": "Всегда"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "en": "A fast decoder can still wait for a long chunk or endpoint confirmation.",
+          "ru": "Быстрый декодер может ждать длинный chunk или подтверждение конца."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "audio-speech-recognition-project",
+    "title": {
+      "en": "Private local speech transcription evaluation",
+      "ru": "Оценка локальной приватной транскрипции"
+    },
+    "summary": {
+      "en": "Compare ASR conditions on your own speech without external uploads. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
+      "ru": "Сравните условия ASR на собственной речи без внешней загрузки. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+    },
+    "steps": [
+      {
+        "en": "Record consented utterances, define transcript normalization and data splits.",
+        "ru": "Запишите разрешённые фразы, задайте нормализацию текста и сплиты."
+      },
+      {
+        "en": "Evaluate an authorized offline model with silence/noise controls.",
+        "ru": "Оцените разрешённую офлайн-модель с контролями тишины и шума."
+      },
+      {
+        "en": "Report WER, CER, hallucinations, latency, privacy assumptions and failure cases.",
+        "ru": "Сообщите WER, CER, галлюцинации, задержку, приватность и ошибки."
+      }
+    ],
+    "exercise": {
+      "id": "audio-speech-recognition-project-core",
+      "title": {
+        "en": "Compute transcript CER and WER",
+        "ru": "Вычисление CER и WER"
+      },
+      "description": {
+        "en": "Given two nonempty normalized references and hypotheses as strings (reference nonempty after splitting), return (WER,CER) with unit edit costs. WER splits casefolded text on whitespace; CER joins casefolded words without spaces. Preserve punctuation. This is the evaluation kernel only; real ASR/audio experiments remain local.",
+        "ru": "Для эталона и гипотезы в виде строк (эталон непустой после split) верните (WER,CER) с единичной стоимостью правок. WER разбивает casefold-текст по пробелам; CER соединяет casefold-слова без пробелов. Сохраняйте пунктуацию. Это лишь ядро оценки; реальные ASR/аудио-эксперименты локальные."
+      },
+      "starter": "def transcript_errors(reference,hypothesis):\n    raise NotImplementedError",
+      "hint": {
+        "en": "Implement Levenshtein on token sequences with dynamic programming; divide the edit count by correct reference length for each level.",
+        "ru": "Реализуйте расстояние Левенштейна последовательностей токенов динамическим программированием; делите число правок на длину соответствующего эталона."
+      },
+      "explanation": {
+        "en": "WER and CER reflect different units of text errors. State normalization and never use private or unauthorized speech samples in the evaluation.",
+        "ru": "WER и CER измеряют ошибки разных текстовых единиц. Указывайте нормализацию; не используйте приватные или неразрешённые записи."
+      },
+      "solution": "def transcript_errors(reference,hypothesis):\n    def dist(a,b):\n        prev=list(range(len(b)+1))\n        for i,x in enumerate(a,1):\n            cur=[i]\n            for j,y in enumerate(b,1):\n                cur.append(min(prev[j]+1,cur[j-1]+1,prev[j-1]+(x!=y)))\n            prev=cur\n        return prev[-1]\n    r=reference.casefold().split(); h=hypothesis.casefold().split()\n    rc=''.join(r); hc=''.join(h)\n    return dist(r,h)/len(r),dist(rc,hc)/len(rc)",
+      "checks": [
+        {
+          "label": {
+            "en": "Declared normalization",
+            "ru": "Заявленная нормализация"
+          },
+          "expression": "transcript_errors('HELLO world','hello   WORLD')==(0,0)"
+        },
+        {
+          "label": {
+            "en": "One character substitution",
+            "ru": "Одна символьная замена"
+          },
+          "expression": "transcript_errors('cat dog','cat dig')==(.5,1/6)"
+        },
+        {
+          "label": {
+            "en": "Empty hypothesis",
+            "ru": "Пустая гипотеза"
+          },
+          "expression": "transcript_errors('кот дом','')==(1.0,1.0)"
+        }
+      ]
+    }
+  }
+}

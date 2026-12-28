@@ -2,8 +2,7 @@
   "id": "ml-ensembles",
   "direction": "machine-learning",
   "requires": [
-    "python-foundations",
-    "linear-regression"
+    "ml-supervised"
   ],
   "module": "ml-ensembles-module",
   "modules": [
@@ -19,7 +18,8 @@
         "ml-ensembles-forest",
         "ml-ensembles-boosting",
         "ml-ensembles-gradient-boosting",
-        "ml-ensembles-stacking"
+        "ml-ensembles-stacking",
+        "ml-ensembles-boosting-libraries"
       ]
     }
   ],
@@ -76,6 +76,36 @@
       },
       "author": "ODS / mlcourse.ai",
       "href": "https://mlcourse.ai/book/topic05/topic05_intro.html",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-ensembles-boosting-libraries-source",
+      "title": {
+        "en": "XGBoost, LightGBM and CatBoost",
+        "ru": "XGBoost, LightGBM и CatBoost"
+      },
+      "author": "XGBoost project",
+      "href": "https://xgboost.readthedocs.io/en/stable/",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-ensembles-boosting-libraries-lightgbm",
+      "title": {
+        "en": "LightGBM documentation",
+        "ru": "Документация LightGBM"
+      },
+      "author": "LightGBM",
+      "href": "https://lightgbm.readthedocs.io/en/stable/",
+      "usage": "reference"
+    },
+    {
+      "id": "ml-ensembles-boosting-libraries-catboost",
+      "title": {
+        "en": "CatBoost documentation",
+        "ru": "Документация CatBoost"
+      },
+      "author": "CatBoost",
+      "href": "https://catboost.ai/docs/en/",
       "usage": "reference"
     }
   ],
@@ -220,6 +250,18 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-ensembles-bagging-lecture",
+          "type": "youtube-lecture",
+          "videoId": "neXJL-AqI_c",
+          "title": {
+            "en": "Ensembles and Random Forest (mlcourse.ai, Topic 5)",
+            "ru": "Ансамбли и случайный лес (mlcourse.ai, тема 5)"
+          },
+          "author": "Yury Kashnitsky / OpenDataScience",
+          "language": "en",
+          "source": "https://mlcourse.ai/book/topic05/videolecture05.html"
         }
       ],
       "exercise": {
@@ -672,6 +714,144 @@
         "explanation": {
           "en": "Each prediction is made without fitting its label.",
           "ru": "Каждый прогноз получен без обучения на его метке."
+        }
+      }
+    },
+    {
+      "id": "ml-ensembles-boosting-libraries",
+      "title": {
+        "en": "XGBoost, LightGBM and CatBoost",
+        "ru": "XGBoost, LightGBM и CatBoost"
+      },
+      "summary": {
+        "en": "Train and compare modern gradient boosting libraries",
+        "ru": "Обучите и сравните современные библиотеки бустинга"
+      },
+      "minutes": 40,
+      "prerequisites": [
+        "ml-ensembles-stacking"
+      ],
+      "blocks": [
+        {
+          "id": "ml-ensembles-boosting-libraries-theory",
+          "type": "theory",
+          "heading": {
+            "en": "XGBoost, LightGBM and CatBoost",
+            "ru": "XGBoost, LightGBM и CatBoost"
+          },
+          "text": {
+            "en": "XGBoost uses regularized tree boosting with first and second derivatives of the objective. LightGBM uses histogram-based split search and often grows trees leaf-wise; constrain leaf count and depth to avoid overfitting. CatBoost supports categorical preprocessing and ordered boosting mechanisms; categorical feature handling must respect the data split. Use a common validation set, compare metrics and fit times, and tune learning rate, depth and iteration count independently. Early stopping APIs differ between libraries.",
+            "ru": "XGBoost использует регуляризованный бустинг деревьев с производными функции потерь первого и второго порядка. LightGBM ищет разбиения по гистограммам и часто строит деревья leaf-wise; ограничивайте число листьев и глубину. CatBoost поддерживает обработку категорий и ordered boosting; категории обрабатывайте с учётом разбиения данных. Используйте общую валидацию, сравнивайте метрики и время, независимо подбирайте learning rate, depth и число итераций. API ранней остановки отличаются."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-formula",
+          "type": "math",
+          "latex": "w^*=-G/(H+\\lambda)"
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab, requires the packages imported below. Use a separate environment; this code is not run by the browser exercise.",
+            "ru": "Дополнительная лабораторная локально/Colab, требует установленных импортируемых пакетов. Используйте отдельную среду; это не браузерное задание."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from sklearn.datasets import load_breast_cancer\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.metrics import roc_auc_score\nfrom xgboost import XGBClassifier\nfrom lightgbm import LGBMClassifier\nfrom catboost import CatBoostClassifier\nX,y=load_breast_cancer(return_X_y=True)\nXtr,Xv,ytr,yv=train_test_split(X,y,test_size=.25,stratify=y,random_state=1)\nmodels=[XGBClassifier(n_estimators=30,max_depth=3,learning_rate=.1,n_jobs=1,random_state=0),LGBMClassifier(n_estimators=30,max_depth=3,num_leaves=7,learning_rate=.1,n_jobs=1,verbosity=-1,random_state=0),CatBoostClassifier(iterations=30,depth=3,learning_rate=.1,thread_count=1,random_seed=0,verbose=False,allow_writing_files=False)]\nfor m in models:\n    m.fit(Xtr,ytr)\n    print(type(m).__name__,roc_auc_score(yv,m.predict_proba(Xv)[:,1]))"
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-reference",
+          "type": "link",
+          "href": "https://xgboost.readthedocs.io/en/stable/",
+          "title": {
+            "en": "Primary reference",
+            "ru": "Первичный источник"
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-lightgbm",
+          "type": "link",
+          "href": "https://lightgbm.readthedocs.io/en/stable/",
+          "title": {
+            "en": "LightGBM documentation",
+            "ru": "Документация LightGBM"
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-catboost",
+          "type": "link",
+          "href": "https://catboost.ai/docs/en/",
+          "title": {
+            "en": "CatBoost documentation",
+            "ru": "Документация CatBoost"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-ensembles-boosting-libraries-practice",
+        "title": {
+          "en": "Computational practice",
+          "ru": "Вычислительная практика"
+        },
+        "description": {
+          "en": "Compute an illustrative regularized second-order leaf weight and sum two shrunk updates.",
+          "ru": "Рассчитайте регуляризованный вес листа второго порядка и две поправки с усадкой."
+        },
+        "starter": "def leaf(g,h,lam):\n    pass\ndef update(base,corrections,rate):\n    pass",
+        "solution": "def leaf(g,h,lam):\n    return -g/(h+lam)\ndef update(base,corrections,rate):\n    return base+rate*sum(corrections)",
+        "hint": {
+          "en": "Write the requested function and check edge cases.",
+          "ru": "Реализуйте функцию и проверьте граничные случаи."
+        },
+        "explanation": {
+          "en": "The reference code applies the lesson definition to explicit numerical inputs.",
+          "ru": "Эталон применяет определение урока к явным числовым входам."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Leaf weight",
+              "ru": "Вес листа"
+            },
+            "expression": "leaf(-6,2,1)==2"
+          },
+          {
+            "label": {
+              "en": "Shrunk updates",
+              "ru": "Усадка"
+            },
+            "expression": "abs(update(3,[2,-1],.1)-3.1)<1e-9"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which library can use native categorical features?",
+          "ru": "Какая библиотека поддерживает нативные категориальные признаки?"
+        },
+        "choices": [
+          {
+            "en": "CatBoost",
+            "ru": "CatBoost"
+          },
+          {
+            "en": "Only ordinary least squares",
+            "ru": "Только OLS"
+          },
+          {
+            "en": "None",
+            "ru": "Никакая"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "CatBoost provides categorical feature handling.",
+          "ru": "CatBoost умеет обрабатывать категориальные признаки."
         }
       }
     }

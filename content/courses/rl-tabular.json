@@ -1,0 +1,726 @@
+{
+  "id": "rl-tabular",
+  "direction": "reinforcement-learning",
+  "requires": [
+    "rl-foundations"
+  ],
+  "module": "rl-tabular",
+  "modules": [
+    {
+      "id": "rl-tabular-part-1",
+      "title": {
+        "en": "Foundations",
+        "ru": "Основы"
+      },
+      "lessons": [
+        "rl-tabular-dp",
+        "rl-tabular-value-iteration",
+        "rl-tabular-mc",
+        "rl-tabular-td"
+      ]
+    },
+    {
+      "id": "rl-tabular-part-2",
+      "title": {
+        "en": "Applications",
+        "ru": "Применение"
+      },
+      "lessons": [
+        "rl-tabular-sarsa",
+        "rl-tabular-qlearning"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Tabular reinforcement learning",
+    "ru": "Табличное обучение с подкреплением"
+  },
+  "track": {
+    "en": "Reinforcement Learning",
+    "ru": "Обучение с подкреплением"
+  },
+  "summary": {
+    "en": "Compute values with models and learn from sampled toy trajectories.",
+    "ru": "Вычисляйте ценности с моделями и учитесь на игрушечных траекториях."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "sutton-barto",
+      "title": {
+        "en": "Reinforcement Learning: An Introduction",
+        "ru": "Руководство по обучению с подкреплением"
+      },
+      "author": "Richard Sutton, Andrew Barto",
+      "href": "https://incompleteideas.net/book/the-book.html",
+      "usage": "reference"
+    },
+    {
+      "id": "berkeley-cs285",
+      "title": {
+        "en": "Deep Reinforcement Learning",
+        "ru": "Глубокое обучение с подкреплением"
+      },
+      "author": "UC Berkeley CS285",
+      "href": "https://rail.eecs.berkeley.edu/deeprlcourse/",
+      "usage": "reference"
+    },
+    {
+      "id": "rl-tabular-silver",
+      "title": {
+        "en": "Reinforcement learning course",
+        "ru": "Курс обучения с подкреплением"
+      },
+      "author": "David Silver, UCL",
+      "href": "https://www.davidsilver.uk/teaching/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "rl-tabular-dp",
+      "minutes": 25,
+      "title": {
+        "en": "Dynamic programming",
+        "ru": "Динамическое программирование"
+      },
+      "summary": {
+        "en": "With known transition probabilities, iterative policy evaluation repeatedly applies a Bellman backup",
+        "ru": "При известных вероятностях перехода итеративная оценка стратегии многократно применяет backup Беллмана"
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "rl-tabular-dp-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Dynamic programming",
+            "ru": "Динамическое программирование"
+          },
+          "text": {
+            "en": "With known transition probabilities, iterative policy evaluation repeatedly applies a Bellman backup. A synchronous sweep reads the old value table for all states, producing a new table. For discounted finite MDPs, repeated backups converge.",
+            "ru": "При известных вероятностях перехода итеративная оценка стратегии многократно применяет backup Беллмана. Синхронный проход использует старые ценности всех состояний для получения новой таблицы. Для конечного MDP с дисконтом процесс сходится."
+          }
+        },
+        {
+          "id": "rl-tabular-dp-math",
+          "type": "math",
+          "latex": "V_{k+1}(s)=\\sum_{s^\\prime}P(s^\\prime|s)[r+\\gamma V_k(s^\\prime)]"
+        },
+        {
+          "id": "rl-tabular-dp-example",
+          "type": "code",
+          "language": "python",
+          "code": "def evaluate(v,gamma):\n    return [gamma*v[1],1+gamma*v[2],0]"
+        }
+      ],
+      "exercise": {
+        "id": "rl-tabular-dp-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def evaluate(v,gamma):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "Bellman expectations use model probabilities.",
+          "ru": "Ожидания Беллмана используют вероятности модели."
+        },
+        "solution": "def evaluate(v,gamma):\n    return [gamma*v[1],1+gamma*v[2],0]",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "evaluate([0,0,0],.5)==[0,1,0] and evaluate([0,1,0],.5)==[.5,1,0]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does dynamic programming require a known transition model?",
+          "ru": "Нужна ли DP известная модель переходов?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Bellman expectations use model probabilities.",
+          "ru": "Ожидания Беллмана используют вероятности модели."
+        }
+      }
+    },
+    {
+      "id": "rl-tabular-value-iteration",
+      "minutes": 25,
+      "title": {
+        "en": "Value and policy iteration",
+        "ru": "Value iteration и policy iteration"
+      },
+      "summary": {
+        "en": "Value iteration maximizes over actions at every sweep",
+        "ru": "Value iteration максимизирует по действиям на каждом проходе"
+      },
+      "prerequisites": [
+        "rl-tabular-dp"
+      ],
+      "blocks": [
+        {
+          "id": "rl-tabular-value-iteration-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Value and policy iteration",
+            "ru": "Value iteration и policy iteration"
+          },
+          "text": {
+            "en": "Value iteration maximizes over actions at every sweep. Policy iteration alternates between policy evaluation and greedy improvement. Both separate model knowledge from execution; they are planning methods.",
+            "ru": "Value iteration максимизирует по действиям на каждом проходе. Policy iteration чередует оценку стратегии и жадное улучшение. Оба отделяют знание модели от исполнения и являются методами планирования."
+          }
+        },
+        {
+          "id": "rl-tabular-value-iteration-math",
+          "type": "math",
+          "latex": "V_{k+1}(s)=\\max_a\\sum_{s^\\prime}P(s^\\prime|s,a)[r+\\gamma V_k(s^\\prime)]"
+        },
+        {
+          "id": "rl-tabular-value-iteration-example",
+          "type": "code",
+          "language": "python",
+          "code": "def update(rows,gamma):\n    return max(sum(p*(r+gamma*v) for p,r,v in a) for a in rows)"
+        }
+      ],
+      "exercise": {
+        "id": "rl-tabular-value-iteration-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def update(rows,gamma):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The optimality backup selects the best expected action value.",
+          "ru": "Backup оптимальности выбирает лучшую ожидаемую ценность."
+        },
+        "solution": "def update(rows,gamma):\n    return max(sum(p*(r+gamma*v) for p,r,v in a) for a in rows)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "update([[(1,1,0)],[(1,0,4)]],.5)==2"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does value iteration explicitly maximize over actions?",
+          "ru": "Максимизирует ли value iteration по действиям?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The optimality backup selects the best expected action value.",
+          "ru": "Backup оптимальности выбирает лучшую ожидаемую ценность."
+        }
+      }
+    },
+    {
+      "id": "rl-tabular-mc",
+      "minutes": 25,
+      "title": {
+        "en": "Monte Carlo estimation",
+        "ru": "Метод Монте-Карло"
+      },
+      "summary": {
+        "en": "Monte Carlo estimates value from complete sampled returns rather than using a model or a successor estimate",
+        "ru": "Monte Carlo оценивает ценность полными возвратами из выборки без модели или оценки будущего"
+      },
+      "prerequisites": [
+        "rl-tabular-value-iteration"
+      ],
+      "blocks": [
+        {
+          "id": "rl-tabular-mc-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Monte Carlo estimation",
+            "ru": "Метод Монте-Карло"
+          },
+          "text": {
+            "en": "Monte Carlo estimates value from complete sampled returns rather than using a model or a successor estimate. First-visit MC uses only the first occurrence of a state per episode; every-visit MC uses all occurrences. Sampling noise requires repeated episodes.",
+            "ru": "Monte Carlo оценивает ценность полными возвратами из выборки без модели или оценки будущего. First-visit MC берёт первое вхождение состояния за эпизод; every-visit MC использует все. Шум выборки требует повторных эпизодов."
+          }
+        },
+        {
+          "id": "rl-tabular-mc-math",
+          "type": "math",
+          "latex": "V(s)\\approx\\frac1N\\sum_iG_i"
+        },
+        {
+          "id": "rl-tabular-mc-example",
+          "type": "code",
+          "language": "python",
+          "code": "def increment(mean,n,g):\n    return mean+(g-mean)/(n+1)"
+        }
+      ],
+      "exercise": {
+        "id": "rl-tabular-mc-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def increment(mean,n,g):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The completed episode supplies a sample of return.",
+          "ru": "Завершённый эпизод даёт выборку возврата."
+        },
+        "solution": "def increment(mean,n,g):\n    return mean+(g-mean)/(n+1)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "increment(2,1,6)==4"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can episodic MC update from a completed return?",
+          "ru": "Может ли эпизодический MC обновляться по завершённому возврату?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The completed episode supplies a sample of return.",
+          "ru": "Завершённый эпизод даёт выборку возврата."
+        }
+      }
+    },
+    {
+      "id": "rl-tabular-td",
+      "minutes": 25,
+      "title": {
+        "en": "Temporal difference learning",
+        "ru": "Обучение по временным разностям"
+      },
+      "summary": {
+        "en": "TD(0) updates immediately from observed reward and a bootstrapped successor estimate",
+        "ru": "TD(0) немедленно обновляет оценку по наблюдаемой награде и bootstrapped-оценке следующего состояния"
+      },
+      "prerequisites": [
+        "rl-tabular-mc"
+      ],
+      "blocks": [
+        {
+          "id": "rl-tabular-td-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Temporal difference learning",
+            "ru": "Обучение по временным разностям"
+          },
+          "text": {
+            "en": "TD(0) updates immediately from observed reward and a bootstrapped successor estimate. The TD error measures discrepancy. Unlike Monte Carlo, a full episode is unnecessary. The terminal successor estimate is zero.",
+            "ru": "TD(0) немедленно обновляет оценку по наблюдаемой награде и bootstrapped-оценке следующего состояния. TD-ошибка отражает расхождение. В отличие от MC, полный эпизод не требуется. Терминальная будущая оценка равна нулю."
+          }
+        },
+        {
+          "id": "rl-tabular-td-math",
+          "type": "math",
+          "latex": "V(s)\\leftarrow V(s)+\\alpha[r+\\gamma V(s^\\prime)-V(s)]"
+        },
+        {
+          "id": "rl-tabular-td-example",
+          "type": "code",
+          "language": "python",
+          "code": "def td(v,r,nextv,lr,gamma):\n    return v+lr*(r+gamma*nextv-v)"
+        }
+      ],
+      "exercise": {
+        "id": "rl-tabular-td-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def td(v,r,nextv,lr,gamma):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "The target combines one reward with estimated future value.",
+          "ru": "Цель объединяет одну награду с оценкой будущего."
+        },
+        "solution": "def td(v,r,nextv,lr,gamma):\n    return v+lr*(r+gamma*nextv-v)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "td(1,2,4,.5,.5)==2.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does TD bootstrap from a successor estimate?",
+          "ru": "Использует ли TD будущую оценку для bootstrap?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The target combines one reward with estimated future value.",
+          "ru": "Цель объединяет одну награду с оценкой будущего."
+        }
+      }
+    },
+    {
+      "id": "rl-tabular-sarsa",
+      "minutes": 25,
+      "title": {
+        "en": "SARSA",
+        "ru": "SARSA"
+      },
+      "summary": {
+        "en": "SARSA learns the action value of the behavior policy using the actual next action in the sample",
+        "ru": "SARSA изучает ценность действия стратегии поведения, используя фактически выбранное следующее действие"
+      },
+      "prerequisites": [
+        "rl-tabular-td"
+      ],
+      "blocks": [
+        {
+          "id": "rl-tabular-sarsa-theory",
+          "type": "theory",
+          "heading": {
+            "en": "SARSA",
+            "ru": "SARSA"
+          },
+          "text": {
+            "en": "SARSA learns the action value of the behavior policy using the actual next action in the sample. With epsilon-greedy behavior during training, exploratory actions influence learned estimates.",
+            "ru": "SARSA изучает ценность действия стратегии поведения, используя фактически выбранное следующее действие. При epsilon-greedy на обучении исследовательские действия влияют на оценки."
+          }
+        },
+        {
+          "id": "rl-tabular-sarsa-math",
+          "type": "math",
+          "latex": "Q(s,a)\\leftarrow Q(s,a)+\\alpha[r+\\gamma Q(s^\\prime,a^\\prime)-Q(s,a)]"
+        },
+        {
+          "id": "rl-tabular-sarsa-example",
+          "type": "code",
+          "language": "python",
+          "code": "def sarsa(q,r,next_q,next_a,lr,gamma):\n    return q+lr*(r+gamma*next_q[next_a]-q)"
+        }
+      ],
+      "exercise": {
+        "id": "rl-tabular-sarsa-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def sarsa(q,r,next_q,next_a,lr,gamma):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "This is an on-policy sample update.",
+          "ru": "Это on-policy обновление по выборке."
+        },
+        "solution": "def sarsa(q,r,next_q,next_a,lr,gamma):\n    return q+lr*(r+gamma*next_q[next_a]-q)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "sarsa(0,1,[2,6],0,.5,.5)==1"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does SARSA use the actual next action?",
+          "ru": "Использует ли SARSA фактическое следующее действие?"
+        },
+        "choices": [
+          {
+            "en": "Yes",
+            "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "This is an on-policy sample update.",
+          "ru": "Это on-policy обновление по выборке."
+        }
+      }
+    },
+    {
+      "id": "rl-tabular-qlearning",
+      "minutes": 25,
+      "title": {
+        "en": "Q-learning and exploration",
+        "ru": "Q-learning и исследование"
+      },
+      "summary": {
+        "en": "Q-learning uses the maximum next estimated action value regardless of the behavior action",
+        "ru": "Q-learning использует максимальную будущую оценку независимо от действия стратегии поведения"
+      },
+      "prerequisites": [
+        "rl-tabular-sarsa"
+      ],
+      "blocks": [
+        {
+          "id": "rl-tabular-qlearning-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Q-learning and exploration",
+            "ru": "Q-learning и исследование"
+          },
+          "text": {
+            "en": "Q-learning uses the maximum next estimated action value regardless of the behavior action. It is off-policy and can collect exploratory samples. Coverage of state-action pairs, suitable step sizes and finite assumptions matter for convergence.",
+            "ru": "Q-learning использует максимальную будущую оценку независимо от действия стратегии поведения. Это off-policy метод, собирающий исследовательские выборки. Для сходимости важны покрытие состояний и действий, подходящие скорости обучения и конечные предпосылки."
+          }
+        },
+        {
+          "id": "rl-tabular-qlearning-math",
+          "type": "math",
+          "latex": "Q(s,a)\\leftarrow Q(s,a)+\\alpha[r+\\gamma\\max_{a^\\prime}Q(s^\\prime,a^\\prime)-Q(s,a)]"
+        },
+        {
+          "id": "rl-tabular-qlearning-example",
+          "type": "code",
+          "language": "python",
+          "code": "def q_update(q,r,next_q,lr,gamma,done=False):\n    return q+lr*(r+(0 if done else gamma*max(next_q))-q)"
+        },
+        {
+          "id": "rl-tabular-qlearning-lecture",
+          "type": "youtube-lecture",
+          "videoId": "0g4j2k_Ggc4",
+          "title": {
+            "en": "Lecture 5: Model Free Control",
+            "ru": "Лекция 5: управление без модели"
+          },
+          "author": "David Silver, UCL",
+          "language": "en",
+          "source": "https://www.davidsilver.uk/teaching/"
+        },
+        {
+          "id": "rl-tabular-qlearning-lab-intro",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab laboratory. Do not run in the browser Python runner.** Train a seeded tabular Q-learning policy in a five-cell toy chain.",
+            "ru": "**Локальная лабораторная / Colab. Не запускайте в браузерном Python.** Обучите табличную Q-learning стратегию на игрушечной пятиэлементной цепочке с фиксированным seed."
+          }
+        },
+        {
+          "id": "rl-tabular-qlearning-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import random\nrng=random.Random(42)\nq=[[0.,0.] for _ in range(5)]\nfor ep in range(500):\n    s=0\n    for _ in range(30):\n        a=rng.randrange(2) if rng.random()<.2 else rng.choice([i for i in range(2) if q[s][i]==max(q[s])])\n        nxt=max(0,min(4,s+(-1 if a==0 else 1)))\n        done=nxt==4; r=int(done)\n        q[s][a]+=.3*(r+(0 if done else .9*max(q[nxt]))-q[s][a])\n        s=nxt\n        if done:break\nassert all(q[s][1]>q[s][0] for s in range(4))\nprint(q)\n"
+        }
+      ],
+      "exercise": {
+        "id": "rl-tabular-qlearning-exercise",
+        "title": {
+          "en": "Implement the operation",
+          "ru": "Реализуйте операцию"
+        },
+        "description": {
+          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
+          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+        },
+        "starter": "def q_update(q,r,next_q,lr,gamma,done=False):\n    pass",
+        "hint": {
+          "en": "Start with the formula, then evaluate it on the smallest possible input.",
+          "ru": "Начните с формулы и проверьте её на минимальном примере."
+        },
+        "explanation": {
+          "en": "It uses a greedy maximum over next actions.",
+          "ru": "Она использует максимум будущих действий."
+        },
+        "solution": "def q_update(q,r,next_q,lr,gamma,done=False):\n    return q+lr*(r+(0 if done else gamma*max(next_q))-q)",
+        "checks": [
+          {
+            "label": {
+              "en": "Numerical check",
+              "ru": "Числовая проверка"
+            },
+            "expression": "q_update(0,1,[2,6],.5,.5)==2 and q_update(0,1,[],.5,.5,True)==.5"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Is the Q-learning target tied to the behavior action?",
+          "ru": "Связана ли цель Q-learning с действием стратегии поведения?"
+        },
+        "choices": [
+          {
+            "en": "No",
+            "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "It uses a greedy maximum over next actions.",
+          "ru": "Она использует максимум будущих действий."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "rl-tabular-project",
+    "title": {
+      "en": "Compare tabular algorithms",
+      "ru": "Сравните табличные алгоритмы"
+    },
+    "summary": {
+      "en": "Compare SARSA and Q-learning in a fixed toy grid using identical seeds and exploration schedule.",
+      "ru": "Сравните SARSA и Q-learning на фиксированной игрушечной сетке с одинаковыми seed и расписанием исследования."
+    },
+    "steps": [
+      {
+        "en": "Complete the browser mini-project below first. It verifies the algorithmic core only; the larger experiment in the following steps remains local and is not automatically graded.",
+        "ru": "Сначала выполните мини-проект в браузере ниже. Он проверяет только ядро алгоритма; больший эксперимент в следующих шагах выполняется локально и автоматически не оценивается."
+      },
+      {
+        "en": "Build a small grid with states, legal actions, reward and finite episode cap.",
+        "ru": "Создайте сетку с состояниями, действиями, наградой и пределом длины эпизода."
+      },
+      {
+        "en": "Train both methods and compare against value iteration baseline.",
+        "ru": "Обучите оба метода и сравните с baseline value iteration."
+      },
+      {
+        "en": "Report learning curves and greedy evaluation returns over held-out seeds.",
+        "ru": "Представьте кривые обучения и возвраты жадной оценки на отложенных seed."
+      }
+    ],
+    "exercise": {
+      "id": "rl-tabular-project-exercise",
+      "title": {
+        "en": "Tabular Q-learning on transitions",
+        "ru": "Табличное Q-обучение по переходам"
+      },
+      "description": {
+        "en": "Initialize zero Q for named states and two actions; process a fixed list of (s,a,r,next_state,done) in order. Return Q table; terminal values must not bootstrap.",
+        "ru": "Инициализируйте нулевую Q для названных состояний и двух действий; обработайте фиксированный список (s,a,r,next_state,done) по порядку. Верните Q; терминальные значения не используют bootstrap."
+      },
+      "starter": "def learn(states,transitions,alpha,gamma):\n    pass",
+      "solution": "def learn(states,transitions,alpha,gamma):\n    q={s:[0.,0.] for s in states}\n    for s,a,r,nxt,done in transitions:\n        target=r if done else r+gamma*max(q[nxt])\n        q[s][a]+=alpha*(target-q[s][a])\n    return q",
+      "hint": {
+        "en": "Update after each transition, so later transitions see new Q values.",
+        "ru": "Обновляйте после каждого перехода, чтобы следующие видели новые Q."
+      },
+      "explanation": {
+        "en": "The Bellman optimality update uses the greatest next action value.",
+        "ru": "Backup оптимальности использует наибольшую будущую ценность."
+      },
+      "checks": [
+        {
+          "label": {
+            "en": "Terminal update",
+            "ru": "Терминальное обновление"
+          },
+          "expression": "learn([0],[(0,1,2,99,True)],.5,.9)=={0:[0.,1.]}"
+        },
+        {
+          "label": {
+            "en": "Propagate future reward",
+            "ru": "Передача будущей награды"
+          },
+          "expression": "learn([0,1],[(1,1,4,9,True),(0,0,0,1,False)],1,.5)[0][0]==2"
+        },
+        {
+          "label": {
+            "en": "Empty trajectory",
+            "ru": "Пустая траектория"
+          },
+          "expression": "learn([3],[],1,.5)=={3:[0.,0.]}"
+        }
+      ]
+    }
+  }
+}
