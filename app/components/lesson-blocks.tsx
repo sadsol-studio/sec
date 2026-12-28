@@ -3,6 +3,7 @@ import Markdown from "react-markdown";
 import katex from "katex";
 import type { LessonBlock, Locale } from "../content/course-schema";
 import "katex/dist/katex.min.css";
+import { LinearFit } from "./linear-fit";
 
 type Video = Extract<LessonBlock, { type: "video" }>;
 
@@ -57,6 +58,10 @@ export function LessonBlocks({ blocks, locale }: { blocks: LessonBlock[]; locale
         return <section id={block.id} key={block.id} className="reader-section lesson-markdown">
           <Markdown skipHtml disallowedElements={["img"]}>{block.text[locale]}</Markdown>
         </section>;
+      case "table":
+        return <div className="lesson-table" key={block.id} id={block.id}><table><caption>{block.caption[locale]}</caption><thead><tr>{block.headers.map((header, i) => <th key={i} scope="col">{header[locale]}</th>)}</tr></thead><tbody>{block.rows.map((row,i) => <tr key={i}>{row.map((cell,j) => <td key={j}>{cell[locale]}</td>)}</tr>)}</tbody></table></div>;
+      case "linear-fit":
+        return <LinearFit block={block} locale={locale} key={block.id} />;
       case "math":
         return <div id={block.id} key={block.id} className="lesson-formula" dangerouslySetInnerHTML={{
           __html: katex.renderToString(block.latex, { displayMode: true, output: "htmlAndMathml", trust: false, throwOnError: false, maxExpand: 200, maxSize: 10 }),

@@ -10,6 +10,13 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.strictObject({ id, type: z.literal("theory"), heading: enRu, text: enRu }),
   z.strictObject({ id, type: z.literal("markdown"), text: enRu }),
   z.strictObject({ id, type: z.literal("math"), latex: z.string().max(2000) }),
+  z.strictObject({ id, type: z.literal("table"), caption: enRu,
+    headers: z.array(enRu).min(1).max(10), rows: z.array(z.array(enRu).min(1).max(10)).min(1).max(100),
+  }).refine((table) => table.rows.every((row) => row.length === table.headers.length), "Rows must match the table header"),
+  z.strictObject({ id, type: z.literal("linear-fit"), title: enRu,
+    points: z.array(z.tuple([z.number().min(-1000).max(1000), z.number().min(-1000).max(1000)])).min(2).max(100),
+    weight: z.number().min(-5).max(5), bias: z.number().min(-10).max(10),
+  }),
   z.strictObject({ id, type: z.literal("code"), language: z.literal("python"), code: z.string() }),
   z.strictObject({ id, type: z.literal("figure"), src: media, caption: enRu, alt: enRu }),
   z.strictObject({ id, type: z.literal("link"), href: httpsUrl, title: enRu }),
@@ -56,6 +63,7 @@ export const courseSchema = z.strictObject({
   direction: id,
   requires: z.array(id).default([]),
   module: id,
+  modules: z.array(z.strictObject({ id, title: enRu, lessons: z.array(id).min(1) })).optional(),
   release: z.string().regex(/^\d+\.\d+\.\d+$/),
   title: enRu,
   track: enRu,
@@ -66,6 +74,13 @@ export const courseSchema = z.strictObject({
   })),
   lessons: z.array(lessonSchema).min(1),
 }).superRefine((course, ctx) => {
+  if (course.modules) {
+    const ordered = course.modules.flatMap((module) => module.lessons);
+    const uniqueModules = new Set(course.modules.map((module) => module.id));
+    if (uniqueModules.size !== course.modules.length || ordered.length !== course.lessons.length || ordered.some((id, index) => id !== course.lessons[index].id)) {
+      ctx.addIssue({ code: "custom", path: ["modules"], message: "Modules must have unique IDs and reference every lesson exactly once in curriculum order" });
+    }
+  }
   const earlier = new Set<string>();
   course.lessons.forEach((lesson, index) => {
     if (earlier.has(lesson.id) || lesson.prerequisites.some((prerequisite) => !earlier.has(prerequisite))) {

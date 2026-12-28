@@ -35,3 +35,9 @@ Exported progress now uses format version 2; the new application accepts both v1
 ## External lectures
 
 The `youtube-lecture` block accepts an exact 11-character YouTube video ID, bilingual title, named author, original audio language and the HTTPS source page. The player is privacy-enhanced and click-to-load (no third-party connection before the learner requests it), with a separate original video link and course materials. Only link videos from verified publishers and check that embedding is permitted. Keep the source link available because external playback may be restricted by the publisher, country or browser. Do not download or rehost the media automatically.
+
+## Modules, tables and interactive blocks
+
+The optional `modules` array groups a course's lessons. Each module has its own stable ID, bilingual title and an ordered array of lesson IDs. The array must cover every lesson exactly once in curriculum order; older one-module manifests remain valid.
+
+The `table` block has a caption, bilingual column labels and rows of bilingual cells; all rows must match the column count. The `linear-fit` block has a localized title, 2–100 numeric points and initial weight/bias. Its controls calculate actual predictions, residuals and MSE on the given points locally. It does not train a model or transmit data. Other visualizations need their own validated block type rather than raw scripts.

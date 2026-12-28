@@ -64,11 +64,11 @@ function PageIntro({ title, subtitle }: { title: string; subtitle: string }) {
   return <div className="page-intro"><h1>{title}</h1><p>{subtitle}</p></div>;
 }
 
-function LessonList({ course, locale, state }: { course: Course; locale: Locale; state: LearningState }) {
+function LessonList({ course, locale, state, ids }: { course: Course; locale: Locale; state: LearningState; ids?: string[] }) {
   const ru = locale === "ru";
   return (
     <ol className="lesson-list">
-      {course.lessons.map((lesson) => {
+      {course.lessons.filter((lesson) => !ids || ids.includes(lesson.id)).map((lesson) => {
         const done = state.progress.completed.includes(lesson.id);
         return (
           <li key={lesson.id}>
@@ -85,6 +85,10 @@ function LessonList({ course, locale, state }: { course: Course; locale: Locale;
       })}
     </ol>
   );
+}
+
+function ModuleOutline({ course, locale, state }: { course: Course; locale: Locale; state: LearningState }) {
+  return course.modules ? <>{course.modules.map((module) => <section className="course-module" key={module.id}><h3>{module.title[locale]}</h3><LessonList course={course} locale={locale} state={state} ids={module.lessons}/></section>)}</> : <LessonList course={course} locale={locale} state={state}/>;
 }
 
 function CourseProgress({ course, locale, state }: { course: Course; locale: Locale; state: LearningState }) {
@@ -186,7 +190,7 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
         {lesson.exercise && <Suspense fallback={<p>{ru ? "Загрузка редактора…" : "Loading editor…"}</p>}><PythonExercise key={`${state.accountId ?? "guest"}:${lesson.exercise.id}`} exercise={lesson.exercise} locale={locale} state={state} /></Suspense>}
         <LessonNotes key={lesson.id} locale={locale} state={state} lessonId={lesson.id} />
       </article>
-      <aside className="reader-outline"><h2>{ru ? "Содержание курса" : "Course outline"}</h2><LessonList course={course} locale={locale} state={state} /></aside>
+      <aside className="reader-outline"><h2>{ru ? "Содержание курса" : "Course outline"}</h2><ModuleOutline course={course} locale={locale} state={state} /></aside>
     </div>
   );
 }
@@ -223,7 +227,7 @@ function CoursePage({ course, locale, state }: { course: Course; locale: Locale;
     <PageIntro title={course.title[locale]} subtitle={course.summary[locale]}/>
     <Spotlight course={course} locale={locale} state={state}/>
     {course.requires.length > 0 && <section className="plain-panel"><h2>{ru ? "Рекомендуемые знания" : "Recommended prior knowledge"}</h2>{course.requires.map((id) => <p key={id}><Link to={`/${locale}${coursePath(id)}`}>{getCourse(id)?.title[locale]}</Link></p>)}</section>}
-    <section className="wide-lessons"><h2>{ru ? "Содержание курса" : "Course outline"}</h2><LessonList course={course} locale={locale} state={state}/></section>
+    <section className="wide-lessons"><h2>{ru ? "Содержание курса" : "Course outline"}</h2><ModuleOutline course={course} locale={locale} state={state}/></section>
     <section className="plain-panel"><h2>{ru ? "Материалы курса" : "Course resources"}</h2>{course.sources.map((source) => <p key={source.id}><a href={source.href} target="_blank" rel="noreferrer">{source.title[locale]}</a> · {source.author}</p>)}</section>
     {nextCourse && <Link className="button secondary" to={`/${locale}${coursePath(nextCourse.id)}`}>{ru ? "Следующий курс" : "Next course"}: {nextCourse.title[locale]} <ArrowRight size={16}/></Link>}
   </>;
