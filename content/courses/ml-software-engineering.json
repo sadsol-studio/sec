@@ -93,6 +93,22 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "ml-software-engineering-architecture-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### Before starting\nYou know how to train and evaluate small models. A production package separates feature validation, pure inference, transport and configuration. Build a small deterministic entry point before adding servers; tests should catch schema errors and nonfinite values.",
+            "ru": "### Перед стартом\nВы умеете обучать и оценивать малые модели. Рабочий пакет разделяет валидацию признаков, чистый инференс, транспорт и конфигурацию. Сделайте детерминированную точку входа до сервера; тесты должны ловить ошибки схемы и неконечные значения."
+          }
+        },
+        {
+          "id": "ml-software-engineering-architecture-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nThree layers: parser checks exactly two finite numeric features; model prediction applies weights [2,1] to [3,4] →10; adapter serializes version and result. A malformed [\"3\",4] is rejected by parser, not silently coerced in the model. Pure prediction receives weights explicitly and has no file or network dependency.",
+            "ru": "### Разобранный пример\nТри слоя: parser проверяет два конечных числовых признака; модель применяет веса [2,1] к [3,4] →10; адаптер сериализует версию и результат. Неверный [\"3\",4] отклоняется parser, а не молча преобразуется в модели. Чистый прогноз получает веса явно и не зависит от файлов или сети."
+          }
+        },
+        {
           "id": "ml-software-engineering-architecture-theory",
           "type": "theory",
           "heading": {
@@ -146,27 +162,27 @@
       },
       "quiz": {
         "question": {
-          "en": "Which function should depend on network access?",
-          "ru": "Какая функция должна зависеть от сети?"
+          "en": "Weights [3,-1], row [2,4]. Valid prediction?",
+          "ru": "Веса [3,-1], строка [2,4]. Корректный прогноз?"
         },
         "choices": [
           {
-            "en": "An explicit I/O boundary",
-            "ru": "Явная граница I/O"
+            "en": "2",
+            "ru": "2"
           },
           {
-            "en": "Every arithmetic operation",
-            "ru": "Каждая арифметическая операция"
+            "en": "10",
+            "ru": "10"
           },
           {
-            "en": "The loss itself",
-            "ru": "Сама функция потерь"
+            "en": "6",
+            "ru": "6"
           }
         ],
         "answer": 0,
         "explanation": {
-          "en": "Pure computation is easier to test.",
-          "ru": "Чистые вычисления проще проверять."
+          "en": "3×2−1×4=2.",
+          "ru": "3×2−1×4=2."
         }
       }
     },
@@ -291,6 +307,14 @@
           }
         },
         {
+          "id": "ml-software-engineering-testing-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nAn inference test suite should check a known answer, malformed shape, null, NaN and Infinity, order preservation and unchanged weights. A numeric regression test usually compares floats with tolerance; an API contract test checks status fields exactly. A green unit test cannot guarantee service availability, so distinguish tests of a function, integration and deployment.",
+            "ru": "### Разобранный пример\nНабор тестов инференса проверяет известный ответ, неверную форму, null, NaN и Infinity, порядок строк и неизменность весов. Числовой regression-тест обычно сравнивает float с допуском; тест API точно проверяет статусы. Зелёный unit-test не гарантирует доступность сервиса: различайте тест функции, интеграции и развёртывания."
+          }
+        },
+        {
           "id": "ml-software-engineering-testing-reference",
           "type": "link",
           "href": "https://docs.python.org/3/",
@@ -359,27 +383,27 @@
       },
       "quiz": {
         "question": {
-          "en": "Which test checks one normalization function?",
-          "ru": "Какой тест проверяет одну функцию нормализации?"
+          "en": "Which test checks numerical behavior rather than contract only?",
+          "ru": "Какой тест проверяет численное поведение, а не только контракт?"
         },
         "choices": [
           {
-            "en": "Deployment contract only",
-            "ru": "Только контракт деплоя"
+            "en": "Output status equals 200",
+            "ru": "Статус равен 200"
           },
           {
-            "en": "Monitoring dashboard",
-            "ru": "Дашборд мониторинга"
+            "en": "Absolute difference from expected prediction <1e-6",
+            "ru": "Модуль разности с эталонным прогнозом <1e-6"
           },
           {
-            "en": "Unit test",
-            "ru": "Unit-тест"
+            "en": "Response has model field",
+            "ru": "Ответ имеет поле model"
           }
         ],
-        "answer": 2,
+        "answer": 1,
         "explanation": {
-          "en": "Isolating a function is unit testing.",
-          "ru": "Изолированная функция — unit-тест."
+          "en": "The value tolerance detects numeric regression, whereas status and key checks validate contract.",
+          "ru": "Допуск значения выявляет численный регресс, а статус и ключи — контракт."
         }
       }
     },
@@ -592,6 +616,10 @@
       {
         "en": "Vary the inputs and document what the example does not establish.",
         "ru": "Измените входы и опишите ограничения примера."
+      },
+      {
+        "en": "Acceptance criteria: Provide module boundaries, typed input/output contract including invalid rows, immutable weights + version, unit tests for valid/invalid/nonfinite values and a local CI plan. No server needed.",
+        "ru": "Критерии сдачи: Сдайте границы модулей, типизированный контракт вход/выход с неверными строками, неизменяемые веса и версию, unit-тесты корректных/неверных/неконечных значений и локальный CI-план. Сервер не нужен."
       }
     ],
     "exercise": {
@@ -601,8 +629,8 @@
         "ru": "Практика: Реализуйте predict_rows(rows,weights), оставляя None для неверных строк."
       },
       "description": {
-        "en": "Implement predict_rows(rows,weights) with invalid rows mapped to None.",
-        "ru": "Реализуйте predict_rows(rows,weights), оставляя None для неверных строк."
+        "en": "Implement predict_rows(rows,weights), with fixed finite numeric weights. Return None for invalid shapes, null, booleans, nonnumeric/nonfinite inputs or nonfinite predictions. Preserve order and do not modify weights.",
+        "ru": "Реализуйте predict_rows(rows,weights) с фиксированными конечными числовыми весами. Верните None для неверной формы, null, bool, нечисловых/неконечных входов или неконечного прогноза. Сохраните порядок и не меняйте веса."
       },
       "starter": "def predict_rows(rows,weights):\n    pass",
       "hint": {
@@ -613,7 +641,7 @@
         "en": "The reference solution follows the definition and checks its result against an independent expected value.",
         "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
       },
-      "solution": "def predict_rows(rows,weights):\n    return [sum(x*w for x,w in zip(r,weights)) if isinstance(r,list) and len(r)==len(weights) and all(type(v) in (int,float) for v in r) else None for r in rows]",
+      "solution": "import math\ndef predict_rows(rows,weights):\n    def valid(v):return type(v) is int or (type(v) is float and math.isfinite(v))\n    def one(r):\n        if not isinstance(r,list) or len(r)!=len(weights) or not all(valid(v) for v in r):return None\n        try: y=sum(x*w for x,w in zip(r,weights))\n        except OverflowError:return None\n        return y if valid(y) else None\n    return [one(r) for r in rows]\n",
       "checks": [
         {
           "label": {
@@ -621,6 +649,20 @@
             "ru": "Ожидаемый результат"
           },
           "expression": "predict_rows([[1,2],[3],None,[2,4]],[2,1])==[4,None,None,8]"
+        },
+        {
+          "label": {
+            "en": "Reject nonfinite and booleans",
+            "ru": "Отбрасывает неконечные значения и bool"
+          },
+          "expression": "predict_rows([[float('nan'),1],[True,2],[1,float('inf')],[2,3]],[1,1])==[None,None,None,5]"
+        },
+        {
+          "label": {
+            "en": "Empty batch and output overflow",
+            "ru": "Пустой батч и переполнение выхода"
+          },
+          "expression": "predict_rows([],[1])==[] and predict_rows([[1e308]],[2.0])==[None]"
         }
       ]
     }

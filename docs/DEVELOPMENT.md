@@ -37,3 +37,12 @@ Copy `.env.example` to a private `.env`. Set `SADSOL_APP_ORIGIN` to the HTTPS or
 Set `SADSOL_SMTP_URL` and `SADSOL_MAIL_FROM` to enable password recovery. The app is usable for guests if accounts are disabled. Before inviting users, test delivery against the configured provider, validate the proxy security headers, and test restoration of the SQLite database. Use SQLite's backup API or a consistent backup taken while writes are paused. A one-host SQLite deployment suits this release.
 
 The Python document has an opaque origin, a restrictive content security policy, a fixed list of runtime asset URLs and limited message payloads. User Python is not executed in the Node process. Browser memory limits remain browser-dependent. The application exposes no server-side Python execution.
+
+## Offline learning (production build)
+Public course, project, resource pages and public assets visited online can be cached by the versioned same-origin service worker. No account endpoint, auth/session response or progress API is stored in Cache Storage. Cache warming is limited to public content and browser assets. Offline usage is guest-first: an account can reconnect and synchronize after the network returns; private account data is not switched into guest storage. Browser storage quotas may evict content; YouTube and heavy external notebooks require their providers. Pyodide assets used previously may be cached subject to quota, but guaranteed offline Python remains a deployment/device verification item.
+
+## Лаборатория данных и локальные модели
+
+В практической лаборатории CSV-файл (до 8 КБ) читается только после выбора пользователя. Данные становятся строкой в изолированной среде Python; экспорт ноутбука с данными — отдельное действие. API графиков определён в `app/practice/plot_helpers.py`. Worker передаёт не HTML, а ограниченную схему чисел и подписей.
+
+Локальная AI-лаборатория использует pinned Transformers.js и same-origin файлы ONNX WASM из сборки Vite. Модели скачиваются с Hugging Face после согласия учащегося. Поддержка WebGPU, скорость и память зависят от устройства; облачного inference API нет. Локальные голоса используются только при `localService=true`. Для проверки production в CI с обычным Chromium после сборки запускайте `SADSOL_PRODUCTION_TEST=1 npx playwright test --config playwright.production.config.ts tests/offline.spec.ts tests/advanced.spec.ts tests/plots.spec.ts`. Конфиг запускает сервер на loopback с временной SQLite БД. Для локальной проверки сервера можно указать `HOST=127.0.0.1 npm run start`.

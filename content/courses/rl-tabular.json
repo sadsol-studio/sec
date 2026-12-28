@@ -110,9 +110,11 @@
         },
         {
           "id": "rl-tabular-dp-example",
-          "type": "code",
-          "language": "python",
-          "code": "def evaluate(v,gamma):\n    return [gamma*v[1],1+gamma*v[2],0]"
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** For chain 0→1→2 terminal, reward 1 only entering terminal, gamma=.9, start all V=0. Sweep 1 yields [0,1,0], sweep 2 yields [.9,1,0]; subsequent sweeps unchanged. Synchronous updates avoid mixing old and new states accidentally.",
+            "ru": "**Разобранный пример.** Для цепочки 0→1→2 terminal, награда 1 только при входе в terminal, gamma=.9, начнём V=0. Проход 1 даёт [0,1,0], проход 2 — [.9,1,0], далее без изменений. Синхронные обновления не смешивают старые и новые значения."
+          }
         }
       ],
       "exercise": {
@@ -122,8 +124,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
-          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+          "en": "Perform a synchronous sweep for the described three-state chain.",
+          "ru": "Выполните синхронный проход для описанной цепочки из трёх состояний."
         },
         "starter": "def evaluate(v,gamma):\n    pass",
         "hint": {
@@ -201,9 +203,16 @@
         },
         {
           "id": "rl-tabular-value-iteration-example",
-          "type": "code",
-          "language": "python",
-          "code": "def update(rows,gamma):\n    return max(sum(p*(r+gamma*v) for p,r,v in a) for a in rows)"
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** Action A reaches a terminal with reward 2. Action B reaches a state with current value 7 and reward −1. With gamma=.5 the values are 2 and 2.5, so backup selects B. Iterate until max absolute change is small, then extract the greedy policy.",
+            "ru": "**Разобранный пример.** Действие A ведёт в terminal с наградой 2, B — в состояние с текущей ценностью 7 и наградой −1. При gamma=.5 значения 2 и 2.5; backup выбирает B. Повторяйте до малого максимума изменения и извлеките жадную стратегию."
+          }
+        },
+        {
+          "id": "interactive-experiment",
+          "type": "visualization",
+          "kind": "rl"
         }
       ],
       "exercise": {
@@ -213,8 +222,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
-          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+          "en": "For each action calculate expected one-step backup, then return the maximum.",
+          "ru": "Для каждого действия вычислите ожидаемый одношаговый backup и верните максимум."
         },
         "starter": "def update(rows,gamma):\n    pass",
         "hint": {
@@ -243,15 +252,15 @@
         },
         "choices": [
           {
-            "en": "Yes",
-            "ru": "Да"
-          },
-          {
             "en": "No",
             "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
           "en": "The optimality backup selects the best expected action value.",
           "ru": "Backup оптимальности выбирает лучшую ожидаемую ценность."
@@ -292,9 +301,11 @@
         },
         {
           "id": "rl-tabular-mc-example",
-          "type": "code",
-          "language": "python",
-          "code": "def increment(mean,n,g):\n    return mean+(g-mean)/(n+1)"
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** Returns 2,4,9 have mean 5; incremental update after the first two returns uses mean 3 plus (9−3)/3=5. Keep the count per state and avoid evaluating on the same sample used to tune policy.",
+            "ru": "**Разобранный пример.** Возвраты 2,4,9 имеют mean 5; после первых двух mean 3 плюс (9−3)/3=5. Храните count отдельно для состояния, не оценивайте стратегию на выборке её настройки."
+          }
         }
       ],
       "exercise": {
@@ -304,8 +315,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
-          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+          "en": "Update an existing sample mean with n old observations and one new return.",
+          "ru": "Обновите среднее по n старым наблюдениям и одному новому возврату."
         },
         "starter": "def increment(mean,n,g):\n    pass",
         "hint": {
@@ -383,9 +394,19 @@
         },
         {
           "id": "rl-tabular-td-example",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** V(s)=3,r=1,V(next)=5,gamma=.8 gives target 5, TD error 2, and with alpha=.25 new value 3.5. Terminal targets use only r. During debugging log target and old value on a tiny trajectory by hand.",
+            "ru": "**Разобранный пример.** V(s)=3,r=1,V(next)=5,gamma=.8 дают цель 5, TD-ошибку 2 и при alpha=.25 новую ценность 3.5. Терминальная цель использует только r. Для отладки логируйте target и старое значение на маленькой траектории вручную."
+          }
+        },
+        {
+          "id": "rl-tabular-td-independent-demo",
           "type": "code",
           "language": "python",
-          "code": "def td(v,r,nextv,lr,gamma):\n    return v+lr*(r+gamma*nextv-v)"
+          "runtime": "browser",
+          "code": "# Inspect all components of one TD update.\nold=3; reward=1; next_value=5; gamma=.8; alpha=.25\ntarget=reward+gamma*next_value\ndelta=target-old\nprint(target,delta,old+alpha*delta)\n",
+          "expectedOutput": "5.0 2.0 3.5"
         }
       ],
       "exercise": {
@@ -395,8 +416,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
-          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+          "en": "Implement one TD(0) value update using the supplied successor value (zero if terminal).",
+          "ru": "Реализуйте одно TD(0) обновление по заданной будущей ценности (ноль для terminal)."
         },
         "starter": "def td(v,r,nextv,lr,gamma):\n    pass",
         "hint": {
@@ -425,15 +446,15 @@
         },
         "choices": [
           {
-            "en": "Yes",
-            "ru": "Да"
-          },
-          {
             "en": "No",
             "ru": "Нет"
+          },
+          {
+            "en": "Yes",
+            "ru": "Да"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
           "en": "The target combines one reward with estimated future value.",
           "ru": "Цель объединяет одну награду с оценкой будущего."
@@ -474,9 +495,11 @@
         },
         {
           "id": "rl-tabular-sarsa-example",
-          "type": "code",
-          "language": "python",
-          "code": "def sarsa(q,r,next_q,next_a,lr,gamma):\n    return q+lr*(r+gamma*next_q[next_a]-q)"
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** Given current Q=0, r=1, next Q=[1,7], selected next action 0 and gamma=.5, target is 1.5. With lr=.2, new Q=.3. Q-learning would instead target 4.5. Compare both on identical logged toy transitions.",
+            "ru": "**Разобранный пример.** При текущей Q=0, r=1, будущей Q=[1,7], выбранном действии 0 и gamma=.5 цель 1.5. При lr=.2 новая Q=.3. Q-learning выбрал бы цель 4.5. Сравните оба на одинаковых игрушечных переходах."
+          }
         }
       ],
       "exercise": {
@@ -486,8 +509,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
-          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+          "en": "Implement SARSA using the actual next action index.",
+          "ru": "Реализуйте SARSA с фактическим индексом следующего действия."
         },
         "starter": "def sarsa(q,r,next_q,next_a,lr,gamma):\n    pass",
         "hint": {
@@ -565,9 +588,11 @@
         },
         {
           "id": "rl-tabular-qlearning-example",
-          "type": "code",
-          "language": "python",
-          "code": "def q_update(q,r,next_q,lr,gamma,done=False):\n    return q+lr*(r+(0 if done else gamma*max(next_q))-q)"
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** If current Q=2, reward 0, nextQ=[1,6], gamma=.5, target=3. With lr=.2 new Q=2.2. A true terminal transition with reward 4 instead targets 4 regardless of next estimates. Randomize ties during exploration rather than always picking the first action.",
+            "ru": "**Разобранный пример.** При текущей Q=2, награде 0, nextQ=[1,6], gamma=.5 цель 3. При lr=.2 Q=2.2. Истинный terminal с наградой 4 даёт цель 4 независимо от будущих оценок. Рандомизируйте равенства при исследовании, а не всегда выбирайте первое действие."
+          }
         },
         {
           "id": "rl-tabular-qlearning-lecture",
@@ -604,8 +629,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Complete the function using the mathematical definition above. Check your implementation on edge cases.",
-          "ru": "Допишите функцию по определению выше. Проверьте также граничные случаи."
+          "en": "Implement one Q-learning update with terminal masking.",
+          "ru": "Реализуйте одно обновление Q-learning с терминальной маской."
         },
         "starter": "def q_update(q,r,next_q,lr,gamma,done=False):\n    pass",
         "hint": {
@@ -634,15 +659,15 @@
         },
         "choices": [
           {
-            "en": "No",
-            "ru": "Нет"
-          },
-          {
             "en": "Yes",
             "ru": "Да"
+          },
+          {
+            "en": "No",
+            "ru": "Нет"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
           "en": "It uses a greedy maximum over next actions.",
           "ru": "Она использует максимум будущих действий."
@@ -676,6 +701,18 @@
       {
         "en": "Report learning curves and greedy evaluation returns over held-out seeds.",
         "ru": "Представьте кривые обучения и возвраты жадной оценки на отложенных seed."
+      },
+      {
+        "en": "Use the same maze and reward rules as the RL foundations project. Add one optional adjacent cell with −1 penalty, specify transitions exactly; perform value iteration as oracle before Q-learning/SARSA.",
+        "ru": "Используйте лабиринт и правила награды из RL foundations. Добавьте одну соседнюю клетку со штрафом −1, задайте переходы точно; выполните value iteration как oracle до Q-learning/SARSA."
+      },
+      {
+        "en": "Train by equal environment-step budgets (not equal epochs), maintain epsilon exploration and randomized ties. Evaluate greedy policies with exploration disabled on separate episode seeds; compare start value error against oracle and success/cap rates.",
+        "ru": "Обучайте по равным бюджетам шагов среды (не эпох), сохраняйте epsilon exploration и случайный выбор при равенстве. Оценивайте greedy без exploration на других seed; сравните ошибку start value с oracle и доли успехов/лимитов."
+      },
+      {
+        "en": "Submit a reproducible artifact: source/notebook, fixed seeds, assumptions, exact data or simulator split, baseline, numerical results and one documented failure. Keep a final held-out evaluation separate from hyperparameter selection; report uncertainty and hardware requirements. If the experiment cannot run locally, mark it not executed.",
+        "ru": "Подготовьте воспроизводимый результат: код/notebook, фиксированные seed, допущения, точное разбиение данных или симулятора, baseline, численные результаты и одну описанную неудачу. Отделяйте финальную отложенную оценку от подбора гиперпараметров; сообщайте разброс и требования к оборудованию. Если эксперимент не запущен, отметьте это явно."
       }
     ],
     "exercise": {

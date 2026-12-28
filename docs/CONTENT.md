@@ -24,7 +24,7 @@ Run `npm run content:sync` to regenerate the index automatically. Its `requires`
 
 Open third-party lecture pages via `link` blocks on the appropriate lessons. Include the original course/instructor in `sources`; distinguish the language of a linked lecture from the interface language. Do not copy or rehost recordings without checking the license.
 
-The current catalog covers 58 courses and 368 lessons across 12 directions. See [CURRICULUM.md](CURRICULUM.md).
+The current catalog covers 58 courses and 373 lessons across 12 directions. See [CURRICULUM.md](CURRICULUM.md).
 
 ## Python exercises
 
@@ -50,3 +50,9 @@ A course can publish one `project` with a globally unique ID, localized title, s
 Run `npm run content:sync` after adding a JSON file. This derives the static import index from validated file names and course prerequisites in curriculum order; no router changes are necessary. `npm run content:check` detects an out-of-date index. Keep authored examples small. Use `runtime: "local"` for examples requiring external Python libraries and `runtime: "browser"` for pure-Python examples; optional `expectedOutput` documents the output for verification. A runnable example uses the same bounded Worker as exercises and does not modify learner code or mastery. The contribution page provides the workflow in both languages. The skill graph receives a competency from every published exercise-backed lesson and derives prerequisite skill IDs from course and lesson dependencies. It never treats viewing content or simply marking it complete as mastery.
 
 Run `python3 scripts/check-content.py --execute-reviewed` only on reviewed, trusted course sources to execute the Python reference solutions. CI checks syntax without executing unreviewed contributed code. The browser suite verifies representative exercises from every direction; `npm run test:curriculum` can check every solution in the browser runtime.
+
+## Transfer tasks and local plots
+
+A lesson can have an optional `transfer` exercise with the same schema as its primary exercise and a different globally unique ID. It checks the same competence on a different problem. Passing an alternate independently can provide practice evidence even after viewing the original solution. Viewing the alternate solution also marks that alternate assisted rather than independent.
+
+The built-in Python `plot(points, kind="line" | "scatter" | "bar", title="", xlabel="", ylabel="")` and `histogram(values, bins=10, title="", xlabel="")` APIs produce bounded numeric plot data, not arbitrary HTML. Up to 6 charts, 200 points per chart and 40 histogram bins. The browser renders SVG and a table of actual results. The shared trusted helper is used by both the isolated runtime and reviewed-content checks. Exported notebooks that use the helpers include a Matplotlib adapter for local execution. The built-ins are not the entire Matplotlib API.

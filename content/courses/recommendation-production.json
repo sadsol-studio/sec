@@ -62,6 +62,14 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "recommendation-production-pipeline-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### Before starting\nYou already know candidate recall, scoring and top-k. Now treat a recommender as a serving pipeline: candidate generation, filtering, ranking, constraint-aware rerank, safe fallback. Validate every stage independently; do not turn synthetic experiments into claims about real users.",
+            "ru": "### Перед стартом\nВы уже знаете recall кандидатов, скоринг и top-k. Теперь рассматриваем систему как pipeline: поиск кандидатов, фильтрация, ранжирование, rerank с ограничениями, fallback. Проверяйте этапы раздельно; не превращайте синтетическую оценку в утверждения о реальных пользователях."
+          }
+        },
+        {
           "id": "recommendation-production-pipeline-theory",
           "type": "theory",
           "heading": {
@@ -179,6 +187,14 @@
           }
         },
         {
+          "id": "recommendation-production-objectives-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nA has click score .9, quality .2; B click .6, quality .8. With alpha=.7, weighted A=.69 and B=.66, so A wins. With alpha=.4, A=.48 and B=.72, so B wins. Directly combining raw scores assumes comparable scales; calibrate or normalize offline and inspect violations of hard eligibility rules independently.",
+            "ru": "### Разобранный пример\nУ A click .9, quality .2; у B click .6, quality .8. При alpha=.7 взвешенные A=.69, B=.66, побеждает A. При alpha=.4 A=.48, B=.72, побеждает B. Прямое объединение предполагает сопоставимые шкалы; калибруйте/нормируйте офлайн, отдельно проверяйте жёсткие правила доступности."
+          }
+        },
+        {
           "id": "recommendation-production-objectives-example",
           "type": "code",
           "language": "python",
@@ -224,23 +240,27 @@
       },
       "quiz": {
         "question": {
-          "en": "Does click maximization guarantee value?",
-          "ru": "Гарантирует ли максимизация кликов пользу?"
+          "en": "Click=.8, quality=.4, alpha=.25. Combined score?",
+          "ru": "Click=.8, quality=.4, alpha=.25. Итоговый балл?"
         },
         "choices": [
           {
-            "en": "No",
-            "ru": "Нет"
+            "en": "0.5",
+            "ru": "0,5"
           },
           {
-            "en": "Yes",
-            "ru": "Да"
+            "en": "0.6",
+            "ru": "0,6"
+          },
+          {
+            "en": "0.8",
+            "ru": "0,8"
           }
         ],
         "answer": 0,
         "explanation": {
-          "en": "Clicks are proxy outcomes and may not reflect satisfaction.",
-          "ru": "Клики — прокси-метрика, не всегда отражающая удовлетворённость."
+          "en": "0.25×.8+0.75×.4=.5.",
+          "ru": "0,25×0,8+0,75×0,4=0,5."
         }
       }
     },
@@ -365,6 +385,14 @@
           }
         },
         {
+          "id": "recommendation-production-online-experiment-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nSynthetic experiment: control 50 clicks/1000 users (5%), treatment 60/1000 (6%). Absolute lift +1 percentage point; relative lift +20%. This does not prove a statistically reliable benefit. Predefine exposure unit, primary outcome, duration and guardrails such as complaint rate before looking at results; repeated peeking may invalidate inference.",
+            "ru": "### Разобранный пример\nСинтетический эксперимент: control 50 кликов/1000 пользователей (5%), treatment 60/1000 (6%). Абсолютный lift +1 процентный пункт; относительный +20%. Это не доказательство статистической надёжности. Задайте единицу экспозиции, главную метрику, длительность и guardrails (например жалобы) до просмотра результатов; многократное подглядывание может нарушить вывод."
+          }
+        },
+        {
           "id": "recommendation-production-online-experiment-example",
           "type": "code",
           "language": "python",
@@ -410,23 +438,27 @@
       },
       "quiz": {
         "question": {
-          "en": "What defines an experiment before it starts?",
-          "ru": "Что определяют до начала эксперимента?"
+          "en": "Rates are 0.1 versus 0.12. Absolute lift?",
+          "ru": "Доли 0,1 и 0,12. Абсолютный lift?"
         },
         "choices": [
           {
-            "en": "Outcome, assignment and guardrails",
-            "ru": "Метрику, назначение и защитные ограничения"
+            "en": "20 percentage points",
+            "ru": "20 процентных пунктов"
           },
           {
-            "en": "Only the desired favorable result",
-            "ru": "Только желаемый положительный результат"
+            "en": "2 percentage points",
+            "ru": "2 процентных пункта"
+          },
+          {
+            "en": "0.2 percentage points",
+            "ru": "0,2 процентного пункта"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
-          "en": "Predefinition reduces selective interpretation.",
-          "ru": "Заранее заданные правила снижают выборочную интерпретацию."
+          "en": "Difference 0.02 equals two percentage points; relative lift is 20%.",
+          "ru": "Разность 0,02 равна двум процентным пунктам; относительный рост 20%."
         }
       }
     },
@@ -546,6 +578,10 @@
       {
         "en": "Benchmark on synthetic requests, define offline metrics and a proposed A/B design with guardrails; do not deploy or collect real user data.",
         "ru": "Замерьте скорость на учебных запросах, задайте офлайн-метрики и проект A/B с защитными метриками; не развёртывайте и не собирайте реальные данные."
+      },
+      {
+        "en": "Acceptance criteria: Deliver an offline deterministic pipeline, input/output contract, tests for duplicate/unknown/unavailable items and empty candidates, sample ranking traces and offline recall, p95 runtime on fixed toy requests, and an A/B design with predefined guardrails. No deployment required.",
+        "ru": "Критерии сдачи: Сдайте детерминированный офлайн-pipeline, контракт вход/выход, тесты дублей/неизвестных/недоступных и пустой выдачи, примеры трассировок и recall, p95 на фиксированных запросах, дизайн A/B с guardrails. Развёртывание не требуется."
       }
     ],
     "exercise": {

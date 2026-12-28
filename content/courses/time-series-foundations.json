@@ -73,6 +73,14 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "time-series-foundations-sequence-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### Before starting\nRecall indexing, means, and train/test evaluation. Forecasting differs because at origin t only observations through t are available. Build a lag baseline, and prove the split is chronological before fitting.",
+            "ru": "### Перед стартом\nПовторите индексы, средние и оценку train/test. Прогноз отличается тем, что в момент t доступны только наблюдения до t включительно. Постройте лаговую базу и докажите хронологичность разбиения до обучения."
+          }
+        },
+        {
           "id": "time-series-foundations-sequence-theory",
           "type": "theory",
           "heading": {
@@ -198,6 +206,14 @@
           }
         },
         {
+          "id": "time-series-foundations-lags-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nWith observed values [10,12,15,14,18] and k=2, rows [10,12]→15, [12,15]→14, [15,14]→18. The target itself never appears in its row. Label the last time index of features and target time explicitly. A lag row of width 2 must not accidentally contain a third value from the target day.",
+            "ru": "### Разобранный пример\nПри значениях [10,12,15,14,18] и k=2 строки [10,12]→15, [12,15]→14, [15,14]→18. Цель не входит в свою строку. Явно подпишите последнюю дату признаков и дату цели. Строка ширины 2 не должна случайно содержать третье значение дня прогноза."
+          }
+        },
+        {
           "id": "time-series-foundations-lags-example",
           "type": "code",
           "language": "python",
@@ -243,23 +259,27 @@
       },
       "quiz": {
         "question": {
-          "en": "Can a centered window use future data?",
-          "ru": "Может ли центрированное окно использовать будущие данные?"
+          "en": "With k=3 and 7 observations, how many complete one-step samples?",
+          "ru": "При k=3 и 7 наблюдениях сколько полных примеров следующего шага?"
         },
         "choices": [
           {
-            "en": "Yes, so use trailing windows for forecasting features",
-            "ru": "Да, поэтому для прогноза нужны окна по прошлому"
+            "en": "3",
+            "ru": "3"
           },
           {
-            "en": "No, never",
-            "ru": "Нет, никогда"
+            "en": "4",
+            "ru": "4"
+          },
+          {
+            "en": "7",
+            "ru": "7"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
-          "en": "A centered window straddles its timestamp.",
-          "ru": "Центрированное окно охватывает обе стороны метки."
+          "en": "Each of the final 4 values has exactly three earlier values.",
+          "ru": "У каждого из последних 4 значений есть три предшествующих."
         }
       }
     },
@@ -288,6 +308,14 @@
           "text": {
             "en": "Random split mixes past and future, often overstating forecasting quality. Use a fixed cutoff or rolling-origin backtesting. At each origin, fit transformations and models on past data alone, predict the specified horizon, and compare against later observations. Multi-step forecasts must reflect the data available at deployment.",
             "ru": "Случайное разбиение смешивает прошлое и будущее и часто завышает качество прогноза. Используйте временную границу или бэктест с движущимся началом. На каждой границе обучайте преобразования и модель только на прошлом, прогнозируйте заданный горизонт и сравнивайте с будущим. Многошаговый прогноз должен отражать сведения, доступные в продакшене."
+          }
+        },
+        {
+          "id": "time-series-foundations-validation-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nFor 12 observations numbered 0..11, min_train=6,h=2, expanding splits train 0..5/test 6..7; train 0..7/test 8..9; train 0..9/test 10..11. The second fold can use earlier measured test values after their dates pass, not values still in its forecast horizon. Fit every scaler on each fold’s train segment.",
+            "ru": "### Разобранный пример\nДля 12 наблюдений 0..11, min_train=6,h=2 расширяющиеся окна: train 0..5/test 6..7; train 0..7/test 8..9; train 0..9/test 10..11. Второй fold может использовать прошлые измеренные test после их дат, но не значения своего горизонта. Обучайте scaler на train части каждого fold."
           }
         },
         {
@@ -336,23 +364,27 @@
       },
       "quiz": {
         "question": {
-          "en": "Which split respects the time arrow?",
-          "ru": "Какое разбиение уважает направление времени?"
+          "en": "Which observations may train the second fold?",
+          "ru": "Какие наблюдения могут входить в train второго fold?"
         },
         "choices": [
           {
-            "en": "Chronological split",
-            "ru": "Хронологическое"
+            "en": "0..7",
+            "ru": "0..7"
           },
           {
-            "en": "Random split of individual rows",
-            "ru": "Случайное по строкам"
+            "en": "0..9",
+            "ru": "0..9"
+          },
+          {
+            "en": "All 0..11",
+            "ru": "Все 0..11"
           }
         ],
         "answer": 0,
         "explanation": {
-          "en": "The held-out values must occur after training values.",
-          "ru": "Отложенные значения должны быть позже обучающих."
+          "en": "Indices 8 and 9 are the second unseen forecast target.",
+          "ru": "Индексы 8 и 9 — ещё неизвестные цели второго прогноза."
         }
       }
     },
@@ -384,10 +416,30 @@
           }
         },
         {
+          "id": "time-series-foundations-baseline-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nLast values [20,22,25,21,23,28,30] represent a weekly cycle; for horizon 3, last-value baseline gives [30,30,30], seasonal naive gives [20,22,25]. If actuals become [21,20,27], their MAEs are 22/3≈7.33 and 5/3≈1.67 respectively. Seasonal naive is not automatically better; compare multiple origins and periods.",
+            "ru": "### Разобранный пример\nПоследние [20,22,25,21,23,28,30] — недельный цикл; горизонт 3: последний уровень даёт [30,30,30], сезонный naive — [20,22,25]. При фактах [21,20,27] MAE соответственно 22/3≈7,33 и 5/3≈1,67. Сезонный naive не гарантированно лучше; сравнивайте несколько origins и периодов."
+          }
+        },
+        {
           "id": "time-series-foundations-baseline-example",
           "type": "code",
           "language": "python",
           "code": "y=[10,14,12,15]; print([y[-1]]*3)"
+        },
+        {
+          "id": "interactive-experiment",
+          "type": "visualization",
+          "kind": "forecast"
+        },
+        {
+          "id": "time-series-foundations-baseline-backtest-demo",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "history=[10+(i%7)*2 for i in range(70)]\nh=3\nlast_errors=[]; seasonal_errors=[]\nfor origin in range(28,len(history)-h+1,h):\n    train=history[:origin]; actual=history[origin:origin+h]\n    naive=[train[-1]]*h\n    seasonal=[train[-7+(j%7)] for j in range(h)]\n    last_errors.extend(abs(a-b) for a,b in zip(actual,naive))\n    seasonal_errors.extend(abs(a-b) for a,b in zip(actual,seasonal))\nprint(\"last MAE\",sum(last_errors)/len(last_errors))\nprint(\"seasonal MAE\",sum(seasonal_errors)/len(seasonal_errors))\n"
         }
       ],
       "exercise": {
@@ -429,23 +481,27 @@
       },
       "quiz": {
         "question": {
-          "en": "Which baseline captures a stable period?",
-          "ru": "Какой baseline учитывает устойчивый период?"
+          "en": "For history [2,4,7,8], season m=2 and horizon h=3, what is the seasonal forecast?",
+          "ru": "Для истории [2,4,7,8], сезона m=2 и горизонта h=3 каков сезонный прогноз?"
         },
         "choices": [
           {
-            "en": "Seasonal naive",
-            "ru": "Сезонный наивный"
+            "en": "[8,8,8]",
+            "ru": "[8,8,8]"
           },
           {
-            "en": "A constant zero for all series",
-            "ru": "Постоянный ноль"
+            "en": "[2,4,7]",
+            "ru": "[2,4,7]"
+          },
+          {
+            "en": "[7,8,7]",
+            "ru": "[7,8,7]"
           }
         ],
-        "answer": 0,
+        "answer": 2,
         "explanation": {
-          "en": "Seasonal naive repeats observations from earlier cycles.",
-          "ru": "Сезонный наивный повторяет прошлый цикл."
+          "en": "Repeat the last full period [7,8] in chronological order.",
+          "ru": "Повторяем последний полный период [7,8] по порядку."
         }
       }
     },
@@ -565,6 +621,10 @@
       {
         "en": "Report MAE per horizon and explain when the seasonal assumption breaks.",
         "ru": "Представьте MAE по горизонтам и объясните, когда сезонное предположение нарушается."
+      },
+      {
+        "en": "Acceptance criteria: Provide 70 dated toy observations, at least three rolling origins with identical horizons for both baselines, MAE per horizon and total; state how missing days are handled and inspect one large error.",
+        "ru": "Критерии сдачи: Сдайте 70 датированных учебных наблюдений, не менее трёх rolling origins с одинаковыми горизонтами двух баз, MAE по горизонтам и общий; объясните обработку пропущенных дней и разберите один большой промах."
       }
     ],
     "exercise": {

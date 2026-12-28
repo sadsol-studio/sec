@@ -5,6 +5,7 @@ import { directionIdForCourse, directions, type DirectionId } from "../content/d
 import { evaluateSkills } from "../content/skills";
 import type { Locale } from "../content/course-schema";
 import type { LearningState } from "../learning-state";
+import { RouteAssessment } from "./route-assessment";
 import type { CareerGoal } from "../progress/data";
 
 type GoalId = CareerGoal["id"];
@@ -59,5 +60,6 @@ export function CareerGoals({ locale, state }: { locale: Locale; state: Learning
       })}</ol>
       {next && <Link className="button primary" to={`/${locale}${coursePath(next.id)}`}>{ru ? "Следующий доступный курс" : "Next available course"}: {next.title[locale]}</Link>}
     </div>}
+    {saved && <RouteAssessment key={saved.id} goal={saved} route={route} locale={locale} state={state}/>}
   </section>;
 }

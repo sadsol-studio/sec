@@ -89,6 +89,16 @@
       "author": "scikit-learn",
       "href": "https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html",
       "usage": "reference"
+    },
+    {
+      "id": "ml-foundations-iris",
+      "title": {
+        "en": "Fisher, R. (1936). Iris [Dataset], two-feature extract (CC BY 4.0)",
+        "ru": "Fisher, R. (1936). Iris [Dataset], выборка двух признаков (CC BY 4.0)"
+      },
+      "author": "R. A. Fisher / UCI Machine Learning Repository",
+      "href": "https://doi.org/10.24432/C56C76",
+      "usage": "reference"
     }
   ],
   "lessons": [
@@ -116,6 +126,21 @@
             "en": "A regression target is numerical; a classification target represents a category. Unsupervised learning has no provided labels. A baseline is a simple independent benchmark: on sales forecasts, use the historical mean before fitting a complex model. It tells you whether extra complexity creates measurable value.",
             "ru": "Регрессия предсказывает число, классификация — категорию. В обучении без учителя нет целевых меток. Базовая модель — простой независимый ориентир: для прогноза продаж сначала используйте историческое среднее. Так можно понять, даёт ли сложность измеримый выигрыш."
           }
+        },
+        {
+          "id": "ml-foundations-tasks-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Start a real task.** Suppose a botanical lab measures petals and wants to predict the iris species. A row is one plant; the feature X is a measured property such as petal length (cm), while y is the known species from the training record. A fitted classifier is a function that turns a new feature vector into a predicted label. Training finds parameters from known labels; predicting uses those parameters without looking at the answer. The majority-class baseline learns the most common training label. A useful model must improve on this simple rule on new plants. For a numerical target such as flower mass, use regression; for categories use classification. In the final project we use 100 actual UCI Iris measurements, not invented examples.",
+            "ru": "**Начинаем реальную задачу.** Ботаническая лаборатория измеряет лепестки и хочет определить вид ириса. Строка — одно растение; признак X — измеренное свойство, например длина лепестка в сантиметрах, а y — известный вид из обучающей записи. Обученный классификатор — функция, преобразующая признаки нового растения в метку. При обучении параметры определяются по известным меткам; прогноз использует параметры, не глядя на ответ. Базовая модель большинства запоминает самый частый обучающий класс. Полезная модель должна превосходить это простое правило на новых растениях. Численный показатель массы — регрессия; категория вида — классификация. В итоговом проекте будут 100 реальных измерений UCI Iris, а не придуманные примеры."
+          }
+        },
+        {
+          "id": "ml-foundations-tasks-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "from collections import Counter\ny_train=[0,0,0,1,1]\nlabel=Counter(y_train).most_common(1)[0][0]\nprint(label) # baseline predicts class 0 for every new row"
         },
         {
           "id": "ml-foundations-tasks-formula",
@@ -198,6 +223,50 @@
           "en": "Price is numeric.",
           "ru": "Цена — численная величина."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-tasks-transfer",
+        "title": {
+          "en": "Build an order-demand baseline",
+          "ru": "Постройте baseline спроса на заказы"
+        },
+        "description": {
+          "en": "A cafe predicts its next-day order count. Fit a constant numeric baseline from previous counts, then calculate absolute errors on new days. Compare against a baseline that always predicts zero. Implement fit_baseline(train) and mae(y,p); train only on train.",
+          "ru": "Кафе прогнозирует число заказов на следующий день. Обучите постоянный численный baseline по прошлым значениям, затем посчитайте абсолютные ошибки на новых днях. Сравните с baseline, всегда предсказывающим ноль. Реализуйте fit_baseline(train) и mae(y,p); обучайте только на train."
+        },
+        "starter": "train=[8,12,10,14]\nnew_days=[9,15,12]\ndef fit_baseline(train):\n    pass\ndef mae(y,p):\n    pass\nconstant=None\nimprovement=None",
+        "hint": {
+          "en": "Use the train average, then measure both forecasts against the same new target values.",
+          "ru": "Возьмите среднее train, затем измерьте оба прогноза на одинаковых новых целевых значениях."
+        },
+        "explanation": {
+          "en": "The fitted baseline predicts 11 from training only. Its average absolute error on new days is 7/3 instead of 12 for the zero model. The difference measures improvement over an explicit comparator, not an absolute guarantee.",
+          "ru": "Обученный baseline предсказывает 11 только по train. Его средняя абсолютная ошибка на новых днях 7/3 вместо 12 у нулевой модели. Разность — улучшение относительно явно заданного ориентира, не гарантия качества."
+        },
+        "solution": "train=[8,12,10,14]\nnew_days=[9,15,12]\ndef fit_baseline(train):\n    return sum(train)/len(train)\ndef mae(y,p):\n    return sum(abs(a-b) for a,b in zip(y,p))/len(y)\nconstant=fit_baseline(train)\nimprovement=mae(new_days,[0]*len(new_days))-mae(new_days,[constant]*len(new_days))",
+        "checks": [
+          {
+            "label": {
+              "en": "Training estimate",
+              "ru": "Обученная оценка"
+            },
+            "expression": "constant==11 and fit_baseline([2,8])==5"
+          },
+          {
+            "label": {
+              "en": "Correct absolute error",
+              "ru": "Верная абсолютная ошибка"
+            },
+            "expression": "abs(mae(new_days,[constant]*3)-7/3)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Baseline improvement",
+              "ru": "Улучшение над baseline"
+            },
+            "expression": "abs(improvement-29/3)<1e-9"
+          }
+        ]
       }
     },
     {
@@ -226,6 +295,21 @@
             "en": "Use training data to fit parameters, validation to choose hyperparameters, and the untouched test set to estimate final performance. For time series split chronologically; for repeated users split by group. A randomly split duplicate user can leak identity across portions.",
             "ru": "Обучающая выборка определяет параметры, валидационная — гиперпараметры, тестовая — итоговую оценку. Для временных рядов разделяйте по времени, для повторяющихся пользователей — по группам. Иначе модель может узнать пользователя из обучающей части."
           }
+        },
+        {
+          "id": "ml-foundations-split-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked split.** Suppose 10 plants are measured at different times. Before any modeling, assign rows 0–5 to train, 6–7 to validation, and 8–9 to test. Fit a scaler only on the first six measurements, even though the next four are available in the file. Use validation to choose a decision threshold. Test labels are revealed only after the approach is frozen. In the project, the data are sorted by species, so use a class-stratified split, with row indices retained and disjoint. For independent plants this avoids an accidentally single-class test set; for repeated measurements of one plant, group by plant instead.",
+            "ru": "**Разбираем разбиение.** Допустим, 10 растений измерены в разное время. До моделирования назначьте строки 0–5 в train, 6–7 в validation и 8–9 в test. Найдите статистики масштабирования только на первых шести измерениях, даже если остальные доступны в файле. На валидации выберите порог. Тестовые метки раскрывайте после фиксации подхода. В проекте данные отсортированы по видам, поэтому используйте стратификацию по классу, сохраняя непересекающиеся индексы строк. Для независимых растений так тест не окажется одноклассовым; для повторных измерений одного растения нужна группировка по растению."
+          }
+        },
+        {
+          "id": "ml-foundations-split-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "rows=list(range(10))\ntrain,val,test=rows[:6],rows[6:8],rows[8:]\nassert not(set(train)&set(val) or set(train)&set(test) or set(val)&set(test))\nprint(train,val,test)"
         },
         {
           "id": "ml-foundations-split-reference",
@@ -291,6 +375,50 @@
           "en": "The test set was not used to make decisions.",
           "ru": "Тестовая часть не участвовала в принятии решений."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-split-transfer",
+        "title": {
+          "en": "Avoid repeated-customer leakage",
+          "ru": "Исключите утечку через повторных клиентов"
+        },
+        "description": {
+          "en": "Rows are visits by the same customer. Create grouped train/validation/test indices: customers A and C belong to train, B to validation, D to test. Implement split_by_customer(rows,assignments) returning a dict with all 3 partitions. Preserve original row order; reject unknown assignments with ValueError.",
+          "ru": "Строки представляют визиты одних и тех же клиентов. Разбейте индексы по группам: клиенты A и C идут в train, B в validation, D в test. Реализуйте split_by_customer(rows,assignments), возвращающую словарь из трёх частей. Сохраните исходный порядок; неизвестное назначение вызывает ValueError."
+        },
+        "starter": "rows=[(\"A\",5),(\"B\",9),(\"A\",8),(\"D\",4),(\"C\",6),(\"B\",2),(\"C\",7),(\"D\",3)]\nassign={\"A\":\"train\",\"C\":\"train\",\"B\":\"val\",\"D\":\"test\"}\ndef split_by_customer(rows,assignments):\n    pass\nparts=None",
+        "hint": {
+          "en": "Enumerate visits; look up the customer rather than the row number. Initialize three empty lists.",
+          "ru": "Переберите визиты с индексами; ищите назначение клиента, а не номера строки. Создайте три пустых списка."
+        },
+        "explanation": {
+          "en": "All visits by a customer stay in one partition. This prevents a model from learning identity-specific signals on rows from the same customer in another partition. The validation and test partitions preserve input order.",
+          "ru": "Все визиты клиента остаются в одной части. Это не позволяет модели узнать сигнал конкретного клиента по строкам из другой части. Валидация и тест сохраняют исходный порядок."
+        },
+        "solution": "rows=[(\"A\",5),(\"B\",9),(\"A\",8),(\"D\",4),(\"C\",6),(\"B\",2),(\"C\",7),(\"D\",3)]\nassign={\"A\":\"train\",\"C\":\"train\",\"B\":\"val\",\"D\":\"test\"}\ndef split_by_customer(rows,assignments):\n    parts={\"train\":[],\"val\":[],\"test\":[]}\n    for i,(customer,_) in enumerate(rows):\n        kind=assignments.get(customer)\n        if kind not in parts: raise ValueError(\"unknown partition\")\n        parts[kind].append(i)\n    return parts\nparts=split_by_customer(rows,assign)",
+        "checks": [
+          {
+            "label": {
+              "en": "Correct grouping and order",
+              "ru": "Верная группировка и порядок"
+            },
+            "expression": "parts=={\"train\":[0,2,4,6],\"val\":[1,5],\"test\":[3,7]}"
+          },
+          {
+            "label": {
+              "en": "Every visit exactly once",
+              "ru": "Каждый визит ровно один раз"
+            },
+            "expression": "sorted(i for ids in parts.values() for i in ids)==list(range(len(rows)))"
+          },
+          {
+            "label": {
+              "en": "Works on different visits",
+              "ru": "Работает на других визитах"
+            },
+            "expression": "split_by_customer([(\"Z\",7),(\"Q\",3),(\"Z\",1)],{\"Z\":\"test\",\"Q\":\"val\"})=={\"train\":[],\"val\":[1],\"test\":[0,2]}"
+          }
+        ]
       }
     },
     {
@@ -319,6 +447,21 @@
             "en": "In k-fold validation each fold is held out once. Report the mean and variation, not only the best fold. Stratification preserves class proportions approximately; grouped folds prevent duplicate subjects crossing boundaries. Hyperparameter searches must run inside the training partition.",
             "ru": "В k-fold каждый блок по очереди становится валидационным. Сообщайте среднее и разброс, а не лучший результат. Стратификация приблизительно сохраняет доли классов, групповые фолды разделяют участников. Подбор гиперпараметров выполняется внутри обучающей части."
           }
+        },
+        {
+          "id": "ml-foundations-cross-validation-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** A six-row training set can be split into three held-out pairs. Train a separate model on the four non-held-out rows each time. If the three validation accuracies are 0.50, 1.00, and 0.50, the result is 0.667, not 1.00. Keep the final test separate from these folds. In real work choose stratified, grouped or temporal folds to match how unseen samples arrive.",
+            "ru": "**Разобранный пример.** Шесть train-строк делим на три пары. Каждый раз обучаем отдельную модель на четырёх остальных строках. Если accuracy на трёх валидациях равна 0,50, 1,00 и 0,50, результат — 0,667, а не 1,00. Финальный тест отделён от этих фолдов. В реальной работе выбирайте стратифицированные, групповые или временные фолды по способу появления новых объектов."
+          }
+        },
+        {
+          "id": "ml-foundations-cross-validation-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "scores=[.5,1,.5]\nprint(round(sum(scores)/len(scores),3))"
         },
         {
           "id": "ml-foundations-cross-validation-formula",
@@ -389,6 +532,57 @@
           "en": "Repeated entities create optimistic validation.",
           "ru": "Повторные объекты завышают оценку."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-cross-validation-transfer",
+        "title": {
+          "en": "Aggregate uneven validation folds",
+          "ru": "Обобщите неравные валидационные фолды"
+        },
+        "description": {
+          "en": "A cross-validation experiment produces folds of different sizes: 2/3, 7/10, 3/4 correct. Implement summarize(folds) returning (mean_fold_accuracy, pooled_accuracy); each fold is (correct,total). Calculate both, explain why they differ.",
+          "ru": "Эксперимент CV дал фолды разного размера: 2/3, 7/10, 3/4 верных. Реализуйте summarize(folds), возвращающую (mean_fold_accuracy, pooled_accuracy); фолд представлен (correct,total). Вычислите обе величины и объясните различие."
+        },
+        "starter": "folds=[(2,3),(7,10),(3,4)]\ndef summarize(folds):\n    pass\nsummary=None",
+        "hint": {
+          "en": "Mean-fold weights each fold equally; pooled accuracy weights each observation equally.",
+          "ru": "Среднее по фолдам одинаково взвешивает фолды; pooled accuracy — отдельные наблюдения."
+        },
+        "explanation": {
+          "en": "Mean-fold equals (2/3+7/10+3/4)/3≈0.7056. Pooled equals 12/17≈0.70588. Different sizes can create different summaries; neither is the best fold and the reporting convention must be recorded.",
+          "ru": "Среднее по фолдам (2/3+7/10+3/4)/3≈0,7056. Pooled=12/17≈0,70588. Разный размер может менять агрегат; ни один из показателей не является лучшим фолдом, выбранное правило надо сообщать."
+        },
+        "solution": "folds=[(2,3),(7,10),(3,4)]\ndef summarize(folds):\n    return sum(c/n for c,n in folds)/len(folds),sum(c for c,n in folds)/sum(n for c,n in folds)\nsummary=summarize(folds)",
+        "checks": [
+          {
+            "label": {
+              "en": "Mean across folds",
+              "ru": "Среднее по фолдам"
+            },
+            "expression": "abs(summary[0]-(2/3+7/10+3/4)/3)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Pooled accuracy",
+              "ru": "Общая accuracy"
+            },
+            "expression": "abs(summary[1]-12/17)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Equal-sized folds agree",
+              "ru": "Равные размеры дают совпадение"
+            },
+            "expression": "summarize([(1,4),(3,4)])==(.5,.5)"
+          },
+          {
+            "label": {
+              "en": "Uneven folds can disagree strongly",
+              "ru": "Неравные фолды могут различаться"
+            },
+            "expression": "summarize([(1,1),(0,9)])==(.5,.1)"
+          }
+        ]
       }
     },
     {
@@ -419,6 +613,21 @@
           }
         },
         {
+          "id": "ml-foundations-regression-metrics-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** For measured plant masses [10, 20, 30] and predictions [12, 18, 36], errors are [-2, 2, -6]. MAE=(2+2+6)/3=3.33 grams; MSE=(4+4+36)/3=14.67 grams squared; RMSE≈3.83 grams. If the baseline predicts 20, its MSE is 66.67. The model improves on that baseline. Always calculate both methods on the same held-out rows.",
+            "ru": "**Разобранный пример.** Масса растений [10, 20, 30], прогнозы [12, 18, 36], остатки [-2, 2, -6]. MAE=(2+2+6)/3=3,33 г; MSE=(4+4+36)/3=14,67 г²; RMSE≈3,83 г. Если baseline предсказывает 20, его MSE равна 66,67. Модель лучше ориентира. Всегда считайте обе оценки по одним отложенным строкам."
+          }
+        },
+        {
+          "id": "ml-foundations-regression-metrics-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import math\ny=[10,20,30]\np=[12,18,36]\nerr=[a-b for a,b in zip(y,p)]\nprint(sum(map(abs,err))/3,math.sqrt(sum(v*v for v in err)/3))"
+        },
+        {
           "id": "ml-foundations-regression-metrics-formula",
           "type": "math",
           "latex": "MAE=\\frac1n\\sum_i|y_i-\\hat y_i|"
@@ -431,6 +640,21 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-foundations-regression-metrics-graph-note",
+          "type": "markdown",
+          "text": {
+            "en": "Compare errors rather than only the mean. Large residuals may dominate RMSE.",
+            "ru": "Сравните распределение остатков, а не только среднее. Крупные ошибки могут доминировать в RMSE."
+          }
+        },
+        {
+          "id": "ml-foundations-regression-metrics-graph",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "actual=[10,12,14,16,18,20,22,24,26,28]\npred=[11,12,16,15,18,18,22,25,26,19]\nerrors=[a-b for a,b in zip(actual,pred)]\nhistogram(errors,bins=6,title=\"Residual distribution\",xlabel=\"Measured - predicted\")"
         }
       ],
       "exercise": {
@@ -487,6 +711,57 @@
           "en": "Squaring grows faster than absolute value.",
           "ru": "Квадрат растёт быстрее модуля."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-regression-metrics-transfer",
+        "title": {
+          "en": "Choose robust metrics for delivery delays",
+          "ru": "Выберите метрики задержки доставки"
+        },
+        "description": {
+          "en": "Actual delays are [10,10,10,10] minutes. Two models predict [10,10,10,18] and [13,13,13,13]. Implement errors(y,p) returning (MAE,RMSE). Identify which model wins by MAE and which by RMSE.",
+          "ru": "Реальные задержки [10,10,10,10] минут. Две модели предсказывают [10,10,10,18] и [13,13,13,13]. Реализуйте errors(y,p), возвращающую (MAE,RMSE). Определите модель с меньшей MAE и меньшей RMSE."
+        },
+        "starter": "y=[10,10,10,10]\nmodels={\"A\":[10,10,10,18],\"B\":[13,13,13,13]}\ndef errors(y,p):\n    pass\nwinner_mae=None\nwinner_rmse=None",
+        "hint": {
+          "en": "Use absolute errors for MAE; square first, average then square-root for RMSE. Compare the same rows.",
+          "ru": "Для MAE возьмите модули; для RMSE — квадраты, среднее и корень. Сравнивайте одинаковые строки."
+        },
+        "explanation": {
+          "en": "A has MAE=2, RMSE=4, while B has MAE=RMSE=3. A wins on average absolute delay error, B wins when large misses matter more. Choose the metric before looking at final test performance.",
+          "ru": "A имеет MAE=2, RMSE=4; B — MAE=RMSE=3. A лучше по средней абсолютной ошибке задержки, B лучше при более сильном штрафе за большие ошибки. Выбирайте метрику до просмотра итогового теста."
+        },
+        "solution": "import math\ny=[10,10,10,10]\nmodels={\"A\":[10,10,10,18],\"B\":[13,13,13,13]}\ndef errors(y,p):\n    e=[a-b for a,b in zip(y,p)]\n    return sum(abs(v) for v in e)/len(e),math.sqrt(sum(v*v for v in e)/len(e))\nwinner_mae=min(models,key=lambda k:errors(y,models[k])[0])\nwinner_rmse=min(models,key=lambda k:errors(y,models[k])[1])",
+        "checks": [
+          {
+            "label": {
+              "en": "Model A metrics",
+              "ru": "Метрики A"
+            },
+            "expression": "errors(y,models[\"A\"])==(2,4)"
+          },
+          {
+            "label": {
+              "en": "Model B metrics",
+              "ru": "Метрики B"
+            },
+            "expression": "errors(y,models[\"B\"])==(3,3)"
+          },
+          {
+            "label": {
+              "en": "Different winners",
+              "ru": "Разные победители"
+            },
+            "expression": "winner_mae==\"A\" and winner_rmse==\"B\""
+          },
+          {
+            "label": {
+              "en": "Perfect prediction",
+              "ru": "Точный прогноз"
+            },
+            "expression": "errors([1,3],[1,3])==(0,0)"
+          }
+        ]
       }
     },
     {
@@ -517,6 +792,21 @@
           }
         },
         {
+          "id": "ml-foundations-classification-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** Let class 1 be virginica, and let four plants have labels [1,0,1,0] while we predict [1,1,0,0]. TP=1, FP=1, FN=1, TN=1. Accuracy is 2/4; precision is 1/(1+1); recall is 1/(1+1). If a model never predicts class 1, recall is zero, and precision is undefined mathematically; in this course return zero when the denominator is zero and document that convention.",
+            "ru": "**Разобранный пример.** Класс 1 — virginica; четыре истинные метки [1,0,1,0], прогнозы [1,1,0,0]. TP=1, FP=1, FN=1, TN=1. Accuracy=2/4; precision=1/(1+1); recall=1/(1+1). Если модель вообще не предсказывает класс 1, recall равен нулю, а precision формально не определена; в этом курсе возвращаем ноль при нулевом знаменателе и явно фиксируем правило."
+          }
+        },
+        {
+          "id": "ml-foundations-classification-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "y=[1,0,1,0]\np=[1,1,0,0]\ntp=sum(a==b==1 for a,b in zip(y,p))\nfp=sum(a==0 and b==1 for a,b in zip(y,p))\nfn=sum(a==1 and b==0 for a,b in zip(y,p))\ntn=sum(a==b==0 for a,b in zip(y,p))\nprint(tp,fp,fn,tn)"
+        },
+        {
           "id": "ml-foundations-classification-formula",
           "type": "math",
           "latex": "F_1=\\frac{2PR}{P+R}"
@@ -544,6 +834,11 @@
           "language": "python",
           "runtime": "local",
           "code": "from sklearn.metrics import classification_report\ny_true = [0, 1, 1, 0, 1]\ny_pred = [0, 1, 0, 1, 1]\nprint(classification_report(y_true, y_pred, zero_division=0))"
+        },
+        {
+          "id": "interactive-experiment",
+          "type": "visualization",
+          "kind": "confusion"
         }
       ],
       "exercise": {
@@ -600,6 +895,50 @@
           "en": "Recall divides true positives by all actual positives.",
           "ru": "Recall делит TP на все реальные положительные."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-classification-transfer",
+        "title": {
+          "en": "Classify maintenance requests",
+          "ru": "Классифицируйте заявки на обслуживание"
+        },
+        "description": {
+          "en": "Label 1 means an equipment maintenance request is urgent. Implement report(y,p) returning (TP,FP,FN,TN,precision,recall,F1), set undefined precision/recall/F1 to zero. Use new predicted labels to calculate the costs of missed urgent jobs.",
+          "ru": "Метка 1 означает срочную заявку на обслуживание оборудования. Реализуйте report(y,p), возвращающую (TP,FP,FN,TN,precision,recall,F1), неопределённые метрики заменяйте нулями. По новым прогнозам оцените риск пропущенных срочных заявок."
+        },
+        "starter": "y=[1,0,1,1,0,0]\np=[0,0,1,1,1,0]\ndef report(y,p):\n    pass\nresult=None",
+        "hint": {
+          "en": "Count the four outcomes with zip, then use denominators TP+FP and TP+FN. F1 uses both precision and recall.",
+          "ru": "Подсчитайте четыре исхода через zip и используйте знаменатели TP+FP и TP+FN. F1 использует precision и recall."
+        },
+        "explanation": {
+          "en": "TP=2, FP=1, FN=1, TN=2. Precision and recall are both 2/3, so F1 is 2/3. A classifier with no predicted positives has zero precision under the documented convention.",
+          "ru": "TP=2, FP=1, FN=1, TN=2. Precision и recall равны 2/3, поэтому F1 равно 2/3. При отсутствии положительных прогнозов precision равна нулю по оговорённому правилу."
+        },
+        "solution": "y=[1,0,1,1,0,0]\np=[0,0,1,1,1,0]\ndef report(y,p):\n    tp=sum(a==b==1 for a,b in zip(y,p))\n    fp=sum(a==0 and b==1 for a,b in zip(y,p))\n    fn=sum(a==1 and b==0 for a,b in zip(y,p))\n    tn=sum(a==b==0 for a,b in zip(y,p))\n    pr=tp/(tp+fp) if tp+fp else 0\n    re=tp/(tp+fn) if tp+fn else 0\n    f1=2*pr*re/(pr+re) if pr+re else 0\n    return tp,fp,fn,tn,pr,re,f1\nresult=report(y,p)",
+        "checks": [
+          {
+            "label": {
+              "en": "Confusion matrix",
+              "ru": "Матрица ошибок"
+            },
+            "expression": "result[:4]==(2,1,1,2)"
+          },
+          {
+            "label": {
+              "en": "All classification metrics",
+              "ru": "Все метрики классификации"
+            },
+            "expression": "all(abs(v-2/3)<1e-9 for v in result[4:])"
+          },
+          {
+            "label": {
+              "en": "Zero-division case",
+              "ru": "Случай нулевого знаменателя"
+            },
+            "expression": "report([1,0],[0,0])==(0,0,1,1,0,0,0)"
+          }
+        ]
       }
     },
     {
@@ -630,6 +969,21 @@
           }
         },
         {
+          "id": "ml-foundations-thresholds-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** A classifier outputs scores [0.2,0.45,0.7,0.8] for labels [0,1,1,0]. At threshold 0.5, predictions are [0,0,1,1]: one missed positive and one false alarm. At 0.4, predictions are [0,1,1,1]: no miss, one false alarm. If a miss costs five times a false alarm, 0.4 is preferable on this validation set. A raw score is not necessarily a calibrated probability. Choose the threshold before final testing.",
+            "ru": "**Разобранный пример.** Оценки классификатора [0.2,0.45,0.7,0.8], метки [0,1,1,0]. При пороге 0.5 прогнозы [0,0,1,1]: один пропуск и одно ложное срабатывание. При 0.4 получаем [0,1,1,1]: без пропусков и с одним ложным срабатыванием. Если пропуск стоит в пять раз дороже ложного срабатывания, на данной валидации предпочтительнее 0.4. Сырая оценка не обязательно является калиброванной вероятностью. Выберите порог до финального теста."
+          }
+        },
+        {
+          "id": "ml-foundations-thresholds-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "scores=[.2,.45,.7,.8]\ny=[0,1,1,0]\nfor threshold in [.4,.5]:\n    p=[int(s>=threshold) for s in scores]\n    cost=sum(5 if a==1 and b==0 else 1 if a==0 and b==1 else 0 for a,b in zip(y,p))\n    print(threshold,cost)"
+        },
+        {
           "id": "ml-foundations-thresholds-formula",
           "type": "math",
           "latex": "BS=\\frac1n\\sum_i(p_i-y_i)^2"
@@ -642,6 +996,21 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-foundations-thresholds-graph-note",
+          "type": "markdown",
+          "text": {
+            "en": "Plot the cost on validation at several thresholds. Pick minimum before looking at test.",
+            "ru": "Постройте цену ошибки на валидации для разных порогов. Выберите минимум до теста."
+          }
+        },
+        {
+          "id": "ml-foundations-thresholds-graph",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "scores=[.2,.45,.7,.8]\ny=[0,1,1,0]\npoints=[]\nfor t in [i/20 for i in range(21)]:\n    p=[int(s>=t) for s in scores]\n    cost=sum(5 if a==1 and b==0 else 1 if a==0 and b==1 else 0 for a,b in zip(y,p))\n    points.append((t,cost))\nplot(points,kind=\"line\",title=\"Validation cost\",xlabel=\"Threshold\",ylabel=\"Cost\")"
         }
       ],
       "exercise": {
@@ -698,6 +1067,57 @@
           "en": "More cases qualify as positive.",
           "ru": "Больше объектов становятся положительными."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-thresholds-transfer",
+        "title": {
+          "en": "Choose a review threshold",
+          "ru": "Выберите порог проверки"
+        },
+        "description": {
+          "en": "A review team receives four scored documents with labels [0,1,0,1], probabilities [.25,.45,.6,.9]. Implement cost(scores,labels,threshold,fp_cost,fn_cost) and choose_threshold(...), testing candidates [.3,.5,.7] by weighted cost; prefer lower threshold on ties. Compare costs FP=1 FN=5 and FP=5 FN=1.",
+          "ru": "Команда получает четыре документа с истинными метками [0,1,0,1] и вероятностями [.25,.45,.6,.9]. Реализуйте cost(scores,labels,threshold,fp_cost,fn_cost) и choose_threshold(...), проверяющие пороги [.3,.5,.7] по взвешенной цене; при равенстве выбирайте меньший порог. Сравните FP=1 FN=5 и FP=5 FN=1."
+        },
+        "starter": "scores=[.25,.45,.6,.9]\ny=[0,1,0,1]\ncandidates=[.3,.5,.7]\ndef cost(scores,y,threshold,fp_cost,fn_cost):\n    pass\ndef choose_threshold(scores,y,candidates,fp_cost,fn_cost):\n    pass",
+        "hint": {
+          "en": "Predicted positive means score >= threshold; FP and FN have distinct costs. Use tuple (cost,threshold) as ordering key.",
+          "ru": "Положительный прогноз — score >= threshold; FP и FN имеют разные цены. Используйте ключ сортировки (цена, порог)."
+        },
+        "explanation": {
+          "en": "At .3 there is one FP and no FN; at .5 one FP and one FN; at .7 no FP and one FN. Thus costly misses select .3, costly false alarms select .7. Threshold choice depends on cost assumptions and must happen on validation.",
+          "ru": "При .3 один FP без FN; при .5 один FP и один FN; при .7 без FP, но один FN. Поэтому дорогие пропуски дают .3, дорогие ложные тревоги — .7. Порог зависит от цены ошибок и выбирается на валидации."
+        },
+        "solution": "scores=[.25,.45,.6,.9]\ny=[0,1,0,1]\ncandidates=[.3,.5,.7]\ndef cost(scores,y,threshold,fp_cost,fn_cost):\n    return sum(fp_cost if a==0 and s>=threshold else fn_cost if a==1 and s<threshold else 0 for s,a in zip(scores,y))\ndef choose_threshold(scores,y,candidates,fp_cost,fn_cost):\n    return min(candidates,key=lambda t:(cost(scores,y,t,fp_cost,fn_cost),t))",
+        "checks": [
+          {
+            "label": {
+              "en": "Expensive misses",
+              "ru": "Дорогие пропуски"
+            },
+            "expression": "choose_threshold(scores,y,candidates,1,5)==.3"
+          },
+          {
+            "label": {
+              "en": "Expensive false alarms",
+              "ru": "Дорогие ложные тревоги"
+            },
+            "expression": "choose_threshold(scores,y,candidates,5,1)==.7"
+          },
+          {
+            "label": {
+              "en": "Tie rule",
+              "ru": "Правило равенства"
+            },
+            "expression": "choose_threshold(scores,y,[.7,.3],1,1)==.3"
+          },
+          {
+            "label": {
+              "en": "Correct combined cost",
+              "ru": "Корректная общая цена"
+            },
+            "expression": "cost(scores,y,.5,1,5)==6"
+          }
+        ]
       }
     },
     {
@@ -725,6 +1145,14 @@
           "text": {
             "en": "Grid search evaluates Cartesian combinations of a discrete parameter grid; total runs grow multiplicatively. Random search samples from distributions or lists, often exploring more distinct values of influential parameters under a fixed budget. Both require a validation scheme and fixed scoring protocol. Fit preprocessing inside each fold, record seeds and reserve a final test.",
             "ru": "Grid search перебирает декартово произведение сетки параметров; число запусков растёт мультипликативно. Random search берёт случайные значения из распределений или списков и при фиксированном бюджете часто исследует больше значений важных параметров. Оба требуют схемы валидации и метрики. Обучайте предобработку внутри фолдов, фиксируйте seed и оставляйте финальный тест."
+          }
+        },
+        {
+          "id": "ml-foundations-search-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked experiment.** First fix the split, baseline, metric and random seed. If depth has 3 possible values and learning rate has 4, the exhaustive grid contains 12 configurations. Three CV folds give 36 fits, plus a final refit. A random budget of 5 configurations yields 15 fits. Compare like-for-like; never choose a candidate from the final test score.",
+            "ru": "**Разобранный эксперимент.** Сначала фиксируйте разбиение, baseline, метрику и seed. Если глубина имеет 3 значения, а learning rate — 4, полная сетка содержит 12 настроек. При трёх CV-фолдах это 36 обучений плюс итоговое переобучение. Случайный бюджет пяти настроек требует 15 обучений. Сравнивайте сопоставимые варианты; не выбирайте кандидата по финальному тесту."
           }
         },
         {
@@ -825,6 +1253,50 @@
           "en": "Grid evaluates every combination.",
           "ru": "Сетка проверяет все комбинации."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-search-transfer",
+        "title": {
+          "en": "Select among regularization candidates",
+          "ru": "Выберите кандидат регуляризации"
+        },
+        "description": {
+          "en": "Three configurations were evaluated on the same two validation folds. Select the one with lowest mean validation loss; break ties by smaller C. Implement select(results), where each item is (C, losses). Also compute fits needed for a grid of 3 C values × 2 gamma values × 4 folds, excluding refit.",
+          "ru": "Три настройки оценены на одинаковых двух валидационных фолдах. Выберите наименьшую среднюю валидационную ошибку; при равенстве меньший C. Реализуйте select(results), где элемент (C, losses). Вычислите число обучений для 3 C × 2 gamma × 4 фолда без итогового переобучения."
+        },
+        "starter": "results=[(.1,[.40,.36]),(1,[.30,.28]),(10,[.20,.50])]\ndef select(results):\n    pass\ndef num_fits(c_count,gamma_count,folds):\n    pass\nbest=None",
+        "hint": {
+          "en": "The score is mean loss, not best fold. Grid search multiplies configuration counts by fold count.",
+          "ru": "Оценка — средняя ошибка, а не лучший фолд. Grid search умножает число конфигураций на число фолдов."
+        },
+        "explanation": {
+          "en": "C=.1 has mean .38; C=1 .29; C=10 .35 despite one unusually high-quality fold. Select C=1. Grid cost is 3×2×4=24 fits.",
+          "ru": "C=.1 имеет среднюю .38; C=1 .29; C=10 .35, несмотря на один удачный фолд. Выбираем C=1. Цена сетки 3×2×4=24 обучения."
+        },
+        "solution": "results=[(.1,[.40,.36]),(1,[.30,.28]),(10,[.20,.50])]\ndef select(results):\n    return min(results,key=lambda item:(sum(item[1])/len(item[1]),item[0]))[0]\ndef num_fits(c_count,gamma_count,folds):\n    return c_count*gamma_count*folds\nbest=select(results)",
+        "checks": [
+          {
+            "label": {
+              "en": "Validation choice",
+              "ru": "Выбор по валидации"
+            },
+            "expression": "best==1"
+          },
+          {
+            "label": {
+              "en": "Tie uses lower parameter",
+              "ru": "Равенство в пользу меньшего параметра"
+            },
+            "expression": "select([(10,[.2,.2]),(.1,[.2,.2])])==.1"
+          },
+          {
+            "label": {
+              "en": "Grid fit budget",
+              "ru": "Бюджет grid search"
+            },
+            "expression": "num_fits(3,2,4)==24 and num_fits(5,1,2)==10"
+          }
+        ]
       }
     },
     {
@@ -852,6 +1324,14 @@
           "text": {
             "en": "Nested CV separates outer evaluation folds from inner hyperparameter selection. For each outer fold, train and evaluate inner candidates only using the outer training subset, choose the best settings and refit on that subset, then evaluate once on the held-out outer portion. Aggregate outer scores and spread. This measures the selection procedure, not the score of one candidate chosen from all outer test folds.",
             "ru": "Вложенная CV отделяет внешние фолды оценки от внутренних фолдов подбора. Для каждого внешнего фолда обучайте и оценивайте кандидатов только на внешней обучающей части, выбирайте настройки, переобучайте на этой части и один раз оценивайте на внешнем отложенном фолде. Обобщите оценки и разброс. Это оценка процедуры подбора, а не результата одного кандидата, выбранного по внешним тестовым фолдам."
+          }
+        },
+        {
+          "id": "ml-foundations-nested-cv-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked experiment.** For outer fold A, keep A entirely hidden. Split B+C into inner folds, select the parameter on their inner validation results, refit on B+C, then evaluate on A once. Repeat for outer B and C. Outer metrics therefore estimate the procedure that chooses parameters, not one fixed setting. For a small first project, a single train/validation/test split is sufficient, and the same principle applies.",
+            "ru": "**Разобранный эксперимент.** Для внешнего фолда A полностью скрываем A. Делим B+C на внутренние фолды, выбираем параметр по внутренней валидации, переобучаем на B+C и один раз оцениваем на A. Повторяем для внешних B и C. Внешние оценки характеризуют процедуру выбора параметров, не одну фиксированную настройку. Для небольшого первого проекта достаточно train/validation/test, принцип тот же."
           }
         },
         {
@@ -947,78 +1427,151 @@
           "en": "This leaks outer evaluation into search.",
           "ru": "Это создаёт утечку внешней оценки в подбор."
         }
+      },
+      "transfer": {
+        "id": "ml-foundations-nested-cv-transfer",
+        "title": {
+          "en": "Check nested split isolation",
+          "ru": "Проверьте изоляцию вложенных фолдов"
+        },
+        "description": {
+          "en": "Outer train indices are [0,2,4,6] and outer test [1,3,5,7]. Implement inner_splits(outer_train, k) that rotates k validation subsets of actual outer train indices. Return (inner_train, inner_val) pairs; preserve order. Show no held-out outer index is present in any inner fold.",
+          "ru": "Внешний train имеет индексы [0,2,4,6], внешний test [1,3,5,7]. Реализуйте inner_splits(outer_train,k), чередующую k валидационных подмножеств именно внешнего train. Верните пары (inner_train,inner_val), сохраняя порядок. Убедитесь, что ни один внешний test индекс не присутствует во внутренних фолдах."
+        },
+        "starter": "outer_train=[0,2,4,6]\nouter_test=[1,3,5,7]\ndef inner_splits(outer_train,k):\n    pass\nfolds=None",
+        "hint": {
+          "en": "Partition by position inside outer_train, not by global index modulo. Inner folds must never draw from the outer test list.",
+          "ru": "Разделяйте по позиции во внешнем train, а не по остатку глобального индекса. Внутренние фолды не должны брать данные из внешнего test."
+        },
+        "explanation": {
+          "en": "Outer train positions rotate through validation and all other positions become inner train. Each outer train observation is validated exactly once; all outer test observations remain unseen until outer evaluation.",
+          "ru": "Позиции внешнего train по очереди идут во внутреннюю валидацию, остальные — во внутренний train. Каждый внешний train-объект оценивается один раз, все внешние test-объекты остаются скрытыми до внешней оценки."
+        },
+        "solution": "outer_train=[0,2,4,6]\nouter_test=[1,3,5,7]\ndef inner_splits(outer_train,k):\n    return [([x for pos,x in enumerate(outer_train) if pos%k!=i],[x for pos,x in enumerate(outer_train) if pos%k==i]) for i in range(k)]\nfolds=inner_splits(outer_train,2)",
+        "checks": [
+          {
+            "label": {
+              "en": "Correct inner folds",
+              "ru": "Верные внутренние фолды"
+            },
+            "expression": "folds==[([2,6],[0,4]),([0,4],[2,6])]"
+          },
+          {
+            "label": {
+              "en": "No outer test leakage",
+              "ru": "Нет утечки внешнего теста"
+            },
+            "expression": "all(not set(tr+va)&set(outer_test) for tr,va in folds)"
+          },
+          {
+            "label": {
+              "en": "Validation coverage",
+              "ru": "Покрытие валидации"
+            },
+            "expression": "sorted(x for tr,va in folds for x in va)==outer_train"
+          },
+          {
+            "label": {
+              "en": "Different indices and fold count",
+              "ru": "Другие индексы и число фолдов"
+            },
+            "expression": "inner_splits([11,22,33],3)==[([22,33],[11]),([11,33],[22]),([11,22],[33])]"
+          }
+        ]
       }
     }
   ],
   "project": {
     "id": "ml-foundations-project",
     "title": {
-      "en": "Choose a model for a screening tool",
-      "ru": "Выберите модель для скрининга"
+      "en": "Predict iris species from petal measurements",
+      "ru": "Определите вид ириса по измерениям лепестка"
     },
     "summary": {
-      "en": "Compare false-negative costs before choosing a threshold.",
-      "ru": "Сравните цену пропусков перед выбором порога."
+      "en": "Use 100 real Iris measurements (versicolor and virginica), two continuous features, and a train/validation/test workflow. No external Python package or download is needed.",
+      "ru": "Используйте 100 реальных измерений Iris (versicolor и virginica), два непрерывных признака и полный цикл train/validation/test. Внешний пакет или скачивание не требуется."
     },
     "steps": [
       {
-        "en": "Reserve a final test set.",
-        "ru": "Отложите финальную тестовую выборку."
+        "en": "Read the dataset citation, inspect units and target coding. The two selected species have 50 rows each.",
+        "ru": "Изучите источник, единицы измерения и кодирование цели. У каждого выбранного вида по 50 строк."
       },
       {
-        "en": "Compare threshold costs on validation.",
-        "ru": "Сравните стоимость порогов на валидации."
+        "en": "Use the supplied stratified split: 60 train, 20 validation, 20 test. Never inspect test performance while selecting thresholds.",
+        "ru": "Используйте стратифицированное разбиение 60/20/20. Не проверяйте качество на тесте при выборе порога."
       },
       {
-        "en": "Report assumptions and confusion counts.",
-        "ru": "Опишите допущения и матрицу ошибок."
+        "en": "Fit the majority baseline from training labels. Ties predict zero.",
+        "ru": "Обучите baseline большинства по train. При равенстве прогнозируйте ноль."
       },
       {
-        "en": "Run the browser practice and verify every check; change data to investigate robustness.",
-        "ru": "Выполните браузерное задание, пройдите все проверки, измените данные для анализа устойчивости."
+        "en": "Generate threshold candidates from adjacent distinct training measurements for each feature (in feature order, ascending thresholds). Score candidates on validation; choose first maximum.",
+        "ru": "Сформируйте пороги между соседними различными train-значениями для каждого признака (по порядку признаков, пороги по возрастанию). Оцените на validation, выберите первый максимум."
+      },
+      {
+        "en": "Freeze the selected feature and threshold. Report test accuracy for the fixed model and baseline once, then inspect test mistakes without retuning.",
+        "ru": "Зафиксируйте признак и порог. Один раз сообщите accuracy модели и baseline на тесте, затем проанализируйте ошибки без повторного подбора."
+      },
+      {
+        "en": "Explain whether the experiment generalizes to new gardens or species; this small benchmark does not establish that.",
+        "ru": "Объясните, распространяется ли эксперимент на другие сады или виды; этот небольшой benchmark этого не доказывает."
       }
     ],
     "exercise": {
       "id": "ml-foundations-project-practice",
       "title": {
-        "en": "Practice: Compute weighted error cost with FP=3 and FN=2, cost 1 and 5 respectively.",
-        "ru": "Практика: Рассчитайте стоимость FP=3 и FN=2, цены 1 и 5 соответственно."
+        "en": "Implement the full experiment",
+        "ru": "Реализуйте полный эксперимент"
       },
       "description": {
-        "en": "Compare thresholds on labeled validation scores. Implement evaluate(threshold) returning TP, FP, FN, TN and a cost that weighs FN five times FP. Pick the cheapest threshold from .3,.5,.7; ties use the lower threshold.",
-        "ru": "Сравните пороги на размеченной валидационной выборке. Реализуйте evaluate(threshold), возвращающую TP, FP, FN, TN и цену, где FN в пять раз дороже FP. Выберите лучший порог из .3,.5,.7; при равенстве — меньший."
+        "en": "Complete majority, predictions, accuracy and choose. Use the prepared split and report the frozen rule’s validation and test accuracy. Do not use test labels during selection.",
+        "ru": "Реализуйте majority, predictions, accuracy и choose. Используйте подготовленное разбиение, выведите accuracy правила на валидации и тесте. Не используйте тестовые метки при подборе."
       },
-      "starter": "scores=[.15,.25,.35,.45,.55,.65,.75,.85]\ny=[0,0,1,0,1,1,0,1]\ndef evaluate(threshold):\n    pass\nbest=None",
+      "starter": "rows=[(4.7, 1.4, 0), (4.5, 1.5, 0), (4.9, 1.5, 0), (4.0, 1.3, 0), (4.6, 1.5, 0), (4.5, 1.3, 0), (4.7, 1.6, 0), (3.3, 1.0, 0), (4.6, 1.3, 0), (3.9, 1.4, 0), (3.5, 1.0, 0), (4.2, 1.5, 0), (4.0, 1.0, 0), (4.7, 1.4, 0), (3.6, 1.3, 0), (4.4, 1.4, 0), (4.5, 1.5, 0), (4.1, 1.0, 0), (4.5, 1.5, 0), (3.9, 1.1, 0), (4.8, 1.8, 0), (4.0, 1.3, 0), (4.9, 1.5, 0), (4.7, 1.2, 0), (4.3, 1.3, 0), (4.4, 1.4, 0), (4.8, 1.4, 0), (5.0, 1.7, 0), (4.5, 1.5, 0), (3.5, 1.0, 0), (3.8, 1.1, 0), (3.7, 1.0, 0), (3.9, 1.2, 0), (5.1, 1.6, 0), (4.5, 1.5, 0), (4.5, 1.6, 0), (4.7, 1.5, 0), (4.4, 1.3, 0), (4.1, 1.3, 0), (4.0, 1.3, 0), (4.4, 1.2, 0), (4.6, 1.4, 0), (4.0, 1.2, 0), (3.3, 1.0, 0), (4.2, 1.3, 0), (4.2, 1.2, 0), (4.2, 1.3, 0), (4.3, 1.3, 0), (3.0, 1.1, 0), (4.1, 1.3, 0), (6.0, 2.5, 1), (5.1, 1.9, 1), (5.9, 2.1, 1), (5.6, 1.8, 1), (5.8, 2.2, 1), (6.6, 2.1, 1), (4.5, 1.7, 1), (6.3, 1.8, 1), (5.8, 1.8, 1), (6.1, 2.5, 1), (5.1, 2.0, 1), (5.3, 1.9, 1), (5.5, 2.1, 1), (5.0, 2.0, 1), (5.1, 2.4, 1), (5.3, 2.3, 1), (5.5, 1.8, 1), (6.7, 2.2, 1), (6.9, 2.3, 1), (5.0, 1.5, 1), (5.7, 2.3, 1), (4.9, 2.0, 1), (6.7, 2.0, 1), (4.9, 1.8, 1), (5.7, 2.1, 1), (6.0, 1.8, 1), (4.8, 1.8, 1), (4.9, 1.8, 1), (5.6, 2.1, 1), (5.8, 1.6, 1), (6.1, 1.9, 1), (6.4, 2.0, 1), (5.6, 2.2, 1), (5.1, 1.5, 1), (5.6, 1.4, 1), (6.1, 2.3, 1), (5.6, 2.4, 1), (5.5, 1.8, 1), (4.8, 1.8, 1), (5.4, 2.1, 1), (5.6, 2.4, 1), (5.1, 2.3, 1), (5.1, 1.9, 1), (5.9, 2.3, 1), (5.7, 2.5, 1), (5.2, 2.3, 1), (5.0, 1.9, 1), (5.2, 2.0, 1), (5.4, 2.3, 1), (5.1, 1.8, 1)]\n# Each row: petal length (cm), petal width (cm), label (0=versicolor, 1=virginica)\n# Original Fisher/UCI Iris, CC BY 4.0; extracted from scikit-learn load_iris.\nfrom random import Random\ndef split_indices(rows):\n    rng=Random(42)\n    train,val,test=[],[],[]\n    for label in (0,1):\n        ids=[i for i,r in enumerate(rows) if r[2]==label]\n        rng.shuffle(ids)\n        train.extend(ids[:30]); val.extend(ids[30:40]); test.extend(ids[40:])\n    return train,val,test\ntrain,val,test=split_indices(rows)\ndef majority(rows,indices):\n    pass\ndef predictions(rows,indices,feature,threshold):\n    pass\ndef accuracy(rows,indices,preds):\n    pass\ndef choose(rows,train,val):\n    pass\n# Implement, then compare baseline/model on the test only once.\nbaseline=None\nfeature=None\nthreshold=None\nval_score=None\ntest_score=None\nbaseline_test=None\n",
       "hint": {
-        "en": "Write reusable functions first, then evaluate them on the supplied data.",
-        "ru": "Сначала напишите переиспользуемые функции, затем проверьте их на предоставленных данных."
+        "en": "Use indices rather than copying rows; candidate thresholds are midpoints of sorted unique training values, and selection scores come from validation indices.",
+        "ru": "Работайте с индексами; пороги — середины между различными отсортированными значениями train, оценки — только на validation."
       },
       "explanation": {
-        "en": "The reference implementation separates reusable functions from the experiment. Its synthetic data are meant to test mechanics, not to establish real-world performance.",
-        "ru": "Эталон отделяет переиспользуемые функции от эксперимента. Синтетические данные проверяют механику, но не доказывают качество на реальных данных."
+        "en": "The trained majority baseline predicts zero, the selected one-feature threshold is chosen without test rows, then both are evaluated on the same untouched test. The invariance check changes only test data and ensures selection is unchanged.",
+        "ru": "Baseline большинства предсказывает ноль, порог по одному признаку выбран без тестовых строк, затем обе модели оцениваются на одном нетронутом тесте. Проверка инвариантности меняет только тест и убеждается, что выбор тот же."
       },
-      "solution": "scores=[.15,.25,.35,.45,.55,.65,.75,.85]\ny=[0,0,1,0,1,1,0,1]\ndef evaluate(threshold):\n    preds=[int(s>=threshold) for s in scores]\n    tp=sum(p==1 and v==1 for p,v in zip(preds,y))\n    fp=sum(p==1 and v==0 for p,v in zip(preds,y))\n    fn=sum(p==0 and v==1 for p,v in zip(preds,y))\n    tn=sum(p==0 and v==0 for p,v in zip(preds,y))\n    return tp,fp,fn,tn,fp+5*fn\nbest=min([.3,.5,.7],key=lambda t:evaluate(t)[-1])",
+      "solution": "rows=[(4.7, 1.4, 0), (4.5, 1.5, 0), (4.9, 1.5, 0), (4.0, 1.3, 0), (4.6, 1.5, 0), (4.5, 1.3, 0), (4.7, 1.6, 0), (3.3, 1.0, 0), (4.6, 1.3, 0), (3.9, 1.4, 0), (3.5, 1.0, 0), (4.2, 1.5, 0), (4.0, 1.0, 0), (4.7, 1.4, 0), (3.6, 1.3, 0), (4.4, 1.4, 0), (4.5, 1.5, 0), (4.1, 1.0, 0), (4.5, 1.5, 0), (3.9, 1.1, 0), (4.8, 1.8, 0), (4.0, 1.3, 0), (4.9, 1.5, 0), (4.7, 1.2, 0), (4.3, 1.3, 0), (4.4, 1.4, 0), (4.8, 1.4, 0), (5.0, 1.7, 0), (4.5, 1.5, 0), (3.5, 1.0, 0), (3.8, 1.1, 0), (3.7, 1.0, 0), (3.9, 1.2, 0), (5.1, 1.6, 0), (4.5, 1.5, 0), (4.5, 1.6, 0), (4.7, 1.5, 0), (4.4, 1.3, 0), (4.1, 1.3, 0), (4.0, 1.3, 0), (4.4, 1.2, 0), (4.6, 1.4, 0), (4.0, 1.2, 0), (3.3, 1.0, 0), (4.2, 1.3, 0), (4.2, 1.2, 0), (4.2, 1.3, 0), (4.3, 1.3, 0), (3.0, 1.1, 0), (4.1, 1.3, 0), (6.0, 2.5, 1), (5.1, 1.9, 1), (5.9, 2.1, 1), (5.6, 1.8, 1), (5.8, 2.2, 1), (6.6, 2.1, 1), (4.5, 1.7, 1), (6.3, 1.8, 1), (5.8, 1.8, 1), (6.1, 2.5, 1), (5.1, 2.0, 1), (5.3, 1.9, 1), (5.5, 2.1, 1), (5.0, 2.0, 1), (5.1, 2.4, 1), (5.3, 2.3, 1), (5.5, 1.8, 1), (6.7, 2.2, 1), (6.9, 2.3, 1), (5.0, 1.5, 1), (5.7, 2.3, 1), (4.9, 2.0, 1), (6.7, 2.0, 1), (4.9, 1.8, 1), (5.7, 2.1, 1), (6.0, 1.8, 1), (4.8, 1.8, 1), (4.9, 1.8, 1), (5.6, 2.1, 1), (5.8, 1.6, 1), (6.1, 1.9, 1), (6.4, 2.0, 1), (5.6, 2.2, 1), (5.1, 1.5, 1), (5.6, 1.4, 1), (6.1, 2.3, 1), (5.6, 2.4, 1), (5.5, 1.8, 1), (4.8, 1.8, 1), (5.4, 2.1, 1), (5.6, 2.4, 1), (5.1, 2.3, 1), (5.1, 1.9, 1), (5.9, 2.3, 1), (5.7, 2.5, 1), (5.2, 2.3, 1), (5.0, 1.9, 1), (5.2, 2.0, 1), (5.4, 2.3, 1), (5.1, 1.8, 1)]\n# Each row: petal length (cm), petal width (cm), label (0=versicolor, 1=virginica)\n# Original Fisher/UCI Iris, CC BY 4.0; extracted from scikit-learn load_iris.\nfrom random import Random\ndef split_indices(rows):\n    rng=Random(42)\n    train,val,test=[],[],[]\n    for label in (0,1):\n        ids=[i for i,r in enumerate(rows) if r[2]==label]\n        rng.shuffle(ids)\n        train.extend(ids[:30]); val.extend(ids[30:40]); test.extend(ids[40:])\n    return train,val,test\ntrain,val,test=split_indices(rows)\ndef majority(rows,indices):\n    count=sum(rows[i][2] for i in indices)\n    return int(count>len(indices)/2)\ndef predictions(rows,indices,feature,threshold):\n    return [int(rows[i][feature]>=threshold) for i in indices]\ndef accuracy(rows,indices,preds):\n    return sum(rows[i][2]==p for i,p in zip(indices,preds))/len(indices)\ndef choose(rows,train,val):\n    candidates=[]\n    for f in (0,1):\n        values=sorted(set(rows[i][f] for i in train))\n        for a,b in zip(values,values[1:]):\n            t=(a+b)/2\n            candidates.append((f,t))\n    # Candidates depend only on train measurements, scores only on validation labels.\n    return max(candidates,key=lambda ft:accuracy(rows,val,predictions(rows,val,*ft)))\nbaseline=majority(rows,train)\nfeature,threshold=choose(rows,train,val)\nval_score=accuracy(rows,val,predictions(rows,val,feature,threshold))\ntest_score=accuracy(rows,test,predictions(rows,test,feature,threshold))\nbaseline_test=accuracy(rows,test,[baseline]*len(test))\nprint(\"model\",feature,threshold,\"validation\",val_score,\"test\",test_score,\"baseline test\",baseline_test)\n",
       "checks": [
         {
           "label": {
-            "en": "Correct confusion counts",
-            "ru": "Верные элементы матрицы"
+            "en": "Disjoint split of 60/20/20",
+            "ru": "Непересекающееся разбиение 60/20/20"
           },
-          "expression": "evaluate(.5)==(3,1,1,3,6)"
+          "expression": "len(train)==60 and len(val)==20 and len(test)==20 and len(set(train+val+test))==100"
         },
         {
           "label": {
-            "en": "Cost-sensitive choice",
-            "ru": "Выбор по стоимости"
+            "en": "Majority baseline on training data, tie to 0",
+            "ru": "Baseline большинства по train, при равенстве — 0"
           },
-          "expression": "best==.3"
+          "expression": "baseline==0 and baseline_test==.5"
         },
         {
           "label": {
-            "en": "Every sample counted",
-            "ru": "Все наблюдения учтены"
+            "en": "Validation-selected feature and threshold",
+            "ru": "Признак и порог выбраны по валидации"
           },
-          "expression": "sum(evaluate(.7)[:4])==8"
+          "expression": "feature==1 and abs(threshold-1.55)<1e-9"
+        },
+        {
+          "label": {
+            "en": "Measured validation and final test accuracy",
+            "ru": "Измеренная accuracy валидации и итогового теста"
+          },
+          "expression": "abs(val_score-0.95)<1e-9 and abs(test_score-0.9)<1e-9"
+        },
+        {
+          "label": {
+            "en": "Selection is independent of test records",
+            "ru": "Подбор не зависит от тестовых строк"
+          },
+          "expression": "choose([r if i not in test else (999,999,1-r[2]) for i,r in enumerate(rows)],train,val)==(feature,threshold)"
         }
       ]
     }

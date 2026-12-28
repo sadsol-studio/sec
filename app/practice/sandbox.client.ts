@@ -1,13 +1,25 @@
 import { z } from "zod";
+import PLOT_HELPER from "./plot_helpers.py?raw";
+
+const plotSchema = z.strictObject({
+  kind: z.enum(["line","scatter","bar"]),
+  title: z.string().max(120),
+  xlabel: z.string().max(60),
+  ylabel: z.string().max(60),
+  points: z.array(z.tuple([z.number().min(-1e12).max(1e12),z.number().min(-1e12).max(1e12)])).min(1).max(200),
+});
+export type PlotData = z.infer<typeof plotSchema>;
 
 const resultSchema = z.object({
   kind: z.literal("result"),
   output: z.string().max(8192),
   error: z.string().max(8192).nullable(),
   checks: z.array(z.boolean()).max(8),
-  points: z.array(z.tuple([z.number(), z.number()])).max(100),
+  charts: z.array(plotSchema).max(6),
 });
 export type PythonResult = z.infer<typeof resultSchema>;
+
+
 
 const workerSource = String.raw`
 self.onmessage = async (event) => {
@@ -27,12 +39,12 @@ self.onmessage = async (event) => {
     const scope = python.runPython("dict(__name__='__main__')");
     try {
       python.runPython(
-        "__plot_points = []\ndef plot(points):\n    global __plot_points\n    from itertools import islice\n    __plot_points = [(float(x), float(y)) for x, y in islice(points, 100)]",
+        ${JSON.stringify(PLOT_HELPER)},
         { globals: scope }
       );
       python.runPython(code, { globals: scope });
-      const points = JSON.parse(python.runPython(
-        "__import__('json').dumps(__plot_points, allow_nan=False)",
+      const charts = JSON.parse(python.runPython(
+        "__import__('json').dumps(__sadsol_charts, allow_nan=False)",
         { globals: scope }
       ));
       const checks = [];
@@ -42,12 +54,12 @@ self.onmessage = async (event) => {
           catch { checks.push(false); }
         }
       }
-      postMessage({ kind: "result", output, error: reportedError || null, checks, points });
+      postMessage({ kind: "result", output, error: reportedError || null, checks, charts });
     } finally {
       scope.destroy();
     }
   } catch (error) {
-    postMessage({ kind: "result", output, error: String(error).slice(0, 8192), checks: [], points: [] });
+    postMessage({ kind: "result", output, error: String(error).slice(0, 8192), checks: [], charts: [] });
   }
 };
 `;

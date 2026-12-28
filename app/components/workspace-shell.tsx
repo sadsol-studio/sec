@@ -1,15 +1,17 @@
 import { useRef, type ReactNode } from "react";
-import { BookOpen, Code, Compass, FolderOpen, GearSix, GitPullRequest, List, SquaresFour, Sun, UserCircle, X } from "@phosphor-icons/react";
+import { BookOpen, Code, Compass, FolderOpen, GearSix, GitPullRequest, House, Flask, List, SquaresFour, Sun, UserCircle, X } from "@phosphor-icons/react";
 import { Link, NavLink, useLocation } from "react-router";
 import type { Locale } from "../content/regression";
 import type { LearningState, Theme } from "../learning-state";
 
 export const pages = {
+  home: ["Home", "Главная", House],
   "": ["Overview", "Обзор", SquaresFour],
   courses: ["Courses", "Курсы", BookOpen],
   paths: ["Learning paths", "Маршруты", Compass],
   practice: ["Practice", "Практика", Code],
   projects: ["Projects", "Проекты", FolderOpen],
+  laboratory: ["Local AI lab", "AI-лаборатория", Flask],
   contribute: ["Contribute", "Внести вклад", GitPullRequest],
   settings: ["Settings", "Настройки", GearSix],
 } as const;
@@ -43,7 +45,7 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
     return (
       <>
         <div className="sidebar-top">
-          <Link className="wordmark" to={base} onClick={() => dialog.current?.close()} aria-label="sadsol. ml">
+          <Link className="wordmark" to={`${base}/home`} onClick={() => dialog.current?.close()} aria-label="sadsol. ml">
             <strong>sadsol.</strong><span>ml</span>
           </Link>
         </div>

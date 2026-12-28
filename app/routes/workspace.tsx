@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Check, Circle, Clock, Compass, FolderOpen } from "@phosphor-icons/react";
-import { data, Link, redirect, useLoaderData } from "react-router";
+import { data, Link, redirect, useLoaderData, useSearchParams } from "react-router";
 import type { Route } from "./+types/workspace";
 import { course as regression, lessonPath, type Locale } from "../content/regression";
 import { catalog, getCourse, courseForLesson, coursePath, catalogLessonPath, projectPath } from "../content/catalog";
@@ -13,6 +13,7 @@ import { exerciseProgress } from "../progress/data";
 import { useLearningState, type LearningState } from "../learning-state";
 import { Quiz } from "../components/quiz";
 import { RegressionPlot } from "../components/regression-plot";
+import { ProjectReflection } from "../components/project-reflection";
 import { LessonNotes } from "../components/lesson-notes";
 import { LessonBlocks } from "../components/lesson-blocks";
 import { ProgressSettings } from "../components/progress-settings";
@@ -20,15 +21,17 @@ import { AccountPanel } from "../account/account-panel";
 import { useAccount } from "../account/account-client";
 import { recommendLesson, StudyPlanner } from "../personalization/study-plan";
 
+const DataLab = lazy(() => import("../components/data-lab").then(({ DataLab }) => ({ default: DataLab })));
+const LocalAILab = lazy(() => import("../components/local-ai-lab").then(({ LocalAILab }) => ({ default: LocalAILab })));
 const PythonExercise = lazy(() => import("../practice/exercise").then(({ PythonExercise }) => ({ default: PythonExercise })));
 import { pages, ThemeOptions, WorkspaceShell } from "../components/workspace-shell";
 
-type Page = keyof typeof pages | "profile" | "course" | "lesson" | "project" | "account";
+type Page = keyof typeof pages | "profile" | "course" | "lesson" | "project" | "account" | "data-lab";
 type Lesson = Course["lessons"][number];
 
 export function loader({ request }: Route.LoaderArgs): { locale: Locale; page: Page; courseId: string | null; lessonId: string | null } {
   const { pathname } = new URL(request.url);
-  if (pathname === "/") throw redirect("/en");
+  if (pathname === "/") throw redirect("/en/home");
   const [locale, section = "", courseId, lessonId, extra] = pathname.replace(/^\/|\/$/g, "").split("/");
   if ((locale !== "en" && locale !== "ru") || extra) throw data(null, { status: 404 });
 
@@ -45,7 +48,7 @@ export function loader({ request }: Route.LoaderArgs): { locale: Locale; page: P
     return { locale, page: "course", courseId, lessonId: null };
   }
 
-  if (courseId || !(Object.hasOwn(pages, section) || section === "profile" || section === "account")) throw data(null, { status: 404 });
+  if (courseId || !(Object.hasOwn(pages, section) || section === "profile" || section === "account" || section === "data-lab")) throw data(null, { status: 404 });
   return { locale, page: section as Exclude<Page, "lesson" | "course" | "project">, courseId: null, lessonId: null };
 }
 
@@ -54,6 +57,7 @@ function pageTitle(page: Page, locale: Locale, courseId?: string | null, lessonI
   if (page === "lesson") return selected?.lessons.find(({ id }) => id === lessonId)?.title[locale] ?? selected?.title[locale] ?? pages.courses[locale === "ru" ? 1 : 0];
   if (page === "project") return selected?.project?.title[locale] ?? pages.projects[locale === "ru" ? 1 : 0];
   if (page === "course") return selected?.title[locale] ?? pages.courses[locale === "ru" ? 1 : 0];
+  if (page === "data-lab") return locale === "ru" ? "Лаборатория данных" : "Data laboratory";
   if (page === "account") return locale === "ru" ? "Аккаунт" : "Account";
   if (page === "profile") return locale === "ru" ? "Профиль" : "Profile";
   return pages[page][locale === "ru" ? 1 : 0];
@@ -176,6 +180,7 @@ function Overview({ locale, state }: { locale: Locale; state: LearningState }) {
 
 function LessonPage({ course, locale, state, lesson }: { course: Course; locale: Locale; state: LearningState; lesson: Lesson }) {
   const ru = locale === "ru";
+  const [showTransfer,setShowTransfer]=useState(false);
   const done = state.progress.completed.includes(lesson.id);
   const next = course.lessons[course.lessons.findIndex(({ id }) => id === lesson.id) + 1];
 
@@ -186,7 +191,7 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
         <PageIntro title={lesson.title[locale]} subtitle={lesson.summary[locale]} />
         <LessonBlocks blocks={lesson.blocks} locale={locale} />
         <section className="reader-section"><h2>{ru ? "Проверьте себя" : "Check your understanding"}</h2>
-          <Quiz key={lesson.id} lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={() => state.passQuiz(lesson.id)} />
+          <Quiz disabled={!state.ready} key={lesson.id} lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={() => state.passQuiz(lesson.id)} />
         </section>
         <div className="reader-actions">
           <button className="button primary" type="button" disabled={!state.ready} onClick={() => state.toggleLesson(lesson.id, !done)}>{done ? (ru ? "Отметить как непройденный" : "Mark as incomplete") : (ru ? "Отметить урок пройденным" : "Mark lesson complete")}</button>
@@ -196,6 +201,7 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
         </div>
         {course.sources.map((source) => <p className="source" key={source.id}>{ru ? "Источник" : "Reference"} <a href={source.href}>{source.title[locale]}<ArrowUpRight size={13} /></a></p>)}
         {lesson.exercise && <Suspense fallback={<p>{ru ? "Загрузка редактора…" : "Loading editor…"}</p>}><PythonExercise key={`${state.accountId ?? "guest"}:${lesson.exercise.id}`} exercise={lesson.exercise} locale={locale} state={state} /></Suspense>}
+        {lesson.transfer && <details className="transfer-task" onToggle={event=>setShowTransfer(event.currentTarget.open)}><summary>{ru?"Новая самостоятельная задача":"Try an independent alternate task"}</summary><p>{ru?"Если вы разбирали готовое решение, проверьте себя на другой постановке. Самостоятельная успешная проверка засчитывает тот же навык.":"If you studied the solution, try this different problem. An independent pass provides evidence for the same skill."}</p>{showTransfer&&<Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}><PythonExercise alternate key={lesson.transfer.id} exercise={lesson.transfer} locale={locale} state={state}/></Suspense>}</details>}
         <LessonNotes key={lesson.id} locale={locale} state={state} lessonId={lesson.id} />
       </article>
       <aside className="reader-outline"><h2>{ru ? "Содержание курса" : "Course outline"}</h2><ModuleOutline course={course} locale={locale} state={state} /></aside>
@@ -242,6 +248,29 @@ function CoursePage({ course, locale, state }: { course: Course; locale: Locale;
   </>;
 }
 
+function PracticePage({ locale, state }: { locale: Locale; state: LearningState }) {
+  const ru = locale === "ru";
+  const [search,setSearch] = useSearchParams();
+  const kind = ["all","quiz","code","project"].includes(search.get("type") ?? "") ? search.get("type")! : "all";
+  const course = getCourse(search.get("course")) ?? courseForLesson(state.progress.lastLesson) ?? catalog[0];
+  const setCourseId = (courseId: string) => setSearch(previous => { const next = new URLSearchParams(previous); next.set("course",courseId); return next; },{replace:true});
+  const setKind = (kind: string) => setSearch(previous => { const next = new URLSearchParams(previous); next.set("type",kind); return next; },{replace:true});
+  return <><PageIntro title={ru ? "Практика" : "Practice"} subtitle={ru ? "Выберите курс и тип задач. Автопроверка не требует отправки кода на сервер." : "Choose a course and task type. Automatic checks do not send code to the server."}/>
+  <div className="data-actions"><Link className="button secondary" to={`/${locale}/data-lab`}>{ru?"Лаборатория данных и графиков":"Data and plotting laboratory"}<ArrowUpRight size={17}/></Link></div>
+  <div className="catalog-controls">
+    <label>{ru ? "Курс для практики" : "Practice course"}<select value={course.id} onChange={event=>setCourseId(event.target.value)}>{catalog.map(item=><option key={item.id} value={item.id}>{item.title[locale]}</option>)}</select></label>
+    <label>{ru ? "Тип задания" : "Task type"}<select value={kind} onChange={event=>setKind(event.target.value)}><option value="all">{ru?"Все задания":"All tasks"}</option><option value="quiz">{ru?"Тесты":"Quizzes"}</option><option value="code">Python</option><option value="project">{ru?"Проект":"Project"}</option></select></label>
+  </div>
+  <section key={course.id} className="practice-course"><h2>{course.title[locale]}</h2>
+    {kind !== "project" && <div className="practice-list">{course.lessons.filter(lesson=>kind!=="code"||lesson.exercise).map(lesson=><section className="plain-panel" key={lesson.id}><h3>{lesson.title[locale]}</h3>
+      {kind !== "code" && <Quiz disabled={!state.ready} lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={()=>state.passQuiz(lesson.id)}/>}
+      {kind !== "quiz" && lesson.exercise && <p><Link className="button secondary" to={`/${locale}${catalogLessonPath(course.id,lesson.id)}#python-exercise-heading`}>{ru?"Практика Python":"Python practice"}: {lesson.exercise.title[locale]}</Link></p>}
+    </section>)}</div>}
+    {kind === "code" && !course.lessons.some((lesson)=>lesson.exercise) && <p>{ru?"В этом курсе нет браузерных задач.":"No browser coding tasks in this course."}</p>}
+    {(kind==="all"||kind==="project") && (course.project ? <Link className="button secondary" to={`/${locale}${projectPath(course.id,course.project.id)}`}>{ru?"Итоговый проект":"Final project"}: {course.project.title[locale]}</Link> : <p>{ru?"Проект ещё готовится.":"Project in preparation."}</p>)}
+  </section></>;
+}
+
 function ProjectsPage({ locale, state }: { locale: Locale; state: LearningState }) {
   const ru = locale === "ru";
   const projects = catalog.filter((course) => course.project);
@@ -264,6 +293,7 @@ function ProjectPage({ course, locale, state }: { course: Course; locale: Locale
       {project.dataset && <a className="button secondary" href={project.dataset} download>{ru ? "Скачать данные CSV" : "Download CSV data"}<ArrowDown size={17}/></a>}
     </section>
     {project.exercise ? <Suspense fallback={<p>{ru ? "Загрузка редактора…" : "Loading editor…"}</p>}><PythonExercise key={`${state.accountId ?? "guest"}:${project.exercise.id}`} exercise={project.exercise} locale={locale} state={state}/></Suspense> : <p>{ru ? "Проект выполняется локально. Автоматическая проверка пока недоступна." : "Complete this project locally. Automated grading is not available yet."}</p>}
+    <ProjectReflection key={`${project.id}:${state.accountId ?? "guest"}:${state.ready}`} id={project.id} locale={locale} state={state}/>
     <Link className="button secondary" to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link>
   </article>;
 }
@@ -271,16 +301,36 @@ function ProjectPage({ course, locale, state }: { course: Course; locale: Locale
 function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "" | "lesson" | "course" | "project">; locale: Locale; state: LearningState; session: ReturnType<typeof useAccount> }) {
   const ru = locale === "ru";
   switch (page) {
+    case "home":
+      return <div className="public-home">
+        <div className="course-track home-kicker">{ru ? "Открытое образование · sadsol. ml" : "Open education · sadsol. ml"}</div>
+        <h1>{ru ? "Машинное обучение с нуля" : "Machine learning from first principles"}</h1>
+        <p>{ru ? "Освойте программирование, математический фундамент и машинное обучение: собственные объяснения, открытые лекции, настоящие задачи и проекты. Учитесь бесплатно, в своём темпе." : "Learn programming, mathematical foundations and machine learning through original explanations, open lectures, real exercises and projects. Study for free at your own pace."}</p>
+        <div className="data-actions"><Link className="button primary" to={`/${locale}`}>{ru ? "Начать обучение" : "Start learning"}<ArrowRight size={17}/></Link><Link className="button secondary" to={`/${locale}/courses`}>{ru ? "Каталог курсов" : "Course catalog"}</Link></div>
+        <div className="home-counts"><div><strong>{catalog.length}</strong><span>{ru ? "доступных курсов" : "available courses"}</span></div><div><strong>{catalog.reduce((sum,c)=>sum+c.lessons.length,0)}</strong><span>{ru ? "уроков" : "lessons"}</span></div><div><strong>RU / EN</strong><span>{ru ? "единый прогресс" : "shared progress"}</span></div></div>
+        <section className="plain-panel"><h2>{ru ? "Учебные направления" : "Learning directions"}</h2><div className="home-directions">{directions.map((direction)=>{
+          const count=catalog.filter((course)=>directionIdForCourse(course.direction)===direction.id).length;
+          return <article key={direction.id}><strong>{direction.title[locale]}</strong><small>{count ? (ru ? `Курсов: ${count}` : `${count} courses`) : (ru ? "В разработке" : "In development")}</small></article>;
+        })}</div></section>
+        <section className="plain-panel"><h2>{ru?"Без обязательной регистрации или оплаты":"No required signup or payment"}</h2><p>{ru?"Гостевой прогресс хранится в браузере. Аккаунт нужен только для синхронизации. Python-задачи выполняются на устройстве; тяжёлые вычисления можно выполнять локально.":"Guest progress is stored in your browser. Accounts are for sync. Python tasks execute on your device; larger workloads can be run locally."}</p><Link to={`/${locale}/contribute`}>{ru?"Внести вклад":"Contribute"}</Link></section>
+      </div>;
     case "account":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Войдите, чтобы продолжить обучение на другом устройстве." : "Sign in to continue on another device."} /><AccountPanel locale={locale} session={session} state={state} /></>;
     case "courses":
       return <CatalogPage locale={locale} state={state} />;
     case "paths":
-      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Изучайте темы последовательно или переходите к знакомым задачам." : "Follow a sequence of topics or jump to the part you need."} /><CareerGoals key={`career:${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state} /><StudyPlanner key={`${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state} />{catalog.map((course) => <section className="plain-panel" key={course.id}><h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h2><p>{course.summary[locale]}</p><LessonList course={course} locale={locale} state={state} /></section>)}</>;
+      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Изучайте темы последовательно или переходите к знакомым задачам." : "Follow a sequence of topics or jump to the part you need."} /><CareerGoals key={`career:${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state} /><StudyPlanner key={`${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state} /><section className="plain-panel"><h2>{ru?"Все направления":"All directions"}</h2>{directions.map(direction=>{
+        const courses=catalog.filter(item=>directionIdForCourse(item.direction)===direction.id);
+        return <details className="skill-axis" key={direction.id}><summary><strong>{direction.title[locale]}</strong><span>{courses.length}</span></summary>{courses.length ? <ul>{courses.map(item=><li key={item.id}><Link to={`/${locale}${coursePath(item.id)}`}>{item.title[locale]}</Link></li>)}</ul> : <p>{ru?"Материалы готовятся":"Materials in preparation"}</p>}</details>;
+      })}</section></>;
     case "practice":
-      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Задания по каждому курсу с проверкой ответа." : "Questions from each course, with feedback after each answer."} />{catalog.map((course) => <section key={course.id} className="practice-course"><h2>{course.title[locale]}</h2><div className="practice-list">{course.lessons.map((lesson) => <section key={lesson.id} className="plain-panel"><h3>{lesson.title[locale]}</h3><Quiz lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={() => state.passQuiz(lesson.id)} /></section>)}</div></section>)}<Link className="button secondary" to={`/${locale}${lessonPath("measure-the-error")}#python-exercise-heading`}>{ru ? "Практика Python" : "Python practice"}</Link></>;
+      return <PracticePage locale={locale} state={state}/>;
     case "projects":
       return <ProjectsPage locale={locale} state={state}/>;
+    case "data-lab":
+      return <><PageIntro title={pageTitle(page,locale)} subtitle={ru?"Практикуйтесь на собственных данных, без зачёта и оценок.":"Experiment on your own data, without grading."}/><Suspense fallback={<p>{ru?"Загрузка редактора…":"Loading editor…"}</p>}><DataLab locale={locale}/></Suspense></>;
+    case "laboratory":
+      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Эксперименты с моделями непосредственно на вашем устройстве." : "Experiment with models directly on your own device."}/><Suspense fallback={<p>{ru?"Загрузка интерфейса…":"Loading the interface…"}</p>}><LocalAILab lang={locale}/></Suspense></>;
     case "contribute":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Создавайте и улучшайте открытые образовательные материалы." : "Create and improve open educational materials."} />
         <section className="plain-panel"><h2>{ru ? "Как добавить курс" : "Add a course"}</h2><ol>
@@ -293,13 +343,24 @@ function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "
     case "settings":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Настройте учебное пространство и управляйте прогрессом." : "Manage the look of your workspace and your learning data."} /><section className="plain-panel settings-block"><h2>{ru ? "Тема" : "Theme"}</h2><ThemeOptions state={state} ru={ru} /></section><section className="plain-panel settings-block"><h2>{ru ? "Язык" : "Language"}</h2><div className="settings-languages"><Link className="button secondary" to="/en/settings" lang="en" aria-current={ru ? undefined : "page"}>English</Link><Link className="button secondary" to="/ru/settings" lang="ru" aria-current={ru ? "page" : undefined}>Русский</Link></div></section><ProgressSettings locale={locale} state={state} /><Link className="button secondary" to={`/${locale}/account`}>{ru ? "Настройки аккаунта" : "Account settings"}</Link></>;
     case "profile":
-      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Прогресс и результаты практики." : "Your progress and practice results."} />{catalog.map((course) => <section key={course.id} className="plain-panel profile-panel"><h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h2><CourseProgress course={course} locale={locale} state={state} /><p>{ru ? "Проверочных заданий зачтено" : "Practice questions passed"} <strong>{course.lessons.filter(({ id }) => state.progress.passed.includes(id)).length}</strong></p></section>)}
+      return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Прогресс и результаты практики." : "Your progress and practice results."} />
       <SkillProfile locale={locale} state={state} /><StudyStatistics key={`statistics:${state.accountId ?? "guest"}:${state.ready}`} locale={locale} state={state}/>
+      <section className="plain-panel"><h2>{ru ? "Прогресс по направлениям" : "Progress by direction"}</h2>{directions.map(direction => {
+        const courses = catalog.filter(course => directionIdForCourse(course.direction) === direction.id);
+        const total = courses.reduce((n,c) => n+c.lessons.length, 0);
+        const completed = courses.reduce((n,c) => n+c.lessons.filter(l => state.progress.completed.includes(l.id)).length, 0);
+        return <details className="skill-axis" key={direction.id}><summary><strong>{direction.title[locale]}</strong><span>{completed}/{total}</span></summary>{courses.map(course => <section key={course.id} className="profile-panel"><h3><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h3><CourseProgress course={course} locale={locale} state={state}/><p>{ru ? "Проверочных заданий зачтено" : "Practice questions passed"} <strong>{course.lessons.filter(({id})=>state.progress.passed.includes(id)).length}</strong></p></section>)}</details>;
+      })}</section>
       <section className="plain-panel"><h2>{ru ? "Проекты" : "Projects"}</h2>
         <p>{ru ? "Подтверждено проектов" : "Verified projects"}: {catalog.filter((course) => course.project?.exercise && exerciseProgress(state.progress, course.project.exercise.id).independent).length}</p>
-        <ul>{catalog.filter((course) => course.project?.exercise && exerciseProgress(state.progress, course.project.exercise.id).independent).map((course) => <li key={course.id}><Link to={`/${locale}${projectPath(course.id, course.project!.id)}`}>{course.project!.title[locale]}</Link></li>)}</ul>
+        <p>{ru?"Самостоятельно отмечено проектов":"Self-reported projects"}: {catalog.filter(course=>course.project&&state.progress.submissions[course.project.id]?.completed).length}</p>
+        <ul>{catalog.filter(course=>course.project&&((course.project.exercise&&exerciseProgress(state.progress,course.project.exercise.id).independent)||state.progress.submissions[course.project.id]?.completed)).map((course) => {
+          const project=course.project!;const submission=state.progress.submissions[project.id];
+          return <li key={course.id}><Link to={`/${locale}${projectPath(course.id, project.id)}`}>{project.title[locale]}</Link>
+            {submission?.link && <p><a href={submission.link} rel="noreferrer" target="_blank">{ru?"Мой материал":"My artifact"}</a></p>}</li>;
+        })}</ul>
       </section><section className="plain-panel"><h2>{ru ? "Навыки" : "Skills"}</h2>
-        {catalog.flatMap((course) => course.lessons).flatMap((lesson) => lesson.exercise ? [lesson.exercise] : []).filter((exercise) => {
+        {catalog.flatMap((course) => course.lessons).flatMap((lesson) => [lesson.exercise,lesson.transfer].filter((exercise): exercise is NonNullable<typeof exercise> => Boolean(exercise))).filter((exercise) => {
           const evidence = exerciseProgress(state.progress, exercise.id);
           return evidence.draft !== null || evidence.independent || evidence.assisted;
         }).map((exercise) => {
@@ -333,7 +394,7 @@ export default function Workspace() {
       {page === "" ? <Overview locale={locale} state={state} />
         : page === "course" && course ? <CoursePage course={course} locale={locale} state={state} />
         : page === "project" && course?.project ? <ProjectPage course={course} locale={locale} state={state} />
-        : page === "lesson" && lesson && course ? <LessonPage course={course} locale={locale} state={state} lesson={lesson} />
+        : page === "lesson" && lesson && course ? <LessonPage key={lesson.id} course={course} locale={locale} state={state} lesson={lesson} />
         : page !== "lesson" && page !== "course" && page !== "project" ? <RemainingPage page={page} locale={locale} state={state} session={session} /> : null}
     </WorkspaceShell>
   );

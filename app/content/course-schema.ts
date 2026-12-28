@@ -13,6 +13,7 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.strictObject({ id, type: z.literal("table"), caption: enRu,
     headers: z.array(enRu).min(1).max(10), rows: z.array(z.array(enRu).min(1).max(10)).min(1).max(100),
   }).refine((table) => table.rows.every((row) => row.length === table.headers.length), "Rows must match the table header"),
+  z.strictObject({ id, type: z.literal("visualization"), kind: z.enum(["gradient-descent", "vector", "probability", "confusion", "attention", "convolution", "signal", "forecast", "recommendation", "rl"]) }),
   z.strictObject({ id, type: z.literal("linear-fit"), title: enRu,
     points: z.array(z.tuple([z.number().min(-1000).max(1000), z.number().min(-1000).max(1000)])).min(2).max(100),
     weight: z.number().min(-5).max(5), bias: z.number().min(-10).max(10),
@@ -53,6 +54,7 @@ const lessonSchema = z.strictObject({
   prerequisites: z.array(id),
   blocks: z.array(blockSchema).min(1),
   exercise: exerciseSchema.optional(),
+  transfer: exerciseSchema.optional(),
   quiz: z.strictObject({
     question: enRu, choices: z.array(enRu).min(2), answer: z.number().int().nonnegative(), explanation: enRu,
   }).refine((quiz) => quiz.answer < quiz.choices.length, "The answer must match one of the choices"),
@@ -92,6 +94,7 @@ export const courseSchema = z.strictObject({
       ctx.addIssue({ code: "custom", path: ["lessons", index], message: "Lesson IDs must be unique and prerequisites must precede the lesson" });
     }
     earlier.add(lesson.id);
+    if (lesson.transfer && !lesson.exercise) ctx.addIssue({code:"custom",path:["lessons",index,"transfer"],message:"An alternative task requires a primary exercise"});
     if (new Set(lesson.blocks.map((block) => block.id)).size !== lesson.blocks.length) {
       ctx.addIssue({ code: "custom", path: ["lessons", index, "blocks"], message: "Block IDs must be unique within a lesson" });
     }

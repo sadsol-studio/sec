@@ -103,6 +103,22 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "mlops-lifecycle-tracking-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### Before starting\nCombine versioned packages and held-out evaluation into a lifecycle. Save code/data/model version, training config, validation metric and artifact. A promotion gate uses validation and contract checks; test is reserved for independent evaluation. Drift is a signal to investigate, not automatic proof of failure.",
+            "ru": "### Перед стартом\nОбъедините версионированные пакеты и отложенную оценку в жизненный цикл. Сохраняйте версии кода/данных/модели, настройки, validation-метрику и артефакт. Gate использует validation и контракт; test резервируется для независимой проверки. Drift — сигнал исследования, не автоматическое доказательство отказа."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-tracking-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nRuns A: val_loss=.30, accuracy=.84, schema OK; B: .20,.89, schema fails; C:.25,.81,schema OK. With accuracy≥.8 and schema required, C wins by minimum val_loss. Record that B failed contract instead of silently ignoring it. Do not select using an independent test score.",
+            "ru": "### Разобранный пример\nЗапуски A: val_loss=.30, accuracy=.84, схема OK; B:.20,.89, схема не проходит; C:.25,.81, схема OK. При accuracy≥.8 и обязательной схеме C выигрывает по min val_loss. Запишите причину отказа B вместо молчаливого игнорирования. Не выбирайте по независимому test."
+          }
+        },
+        {
           "id": "mlops-lifecycle-tracking-theory",
           "type": "theory",
           "heading": {
@@ -171,27 +187,27 @@
       },
       "quiz": {
         "question": {
-          "en": "Which metric should choose the candidate?",
-          "ru": "Какую метрику использовать для выбора кандидата?"
+          "en": "A passes with loss .4, B fails schema with loss .1. Which candidate promotes?",
+          "ru": "A проходит с loss .4, B не проходит схему с loss .1. Кого продвигаем?"
         },
         "choices": [
           {
-            "en": "Validation metric",
-            "ru": "Валидационная метрика"
+            "en": "B",
+            "ru": "B"
           },
           {
-            "en": "Repeated test checks",
-            "ru": "Повторные тесты"
+            "en": "A",
+            "ru": "A"
           },
           {
-            "en": "Run name length",
-            "ru": "Длина имени"
+            "en": "Neither by rule",
+            "ru": "Никого по правилу"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
-          "en": "Validation guides selection.",
-          "ru": "Валидация направляет подбор."
+          "en": "A is the only candidate satisfying all stated guards.",
+          "ru": "A — единственный кандидат, удовлетворяющий всем заданным ограничениям."
         }
       }
     },
@@ -409,6 +425,14 @@
           }
         },
         {
+          "id": "mlops-lifecycle-drift-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nTraining feature mean=10, current mean=13. If alert threshold is absolute shift >2, alert fires at 3. This is not proof of concept drift or bad predictions. Inspect feature units, missingness, seasonality, data collection changes, and delayed outcome metrics. Use labeled evaluation before scheduling retraining.",
+            "ru": "### Разобранный пример\nСреднее train-признака 10, текущее 13. При пороге абсолютного сдвига >2 тревога срабатывает на 3. Это не доказательство concept drift или плохих прогнозов. Проверьте единицы, пропуски, сезонность, изменения сбора и запаздывающие метрики исходов. Используйте размеченную оценку перед переобучением."
+          }
+        },
+        {
           "id": "mlops-lifecycle-drift-reference",
           "type": "link",
           "href": "https://docs.python.org/3/",
@@ -462,27 +486,27 @@
       },
       "quiz": {
         "question": {
-          "en": "What should an alert trigger first?",
-          "ru": "Что должен запускать сигнал сначала?"
+          "en": "Threshold strictly >2, train mean 10, current mean 12. Alert?",
+          "ru": "Строгий порог >2, среднее train 10, текущее 12. Тревога?"
         },
         "choices": [
           {
-            "en": "Investigation",
-            "ru": "Диагностику"
+            "en": "Yes",
+            "ru": "Да"
           },
           {
-            "en": "Unconditional deployment",
-            "ru": "Безусловный деплой"
+            "en": "No",
+            "ru": "Нет"
           },
           {
-            "en": "Deletion of old data",
-            "ru": "Удаление старых данных"
+            "en": "Cannot compute difference",
+            "ru": "Нельзя вычислить разность"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
-          "en": "Investigate data quality and performance.",
-          "ru": "Проверяйте качество данных и модели."
+          "en": "Absolute difference equals 2, not greater.",
+          "ru": "Абсолютная разность равна 2, а не больше."
         }
       }
     },
@@ -602,6 +626,10 @@
       {
         "en": "Vary the inputs and document what the example does not establish.",
         "ru": "Измените входы и опишите ограничения примера."
+      },
+      {
+        "en": "Acceptance criteria: Deliver a synthetic experiment registry, code/data/model fingerprints, reproducible validation comparison, promotion rule and reason per candidate, drift investigation trigger and last healthy rollback ID. No live system or external credentials.",
+        "ru": "Критерии сдачи: Сдайте синтетический реестр экспериментов, отпечатки кода/данных/модели, воспроизводимое validation-сравнение, правило и причину по кандидатам, триггер исследования drift и ID последней здоровой версии. Без живой системы и внешних секретов."
       }
     ],
     "exercise": {
@@ -631,6 +659,20 @@
             "ru": "Ожидаемый результат"
           },
           "expression": "promote([{\"id\":\"a\",\"schema\":True,\"accuracy\":.9,\"loss\":.3},{\"id\":\"b\",\"schema\":False,\"accuracy\":.95,\"loss\":.1}])==\"a\" and promote([]) is None"
+        },
+        {
+          "label": {
+            "en": "No eligible run",
+            "ru": "Нет подходящего запуска"
+          },
+          "expression": "promote([{'id':'a','schema':True,'accuracy':.79,'loss':.1}]) is None"
+        },
+        {
+          "label": {
+            "en": "Choose minimum eligible loss",
+            "ru": "Выбирает минимальный допустимый loss"
+          },
+          "expression": "promote([{'id':'a','schema':True,'accuracy':.8,'loss':.4},{'id':'c','schema':True,'accuracy':.87,'loss':.3}])=='c'"
         }
       ]
     }

@@ -121,7 +121,7 @@
   "lessons": [
     {
       "id": "vision-detection-segmentation-iou",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Bounding boxes and overlap",
         "ru": "Рамки и пересечение"
@@ -148,6 +148,14 @@
           "id": "vision-detection-segmentation-iou-formula",
           "type": "math",
           "latex": "\\mathrm{IoU}(A,B)=\\frac{|A\\cap B|}{|A\\cup B|}"
+        },
+        {
+          "id": "vision-detection-segmentation-iou-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Draw it:** A spans (0,0)–(2,2), B spans (1,1)–(3,3). Each area is 4, overlap is 1, union 4+4−1=7. IoU=1/7 ≈0.143. Identical boxes score 1; touching half-open edges have zero intersection.\n\n**Debug:** mixing xyxy with xywh causes incorrect areas. Visualize both rectangles over the same image, verify positive widths and no off-by-one at half-open bounds.",
+            "ru": "**Нарисуйте:** A от (0,0) до (2,2), B от (1,1) до (3,3). Каждая площадь 4, пересечение 1, объединение 4+4−1=7. IoU=1/7≈0,143. Совпадающие рамки дают 1, касающиеся полуоткрытые края — 0.\n\n**Отладка:** смешение xyxy и xywh ломает площади. Визуализируйте обе рамки на одном изображении, проверьте положительные размеры и ошибки на единицу."
+          }
         },
         {
           "id": "vision-detection-segmentation-iou-demo",
@@ -236,7 +244,7 @@
     },
     {
       "id": "vision-detection-segmentation-matching",
-      "minutes": 35,
+      "minutes": 40,
       "title": {
         "en": "Matching candidates to objects",
         "ru": "Сопоставление кандидатов объектам"
@@ -265,6 +273,14 @@
           "id": "vision-detection-segmentation-matching-formula",
           "type": "math",
           "latex": "m_i=\\arg\\max_{j\\notin M}\\operatorname{IoU}(b_i,g_j)"
+        },
+        {
+          "id": "vision-detection-segmentation-matching-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked matching:** two high-confidence detections overlap the same reference by 0.8 and 0.9. Process the 0.8 detection first because its score is higher; it claims the reference. The second is unmatched at threshold 0.5 unless another unused reference qualifies. This is why sorted detection order matters independently of geometric closeness.\n\n**Debug:** if true positive count exceeds reference count, check duplicate assignments and class matching.",
+            "ru": "**Сопоставление:** две уверенные детекции перекрывают один эталон на 0,8 и 0,9. Обработайте 0,8 первой из-за более высокого score: она занимает эталон. Вторая свободна при пороге 0,5, только если есть другой допустимый эталон. Поэтому сортировка важна отдельно от геометрии.\n\n**Отладка:** если TP больше числа эталонов, проверьте повторные назначения и совпадение классов."
+          }
         },
         {
           "id": "vision-detection-segmentation-matching-demo",
@@ -358,7 +374,7 @@
     },
     {
       "id": "vision-detection-segmentation-nms",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Non-maximum suppression",
         "ru": "Подавление немаксимумов"
@@ -387,6 +403,14 @@
           "id": "vision-detection-segmentation-nms-formula",
           "type": "math",
           "latex": "b_j\\;\\mathrm{removed}\\;\\mathrm{if}\\;\\mathrm{IoU}(b_i,b_j)>\\tau"
+        },
+        {
+          "id": "vision-detection-segmentation-nms-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Three candidates:** A score .9, B .8, C .7. IoU(A,B)=.75; IoU(A,C)=.1. At NMS threshold .5, retain A, remove B, retain C. Repeat with threshold .8 and explain why B now survives.\n\n**Debug:** NMS and evaluation matching are different stages. Do not suppress overlapping distinct-class objects in class-specific NMS. Inspect retained indices with a simple matrix before applying geometry.",
+            "ru": "**Три кандидата:** A=.9, B=.8, C=.7. IoU(A,B)=.75; IoU(A,C)=.1. При NMS .5 сохраняем A, убираем B, сохраняем C. Повторите при .8 и объясните, почему B остаётся.\n\n**Отладка:** NMS и matching оценки — разные стадии. Не подавляйте пересекающиеся объекты разных классов в class-specific NMS. Проверяйте индексы на простой матрице."
+          }
         },
         {
           "id": "vision-detection-segmentation-nms-demo",
@@ -468,7 +492,7 @@
     },
     {
       "id": "vision-detection-segmentation-masks",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Semantic and instance masks",
         "ru": "Семантические и instance-маски"
@@ -497,6 +521,14 @@
           "id": "vision-detection-segmentation-masks-formula",
           "type": "math",
           "latex": "D=\\frac{2|A\\cap B|}{|A|+|B|}"
+        },
+        {
+          "id": "vision-detection-segmentation-masks-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Compute Dice visually:** true mask [[1,1],[0,0]], prediction [[1,0],[1,0]]. Overlap=1, each positive area=2, Dice=2×1/(2+2)=.5, while pixel accuracy=.5. In a huge mostly-background image, accuracy can be high even when Dice is zero.\n\n**Debug:** resize categorical masks with nearest neighbor; convert logits to predicted classes or threshold consistently. Verify target foreground and ignored labels before computing scores.",
+            "ru": "**Вычислите Dice:** эталон [[1,1],[0,0]], прогноз [[1,0],[1,0]]. Пересечение 1, положительная площадь каждого 2, Dice=2×1/(2+2)=.5, pixel accuracy=.5. На огромном фоне accuracy бывает высокой даже при Dice=0.\n\n**Отладка:** меняйте размер категориальной маски nearest neighbor; единообразно превращайте logits в класс или порог. Проверьте foreground и ignore-метки."
+          }
         },
         {
           "id": "vision-detection-segmentation-masks-demo",
@@ -585,7 +617,7 @@
     },
     {
       "id": "vision-detection-segmentation-ap",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Precision-recall and average precision",
         "ru": "Precision-recall и AP"
@@ -614,6 +646,14 @@
           "id": "vision-detection-segmentation-ap-formula",
           "type": "math",
           "latex": "AP=\\frac{1}{N_{gt}}\\sum_{i:t_i=1}\\frac{\\sum_{j\\le i}t_j}{i}"
+        },
+        {
+          "id": "vision-detection-segmentation-ap-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked ranking:** with three reference objects and ranked hit flags [1,0,1], precision at hits is 1 and 2/3. Non-interpolated AP=(1+2/3)/3=5/9; the missing third object lowers maximum recall to 2/3. Rearrange flags to [1,1,0] and AP becomes 2/3.\n\n**Debug:** keep all ground-truth objects in the denominator, including missed ones. Report matching threshold and non-interpolated versus benchmark interpolation.",
+            "ru": "**Ранжирование:** три эталона и TP-флаги [1,0,1]; precision при TP: 1 и 2/3. Неинтерполированный AP=(1+2/3)/3=5/9; пропущенный третий снижает максимальный recall до 2/3. Переставьте [1,1,0] и AP станет 2/3.\n\n**Отладка:** все эталоны, включая пропущенные, остаются в знаменателе. Указывайте matching-порог и неинтерполированный/benchmark AP."
+          }
         },
         {
           "id": "vision-detection-segmentation-ap-demo",
@@ -702,7 +742,7 @@
     },
     {
       "id": "vision-detection-segmentation-detector-families",
-      "minutes": 30,
+      "minutes": 35,
       "title": {
         "en": "YOLO and Faster R-CNN architectures",
         "ru": "Архитектуры YOLO и Faster R-CNN"
@@ -731,6 +771,14 @@
           "id": "vision-detection-segmentation-detector-families-math",
           "type": "math",
           "latex": "s_c=P(\\mathrm{object})P(c\\mid\\mathrm{object})"
+        },
+        {
+          "id": "vision-detection-segmentation-detector-families-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Trace a prediction:** candidate objectness .8 and conditional class probabilities [.25,.75] gives simplified class scores [.2,.6]. At threshold .5 retain class 1. In a two-stage detector this score can appear after proposal refinement; in a dense detector it comes from a grid head. Actual modern architectures can encode scores differently; consult their output format.\n\n**Debug:** objectness alone is not the final class score; avoid applying sigmoid or softmax twice on already-decoded scores.",
+            "ru": "**Предсказание:** objectness .8 и условные вероятности классов [.25,.75] дают оценки [.2,.6]. При пороге .5 оставляем класс 1. У двухстадийного это может быть результат уточнения proposals, у dense-detector — выход головы сетки. Современные архитектуры кодируют scores по-разному; проверьте формат выхода.\n\n**Отладка:** objectness не финальная оценка класса; не применяйте sigmoid/softmax повторно к декодированным scores."
+          }
         },
         {
           "id": "vision-detection-segmentation-detector-families-example",
@@ -830,7 +878,7 @@
     },
     {
       "id": "vision-detection-segmentation-unet",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "U-Net, skip connections and aligned masks",
         "ru": "U-Net, skip-связи и выравнивание масок"
@@ -859,6 +907,14 @@
           "id": "vision-detection-segmentation-unet-math",
           "type": "math",
           "latex": "z_i=\\mathrm{concat}(\\mathrm{Up}(z_{i+1}),e_i)"
+        },
+        {
+          "id": "vision-detection-segmentation-unet-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Track tensor shapes:** encoder skip B×8×32×32 and bottleneck B×16×16×16. Upsampling maps bottleneck to B×8×32×32; concatenating channel dimension gives B×16×32×32. A 1×1 output projection produces B×3×32×32. Compare a mask of 32×32 class IDs, not a 3-channel RGB color image.\n\n**Debug:** odd spatial sizes can break skip concatenation; pad/crop explicitly. Do not interpolate class index values.",
+            "ru": "**Проследите размеры:** encoder skip B×8×32×32 и bottleneck B×16×16×16. Upsampling даёт B×8×32×32; конкатенация по каналам B×16×32×32. Проекция 1×1 выдаёт B×3×32×32. Сравнивайте с маской ID 32×32, не трёхканальной RGB-картинкой.\n\n**Отладка:** нечётный размер может ломать skip; явно применяйте padding/crop. Не интерполируйте значения индексов классов."
+          }
         },
         {
           "id": "vision-detection-segmentation-unet-example",
@@ -956,7 +1012,7 @@
     },
     {
       "id": "vision-detection-segmentation-pet-lab",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "Local lab: pet boxes and segmentation",
         "ru": "Локальная лаборатория: рамки и сегментация животных"
@@ -985,6 +1041,14 @@
           "id": "vision-detection-segmentation-pet-lab-math",
           "type": "math",
           "latex": "b=(\\min x,\\min y,\\max x+1,\\max y+1)"
+        },
+        {
+          "id": "vision-detection-segmentation-pet-lab-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Before training locally:** open one permitted animal image and its trimap; overlay the derived foreground box and check x1<x2, y1<y2, mask alignment. Inspect unique trimap values and exclude missing/empty cases. Select disjoint official IDs and save your reviewed IDs. Train on one sample until losses are finite, then run the bounded loop. In evaluation count no-detection cases as zero and report the actual sample count.\n\n**Debug:** Mask R-CNN expects a list of C,H,W float images and aligned target tensors; foreground class is 1, background reserved 0. If CUDA memory runs out, reduce image size or use CPU for a small smoke test; do not report accuracy from a broken run.",
+            "ru": "**Перед локальным обучением:** откройте разрешённое фото животного и trimap; наложите вычисленную рамку, проверьте x1<x2, y1<y2 и выравнивание маски. Посмотрите уникальные метки, исключите пустые/отсутствующие случаи. Выберите непересекающиеся официальные ID и сохраните проверенный список. Обучите на одном примере до конечных loss, затем запустите ограниченный цикл. В оценке отсутствие детекции даёт ноль; укажите число примеров.\n\n**Отладка:** Mask R-CNN ожидает список C,H,W float-картинок и согласованные target tensors; foreground=1, фон 0. Если CUDA не хватает памяти, уменьшите размер или используйте CPU для smoke; не отчитайтесь по сломанному запуску."
+          }
         },
         {
           "id": "vision-detection-segmentation-pet-lab-example",
@@ -1103,6 +1167,10 @@
       {
         "en": "Report AP convention, Dice, and visible duplicate/missed examples.",
         "ru": "Укажите метод AP, Dice и визуальные примеры дубликатов/пропусков."
+      },
+      {
+        "en": "Deliver: rendered box and mask overlays, ground truth conventions, predicted detections with scores, IoU/Dice and declared AP variant if used; include missing detections. Verify exact-overlap score 1 and disjoint score 0 before evaluating the real subset.",
+        "ru": "Сдача: наложенные рамки/маски, соглашения эталона, предсказания с confidence, IoU/Dice и метод AP при использовании, включая пропуски. Проверьте оценку 1 для точного и 0 для непересекающихся объектов до оценки выборки."
       }
     ],
     "exercise": {

@@ -77,6 +77,16 @@
       "author": "scikit-learn",
       "href": "https://scikit-learn.org/stable/modules/preprocessing.html#generating-polynomial-features",
       "usage": "reference"
+    },
+    {
+      "id": "ml-supervised-iris",
+      "title": {
+        "en": "Fisher, R. (1936). Iris [Dataset], two-feature extract (CC BY 4.0)",
+        "ru": "Fisher, R. (1936). Iris [Dataset], выборка двух признаков (CC BY 4.0)"
+      },
+      "author": "R. A. Fisher / UCI Machine Learning Repository",
+      "href": "https://doi.org/10.24432/C56C76",
+      "usage": "reference"
     }
   ],
   "lessons": [
@@ -104,6 +114,21 @@
             "en": "A linear score is transformed by a sigmoid to obtain a binary probability. Training minimizes log loss rather than squared errors. The threshold can be tuned separately. A positive coefficient increases log odds when other features are held fixed.",
             "ru": "Линейная оценка преобразуется сигмоидой в вероятность. При обучении минимизируется log loss, а не квадратичная ошибка. Порог выбирается отдельно. Положительный коэффициент повышает логарифм шансов при фиксированных остальных признаках."
           }
+        },
+        {
+          "id": "ml-supervised-logistic-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**From one linear score to a model.** The earlier iris project compared a hard threshold. Logistic regression instead learns a smooth score: with coefficients [2, -1], x=[3,4] and intercept -1, z=1 and p≈0.731. A cutoff at 0.5 predicts class 1, but choosing class 1 is independent of how parameters were trained. Learn coefficients by reducing log loss, choose the cutoff on validation, and keep test untouched.",
+            "ru": "**От линейной оценки к модели.** В предыдущем проекте Iris сравнивали жёсткие пороги. Логистическая регрессия обучает плавную оценку: коэффициенты [2,-1], x=[3,4], свободный член -1 дают z=1 и p≈0,731. Порог 0,5 соответствует классу 1, но выбор порога отделён от обучения параметров. Обучайте параметры по log loss, выбирайте порог на валидации, оставляйте тест нетронутым."
+          }
+        },
+        {
+          "id": "ml-supervised-logistic-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import math\nx,w,b=[3,4],[2,-1],-1\nz=sum(a*c for a,c in zip(x,w))+b\nprint(z,1/(1+math.exp(-z)))"
         },
         {
           "id": "ml-supervised-logistic-formula",
@@ -145,6 +170,21 @@
           "language": "python",
           "runtime": "local",
           "code": "from sklearn.linear_model import LogisticRegression\nX = [[0], [1], [3], [4]]\ny = [0, 0, 1, 1]\nmodel = LogisticRegression().fit(X, y)\nprint(model.predict_proba([[2]]))"
+        },
+        {
+          "id": "ml-supervised-logistic-graph-note",
+          "type": "markdown",
+          "text": {
+            "en": "The sigmoid maps every raw score to a probability between zero and one.",
+            "ru": "Сигмоида преобразует любую линейную оценку в вероятность между нулём и единицей."
+          }
+        },
+        {
+          "id": "ml-supervised-logistic-graph",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import math\npoints=[(i/10,1/(1+math.exp(-i/10))) for i in range(-60,61)]\nplot(points,kind=\"line\",title=\"Sigmoid\",xlabel=\"Score z\",ylabel=\"Probability\")"
         }
       ],
       "exercise": {
@@ -229,6 +269,21 @@
             "en": "KNN stores training observations and predicts using the nearest k points. Distances depend on feature scale: income measured in thousands may dominate age unless scaled. Small k is sensitive to noise, large k smooths local detail. Use validation to choose k.",
             "ru": "KNN хранит обучающие объекты и предсказывает по k ближайшим. Расстояния зависят от масштаба: доход может подавить возраст без нормализации. Малое k чувствительно к шуму, большое сглаживает локальные детали. Выбирайте k по валидации."
           }
+        },
+        {
+          "id": "ml-supervised-knn-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** A new flower has length 4.8 cm. Training examples (length, label) are (3.9,0), (4.7,0), (5.0,1), (6.1,1). The nearest three distances are 0.1, 0.2 and 0.9; labels 0,1,0 give prediction 0. In two dimensions, use the sum of squared differences or Euclidean distance. The nearest-neighbor training step stores examples; validation chooses k; each evaluated query must remain outside the fitted examples.",
+            "ru": "**Разобранный пример.** Длина лепестка нового растения 4,8 см. Train-пары (длина, метка): (3,9;0), (4,7;0), (5,0;1), (6,1;1). Три ближайших расстояния 0,1;0,2;0,9, метки 0,1,0 дают 0. В двух измерениях используйте сумму квадратов разностей или евклидово расстояние. KNN хранит примеры, валидация выбирает k; каждый оцениваемый запрос исключается из обучающих примеров."
+          }
+        },
+        {
+          "id": "ml-supervised-knn-worked-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "train=[(3.9,0),(4.7,0),(5.,1),(6.1,1)]\nx=4.8\nnear=sorted(train,key=lambda row:abs(x-row[0]))[:3]\nprint(near,int(sum(y for _,y in near)>=2))"
         },
         {
           "id": "ml-supervised-knn-formula",
@@ -525,6 +580,14 @@
           }
         },
         {
+          "id": "ml-supervised-trees-worked",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example.** Four labels [0,0,1,1] have Gini impurity 0.5. A candidate split sends [0,0] left and [1,1] right; both leaves have impurity 0, so reduction is 0.5. A split [0,1] and [0,1] reduces nothing. A tree chooses a useful split by training impurity, while validation checks whether added branches generalize.",
+            "ru": "**Разобранный пример.** Метки [0,0,1,1] имеют Gini 0,5. Кандидат делит на [0,0] слева и [1,1] справа; неоднородность обоих листьев 0, уменьшение равно 0,5. Разбиение [0,1] и [0,1] ничего не уменьшает. Дерево подбирает полезные разбиения по train, валидация проверяет, обобщаются ли новые ветви."
+          }
+        },
+        {
           "id": "ml-supervised-trees-formula",
           "type": "math",
           "latex": "G=1-\\sum_kp_k^2"
@@ -817,72 +880,83 @@
   "project": {
     "id": "ml-supervised-project",
     "title": {
-      "en": "Compare classifiers",
-      "ru": "Сравнение классификаторов"
+      "en": "Compare KNN on the same Iris split",
+      "ru": "Сравните KNN на том же разбиении Iris"
     },
     "summary": {
-      "en": "Evaluate simple classifiers over a common validation split.",
-      "ru": "Оцените простые классификаторы на одной валидационной выборке."
+      "en": "Revisit the two-feature real Iris dataset and compare KNN to the prior majority and threshold rules under the same split.",
+      "ru": "Вернитесь к реальному Iris с двумя признаками и сравните KNN с правилами большинства и порога на том же разбиении."
     },
     "steps": [
       {
-        "en": "Fit on training data.",
-        "ru": "Обучите на train."
+        "en": "Reuse exactly the prior 60/20/20 split.",
+        "ru": "Используйте то же разбиение 60/20/20."
       },
       {
-        "en": "Compare false positives and negatives at comparable thresholds.",
-        "ru": "Сравните ошибки при сопоставимых порогах."
+        "en": "Use squared Euclidean distance over petal length and width, both measured in cm. Fit only on train.",
+        "ru": "Используйте квадратичное евклидово расстояние по длине и ширине лепестка (оба в см). Обучайте только на train."
       },
       {
-        "en": "Document model assumptions.",
-        "ru": "Задокументируйте допущения моделей."
+        "en": "Evaluate k=1,3,5,7 on validation, choose first maximum.",
+        "ru": "Оцените k=1,3,5,7 на validation, выберите первый максимум."
       },
       {
-        "en": "Run the browser practice and verify every check; change data to investigate robustness.",
-        "ru": "Выполните браузерное задание, пройдите все проверки, измените данные для анализа устойчивости."
+        "en": "Freeze k and evaluate the test once; compare with baseline 0.50 and single-threshold 0.90 obtained in the earlier experiment. This cross-course comparison is illustrative, not an unbiased estimate of further tuned models.",
+        "ru": "Зафиксируйте k и один раз оцените test; сравните с baseline 0,50 и пороговой моделью 0,90 из предыдущего эксперимента. Это иллюстративное сравнение курсов, не несмещённая оценка дальнейшего подбора."
+      },
+      {
+        "en": "Explain KNN failure modes: close points may have different labels, dimensions can distort distances, and tuning on test invalidates the comparison.",
+        "ru": "Опишите причины ошибок KNN: близкие точки могут иметь разные метки, размерности искажают расстояния, подбор по тесту обесценивает сравнение."
       }
     ],
     "exercise": {
       "id": "ml-supervised-project-practice",
       "title": {
-        "en": "Practice: Implement majority prediction.",
-        "ru": "Практика: Реализуйте прогноз большинства."
+        "en": "Fit and compare KNN",
+        "ru": "Обучите и сравните KNN"
       },
       "description": {
-        "en": "Build a k-nearest-neighbor classifier from labeled 1D training points. Classify a validation set, compare accuracy for k=1 and k=3, and return the best k (prefer smaller k in ties).",
-        "ru": "Постройте KNN-классификатор по одномерным размеченным train-точкам. Классифицируйте валидационную выборку, сравните accuracy при k=1 и k=3 и выберите лучшее k (при равенстве меньшее)."
+        "en": "Implement predict, score, choose with stable tie-breaking using the supplied split.",
+        "ru": "Реализуйте predict, score, choose со стабильным разрешением равенств и заданным разбиением."
       },
-      "starter": "train=[(0,0),(1,0),(2,1),(3,0),(8,1),(9,1)]\nval=[(1.8,0),(2.2,0),(8.5,1)]\ndef predict(x,k):\n    pass\ndef accuracy(k):\n    pass\nbest=None",
+      "starter": "rows=[(4.7, 1.4, 0), (4.5, 1.5, 0), (4.9, 1.5, 0), (4.0, 1.3, 0), (4.6, 1.5, 0), (4.5, 1.3, 0), (4.7, 1.6, 0), (3.3, 1.0, 0), (4.6, 1.3, 0), (3.9, 1.4, 0), (3.5, 1.0, 0), (4.2, 1.5, 0), (4.0, 1.0, 0), (4.7, 1.4, 0), (3.6, 1.3, 0), (4.4, 1.4, 0), (4.5, 1.5, 0), (4.1, 1.0, 0), (4.5, 1.5, 0), (3.9, 1.1, 0), (4.8, 1.8, 0), (4.0, 1.3, 0), (4.9, 1.5, 0), (4.7, 1.2, 0), (4.3, 1.3, 0), (4.4, 1.4, 0), (4.8, 1.4, 0), (5.0, 1.7, 0), (4.5, 1.5, 0), (3.5, 1.0, 0), (3.8, 1.1, 0), (3.7, 1.0, 0), (3.9, 1.2, 0), (5.1, 1.6, 0), (4.5, 1.5, 0), (4.5, 1.6, 0), (4.7, 1.5, 0), (4.4, 1.3, 0), (4.1, 1.3, 0), (4.0, 1.3, 0), (4.4, 1.2, 0), (4.6, 1.4, 0), (4.0, 1.2, 0), (3.3, 1.0, 0), (4.2, 1.3, 0), (4.2, 1.2, 0), (4.2, 1.3, 0), (4.3, 1.3, 0), (3.0, 1.1, 0), (4.1, 1.3, 0), (6.0, 2.5, 1), (5.1, 1.9, 1), (5.9, 2.1, 1), (5.6, 1.8, 1), (5.8, 2.2, 1), (6.6, 2.1, 1), (4.5, 1.7, 1), (6.3, 1.8, 1), (5.8, 1.8, 1), (6.1, 2.5, 1), (5.1, 2.0, 1), (5.3, 1.9, 1), (5.5, 2.1, 1), (5.0, 2.0, 1), (5.1, 2.4, 1), (5.3, 2.3, 1), (5.5, 1.8, 1), (6.7, 2.2, 1), (6.9, 2.3, 1), (5.0, 1.5, 1), (5.7, 2.3, 1), (4.9, 2.0, 1), (6.7, 2.0, 1), (4.9, 1.8, 1), (5.7, 2.1, 1), (6.0, 1.8, 1), (4.8, 1.8, 1), (4.9, 1.8, 1), (5.6, 2.1, 1), (5.8, 1.6, 1), (6.1, 1.9, 1), (6.4, 2.0, 1), (5.6, 2.2, 1), (5.1, 1.5, 1), (5.6, 1.4, 1), (6.1, 2.3, 1), (5.6, 2.4, 1), (5.5, 1.8, 1), (4.8, 1.8, 1), (5.4, 2.1, 1), (5.6, 2.4, 1), (5.1, 2.3, 1), (5.1, 1.9, 1), (5.9, 2.3, 1), (5.7, 2.5, 1), (5.2, 2.3, 1), (5.0, 1.9, 1), (5.2, 2.0, 1), (5.4, 2.3, 1), (5.1, 1.8, 1)]\n# Each row: petal length (cm), petal width (cm), label (0=versicolor, 1=virginica)\n# Original Fisher/UCI Iris, CC BY 4.0; extracted from scikit-learn load_iris.\nfrom random import Random\ndef split_indices(rows):\n    rng=Random(42)\n    train,val,test=[],[],[]\n    for label in (0,1):\n        ids=[i for i,r in enumerate(rows) if r[2]==label]\n        rng.shuffle(ids)\n        train.extend(ids[:30]); val.extend(ids[30:40]); test.extend(ids[40:])\n    return train,val,test\ntrain,val,test=split_indices(rows)\ndef predict(rows,train,x,k):\n    pass\ndef score(rows,train,indices,k):\n    pass\ndef choose(rows,train,val):\n    pass\nbest=None\nvalidation=None\nfinal=None\n",
       "hint": {
-        "en": "Write reusable functions first, then evaluate them on the supplied data.",
-        "ru": "Сначала напишите переиспользуемые функции, затем проверьте их на предоставленных данных."
+        "en": "For distance use features 0 and 1 only; order by distance, count training labels among k nearest neighbors.",
+        "ru": "Для расстояния используйте только признаки 0 и 1; отсортируйте по расстоянию, посчитайте train-метки k ближайших."
       },
       "explanation": {
-        "en": "The reference implementation separates reusable functions from the experiment. Its synthetic data are meant to test mechanics, not to establish real-world performance.",
-        "ru": "Эталон отделяет переиспользуемые функции от эксперимента. Синтетические данные проверяют механику, но не доказывают качество на реальных данных."
+        "en": "Compare validation accuracy for each candidate k, then evaluate the fixed best on test. Do not compare test scores to select k.",
+        "ru": "Сравните accuracy кандидатов k на валидации, затем оцените фиксированное лучшее k на тесте. Не подбирайте по результатам теста."
       },
-      "solution": "train=[(0,0),(1,0),(2,1),(3,0),(8,1),(9,1)]\nval=[(1.8,0),(2.2,0),(8.5,1)]\ndef predict(x,k):\n    near=sorted(train,key=lambda p:abs(x-p[0]))[:k]\n    return int(sum(c for _,c in near)>k/2)\ndef accuracy(k):\n    return sum(predict(x,k)==y for x,y in val)/len(val)\nbest=max([1,3],key=accuracy)",
+      "solution": "rows=[(4.7, 1.4, 0), (4.5, 1.5, 0), (4.9, 1.5, 0), (4.0, 1.3, 0), (4.6, 1.5, 0), (4.5, 1.3, 0), (4.7, 1.6, 0), (3.3, 1.0, 0), (4.6, 1.3, 0), (3.9, 1.4, 0), (3.5, 1.0, 0), (4.2, 1.5, 0), (4.0, 1.0, 0), (4.7, 1.4, 0), (3.6, 1.3, 0), (4.4, 1.4, 0), (4.5, 1.5, 0), (4.1, 1.0, 0), (4.5, 1.5, 0), (3.9, 1.1, 0), (4.8, 1.8, 0), (4.0, 1.3, 0), (4.9, 1.5, 0), (4.7, 1.2, 0), (4.3, 1.3, 0), (4.4, 1.4, 0), (4.8, 1.4, 0), (5.0, 1.7, 0), (4.5, 1.5, 0), (3.5, 1.0, 0), (3.8, 1.1, 0), (3.7, 1.0, 0), (3.9, 1.2, 0), (5.1, 1.6, 0), (4.5, 1.5, 0), (4.5, 1.6, 0), (4.7, 1.5, 0), (4.4, 1.3, 0), (4.1, 1.3, 0), (4.0, 1.3, 0), (4.4, 1.2, 0), (4.6, 1.4, 0), (4.0, 1.2, 0), (3.3, 1.0, 0), (4.2, 1.3, 0), (4.2, 1.2, 0), (4.2, 1.3, 0), (4.3, 1.3, 0), (3.0, 1.1, 0), (4.1, 1.3, 0), (6.0, 2.5, 1), (5.1, 1.9, 1), (5.9, 2.1, 1), (5.6, 1.8, 1), (5.8, 2.2, 1), (6.6, 2.1, 1), (4.5, 1.7, 1), (6.3, 1.8, 1), (5.8, 1.8, 1), (6.1, 2.5, 1), (5.1, 2.0, 1), (5.3, 1.9, 1), (5.5, 2.1, 1), (5.0, 2.0, 1), (5.1, 2.4, 1), (5.3, 2.3, 1), (5.5, 1.8, 1), (6.7, 2.2, 1), (6.9, 2.3, 1), (5.0, 1.5, 1), (5.7, 2.3, 1), (4.9, 2.0, 1), (6.7, 2.0, 1), (4.9, 1.8, 1), (5.7, 2.1, 1), (6.0, 1.8, 1), (4.8, 1.8, 1), (4.9, 1.8, 1), (5.6, 2.1, 1), (5.8, 1.6, 1), (6.1, 1.9, 1), (6.4, 2.0, 1), (5.6, 2.2, 1), (5.1, 1.5, 1), (5.6, 1.4, 1), (6.1, 2.3, 1), (5.6, 2.4, 1), (5.5, 1.8, 1), (4.8, 1.8, 1), (5.4, 2.1, 1), (5.6, 2.4, 1), (5.1, 2.3, 1), (5.1, 1.9, 1), (5.9, 2.3, 1), (5.7, 2.5, 1), (5.2, 2.3, 1), (5.0, 1.9, 1), (5.2, 2.0, 1), (5.4, 2.3, 1), (5.1, 1.8, 1)]\n# Each row: petal length (cm), petal width (cm), label (0=versicolor, 1=virginica)\n# Original Fisher/UCI Iris, CC BY 4.0; extracted from scikit-learn load_iris.\nfrom random import Random\ndef split_indices(rows):\n    rng=Random(42)\n    train,val,test=[],[],[]\n    for label in (0,1):\n        ids=[i for i,r in enumerate(rows) if r[2]==label]\n        rng.shuffle(ids)\n        train.extend(ids[:30]); val.extend(ids[30:40]); test.extend(ids[40:])\n    return train,val,test\ntrain,val,test=split_indices(rows)\ndef predict(rows,train,x,k):\n    def distance(i):\n        return sum((rows[i][j]-x[j])**2 for j in (0,1))\n    near=sorted(train,key=distance)[:k]\n    return int(sum(rows[i][2] for i in near)>k/2)\ndef score(rows,train,indices,k):\n    return sum(predict(rows,train,rows[i],k)==rows[i][2] for i in indices)/len(indices)\ndef choose(rows,train,val):\n    return max([1,3,5,7],key=lambda k:score(rows,train,val,k))\nbest=choose(rows,train,val)\nvalidation=score(rows,train,val,best)\nfinal=score(rows,train,test,best)\nprint(best,validation,final)\n",
       "checks": [
         {
           "label": {
-            "en": "Nearest neighbor",
-            "ru": "Ближайший сосед"
+            "en": "Known neighbor example",
+            "ru": "Известный пример соседей"
           },
-          "expression": "predict(1.8,1)==1"
+          "expression": "predict([(0,0,0),(1,0,0),(5,5,1)],[0,1,2],(0,0),1)==0"
         },
         {
           "label": {
-            "en": "More robust vote",
-            "ru": "Устойчивое голосование"
+            "en": "Best validation setting",
+            "ru": "Лучшее значение по validation"
           },
-          "expression": "predict(1.8,3)==0"
+          "expression": "best==1 and abs(validation-0.95)<1e-9"
         },
         {
           "label": {
-            "en": "Validation selection",
-            "ru": "Выбор по валидации"
+            "en": "Held-out accuracy",
+            "ru": "Accuracy на отложенной выборке"
           },
-          "expression": "best==3 and accuracy(3)==1"
+          "expression": "abs(final-1.0)<1e-9"
+        },
+        {
+          "label": {
+            "en": "Test perturbation cannot change selection",
+            "ru": "Изменение теста не влияет на выбор"
+          },
+          "expression": "choose([r if i not in test else (999,999,1-r[2]) for i,r in enumerate(rows)],train,val)==best"
         }
       ]
     }

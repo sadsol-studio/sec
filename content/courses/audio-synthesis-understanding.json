@@ -75,12 +75,22 @@
       "author": "librosa developers",
       "href": "https://librosa.org/doc/0.11.0/feature.html",
       "usage": "reference"
+    },
+    {
+      "id": "audio-synthesis-understanding-espeak-source",
+      "title": {
+        "en": "eSpeak NG source and command-line reference",
+        "ru": "Исходники eSpeak NG и интерфейс командной строки"
+      },
+      "author": "eSpeak NG contributors",
+      "href": "https://github.com/espeak-ng/espeak-ng",
+      "usage": "reference"
     }
   ],
   "lessons": [
     {
       "id": "audio-synthesis-understanding-production",
-      "minutes": 35,
+      "minutes": 40,
       "title": {
         "en": "Speech production and pronunciation",
         "ru": "Речеобразование и произношение"
@@ -107,6 +117,14 @@
           "id": "audio-synthesis-understanding-production-formula",
           "type": "math",
           "latex": "y[n]=\\sum_k e[n-k]h[k]"
+        },
+        {
+          "id": "audio-synthesis-understanding-production-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Source/filter arithmetic:** excitation [1,0,0], causal impulse response [1,.5] gives [1,.5,0] at the first three samples. The first pulse causes a decaying response; a more complex tract filter changes resonances. This mathematical model never identifies a particular speaker.\n\n**Debug:** define causal boundaries; filter length does not need to equal signal length. Watch output amplitude and clip only for safe playback, not when evaluating raw signals.",
+            "ru": "**Source/filter:** возбуждение [1,0,0], импульсная характеристика [1,.5] дают [1,.5,0] в трёх первых отсчётах. Импульс вызывает затухающий отклик; более сложный фильтр меняет резонансы. Модель не идентифицирует диктора.\n\n**Отладка:** задайте причинные границы; длина фильтра не обязана совпадать с сигналом. Следите за амплитудой; безопасный playback отдельно от оценки исходной волны."
+          }
         },
         {
           "id": "audio-synthesis-understanding-production-demo",
@@ -200,7 +218,7 @@
     },
     {
       "id": "audio-synthesis-understanding-acoustic",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Acoustic model, prosody and duration",
         "ru": "Акустическая модель, просодия и длительность"
@@ -229,6 +247,14 @@
           "id": "audio-synthesis-understanding-acoustic-formula",
           "type": "math",
           "latex": "T_{frames}=\\sum_i d_i"
+        },
+        {
+          "id": "audio-synthesis-understanding-acoustic-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Expand tokens:** durations [2,1,3] for [A,B,C] yield [A,A,B,C,C,C], length 6 frames. If hop=10 ms, duration is roughly 60 ms before any special padding conventions. Pitch and energy can vary within repeated token spans.\n\n**Debug:** convert duration units (frames rather than seconds), ensure nonnegative integers, and check the expanded length against acoustic targets.",
+            "ru": "**Развёртка:** длительности [2,1,3] токенов [A,B,C] дают [A,A,B,C,C,C], 6 кадров. При hop 10 мс ≈60 мс без padding. Высота и энергия могут меняться внутри повторов.\n\n**Отладка:** единицы длительности — кадры, не секунды; неотрицательные целые значения, проверьте длину развёртки относительно acoustic target."
+          }
         },
         {
           "id": "audio-synthesis-understanding-acoustic-demo",
@@ -310,7 +336,7 @@
     },
     {
       "id": "audio-synthesis-understanding-vocoder",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "Vocoder concepts and waveform quality",
         "ru": "Вокодеры и качество волны"
@@ -341,6 +367,14 @@
           "latex": "r_{clip}=\\frac1N\\sum_i \\mathbf 1(|x_i|\\ge A)"
         },
         {
+          "id": "audio-synthesis-understanding-vocoder-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Inspect clipping:** values [0,.2,1,−1] have 2/4 at absolute amplitude≥1, rate .5. Lowering volume to half makes rate zero with that threshold, but original clipped peaks cannot be recovered by scaling. An unclipped wave may still have pronunciation or phase errors.\n\n**Debug:** check normalized amplitude and actual sample rate, do not peak-normalize before measuring clipping unless explicitly comparing normalized exports.",
+            "ru": "**Clipping:** [0,.2,1,−1] содержат 2/4 при модуле≥1, доля .5. Уменьшение громкости вдвое даёт 0 при том же пороге, но исходные срезанные пики не восстановятся. Несрезанная волна всё ещё может иметь ошибки произношения или фазы.\n\n**Отладка:** проверяйте нормированную амплитуду и sample rate; не применяйте peak-normalization до измерения clipping без явного сравнения экспортов."
+          }
+        },
+        {
           "id": "audio-synthesis-understanding-vocoder-demo",
           "type": "code",
           "language": "python",
@@ -353,6 +387,30 @@
             "en": "Use a generated non-musical chirp and librosa inverse mel reconstruction for a demonstration. Compare resulting waveform and plots, keep listening levels low.",
             "ru": "Используйте синтетический немузыкальный chirp и обратное mel-восстановление librosa для демонстрации. Сравните волны и графики, слушайте на низкой громкости."
           }
+        },
+        {
+          "id": "audio-synthesis-understanding-vocoder-espeak-source",
+          "type": "link",
+          "href": "https://github.com/espeak-ng/espeak-ng",
+          "title": {
+            "en": "eSpeak NG source and command-line reference",
+            "ru": "Исходники eSpeak NG и интерфейс командной строки"
+          }
+        },
+        {
+          "id": "audio-synthesis-understanding-vocoder-espeak-source-lab-guide",
+          "type": "markdown",
+          "text": {
+            "en": "**Local TTS mini-lab:** eSpeak NG is an open-source rule/formant-based synthesis baseline (GPLv3 or later, with component-specific terms). It is not a neural vocoder. Install from the official project/package manager and use its generic English voice. Synthesize the original test sentence at two rates, compare duration/clipping and optionally collect intelligibility ratings from consenting listeners. This demonstrates a working end-to-end text-to-audio baseline before experimenting with neural synthesis. No voice cloning or network call.",
+            "ru": "**Локальная TTS-лаборатория:** eSpeak NG — открытый baseline синтеза на правилах/формантах (GPLv3 или новее, отдельные компоненты имеют свои условия). Это не нейровокодер. Установите из официального проекта/менеджера пакетов и используйте обычный английский голос. Синтезируйте оригинальную тестовую фразу в двух темпах, сравните длительность/clipping; при желании соберите оценки понятности у согласившихся слушателей. Это работающий end-to-end baseline текст→аудио перед нейросинтезом. Без клонирования голосов и сетевых запросов."
+          }
+        },
+        {
+          "id": "audio-synthesis-understanding-vocoder-espeak-source-local",
+          "type": "code",
+          "runtime": "local",
+          "language": "python",
+          "code": "# LOCAL: installed espeak-ng executable, generic default speech voice.\nimport subprocess, shutil, wave, struct, time\nfrom pathlib import Path\nassert shutil.which('espeak-ng'), 'Install the official eSpeak NG package'\ntext='A blue square rests beside a small green circle.'\nfolder=Path('synthetic_tts'); folder.mkdir(exist_ok=True)\nfor rate in [130,190]:\n    path=folder/f'generic_en_{rate}.wav'\n    start=time.perf_counter()\n    subprocess.run(['espeak-ng','-v','en','-s',str(rate),'-w',str(path),text],check=True)\n    latency=time.perf_counter()-start\n    with wave.open(str(path),'rb') as wav:\n        assert wav.getsampwidth()==2\n        raw=wav.readframes(wav.getnframes())\n        samples=[v[0] for v in struct.iter_unpack('<h',raw)]\n        duration=wav.getnframes()/wav.getframerate()\n        clipped=sum(v==-32768 or v==32767 for v in samples)/max(1,len(samples))\n    print(rate,'duration',duration,'compute_seconds',latency,'endpoint clipping',clipped)\n# Files contain generated speech, not authentic voice recordings."
         }
       ],
       "exercise": {
@@ -427,7 +485,7 @@
     },
     {
       "id": "audio-synthesis-understanding-events",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Audio event classification",
         "ru": "Классификация аудиособытий"
@@ -458,6 +516,14 @@
           "latex": "E=\\frac{1}{N}\\sum_n x[n]^2"
         },
         {
+          "id": "audio-synthesis-understanding-events-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Energy vs event:** waveform [1,−1,0,0] has mean square .5. Constant [.707,.707,.707,.707] has similar energy but different spectrum and time structure. Energy alone may classify active/silent but cannot distinguish many event types.\n\n**Debug:** use amplitude-matched classes and non-overlapping generation seeds; compare energy baseline with spectral-feature classifier instead of assuming CNN learned semantics.",
+            "ru": "**Энергия и событие:** [1,−1,0,0] имеет средний квадрат .5. Константа [.707,.707,.707,.707] имеет близкую энергию, но другой спектр и структуру. Одна энергия различает активность/тишину, но не многие события.\n\n**Отладка:** используйте классы с одинаковыми уровнями и непересекающиеся seed; сравните energy baseline со спектральным классификатором, не предполагайте, что CNN выучила смысл."
+          }
+        },
+        {
           "id": "audio-synthesis-understanding-events-demo",
           "type": "code",
           "language": "python",
@@ -470,6 +536,13 @@
             "en": "Generate tone, chirp and noise classes under matched amplitude/noise conditions, extract log-mel features, train a small CNN and report confusion on held-out seed groups.",
             "ru": "Сгенерируйте тоны, chirps и шум при сопоставимой амплитуде и фоне, извлеките log-mel, обучите CNN, оцените матрицу на тестовых группах seed."
           }
+        },
+        {
+          "id": "audio-synthesis-understanding-events-guided-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# LOCAL: use NumPy + sklearn. Synthetic non-musical time-domain events only.\nimport numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import confusion_matrix\nsr=8000;t=np.arange(1024)/sr\ndef examples(seed,n):\n    rng=np.random.default_rng(seed)\n    x=[]; labels=[]\n    for i in range(n):\n        label=i%3\n        if label==0: signal=np.sin(2*np.pi*400*t)\n        elif label==1: signal=np.sin(2*np.pi*(400*t+1400*t*t))\n        else: signal=rng.normal(0,1,len(t))\n        signal=.1*signal/max(1e-8,np.sqrt(np.mean(signal**2)))\n        signal+=rng.normal(0,.02,len(t))\n        labels.append(label); x.append(signal)\n    return np.array(x),np.array(labels)\nx,y=examples(1,180); xt,yt=examples(2,90)\ndef features(x):\n    power=np.abs(np.fft.rfft(x,axis=1))**2\n    return np.log1p(np.stack([p.sum(axis=1) for p in np.array_split(power,16,axis=1)],axis=1))\nmodel=LogisticRegression(max_iter=500).fit(features(x),y)\nprint(confusion_matrix(yt,model.predict(features(xt))))\n# Compare with energy-only baseline under matched amplitude.\nbaseline=LogisticRegression(max_iter=500).fit((x*x).mean(1,keepdims=True),y)\nprint(confusion_matrix(yt,baseline.predict((xt*xt).mean(1,keepdims=True))))"
         }
       ],
       "exercise": {
@@ -544,7 +617,7 @@
     },
     {
       "id": "audio-synthesis-understanding-assessment",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Intelligibility, quality and consent",
         "ru": "Понятность, качество и согласие"
@@ -573,6 +646,14 @@
           "id": "audio-synthesis-understanding-assessment-formula",
           "type": "math",
           "latex": "\\bar r=\\frac1n\\sum_i r_i"
+        },
+        {
+          "id": "audio-synthesis-understanding-assessment-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Rating example:** scores [3,4,5] have mean 4 and sample SD 1. [4,4,4] has the same mean but SD 0. Neither proves voice authenticity, authorization or adequate pronunciation; inspect those separately. One participant is not a representative panel.\n\n**Debug:** use anonymous labels for consenting listeners, randomized sample order and a fixed scale; distinguish manual listener score from automatic grading and avoid biometric judgments.",
+            "ru": "**Оценки:** [3,4,5] имеют среднее 4 и выборочное СКО 1. [4,4,4] имеют то же среднее, СКО 0. Ни то ни другое не подтверждает подлинность голоса, разрешение или нужное произношение; оценивайте отдельно. Один участник не представляет панель.\n\n**Отладка:** анонимные метки для согласившихся слушателей, случайный порядок и фиксированная шкала; различайте слушательскую оценку и автозачёт, избегайте биометрических выводов."
+          }
         },
         {
           "id": "audio-synthesis-understanding-assessment-demo",
@@ -682,6 +763,10 @@
       {
         "en": "Report per-class event performance, listener protocol, licenses, privacy and limitations.",
         "ru": "Сообщите качество по классам событий, протокол слушателей, лицензии, приватность и ограничения."
+      },
+      {
+        "en": "Deliver: confusion matrices of synthetic-event feature model and energy-only baseline, clipping stats, documented generic TTS source/license, listening protocol and sample count if TTS is evaluated. Do not infer identity and do not upload private clips.",
+        "ru": "Сдача: матрицы синтетических событий для модели признаков и energy-only baseline, clipping, источник/лицензия обычного TTS, протокол и число слушателей при оценке. Не определяйте личность и не загружайте приватные клипы."
       }
     ],
     "exercise": {

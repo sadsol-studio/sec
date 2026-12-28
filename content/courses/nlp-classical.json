@@ -57,6 +57,14 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "nlp-classical-tokenization-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### How this course connects\nBefore starting: revisit dictionaries, sets, loops, vectors and train/test splitting from Python and ML foundations. By the end, you should be able to transform an unseen query with a frozen training vocabulary, explain a rank or class score, and quantify errors. First inspect text, then create features, estimate scores, evaluate and build a prototype.",
+            "ru": "### Как этот курс связан с предыдущими\nПеред стартом: повторите словари, множества, циклы, векторы и разделение train/test из Python и основ ML. В конце вы сможете преобразовать новый запрос замороженным train-словарём, объяснить балл поиска или класса и измерить ошибки. Сначала анализ текста, затем признаки, оценка, измерение и прототип."
+          }
+        },
+        {
           "id": "nlp-classical-tokenization-theory",
           "type": "theory",
           "heading": {
@@ -295,6 +303,14 @@
           "latex": "\\mathrm{idf}(t)=1+\\ln\\frac{N+1}{df(t)+1}"
         },
         {
+          "id": "nlp-classical-tfidf-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nSuppose d1=[boat,blue,blue], d2=[boat,red]. N=2; df(boat)=2 and df(blue)=1. IDF(boat)=1, IDF(blue)=1+ln(3/2)≈1.405. Raw count TF-IDF for d1 is {boat:1, blue:2.811}. A query “blue boat” receives {boat:1, blue:1.405}. Normalize by the vector norms; cosine is ≈0.962. A pure count comparison would overreward document length.",
+            "ru": "### Разобранный пример\nПусть d1=[boat,blue,blue], d2=[boat,red]. N=2; df(boat)=2, df(blue)=1. IDF(boat)=1, IDF(blue)=1+ln(3/2)≈1,405. TF-IDF с исходными счётчиками для d1: {boat:1, blue:2,811}. Запрос “blue boat” получает {boat:1, blue:1,405}. Нормируйте по длинам векторов; косинус ≈0,962. Сравнение чистых счётчиков завышает вклад длины документа."
+          }
+        },
+        {
           "id": "nlp-classical-tfidf-lab",
           "type": "markdown",
           "text": {
@@ -314,27 +330,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "Which term has larger IDF?",
-          "ru": "У какого слова IDF больше?"
+          "en": "In 10 documents a term occurs in every document; under the given smoothed formula, what is IDF?",
+          "ru": "В 10 документах слово встречается в каждом; чему равен IDF по данной формуле?"
         },
         "choices": [
           {
-            "en": "Always the longest word",
-            "ru": "Всегда самого длинного"
+            "en": "0",
+            "ru": "0"
           },
           {
-            "en": "Rare across documents",
-            "ru": "Редкого среди документов"
+            "en": "1",
+            "ru": "1"
           },
           {
-            "en": "Present in all documents",
-            "ru": "В каждом документе"
+            "en": "11",
+            "ru": "11"
           }
         ],
         "answer": 1,
         "explanation": {
-          "en": "The logarithm decreases as document frequency rises.",
-          "ru": "Логарифм снижается с ростом частоты документов."
+          "en": "Numerator and denominator both equal 11, so 1+ln(1)=1.",
+          "ru": "Числитель и знаменатель равны 11, поэтому 1+ln(1)=1."
         }
       },
       "exercise": {
@@ -408,6 +424,14 @@
           "latex": "P(w\\mid c)=\\frac{n_{wc}+\\alpha}{\\sum_v n_{vc}+\\alpha|V|}"
         },
         {
+          "id": "nlp-classical-classification-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nTraining: classes repair and billing occur once each. Vocabulary {broken, invoice}; repair counts {broken:2,invoice:0}, billing counts {broken:0,invoice:2}. With alpha=1 and equal priors 0.5, query “broken invoice invoice” has unnormalized class scores 0.5×(3/4)×(1/4)^2≈0.0234 for repair and 0.5×(1/4)×(3/4)^2≈0.0703 for billing. Compare logs; billing wins despite one repair word. Test-only words are ignored in this frozen-vocabulary baseline.",
+            "ru": "### Разобранный пример\nTrain: классы repair и billing встречаются по одному разу. Словарь {broken, invoice}; repair: {broken:2,invoice:0}, billing: {broken:0,invoice:2}. При alpha=1 и равных приорах 0,5 запрос “broken invoice invoice” даёт ненормированные оценки 0,5×(3/4)×(1/4)^2≈0,0234 для repair и 0,5×(1/4)×(3/4)^2≈0,0703 для billing. Сравниваем логи; billing побеждает, несмотря на слово про ремонт. Новые test-слова игнорируются в базе с замороженным словарём."
+          }
+        },
+        {
           "id": "nlp-classical-classification-lab",
           "type": "markdown",
           "text": {
@@ -435,31 +459,38 @@
           "author": "StatQuest with Josh Starmer",
           "language": "en",
           "source": "https://statquest.org/video_index"
+        },
+        {
+          "id": "nlp-classical-classification-fit-predict-demo",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import math\nfrom collections import Counter\ntrain=[(\"repair\",\"broken broken\"),(\"billing\",\"invoice invoice\")]\ntest=[(\"billing\",\"broken invoice invoice\"),(\"repair\",\"broken\")]\nvocab={w for _,s in train for w in s.split()}\ncounts={y:Counter(w for z,s in train if z==y for w in s.split()) for y,_ in train}\npriors=Counter(y for y,_ in train)\ndef predict(s):\n    def score(y):\n        den=sum(counts[y].values())+len(vocab)\n        return math.log(priors[y]/len(train))+sum(math.log((counts[y][w]+1)/den) for w in s.split() if w in vocab)\n    return max(counts,key=score)\nfor label,text in test: print(label,predict(text))\n"
         }
       ],
       "quiz": {
         "question": {
-          "en": "Why add alpha?",
-          "ru": "Зачем добавлять alpha?"
+          "en": "What is P(invoice|repair) for the data above?",
+          "ru": "Чему равно P(invoice|repair) в примере?"
         },
         "choices": [
           {
-            "en": "Prevent zero likelihoods",
-            "ru": "Избежать нулевых вероятностей"
+            "en": "0",
+            "ru": "0"
           },
           {
-            "en": "Guarantee perfect accuracy",
-            "ru": "Гарантировать идеальную точность"
+            "en": "3/4",
+            "ru": "3/4"
           },
           {
-            "en": "Make words independent",
-            "ru": "Сделать слова независимыми"
+            "en": "1/4",
+            "ru": "1/4"
           }
         ],
-        "answer": 0,
+        "answer": 2,
         "explanation": {
-          "en": "Smoothing reserves probability mass for unseen terms.",
-          "ru": "Сглаживание оставляет массу вероятности неизвестным словам."
+          "en": "Add one to zero observed occurrences and divide by 2 observed tokens + 2 vocabulary entries.",
+          "ru": "Добавьте единицу к нулю наблюдений и разделите на 2 наблюдаемых токена + 2 элемента словаря."
         }
       },
       "exercise": {
@@ -533,6 +564,14 @@
           "latex": "F_1=\\frac{2TP}{2TP+FP+FN}"
         },
         {
+          "id": "nlp-classical-evaluation-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nGold entities {(0,2,ORG),(4,5,LOC),(7,8,ORG)}. Prediction {(0,2,ORG),(4,6,LOC)} has one exact match, one wrong boundary (counts as FP and leaves a FN), and one missed entity. TP=1, FP=1, FN=2; precision=1/2, recall=1/3, F1=2/5.",
+            "ru": "### Разобранный пример\nЭталонные сущности {(0,2,ORG),(4,5,LOC),(7,8,ORG)}. Предсказание {(0,2,ORG),(4,6,LOC)} даёт одно точное совпадение, неверную границу (FP и оставшийся FN) и пропущенную сущность. TP=1, FP=1, FN=2; precision=1/2, recall=1/3, F1=2/5."
+          }
+        },
+        {
           "id": "nlp-classical-evaluation-lab",
           "type": "markdown",
           "text": {
@@ -552,27 +591,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "Which mistake harms exact NER F1?",
-          "ru": "Какая ошибка снижает точный F1 NER?"
+          "en": "For TP=3, FP=1, FN=2, what is micro-F1?",
+          "ru": "При TP=3, FP=1, FN=2 чему равен micro-F1?"
         },
         "choices": [
           {
-            "en": "Equal boundary and type",
-            "ru": "Совпадающие граница и тип"
+            "en": "6/9",
+            "ru": "6/9"
           },
           {
-            "en": "Extra whitespace outside a span",
-            "ru": "Пробел за пределами сущности"
+            "en": "3/6",
+            "ru": "3/6"
           },
           {
-            "en": "Correct type but wrong boundary",
-            "ru": "Верный тип, неверная граница"
+            "en": "3/4",
+            "ru": "3/4"
           }
         ],
-        "answer": 2,
+        "answer": 0,
         "explanation": {
-          "en": "Exact scoring requires both the type and boundaries.",
-          "ru": "Точная оценка требует совпадения типа и границ."
+          "en": "F1=2×3/(2×3+1+2)=6/9.",
+          "ru": "F1=2×3/(2×3+1+2)=6/9."
         }
       },
       "exercise": {
@@ -617,12 +656,12 @@
   "project": {
     "id": "nlp-classical-project",
     "title": {
-      "en": "A tiny text classifier",
-      "ru": "Мини-классификатор текста"
+      "en": "Ticket retrieval and classification",
+      "ru": "Поиск и классификация обращений"
     },
     "summary": {
-      "en": "Classify synthetic support tickets using an explainable model.",
-      "ru": "Классифицируйте синтетические обращения с помощью объяснимой модели."
+      "en": "Use a verified TF-IDF retrieval mini-project as the first step, then build an explainable Naive Bayes classifier and evaluate its errors on invented tickets.",
+      "ru": "Выполните проверяемый мини-проект TF-IDF как первый шаг, затем постройте объяснимый классификатор Байеса и оцените ошибки на вымышленных обращениях."
     },
     "steps": [
       {
@@ -640,6 +679,10 @@
       {
         "en": "Inspect five errors and document unsupported languages.",
         "ru": "Разберите пять ошибок и опишите языковые ограничения."
+      },
+      {
+        "en": "Acceptance criteria: Deliver a reproducible folder with invented labeled data, vocabulary fitted on training only, predictions for held-out examples, and a table of precision/recall/F1 per class; include two error cases and retrieve supporting similar examples.",
+        "ru": "Критерии сдачи: Сдайте воспроизводимую папку с вымышленной разметкой, словарём только train, предсказаниями test и таблицей precision/recall/F1 по классам; включите две ошибки и найдите подтверждающие похожие примеры."
       }
     ],
     "exercise": {

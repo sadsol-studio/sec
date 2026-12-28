@@ -4,6 +4,7 @@ import { catalog, coursePath, catalogLessonPath, projectPath } from "./app/conte
 export default {
   async prerender() {
     return ["en", "ru"].flatMap((locale) => [
+      `/${locale}/home`,
       `/${locale}/courses`,
       `/${locale}/projects`,
       ...catalog.flatMap((course) => [

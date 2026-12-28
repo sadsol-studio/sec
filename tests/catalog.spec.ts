@@ -35,7 +35,7 @@ test("new learners start with Python and maintain separate course progress", asy
   await page.getByRole("button", { name: "Mark lesson complete" }).click();
   await expect(page.getByRole("button", { name: "Mark as incomplete" })).toBeVisible();
   await page.getByRole("link", { name: "My profile" }).click();
-  await expect(page.locator(".profile-panel").filter({ hasText: "Python foundations" })).toContainText("1 of 3 lessons complete");
+  await expect(page.locator(".profile-panel").filter({ hasText: "Python foundations" })).toContainText("1 of 12 lessons complete");
   await expect(page.locator(".profile-panel").filter({ hasText: "Linear regression" })).toContainText("0 of 3 lessons complete");
   await page.goto("/en");
   await expect(page.getByRole("link", { name: "Continue course" })).toHaveAttribute("href", /python-functions$/);
@@ -43,8 +43,9 @@ test("new learners start with Python and maintain separate course progress", asy
 
 test("catalog rejects globally duplicate lesson IDs and unknown course prerequisites", async () => {
   const { catalog, validateCatalog } = await import("../app/content/catalog");
-  const [intro, regression] = catalog;
-  expect(() => validateCatalog([intro, { ...regression, lessons: [{ ...regression.lessons[0], id: intro.lessons[0].id }] }])).toThrow("Duplicate lesson ID");
+  const intro = catalog.find((course)=>course.id === "python-foundations")!;
+  const regression = catalog.find((course)=>course.id === "linear-regression")!;
+  expect(() => validateCatalog([intro, { ...regression, requires: [intro.id], modules: undefined, lessons: [{ ...regression.lessons[0], id: intro.lessons[0].id }] }])).toThrow("Duplicate lesson ID");
   expect(() => validateCatalog([{ ...intro, requires: ["unknown-course"] }, regression])).toThrow("Course prerequisites");
 });
 

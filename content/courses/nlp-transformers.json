@@ -77,6 +77,14 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "nlp-transformers-attention-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### How this course connects\nPrerequisites: vector operations, neural NLP recurrence and dense network backprop. In transformers we replace serial recurrence with token-to-token weighted interaction. Track every shape: input tokens [B,T], vectors [B,T,d], attention [B,h,T,T], output [B,T,d]. Compute one attention row before attempting an architecture.",
+            "ru": "### Как этот курс связан с предыдущими\nПредпосылки: операции над векторами, рекуррентный NLP и backprop плотных сетей. В трансформере заменяем последовательную рекурсию взвешенным взаимодействием токенов. Отслеживайте каждую форму: токены [B,T], векторы [B,T,d], attention [B,h,T,T], выход [B,T,d]. Сначала вычислите одну строку attention, только затем целую архитектуру."
+          }
+        },
+        {
           "id": "nlp-transformers-attention-theory",
           "type": "theory",
           "heading": {
@@ -86,6 +94,14 @@
           "text": {
             "en": "A query compares against keys; softmax converts scores into weights over values. Division by square root of key dimension keeps dot-product magnitudes stable at initialization. Attention is a weighted sum and does not itself imply an explanation of model behavior.",
             "ru": "Запрос сравнивается с ключами; softmax преобразует баллы в веса значений. Деление на корень размерности ключа стабилизирует масштабы при инициализации. Attention — взвешенная сумма, но не обязательно объяснение поведения модели."
+          }
+        },
+        {
+          "id": "nlp-transformers-attention-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nFor query q=[1,0] and keys k0=[1,0], k1=[0,1], scaled logits are [1/√2,0]≈[0.707,0]. Softmax gives [0.670,0.330]. Values v0=[2,0], v1=[0,4] produce ~[1.340,1.320]. Shapes: Q,K [T,d_k]; V [T,d_v]; scores [T,T]; output [T,d_v]. In batches/heads, add the B and h axes; softmax is along key positions, not query positions or heads.",
+            "ru": "### Разобранный пример\nДля q=[1,0] и ключей k0=[1,0], k1=[0,1] логиты [1/√2,0]≈[0,707,0]. Softmax даёт [0,670,0,330]. Значения v0=[2,0], v1=[0,4] дают ~[1,340,1,320]. Формы: Q,K [T,d_k], V [T,d_v], баллы [T,T], выход [T,d_v]. Для батчей и голов добавляются B и h; softmax идёт по позициям ключей, не запросов или голов."
           }
         },
         {
@@ -121,31 +137,43 @@
           "author": "Alexander Amini / MIT 6.S191",
           "language": "en",
           "source": "https://introtodeeplearning.com/2026/"
+        },
+        {
+          "id": "interactive-experiment",
+          "type": "visualization",
+          "kind": "attention"
+        },
+        {
+          "id": "nlp-transformers-attention-single-row-demo",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import math\nq=[1,0]; keys=[[1,0],[0,1]]; values=[[2,0],[0,4]]\nscores=[sum(a*b for a,b in zip(q,k))/math.sqrt(len(q)) for k in keys]\nexp=[math.exp(s-max(scores)) for s in scores]\nweights=[e/sum(exp) for e in exp]\noutput=[sum(w*v[j] for w,v in zip(weights,values)) for j in range(2)]\nprint([round(w,3) for w in weights], [round(v,3) for v in output])\n"
         }
       ],
       "quiz": {
         "question": {
-          "en": "Why subtract maximum in softmax?",
-          "ru": "Зачем вычитать максимум в softmax?"
+          "en": "If B=2,h=4,T=8,d_k=16, what shape is the attention score tensor?",
+          "ru": "При B=2,h=4,T=8,d_k=16 какая форма тензора attention-баллов?"
         },
         "choices": [
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "[2,4,8,8]",
+            "ru": "[2,4,8,8]"
           },
           {
-            "en": "Prevent exponential overflow",
-            "ru": "Избежать переполнения экспоненты"
+            "en": "[2,8,16]",
+            "ru": "[2,8,16]"
           },
           {
-            "en": "Change ranking of scores",
-            "ru": "Изменить порядок баллов"
+            "en": "[2,4,16,16]",
+            "ru": "[2,4,16,16]"
           }
         ],
-        "answer": 1,
+        "answer": 0,
         "explanation": {
-          "en": "A query compares against keys; softmax converts scores into weights over values. Division by square root of key dimension keeps dot-product magnitudes stable at initialization. Attention is a weighted sum and does not itself imply an explanation of model behavior.",
-          "ru": "Запрос сравнивается с ключами; softmax преобразует баллы в веса значений. Деление на корень размерности ключа стабилизирует масштабы при инициализации. Attention — взвешенная сумма, но не обязательно объяснение поведения модели."
+          "en": "Every query position has one score for every key position, independently for each batch and head.",
+          "ru": "Для каждой позиции запроса есть балл каждого ключа, отдельно по батчам и головам."
         }
       },
       "exercise": {
@@ -219,6 +247,14 @@
           "latex": "M_{ij}=\\begin{cases}0&j\\le i\\\\-\\infty&j>i\\end{cases}"
         },
         {
+          "id": "nlp-transformers-masking-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nFor input IDs [BOS,A,B] and next-token targets [A,B,EOS], the query at position 1 sees BOS and A, not B. At that position training predicts B using earlier tokens, not the answer token. Padded positions should contribute neither usable keys nor loss targets. With 3 real tokens, 6 lower-triangular attention entries are visible instead of 9.",
+            "ru": "### Разобранный пример\nДля входных ID [BOS,A,B] и целей [A,B,EOS] запрос позиции 1 видит BOS и A, не B. При обучении он предсказывает B по прошлым токенам, а не подсматривает ответ. Padding не должен давать полезных ключей и целей loss. У 3 реальных токенов видны 6 нижнетреугольных элементов вместо 9."
+          }
+        },
+        {
           "id": "nlp-transformers-masking-lab",
           "type": "markdown",
           "text": {
@@ -238,27 +274,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "Can a causal token see itself?",
-          "ru": "Может ли каузальный токен видеть себя?"
+          "en": "How many valid causal entries for T=4 with no padding, including diagonal?",
+          "ru": "Сколько допустимых каузальных элементов при T=4 без padding, с диагональю?"
         },
         "choices": [
           {
-            "en": "Yes, in the standard shifted target setup",
-            "ru": "Да, при стандартном сдвиге целевых токенов"
+            "en": "16",
+            "ru": "16"
           },
           {
-            "en": "Never",
-            "ru": "Никогда"
+            "en": "6",
+            "ru": "6"
           },
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "10",
+            "ru": "10"
           }
         ],
-        "answer": 0,
+        "answer": 2,
         "explanation": {
-          "en": "Padding is an implementation artifact and should not receive attention weight. Causal attention disallows future key positions to avoid train/inference mismatch. These masks are applied before softmax; all-masked rows require separate handling.",
-          "ru": "Padding — техническое дополнение, ему не следует давать вес attention. Каузальная маска запрещает будущие позиции ключей, чтобы обучение соответствовало выводу. Маски применяются до softmax; полностью замаскированные строки требуют отдельной обработки."
+          "en": "Rows see 1,2,3,4 keys respectively; sum 10.",
+          "ru": "Строки видят 1,2,3,4 ключа соответственно; сумма 10."
         }
       },
       "exercise": {
@@ -799,6 +835,10 @@
       {
         "en": "Use pretrained encoder locally for a semantic search baseline.",
         "ru": "Локально используйте предобученный энкодер для поиска."
+      },
+      {
+        "en": "Acceptance criteria: Deliver a table of Q/K/V, scores and output shapes for one example, manually verify one masked attention row and demonstrate that changing a future value cannot change the earlier causal output. Compare your manual result to the browser project, then inspect a local encoder shape if available.",
+        "ru": "Критерии сдачи: Сдайте таблицу форм Q/K/V, баллов и выхода для одного примера, вручную проверьте одну строку masked attention и покажите, что изменение будущего значения не влияет на ранний каузальный выход. Сравните ручной результат с браузерным проектом, затем при возможности исследуйте форму локального энкодера."
       }
     ],
     "exercise": {

@@ -18,6 +18,12 @@ export const careerGoalSchema = z.discriminatedUnion("id", [
   z.strictObject({ id: z.literal("custom"), title: z.string().trim().min(1).max(140) }),
 ]);
 export type CareerGoal = z.infer<typeof careerGoalSchema>;
+export const readinessSchema = z.strictObject({
+  goal: z.enum(["ml-engineer","cv-engineer","nlp-engineer","llm-engineer","ai-researcher","mlops-engineer","custom"]),
+  answers: z.record(lessonId, z.boolean()).refine((answers) => Object.keys(answers).length <= 20),
+  completedAt: z.iso.datetime(),
+});
+export type ReadinessAssessment = z.infer<typeof readinessSchema>;
 
 export const planSchema = z.strictObject({
   goal: goalSchema,
@@ -34,6 +40,13 @@ export const exerciseProgressSchema = z.strictObject({
 export const emptyExercise = { draft: null, revealed: false, assisted: false, independent: false };
 
 const studyDaysSchema = z.record(z.iso.date(), z.number().int().min(0).max(86400)).refine((days) => Object.keys(days).length <= 730);
+const submissionSchema = z.strictObject({
+  reflection: z.string().max(4000),
+  link: z.url({protocol:/^https$/}).max(500).nullable(),
+  completed: z.boolean(),
+  updatedAt: z.iso.datetime(),
+});
+export type ProjectSubmission = z.infer<typeof submissionSchema>;
 const historyEventSchema = z.strictObject({ id: z.uuid(), at: z.iso.datetime(), kind: z.enum(["lesson", "quiz", "practice", "assisted"]), target: lessonId });
 
 export const progressSchema = z.strictObject({
@@ -42,8 +55,10 @@ export const progressSchema = z.strictObject({
   lastLesson: lessonId.nullable(),
   plan: planSchema.nullable().default(null),
   careerGoal: careerGoalSchema.nullable().default(null),
+  readiness: readinessSchema.nullable().default(null),
   weeklyMinutes: z.number().int().min(5).max(10080).nullable().default(null),
   studyDays: studyDaysSchema.default({}),
+  submissions: z.record(lessonId,submissionSchema).refine(submissions=>Object.keys(submissions).length<=500 && new TextEncoder().encode(JSON.stringify(submissions)).length<=500000).default({}),
   history: z.array(historyEventSchema).max(250).refine((events) => new Set(events.map(({ id }) => id)).size === events.length).default([]),
   python: exerciseProgressSchema.default(emptyExercise),
   exercises: z.record(lessonId, exerciseProgressSchema).refine(
@@ -66,7 +81,7 @@ export type Progress = z.infer<typeof progressSchema>;
 export type LessonNote = z.infer<typeof note>;
 export type ProgressBackup = z.infer<typeof backupSchema>;
 
-export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, careerGoal: null, weeklyMinutes: null, studyDays: {}, history: [], python: emptyExercise, exercises: {} };
+export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, careerGoal: null, readiness: null, weeklyMinutes: null, studyDays: {}, submissions: {}, history: [], python: emptyExercise, exercises: {} };
 
 function legacyIds(value: unknown) {
   if (!Array.isArray(value)) return [];
@@ -146,8 +161,13 @@ export function mergeProgress(current: Progress, incoming: Progress): Progress {
     lastLesson: current.lastLesson ?? incoming.lastLesson,
     plan: current.plan ?? incoming.plan,
     careerGoal: current.careerGoal ?? incoming.careerGoal,
+    readiness: current.readiness ?? incoming.readiness,
     weeklyMinutes: current.weeklyMinutes ?? incoming.weeklyMinutes,
     studyDays: mergeStudyDays(current.studyDays, incoming.studyDays),
+    submissions: Object.fromEntries([...new Set([...Object.keys(current.submissions), ...Object.keys(incoming.submissions)])].map(id=>{
+      const a=current.submissions[id], b=incoming.submissions[id];
+      return [id, !a ? b : !b ? a : a.updatedAt >= b.updatedAt ? a : b];
+    })) ,
     history: mergeHistory(current.history, incoming.history),
     python: mergeExerciseProgress(current.python, incoming.python),
     exercises: Object.fromEntries([...new Set([...Object.keys(current.exercises), ...Object.keys(incoming.exercises)])].map((id) => [

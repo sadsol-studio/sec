@@ -14,6 +14,7 @@
         "ru": "Оптимизация для ML"
       },
       "lessons": [
+        "optimization-loss-landscape",
         "optimization-convex",
         "optimization-gd",
         "optimization-sgd",
@@ -52,8 +53,144 @@
   ],
   "lessons": [
     {
+      "id": "optimization-loss-landscape",
+      "minutes": 30,
+      "title": {
+        "en": "Objective functions and loss landscapes",
+        "ru": "Целевые функции и поверхности потерь"
+      },
+      "summary": {
+        "en": "Understand what optimization minimizes and why model parameters are different from data.",
+        "ru": "Понимаем, что минимизирует оптимизация и почему параметры модели отличаются от данных."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "concept",
+          "type": "theory",
+          "heading": {
+            "en": "Starting point",
+            "ru": "Начинаем с основ"
+          },
+          "text": {
+            "en": "A prediction is a model output calculated from inputs and parameters. A target is the observed desired output. A residual is prediction minus target; a loss turns a residual into a nonnegative penalty. Mean squared error averages its squared penalties across labeled training data. Hold the data fixed while changing model parameters: the objective is now a function of parameters, not of sample index. A loss landscape describes how objective value changes with parameter coordinates. Optimization searches for low loss; validation checks whether a model with chosen settings generalizes to unseen examples.",
+            "ru": "Прогноз — выход модели, вычисляемый по входам и параметрам. Цель — наблюдаемый желаемый выход. Остаток — прогноз минус цель; функция потерь превращает остаток в неотрицательный штраф. Средняя квадратичная ошибка усредняет квадраты штрафов на размеченных обучающих данных. Зафиксируйте данные и меняйте параметры модели: цель теперь функция параметров, а не номера наблюдения. Поверхность потерь описывает изменение целевой функции по координатам параметров. Оптимизация ищет малую ошибку, валидация проверяет обобщение модели с выбранными настройками на новых примерах."
+          }
+        },
+        {
+          "id": "formula",
+          "type": "math",
+          "latex": "L(w)=\\frac{1}{n}\\sum_{i=1}^{n}(wx_i-y_i)^2"
+        },
+        {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step by step",
+            "ru": "Шаг за шагом"
+          },
+          "text": {
+            "en": "Use two points (1,2),(2,4) and model prediction w*x. At w=0 forecasts [0,0], residuals [−2,−4], L=(4+16)/2=10. At w=1 forecasts [1,2], residuals [−1,−2], L=2.5. At w=2 loss is zero; at w=3 L=2.5 again. Imagine plotting (w,L(w)): the valley bottom is w=2 and either side rises. A grid search can evaluate a handful of weights, but becomes expensive in millions of dimensions; gradients provide a direction rather than exhaustive search.",
+            "ru": "Возьмём две точки (1,2),(2,4) и прогноз w*x. При w=0 прогнозы [0,0], остатки [−2,−4], L=(4+16)/2=10. При w=1 прогнозы [1,2], остатки [−1,−2], L=2,5. При w=2 ошибка нулевая, при w=3 L снова 2,5. Представьте график (w,L(w)): дно долины в w=2, обе стороны поднимаются. Поиск по сетке может перебрать несколько весов, но дорог при миллионах измерений; градиент даёт направление, а не полный перебор."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and self-check",
+            "ru": "Типичные ошибки и самопроверка"
+          },
+          "text": {
+            "en": "Do not optimize the test loss or conclude zero training loss proves good generalization. Do not confuse the loss value with its derivative; they have different roles. Try: compare w=−1 and w=4 on the two points. Check: losses 22.5 and 10.",
+            "ru": "Не оптимизируйте тестовую ошибку и не заключайте, что нулевая обучающая ошибка доказывает обобщение. Не путайте значение функции потерь с производной; их роли различны. Попробуйте: сравните w=−1 и w=4 на этих двух точках. Проверка: ошибки 22,5 и 10."
+          }
+        },
+        {
+          "id": "example",
+          "type": "code",
+          "language": "python",
+          "code": "data=[(1,2),(2,4)]\nfor w in range(5):\n    print(w,sum((w*x-y)**2 for x,y in data)/len(data))"
+        },
+        {
+          "id": "reference",
+          "type": "link",
+          "href": "https://web.stanford.edu/~boyd/cvxbook/",
+          "title": {
+            "en": "Further study",
+            "ru": "Материалы для углубления"
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "en": "Which values are held fixed while optimizing model weight w for training MSE?",
+          "ru": "Какие значения фиксируются при оптимизации веса w для обучающей MSE?"
+        },
+        "choices": [
+          {
+            "en": "Data and targets",
+            "ru": "Данные и целевые значения"
+          },
+          {
+            "en": "Weight w",
+            "ru": "Вес w"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "The fixed data define the objective while the weight varies.",
+          "ru": "Фиксированные данные задают целевую функцию, а вес меняется."
+        }
+      },
+      "exercise": {
+        "id": "optimization-loss-landscape-practice",
+        "title": {
+          "en": "Evaluate objective",
+          "ru": "Вычисление целевой функции"
+        },
+        "description": {
+          "en": "Implement loss(data,w) for a nonempty list of (x,y) pairs and prediction w*x.",
+          "ru": "Реализуйте loss(data,w) для непустого списка пар (x,y) и прогноза w*x."
+        },
+        "starter": "def loss(data,w):\n    return None",
+        "solution": "def loss(data,w):\n    return sum((w*x-y)**2 for x,y in data)/len(data)",
+        "hint": {
+          "en": "Compute each squared residual and average.",
+          "ru": "Вычислите каждый квадрат остатка и усредните."
+        },
+        "explanation": {
+          "en": "The optimizer minimizes this scalar function of w.",
+          "ru": "Оптимизатор минимизирует эту скалярную функцию веса w."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "At zero",
+              "ru": "В нуле"
+            },
+            "expression": "loss([(1,2),(2,4)],0)==10"
+          },
+          {
+            "label": {
+              "en": "At optimum",
+              "ru": "В минимуме"
+            },
+            "expression": "loss([(1,2),(2,4)],2)==0"
+          },
+          {
+            "label": {
+              "en": "Overprediction",
+              "ru": "Завышение"
+            },
+            "expression": "loss([(1,2),(2,4)],3)==2.5"
+          }
+        ]
+      }
+    },
+    {
       "id": "optimization-convex",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "Convexity and objective functions",
         "ru": "Выпуклость и целевые функции"
@@ -62,7 +199,9 @@
         "en": "Convexity and objective functions in practice",
         "ru": "Выпуклость и целевые функции на практике"
       },
-      "prerequisites": [],
+      "prerequisites": [
+        "optimization-loss-landscape"
+      ],
       "blocks": [
         {
           "id": "concept",
@@ -91,6 +230,30 @@
           "text": {
             "en": "Linear regression with squared error is convex in weights. Neural-network training is usually nonconvex because composition of layers is nonlinear in jointly trained parameters. Regularization adds a penalty: L2 favors bounded weights and can improve conditioning.",
             "ru": "Линейная регрессия с квадратичной ошибкой выпукла по весам. Обучение нейросетей обычно невыпукло из-за нелинейной зависимости от совместно обучаемых параметров. Регуляризация добавляет штраф: L2 ограничивает веса и может улучшить обусловленность."
+          }
+        },
+        {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example: calculate by hand",
+            "ru": "Разбор: вычисляем вручную"
+          },
+          "text": {
+            "en": "For f(w)=w², the midpoint between −2 and 2 is 0 and f(0)=0≤(4+4)/2=4. The chord is horizontal at height 4; the parabola lies below it. For f(w)=−w², f(0)=0>−4, so convexity fails. A convex objective can still have a flat set of minima rather than one point.",
+            "ru": "Для f(w)=w² середина между −2 и 2 равна 0, f(0)=0≤(4+4)/2=4. Хорда горизонтальна на высоте 4, парабола ниже. Для f(w)=−w² f(0)=0>−4, поэтому выпуклости нет. Выпуклая цель всё же может иметь плоское множество минимумов, а не одну точку."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistake and independent practice",
+            "ru": "Типичная ошибка и самостоятельная практика"
+          },
+          "text": {
+            "en": "One checked midpoint does not prove convexity everywhere. Try f(w)=w²+2w+1=(w+1)²: minimum at −1, value 0.",
+            "ru": "Одна проверенная середина не доказывает выпуклость всюду. Попробуйте f(w)=w²+2w+1=(w+1)²: минимум в −1, значение 0."
           }
         },
         {
@@ -182,7 +345,7 @@
     },
     {
       "id": "optimization-gd",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "Gradient descent and learning rate",
         "ru": "Градиентный спуск и скорость обучения"
@@ -225,6 +388,30 @@
           }
         },
         {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example: calculate by hand",
+            "ru": "Разбор: вычисляем вручную"
+          },
+          "text": {
+            "en": "For f(w)=(w−3)², w₀=1, η=.25: g₀=−4, w₁=1−.25·(−4)=2. g₁=−2, w₂=2+.5=2.5. Loss sequence 4,1,.25. On a parabola, each step moves toward the bottom. With η=1.5, w₁=7 and loss16, then w₂=−5, loss64: alternating overshoot grows.",
+            "ru": "Для f(w)=(w−3)², w₀=1, η=0,25: g₀=−4, w₁=1−0,25·(−4)=2. g₁=−2, w₂=2+0,5=2,5. Ошибки 4,1,0,25. На параболе каждый шаг приближает к дну. При η=1,5 w₁=7, ошибка16, затем w₂=−5, ошибка64: перелёты растут."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistake and independent practice",
+            "ru": "Типичная ошибка и самостоятельная практика"
+          },
+          "text": {
+            "en": "Do not move along the positive gradient when minimizing. Try w=0, g=−6, η=.1: new w=.6.",
+            "ru": "Не двигайтесь по положительному градиенту при минимизации. Попробуйте w=0, g=−6, η=0,1: новый w=0,6."
+          }
+        },
+        {
           "id": "example",
           "type": "code",
           "language": "python",
@@ -238,6 +425,11 @@
             "en": "University reference and further study",
             "ru": "Университетский источник для углубления"
           }
+        },
+        {
+          "id": "interactive-experiment",
+          "type": "visualization",
+          "kind": "gradient-descent"
         }
       ],
       "quiz": {
@@ -301,7 +493,7 @@
     },
     {
       "id": "optimization-sgd",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "SGD and mini-batches",
         "ru": "SGD и мини-пакеты"
@@ -341,6 +533,30 @@
           "text": {
             "en": "One epoch visits all training examples once (for a shuffled without-replacement pass). A smaller batch increases update frequency and gradient variation; a large batch reduces noise but uses more memory. Shuffle observations only when sequence constraints permit.",
             "ru": "Одна эпоха проходит все объекты обучения один раз при перемешивании без возвращения. Меньший пакет повышает частоту обновлений и изменчивость градиента; большой снижает шум, но требует больше памяти. Перемешивайте лишь при допустимом нарушении последовательности."
+          }
+        },
+        {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example: calculate by hand",
+            "ru": "Разбор: вычисляем вручную"
+          },
+          "text": {
+            "en": "At w=1 on data (1,2),(2,4), sample gradients are 2(1−2)·1=−2 and 2(2−4)·2=−8. Batch gradient average=−5, update with η=.1 gives 1.5. A one-sample SGD update randomly yields 1.2 or 1.8; their mean is 1.5. Recomputing gradients after each update makes a full epoch different from a single batch step.",
+            "ru": "При w=1 на данных (1,2),(2,4) градиенты объектов 2(1−2)·1=−2 и 2(2−4)·2=−8. Средний градиент пакета −5, шаг с η=0,1 даёт 1,5. SGD одного объекта случайно даст 1,2 или 1,8; среднее 1,5. Пересчёт градиента после каждого шага отличает целую эпоху от одного пакетного шага."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistake and independent practice",
+            "ru": "Типичная ошибка и самостоятельная практика"
+          },
+          "text": {
+            "en": "Do not sum gradients if the objective averages them. Try sample gradients 1,5,−3: mean 1.",
+            "ru": "Не суммируйте градиенты, если целевая функция их усредняет. Попробуйте градиенты 1,5,−3: среднее 1."
           }
         },
         {
@@ -420,7 +636,7 @@
     },
     {
       "id": "optimization-momentum",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "Momentum",
         "ru": "Моментум"
@@ -460,6 +676,30 @@
           "text": {
             "en": "Momentum may overshoot minima even when current gradient is zero because prior velocity is nonzero. Tune learning rate together with β. Do not confuse optimizer momentum with physical acceleration units.",
             "ru": "Моментум может проскочить минимум даже при нулевом текущем градиенте из-за накопленной скорости. Настраивайте скорость обучения вместе с β. Не путайте соглашение оптимизатора с размерностями физического ускорения."
+          }
+        },
+        {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example: calculate by hand",
+            "ru": "Разбор: вычисляем вручную"
+          },
+          "text": {
+            "en": "Start w=0,v=0, g₁=−2, β=.5, η=.1. v₁=−2, w₁=.2. Next g₂=−1: v₂=.5·(−2)−1=−2, w₂=.4. If g₃=0, v₃=−1, w₃=.5. The velocity carries history through flat regions.",
+            "ru": "Начало w=0,v=0, g₁=−2, β=0,5, η=0,1. v₁=−2, w₁=0,2. Следующий g₂=−1: v₂=0,5·(−2)−1=−2, w₂=0,4. При g₃=0, v₃=−1, w₃=0,5. Скорость переносит историю через плоские области."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistake and independent practice",
+            "ru": "Типичная ошибка и самостоятельная практика"
+          },
+          "text": {
+            "en": "Check optimizer convention: some definitions use v=βv+(1−β)g. Our exercise uses v=βv+g. Try v=4,g=−2,β=.5: new v=0.",
+            "ru": "Проверьте соглашение: некоторые определения используют v=βv+(1−β)g. В нашем упражнении v=βv+g. Попробуйте v=4,g=−2,β=0,5: новый v=0."
           }
         },
         {
@@ -539,7 +779,7 @@
     },
     {
       "id": "optimization-adam",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "Adam and adaptive steps",
         "ru": "Adam и адаптивные шаги"
@@ -579,6 +819,30 @@
           "text": {
             "en": "Use Adam for noisy, differently scaled gradients but monitor validation loss. Weight decay and L2 penalty are not identical under adaptive scaling; AdamW decouples weight decay. A popular default is not a convergence guarantee.",
             "ru": "Adam полезен при шумных градиентах разных масштабов, но отслеживайте validation loss. Weight decay и L2-штраф не тождественны при адаптивном масштабе; AdamW отделяет weight decay. Популярные параметры не гарантируют сходимость."
+          }
+        },
+        {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example: calculate by hand",
+            "ru": "Разбор: вычисляем вручную"
+          },
+          "text": {
+            "en": "On first step g=4, β₁=.9, β₂=.999, m=.4 and v=.016. Corrections yield m̂=.4/.1=4, v̂=.016/.001=16. With η=.01 and tiny ε, update magnitude≈.01·4/√16=.01. If another coordinate gradient is 40, the first update still has magnitude about .01; scaling adapts per coordinate.",
+            "ru": "На первом шаге g=4, β₁=0,9, β₂=0,999, m=0,4 и v=0,016. Поправки дают m̂=0,4/0,1=4, v̂=0,016/0,001=16. При η=0,01 и малом ε модуль обновления≈0,01·4/√16=0,01. Если градиент другой координаты 40, первый шаг имеет примерно тот же модуль 0,01; масштаб адаптируется по координатам."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistake and independent practice",
+            "ru": "Типичная ошибка и самостоятельная практика"
+          },
+          "text": {
+            "en": "Do not forget t starts at 1 for bias correction; t=0 makes denominator zero. Try first gradient −2: corrected moments −2 and 4, update direction positive.",
+            "ru": "Не забывайте, что t начинается с 1 при коррекции смещения; t=0 обнуляет знаменатель. Попробуйте первый градиент −2: скорректированные моменты −2 и 4, направление обновления положительное."
           }
         },
         {
@@ -658,7 +922,7 @@
     },
     {
       "id": "optimization-newton",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "Second-order methods",
         "ru": "Методы второго порядка"
@@ -698,6 +962,30 @@
           "text": {
             "en": "For f(w)=3(w−2)², gradient is 6(w−2) and second derivative 6, so Newton reaches 2 in one step from any start. Full Hessians cost quadratic memory in dimension; quasi-Newton methods approximate curvature.",
             "ru": "Для f(w)=3(w−2)² градиент 6(w−2), вторая производная 6, поэтому Ньютон достигает 2 за один шаг из любой точки. Полный гессиан требует квадратичной памяти; квазиньютоновские методы приближают кривизну."
+          }
+        },
+        {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example: calculate by hand",
+            "ru": "Разбор: вычисляем вручную"
+          },
+          "text": {
+            "en": "For f(w)=(w−4)², at w=0 gradient −8 and Hessian 2. Newton step w−g/h=0−(−8)/2=4, exactly optimum. With damping λ=2, step becomes 0−(−8)/(2+2)=2. A quadratic model matches this loss exactly; for nonquadratic loss it is only a local approximation.",
+            "ru": "Для f(w)=(w−4)², при w=0 градиент −8, гессиан 2. Шаг Ньютона w−g/h=0−(−8)/2=4, точный минимум. С демпфированием λ=2 шаг 0−(−8)/(2+2)=2. Квадратичная модель совпадает с этой функцией, но для неквадратичной она только локальное приближение."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistake and independent practice",
+            "ru": "Типичная ошибка и самостоятельная практика"
+          },
+          "text": {
+            "en": "Avoid dividing by zero curvature or assuming a negative Hessian is safe. Try w=5,g=6,h=2,λ=1: next w=3.",
+            "ru": "Не делите на нулевую кривизну и не считайте отрицательный гессиан безопасным. Попробуйте w=5,g=6,h=2,λ=1: следующий w=3."
           }
         },
         {
@@ -817,6 +1105,30 @@
           "text": {
             "en": "Suppose two nonnegative mixture weights must sum to 1, and we minimize squared distance to target (0.8,0.5). Without the constraint the target is the minimizer, but it sums to 1.3. The equality projection subtracts a common offset (1.3−1)/2=0.15, giving (0.65,0.35). Both are nonnegative, so the equality optimum also satisfies the nonnegativity constraint here. For generic target vectors, equality projection can create negative weights; proper simplex projection handles active inequality constraints. Such constraints arise in mixture models and ensemble blending.",
             "ru": "Пусть два неотрицательных веса смеси должны давать сумму 1, и мы минимизируем квадрат расстояния до цели (0,8,0,5). Без ограничения цель была бы минимумом, но сумма равна 1,3. Проекция на равенство вычитает общий сдвиг (1,3−1)/2=0,15, давая (0,65,0,35). Оба неотрицательны, поэтому условный минимум выполняет и ограничение неотрицательности. Для произвольной цели проекция на равенство может дать отрицательные веса; корректная проекция на симплекс учитывает активные неравенства. Такие ограничения встречаются в моделях смесей и объединении ансамблей."
+          }
+        },
+        {
+          "id": "worked-example",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example: calculate by hand",
+            "ru": "Разбор: вычисляем вручную"
+          },
+          "text": {
+            "en": "Minimize x²+y² subject to x+y=6. Gradients 2x+λ=0,2y+λ=0 imply x=y. Constraint gives x=y=3, λ=−6, objective 18. Compare feasible (0,6) with objective 36. Draw circles of equal squared norm; nearest circle to origin touching line x+y=6 is tangent at (3,3).",
+            "ru": "Минимизируем x²+y² при x+y=6. Условия 2x+λ=0,2y+λ=0 дают x=y. Ограничение даёт x=y=3, λ=−6, цель 18. Сравните допустимую точку (0,6) с целью 36. Нарисуйте окружности равной нормы; ближайшая к началу, касающаяся прямой x+y=6, касается в (3,3)."
+          }
+        },
+        {
+          "id": "common-mistakes",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistake and independent practice",
+            "ru": "Типичная ошибка и самостоятельная практика"
+          },
+          "text": {
+            "en": "Stationary candidates must satisfy the constraint. Try sum(w)=1 projection of [0,0,0]: all weights 1/3.",
+            "ru": "Стационарные кандидаты должны выполнять ограничение. Попробуйте проекцию [0,0,0] при sum(w)=1: все веса 1/3."
           }
         },
         {

@@ -25,6 +25,7 @@ test("a locale switch preserves the lesson and the selected theme persists", asy
 
 test("practice grades an incorrect answer and persists a successful attempt", async ({ page }) => {
   await page.goto("/en/practice");
+  await page.getByRole("combobox", { name: "Practice course" }).selectOption("linear-regression");
   await page.getByRole("radio", { name: "The bias" }).check({ timeout: 4000 });
   await page.locator(".practice-course").filter({ hasText: "Linear regression" }).getByRole("button", { name: "Check answer" }).first().click();
   await expect(page.getByRole("status").filter({ hasText: "Try again" })).toBeVisible();

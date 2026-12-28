@@ -72,8 +72,14 @@ export function reconcileProgress(base: Progress, local: Progress, remote: Progr
     lastLesson: local.lastLesson === base.lastLesson ? remote.lastLesson : local.lastLesson,
     plan: sameData(local.plan, base.plan) ? remote.plan : local.plan,
     careerGoal: sameData(local.careerGoal, base.careerGoal) ? remote.careerGoal : local.careerGoal,
+    readiness: sameData(local.readiness, base.readiness) ? remote.readiness : local.readiness,
     weeklyMinutes: base.weeklyMinutes === local.weeklyMinutes ? remote.weeklyMinutes : local.weeklyMinutes,
     studyDays: reconcileStudyDays(base.studyDays, local.studyDays, remote.studyDays),
+    submissions: Object.fromEntries([...new Set([...Object.keys(base.submissions),...Object.keys(local.submissions),...Object.keys(remote.submissions)])].flatMap(id=>{
+      const b=base.submissions[id], l=local.submissions[id], r=remote.submissions[id];
+      const chosen=sameData(l,b)?r:sameData(r,b)?l:!l?r:!r?l:l.updatedAt>=r.updatedAt?l:r;
+      return chosen ? [[id,chosen]] : [];
+    })),
     history: mergeHistory(
       remote.history.filter((event) => !base.history.some((baseEvent) => baseEvent.id === event.id) || local.history.some((localEvent) => localEvent.id === event.id)),
       local.history.filter((event) => !base.history.some((baseEvent) => baseEvent.id === event.id)),

@@ -3,7 +3,7 @@ import { directionIdForCourse, type DirectionId } from "./directions";
 import { exerciseProgress, type Progress } from "../progress/data";
 
 type Localized = { en: string; ru: string };
-type Skill = { id: string; direction: DirectionId; title: Localized; lessonId: string; exerciseId: string; requires: string[] };
+type Skill = { id: string; direction: DirectionId; title: Localized; lessonId: string; exerciseId: string; transferId?: string; requires: string[] };
 const legacy: Record<string, { id: string; title: Localized }> = {
   "python-rate": { id: "python-values", title: { en: "Numeric types and calculations", ru: "Числовые типы и вычисления" } },
   "python-label": { id: "python-decisions", title: { en: "Functions and conditions", ru: "Функции и условия" } },
@@ -28,7 +28,7 @@ function buildSkills(): Skill[] {
       }
       const known = legacy[lesson.exercise.id];
       const id = known?.id ?? `${lesson.exercise.id}-skill`;
-      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId: lesson.exercise.id, requires: prerequisites });
+      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId: lesson.exercise.id, transferId: lesson.transfer?.id, requires: prerequisites });
       current.push(id);
       lessonSkills.set(lesson.id, [id]);
     }
@@ -44,7 +44,7 @@ export function validateSkills(entries: Skill[]) {
   const lessons = new Map(catalog.flatMap((course) => course.lessons.map((lesson) => [lesson.id, lesson] as const)));
   for (const skill of entries) {
     const lesson = lessons.get(skill.lessonId);
-    if (earlier.has(skill.id) || skill.requires.some((id) => !earlier.has(id)) || lesson?.exercise?.id !== skill.exerciseId) {
+    if (earlier.has(skill.id) || skill.requires.some((id) => !earlier.has(id)) || lesson?.exercise?.id !== skill.exerciseId || lesson?.transfer?.id !== skill.transferId) {
       throw new Error(`Invalid skill graph or evidence: ${skill.id}`);
     }
     earlier.add(skill.id);
@@ -58,10 +58,13 @@ export function evaluateSkills(progress: Progress) {
   const passed = new Set(progress.passed);
   return skills.map((skill) => {
     const evidence = exerciseProgress(progress, skill.exerciseId);
+    const alternate = skill.transferId ? exerciseProgress(progress, skill.transferId) : undefined;
+    const independent = evidence.independent || Boolean(alternate?.independent);
+    const assisted = evidence.assisted || Boolean(alternate?.assisted);
     const knowledge = passed.has(skill.lessonId);
-    const status: SkillStatus = evidence.independent && knowledge ? "verified"
-      : evidence.independent ? "practice"
-        : evidence.assisted ? "assisted"
+    const status: SkillStatus = independent && knowledge ? "verified"
+      : independent ? "practice"
+        : assisted ? "assisted"
           : knowledge ? "knowledge" : "unassessed";
     return { ...skill, status };
   });

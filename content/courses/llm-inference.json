@@ -67,6 +67,14 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "llm-inference-cache-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### How this course connects\nPrerequisites: language-model architecture, memory and optimization basics. The goal is not faster at any cost: compare output quality, peak memory, prefill, first-token and decode latency under identical model, input and sampling settings. Estimate resources in Python first; execute GPU experiments locally only if supported.",
+            "ru": "### Как этот курс связан с предыдущими\nПредпосылки: архитектура языковых моделей, память и основы оптимизации. Цель не скорость любой ценой: сравнивайте качество, пиковую память, prefill, задержку первого токена и декодирования при одинаковых модели, входах и семплировании. Сначала оцените ресурсы в Python, GPU-эксперименты выполняйте локально при поддержке."
+          }
+        },
+        {
           "id": "llm-inference-cache-theory",
           "type": "theory",
           "heading": {
@@ -76,6 +84,14 @@
           "text": {
             "en": "Prefill processes prompt tokens and builds keys and values; decoding generates future tokens one by one. A KV cache avoids recomputing cached projections but grows with batch size, context, number of layers and KV heads. Grouped-query attention reduces the head factor relative to multi-head attention.",
             "ru": "Prefill обрабатывает токены промпта и строит ключи и значения; декодирование генерирует будущие токены по одному. KV-cache избегает повторного расчёта проекций, но растёт с батчем, контекстом, слоями и KV-головами. Grouped-query attention уменьшает число KV-голов."
+          }
+        },
+        {
+          "id": "llm-inference-cache-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nFor B=1,T=1,024,L=12,H_kv=4,d_h=64, and fp16 s=2 bytes, KV payload is 2×1×1024×12×4×64×2=12,582,912 bytes ≈12 MiB. At T=2,048 the cache doubles; group-query attention with 2 KV heads instead of 4 halves the estimate. This excludes weights, temporary activations, allocator metadata and fragmentation.",
+            "ru": "### Разобранный пример\nПри B=1,T=1024,L=12,H_kv=4,d_h=64 и fp16 s=2 байта payload KV равен 2×1×1024×12×4×64×2=12582912 байт≈12 MiB. При T=2048 кэш удваивается; grouped-query с 2 KV-головами вместо 4 уменьшает оценку вдвое. Весов, временных активаций, метаданных и фрагментации здесь нет."
           }
         },
         {
@@ -115,27 +131,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "What doubles cache memory at fixed other factors?",
-          "ru": "Что удваивает память кэша при прочих равных?"
+          "en": "Same model, but B=2 and T is halved. What happens to ideal cache size?",
+          "ru": "Та же модель, но B=2, а T уменьшилось вдвое. Что с идеальным кэшем?"
         },
         "choices": [
           {
-            "en": "Doubling cached tokens",
-            "ru": "Удвоение закэшированных токенов"
+            "en": "Doubles",
+            "ru": "Удвоится"
           },
           {
-            "en": "Halving token count",
-            "ru": "Уменьшение токенов вдвое"
+            "en": "Stays the same",
+            "ru": "Не изменится"
           },
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "Halves",
+            "ru": "Уменьшится вдвое"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
-          "en": "Prefill processes prompt tokens and builds keys and values; decoding generates future tokens one by one. A KV cache avoids recomputing cached projections but grows with batch size, context, number of layers and KV heads. Grouped-query attention reduces the head factor relative to multi-head attention.",
-          "ru": "Prefill обрабатывает токены промпта и строит ключи и значения; декодирование генерирует будущие токены по одному. KV-cache избегает повторного расчёта проекций, но растёт с батчем, контекстом, слоями и KV-головами. Grouped-query attention уменьшает число KV-голов."
+          "en": "The cache formula is proportional to B×T; their product stays constant.",
+          "ru": "Кэш пропорционален B×T; произведение постоянно."
         }
       },
       "exercise": {
@@ -209,6 +225,14 @@
           "latex": "M_{ideal}=\\left\\lceil\\frac{Nb}{8}\\right\\rceil"
         },
         {
+          "id": "llm-inference-quantization-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nFor 1 billion parameters, ideal FP16 weights need 2,000,000,000 bytes (≈1.86 GiB); INT4 needs 500,000,000 bytes (≈0.47 GiB). The 4× ideal ratio does not mean overall process memory drops 4× because cache and overhead may be unchanged. Compare quality and memory at matched prompts and output lengths.",
+            "ru": "### Разобранный пример\nДля 1 миллиарда параметров идеальные FP16-веса занимают 2000000000 байт (≈1,86 GiB); INT4 — 500000000 байт (≈0,47 GiB). Идеальное отношение 4× не означает падение всей памяти процесса в 4 раза: кэш и накладные расходы могут не измениться. Сравнивайте качество и память на одинаковых промптах и длинах вывода."
+          }
+        },
+        {
           "id": "llm-inference-quantization-lab",
           "type": "markdown",
           "text": {
@@ -228,27 +252,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "Does ideal weight size equal total VRAM?",
-          "ru": "Равен ли идеальный размер весов всей VRAM?"
+          "en": "An ideal 8-bit representation of 1 million weights uses how many bytes before metadata?",
+          "ru": "Идеальное 8-битное представление 1 миллиона весов занимает сколько байт без метаданных?"
         },
         "choices": [
           {
-            "en": "Yes exactly",
-            "ru": "Да, точно"
+            "en": "8,000,000",
+            "ru": "8000000"
           },
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "125,000",
+            "ru": "125000"
           },
           {
-            "en": "No, caches, metadata and activations also matter",
-            "ru": "Нет, важны кэши, метаданные и активации"
+            "en": "1,000,000",
+            "ru": "1000000"
           }
         ],
         "answer": 2,
         "explanation": {
-          "en": "Quantization approximates weights using fewer bits with scales and sometimes zero points. Integer codes represent intervals, so resolution is traded for memory reduction. Real formats add metadata and different kernels; GGUF is a container format, not a guarantee of quality. Calibration and evaluation help measure degradation.",
-          "ru": "Квантование приближает веса меньшим числом бит со scale и иногда zero point. Целые коды представляют интервалы, поэтому точность меняется на экономию памяти. Реальные форматы добавляют метаданные и разные ядра; GGUF — контейнер, не гарантия качества. Калибровка и оценка измеряют деградацию."
+          "en": "Eight bits equal one byte.",
+          "ru": "Восемь бит равны одному байту."
         }
       },
       "exercise": {
@@ -772,6 +796,10 @@
       {
         "en": "Compare answer quality and memory before choosing a configuration.",
         "ru": "Сравните качество ответов и память перед выбором конфигурации."
+      },
+      {
+        "en": "Acceptance criteria: Deliver model-independent memory-budget calculations at two contexts and batch sizes, then optionally measure local latency under identical input settings: first token, decode tokens/s, peak memory, output-quality check. Clearly label theoretical versus measured quantities.",
+        "ru": "Критерии сдачи: Сдайте расчёты памяти для двух длин контекста и батчей, затем необязательно измерьте локальную задержку при одинаковых входах: первый токен, decode tokens/s, пик памяти, проверка качества. Явно разделяйте теоретические и измеренные величины."
       }
     ],
     "exercise": {

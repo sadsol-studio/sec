@@ -31,7 +31,8 @@ export function useAccount() {
       if (event.key === "sadsol.ml.session") void refresh();
     }
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    window.addEventListener("online", refresh);
+    return () => {window.removeEventListener("storage", onStorage); window.removeEventListener("online", refresh);};
   }, [refresh]);
 
   return { account: current.session?.user ?? null, config: current.config, refresh };

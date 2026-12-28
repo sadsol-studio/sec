@@ -97,6 +97,14 @@
       "prerequisites": [],
       "blocks": [
         {
+          "id": "llm-training-data-course-bridge",
+          "type": "markdown",
+          "text": {
+            "en": "### How this course connects\nPrerequisites: language-model objectives and neural-network optimization. Track what changes at each stage: corpus and vocabulary, parameters in pretraining, adapters in SFT, preferences in alignment. All comparisons use identical held-out data and checkpoint settings; larger GPUs are optional. The miniature experiments test mechanics, never claim general language ability.",
+            "ru": "### Как этот курс связан с предыдущими\nПредпосылки: цели языковых моделей и оптимизация нейросетей. Следите за изменениями этапов: корпус и словарь, веса при предобучении, адаптеры при SFT, предпочтения при alignment. Сравнения выполняйте на одинаковых отложенных данных с одинаковой конфигурацией чекпойнта; большие GPU необязательны. Мини-эксперименты проверяют механику, а не заявляют языковую способность."
+          }
+        },
+        {
           "id": "llm-training-data-theory",
           "type": "theory",
           "heading": {
@@ -106,6 +114,14 @@
           "text": {
             "en": "Pretraining quality depends on representative, lawfully usable text, provenance and filtering. Deduplicate before splitting to reduce contamination. Exact hashing cannot detect paraphrases; near-duplicate approaches use shingles and similarity. Remove sensitive personal information and document exclusions.",
             "ru": "Качество предобучения зависит от репрезентативных законно используемых текстов, происхождения и фильтрации. Дедуплицируйте до разделения для снижения загрязнения. Точные хеши не обнаруживают перефразирование; близкие дубликаты ищут по шинглам и сходству. Удаляйте чувствительные данные и документируйте исключения."
+          }
+        },
+        {
+          "id": "llm-training-data-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nImagine train source A has “Blue boat”, and held-out source B contains “blue  boat”. Normalize both to “blue boat” before deduplication. Keep B as the untouched evaluation example and remove its duplicate from A. Record one removed train record, not a better validation metric. For near duplicates, create sets of consecutive word pairs and compare their Jaccard overlap; inspect high-overlap pairs before deciding.",
+            "ru": "### Разобранный пример\nПусть train-источник A содержит “Blue boat”, а отложенный B — “blue  boat”. Нормализуйте оба до “blue boat” перед дедупликацией. Оставьте B как неизменный пример оценки, удалите дубль из A. Запишите одно удаление train, а не улучшенную метрику. Для близких дублей создайте множества соседних пар слов и сравните Jaccard; проверьте наиболее похожие пары до решения."
           }
         },
         {
@@ -128,27 +144,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "When should deduplication happen?",
-          "ru": "Когда выполнять дедупликацию?"
+          "en": "Two shingle sets are {ab,bc} and {ab,bc,cd}. What is Jaccard?",
+          "ru": "Два множества шинглов: {ab,bc} и {ab,bc,cd}. Каков Jaccard?"
         },
         "choices": [
           {
-            "en": "Only after measuring test accuracy",
-            "ru": "Только после измерения test"
+            "en": "1/3",
+            "ru": "1/3"
           },
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "2/3",
+            "ru": "2/3"
           },
           {
-            "en": "Before dataset split",
-            "ru": "До разделения данных"
+            "en": "1",
+            "ru": "1"
           }
         ],
-        "answer": 2,
+        "answer": 1,
         "explanation": {
-          "en": "Pretraining quality depends on representative, lawfully usable text, provenance and filtering. Deduplicate before splitting to reduce contamination. Exact hashing cannot detect paraphrases; near-duplicate approaches use shingles and similarity. Remove sensitive personal information and document exclusions.",
-          "ru": "Качество предобучения зависит от репрезентативных законно используемых текстов, происхождения и фильтрации. Дедуплицируйте до разделения для снижения загрязнения. Точные хеши не обнаруживают перефразирование; близкие дубликаты ищут по шинглам и сходству. Удаляйте чувствительные данные и документируйте исключения."
+          "en": "Intersection has two shingles and their union has three.",
+          "ru": "Пересечение содержит два шингла, объединение — три."
         }
       },
       "exercise": {
@@ -601,6 +617,14 @@
           "latex": "B=b_{micro}ra"
         },
         {
+          "id": "llm-training-distributed-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nWith 4 replicas, a microbatch of 2 sequences and accumulation of 8, each optimizer update sees 64 sequences. At T=256 there are at most 16,384 token positions (actual valid targets may be fewer due to masking). If accumulation changes from 8 to 4 while keeping effective batch fixed, double microbatch or replicas within memory constraints. Synchronize data split and seed rather than reusing identical samples on all workers.",
+            "ru": "### Разобранный пример\nПри 4 репликах, microbatch из 2 последовательностей и накоплении 8 каждый шаг оптимизатора видит 64 последовательности. При T=256 это максимум 16384 позиции токенов (валидных целей может быть меньше из-за маски). Если накопление снижается с 8 до 4 при сохранении эффективного батча, удвойте microbatch или число реплик с учётом памяти. Разделяйте данные и seed, не копируйте одинаковые примеры на всех воркерах."
+          }
+        },
+        {
           "id": "llm-training-distributed-lab",
           "type": "markdown",
           "text": {
@@ -620,27 +644,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "What must a resume checkpoint include besides weights?",
-          "ru": "Что кроме весов нужно для точного восстановления?"
+          "en": "With 2 replicas, microbatch 3, accumulation 4, what is the effective sequence batch?",
+          "ru": "При 2 репликах, microbatch 3, накоплении 4 каков эффективный батч последовательностей?"
         },
         "choices": [
           {
-            "en": "Optimizer, RNG and training position",
-            "ru": "Оптимизатор, RNG и позицию обучения"
+            "en": "12",
+            "ru": "12"
           },
           {
-            "en": "Only a README",
-            "ru": "Только README"
+            "en": "24",
+            "ru": "24"
           },
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "9",
+            "ru": "9"
           }
         ],
-        "answer": 0,
+        "answer": 1,
         "explanation": {
-          "en": "Data parallelism replicates the model and synchronizes gradients; tensor parallelism splits layer operations, pipeline parallelism splits stages. Gradient accumulation increases effective batch without storing all activations simultaneously. Checkpoints must preserve model, optimizer, scheduler, RNG and data position. Local or Colab multi-device experiments are optional, never required.",
-          "ru": "Data parallelism реплицирует модель и синхронизирует градиенты, tensor parallelism делит операции слоя, pipeline parallelism — этапы. Накопление градиентов увеличивает эффективный батч без одновременного хранения активаций. Чекпойнт сохраняет модель, оптимизатор, scheduler, RNG и позицию данных. Многодевайсные локальные/Colab эксперименты необязательны."
+          "en": "3×2×4=24.",
+          "ru": "3×2×4=24."
         }
       },
       "exercise": {
@@ -714,6 +738,14 @@
           "latex": "\\Delta W=BA,\\quad P=r(d_{in}+d_{out})"
         },
         {
+          "id": "llm-training-sft-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nFor a dense weight 256×256, full weight count is 65,536. Rank r=4 LoRA adds 4×(256+256)=2,048 parameters. Relative to base weight count this is 3.125%; relative to total including adapter it is 2,048/(65,536+2,048)≈3.03%. A base model may have many other frozen parameters. To score prompt-response pairs, mask prompt target positions and retain response tokens; compare the same response loss before and after adaptation on held-out examples.",
+            "ru": "### Разобранный пример\nУ плотного веса 256×256 есть 65536 параметров. LoRA ранга r=4 добавляет 4×(256+256)=2048. Относительно базы это 3,125%; относительно полной суммы с адаптером 2048/(65536+2048)≈3,03%. База может содержать множество других замороженных весов. Для пар промпт-ответ маскируйте целевые позиции промпта, оставляйте ответ; сравнивайте одинаковый response-loss до и после на test."
+          }
+        },
+        {
           "id": "llm-training-sft-lab",
           "type": "markdown",
           "text": {
@@ -733,27 +765,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "Which parameters train in vanilla LoRA?",
-          "ru": "Что обучается в обычной LoRA?"
+          "en": "A 128×64 projection uses rank 2 LoRA. How many adapter parameters?",
+          "ru": "Проекция 128×64 использует LoRA ранга 2. Сколько параметров адаптера?"
         },
         "choices": [
           {
-            "en": "Every base weight",
-            "ru": "Каждый базовый вес"
+            "en": "384",
+            "ru": "384"
           },
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "8192",
+            "ru": "8192"
           },
           {
-            "en": "Low-rank adapter matrices",
-            "ru": "Низкоранговые матрицы адаптера"
+            "en": "192",
+            "ru": "192"
           }
         ],
-        "answer": 2,
+        "answer": 0,
         "explanation": {
-          "en": "SFT adapts a pretrained model to instruction-response patterns, often masking loss on prompt tokens. LoRA freezes a dense matrix and learns a low-rank update BA. QLoRA keeps a quantized base with trainable adapters at higher precision. Fine-tuning cannot guarantee removal of unsafe behavior or factual correction.",
-          "ru": "SFT адаптирует предобученную модель к парам инструкция-ответ, часто маскируя loss на токенах промпта. LoRA замораживает плотную матрицу и обучает низкоранговое обновление BA. QLoRA хранит квантованную основу и обучаемые адаптеры большей точности. Fine-tuning не гарантирует устранение небезопасного поведения или исправление фактов."
+          "en": "Both factors contain 2×128 plus 2×64 parameters.",
+          "ru": "Оба множителя содержат 2×128 плюс 2×64 параметра."
         }
       },
       "exercise": {
@@ -954,6 +986,14 @@
           "latex": "-\\log\\sigma\\left(\\beta[(\\log\\pi_c-\\log\\pi_r)-(\\log\\pi^0_c-\\log\\pi^0_r)]\\right)"
         },
         {
+          "id": "llm-training-preference-worked-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Worked example\nSuppose preferred and rejected responses have policy log probabilities −1 and −3. The reference assigns −2 and −3. Policy gap is 2, reference gap is 1, giving relative advantage 1. At β=1 the loss −log(sigmoid(1))≈0.313. If both gaps were identical, loss would be log(2)≈0.693. This objective encourages improvement relative to a reference; it does not measure factuality.",
+            "ru": "### Разобранный пример\nПусть логвероятности предпочтительного и отклонённого ответов у policy −1 и −3, у reference −2 и −3. Разрыв policy 2, reference 1; относительное преимущество 1. При β=1 loss −log(sigmoid(1))≈0,313. При равных разрывах loss был бы log(2)≈0,693. Объектив поощряет улучшение относительно reference, не измеряя фактологию."
+          }
+        },
+        {
           "id": "llm-training-preference-lab",
           "type": "markdown",
           "text": {
@@ -973,27 +1013,27 @@
       ],
       "quiz": {
         "question": {
-          "en": "Why use held-out verified tasks?",
-          "ru": "Зачем отложенные проверяемые задачи?"
+          "en": "Policy gap=1, reference gap=3. What is relative gap?",
+          "ru": "Разрыв policy=1, reference=3. Каков относительный разрыв?"
         },
         "choices": [
           {
-            "en": "Neither of these",
-            "ru": "Ни один из вариантов"
+            "en": "4",
+            "ru": "4"
           },
           {
-            "en": "Detect reward overfitting",
-            "ru": "Обнаружить переобучение на reward"
+            "en": "2",
+            "ru": "2"
           },
           {
-            "en": "Guarantee perfect reasoning",
-            "ru": "Гарантировать идеальные рассуждения"
+            "en": "−2",
+            "ru": "−2"
           }
         ],
-        "answer": 1,
+        "answer": 2,
         "explanation": {
-          "en": "RLHF often fits a reward model from comparisons and optimizes a policy with a reference penalty. DPO directly encourages preferred responses relative to rejected ones and a reference model. Reward models can prefer superficial signals; reasoning should be evaluated on verifiable answers and robustness rather than verbosity. GRPO uses grouped sampled rewards and relative advantages.",
-          "ru": "RLHF часто обучает reward-модель на сравнениях и оптимизирует policy со штрафом относительно reference. DPO прямо поощряет предпочтительные ответы относительно отклонённых и reference. Reward-модель может предпочитать поверхностные сигналы; рассуждения оценивают проверяемыми ответами и устойчивостью, не длиной. GRPO использует групповые выборки наград и относительные преимущества."
+          "en": "Subtract reference gap from policy gap: 1−3=−2.",
+          "ru": "Вычтите разрыв reference из policy: 1−3=−2."
         }
       },
       "exercise": {
@@ -1061,6 +1101,10 @@
       {
         "en": "Compare quality, resource use and refusal on a held-out benign evaluation; record limitations.",
         "ru": "Сравните качество, ресурсы и корректные отказы на безопасной отложенной оценке; запишите ограничения."
+      },
+      {
+        "en": "Acceptance criteria: Deliver a manifest of corpus source IDs and rights, pre/post deduplication counts, held-out split, base and adapter parameter counts, objective, baseline and post-step loss on the same test examples. Report when a meaningful pretrained comparison was not available; a random-model demonstration is a mechanics test only.",
+        "ru": "Критерии сдачи: Сдайте список ID источников и прав, счётчики до/после дедупликации, test-выборку, числа параметров базы и адаптера, objective, loss до и после на тех же test-примерах. Если сравнение предобученной модели недоступно, отметьте это; случайная модель проверяет лишь механику."
       }
     ],
     "exercise": {

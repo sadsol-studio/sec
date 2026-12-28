@@ -76,12 +76,22 @@
       "author": "Radford et al.",
       "href": "https://arxiv.org/abs/2212.04356",
       "usage": "reference"
+    },
+    {
+      "id": "audio-speech-recognition-whisper-code",
+      "title": {
+        "en": "Whisper code and official model license",
+        "ru": "Код Whisper и официальная лицензия модели"
+      },
+      "author": "OpenAI",
+      "href": "https://github.com/openai/whisper",
+      "usage": "reference"
     }
   ],
   "lessons": [
     {
       "id": "audio-speech-recognition-pipeline",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Speech data and tokenization",
         "ru": "Речевые данные и токенизация"
@@ -108,6 +118,14 @@
           "id": "audio-speech-recognition-pipeline-formula",
           "type": "math",
           "latex": "\\hat y=\\arg\\max_y P(y\\mid x)"
+        },
+        {
+          "id": "audio-speech-recognition-pipeline-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Trace the data flow:** a recording produces waveform samples, then hundreds of short feature frames; a text target such as 'hello world' has two words and a different token count. The model must align different sequence lengths, not classify every word from one input sample.\n\n**Debug:** check sample rate, feature layout and whether tokenizer includes BOS/EOS/blank. Inspect normalization before comparing hypothesis and reference.",
+            "ru": "**Путь данных:** запись даёт отсчёты, затем сотни коротких кадров признаков; текст 'hello world' содержит два слова и иное число токенов. Модель должна согласовать разные длины, а не классифицировать каждое слово одним отсчётом.\n\n**Отладка:** проверьте sample rate, форму признаков и BOS/EOS/blank в токенизаторе. Проверьте нормализацию до сопоставления текста."
+          }
         },
         {
           "id": "audio-speech-recognition-pipeline-demo",
@@ -210,7 +228,7 @@
     },
     {
       "id": "audio-speech-recognition-ctc",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "CTC alignment and blank tokens",
         "ru": "CTC: выравнивание и blank"
@@ -239,6 +257,14 @@
           "id": "audio-speech-recognition-ctc-formula",
           "type": "math",
           "latex": "P(y\\mid x)=\\sum_{\\pi:\\ B(\\pi)=y}P(\\pi\\mid x)"
+        },
+        {
+          "id": "audio-speech-recognition-ctc-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Collapse on paper:** [a,a,blank,a,b,b] first merges adjacent repetitions to [a,blank,a,b], then removes blank giving [a,a,b]. Removing blank first would merge the two a labels incorrectly.\n\n**Debug:** if repeated letters disappear, ensure previous-frame token is updated even for blank. CTCLoss needs correct blank ID and enough input frames, especially for repeated targets.",
+            "ru": "**Collapse на бумаге:** [a,a,blank,a,b,b] сначала объединяет соседние повторы → [a,blank,a,b], затем удаляет blank → [a,a,b]. Удаление blank первым ошибочно соединит две a.\n\n**Отладка:** если повторные буквы исчезают, обновляйте предшествующий токен даже при blank. CTCLoss требует корректный blank ID и достаточное число кадров, особенно для повторов."
+          }
         },
         {
           "id": "audio-speech-recognition-ctc-demo",
@@ -327,7 +353,7 @@
     },
     {
       "id": "audio-speech-recognition-decoder",
-      "minutes": 25,
+      "minutes": 35,
       "title": {
         "en": "Encoder-decoder ASR",
         "ru": "Encoder-decoder ASR"
@@ -358,6 +384,14 @@
           "latex": "\\log P(y\\mid x)=\\sum_t\\log P(y_t\\mid y_{<t},x)"
         },
         {
+          "id": "audio-speech-recognition-decoder-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Probabilities in log-space:** two-token hypotheses with probabilities [.9,.2] and [.6,.6] have joint .18 and .36; the second is stronger despite its smaller first step. Their log sums are approximately −1.715 and −1.022. Greedy local decisions can miss a better sequence.\n\n**Debug:** compare complete decoded output and stop token; silence may yield unsupported text. Record raw and normalized transcripts and explicitly test silence.",
+            "ru": "**Вероятности в log-space:** гипотезы [.9,.2] и [.6,.6] имеют произведения .18 и .36; вторая сильнее при худшем первом шаге. Суммы логов ≈−1,715 и −1,022. Greedy-префикс может пропустить лучшую последовательность.\n\n**Отладка:** проверьте полный вывод и stop token; тишина может вызвать выдуманный текст. Записывайте raw/normalized и отдельно тестируйте тишину."
+          }
+        },
+        {
           "id": "audio-speech-recognition-decoder-demo",
           "type": "code",
           "language": "python",
@@ -379,6 +413,30 @@
             "en": "Robust Speech Recognition via Large-Scale Weak Supervision",
             "ru": "Статья Whisper"
           }
+        },
+        {
+          "id": "audio-speech-recognition-decoder-whisper-code",
+          "type": "link",
+          "href": "https://github.com/openai/whisper",
+          "title": {
+            "en": "Whisper code and official model license",
+            "ru": "Код Whisper и официальная лицензия модели"
+          }
+        },
+        {
+          "id": "audio-speech-recognition-decoder-whisper-code-lab-guide",
+          "type": "markdown",
+          "text": {
+            "en": "**Local ASR mini-lab:** manually install the official openai-whisper package and its documented dependencies including FFmpeg. Code and weights are MIT. Obtain an authentic official checkpoint separately; program takes a local existing file and performs no download. Prepare own consented WAV clips and clips.csv with filename,reference,condition. Include one authorized speech clip and silence. Run the script, compare raw transcripts with references, then evaluate transcripts.csv in the following lesson. A CPU run can be slow. Never publish private recordings or transcripts.",
+            "ru": "**Локальная ASR-лаборатория:** вручную установите официальный пакет openai-whisper и документированные зависимости, включая FFmpeg. Код и веса MIT. Получите подлинный официальный checkpoint отдельно; программа берёт существующий локальный файл, не скачивает его. Подготовьте собственные разрешённые WAV и clips.csv с filename,reference,condition. Добавьте одну разрешённую речевую запись и тишину. Запустите, сравните raw-тексты и эталоны, затем оцените transcripts.csv в следующем уроке. CPU может быть медленным. Не публикуйте приватные записи и тексты."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-decoder-whisper-code-local",
+          "type": "code",
+          "runtime": "local",
+          "language": "python",
+          "code": "# LOCAL: only a verified official checkpoint already on disk.\nfrom pathlib import Path\nimport csv,time\nimport whisper\ncheckpoint=Path('models/tiny.pt')\nassert checkpoint.is_file(), 'Supply an authentic local checkpoint first'\nmodel=whisper.load_model(str(checkpoint.resolve()),device='cpu')\nwith open('clips.csv',encoding='utf-8',newline='') as inp, open('transcripts.csv','w',encoding='utf-8',newline='') as out:\n    writer=csv.DictWriter(out,fieldnames=['reference','hypothesis','condition','compute_seconds'])\n    writer.writeheader()\n    for row in csv.DictReader(inp):\n        # Fill the manifest only with recordings you are authorized to process.\n        source=Path(row['filename'])\n        assert source.is_file()\n        start=time.perf_counter()\n        prediction=model.transcribe(str(source),fp16=False)\n        writer.writerow(dict(reference=row['reference'],hypothesis=prediction['text'],\n                             condition=row['condition'],compute_seconds=time.perf_counter()-start))\nprint('Wrote local transcripts.csv. Review privately; run the separate WER/CER evaluation.')"
         }
       ],
       "exercise": {
@@ -446,7 +504,7 @@
     },
     {
       "id": "audio-speech-recognition-wer",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Word and character error rates",
         "ru": "WER и CER"
@@ -477,6 +535,14 @@
           "latex": "WER=(S+D+I)/N"
         },
         {
+          "id": "audio-speech-recognition-wer-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Align words:** reference 'the small cat' and hypothesis 'the cat sleeps'. One option deletes 'small' and inserts 'sleeps', two edits, WER=2/3. DP finds the minimum cost rather than comparing words position by position and overcounting shifted words.\n\n**Debug:** aggregate edit numerator and reference denominator over clips for corpus WER; averaging clip WER gives a different metric. Empty-reference silence requires a declared separate policy.",
+            "ru": "**Выравнивание:** эталон 'the small cat', прогноз 'the cat sleeps'. Удаляем 'small', вставляем 'sleeps', две операции, WER=2/3. DP ищет минимум, а не сравнивает слова по позиции, завышая ошибку при сдвиге.\n\n**Отладка:** для corpus WER суммируйте правки и эталонные слова всех клипов; среднее clip WER — другая метрика. Пустой эталон тишины требует отдельного правила."
+          }
+        },
+        {
           "id": "audio-speech-recognition-wer-demo",
           "type": "code",
           "language": "python",
@@ -489,6 +555,13 @@
             "en": "Evaluate five authorized speech clips and five noisy variants. Report corpus WER from total edits/total reference words and separate condition scores.",
             "ru": "Оцените пять разрешённых речевых клипов и пять шумовых вариантов. Посчитайте corpus WER из суммы правок/слов и отдельно по условиям."
           }
+        },
+        {
+          "id": "audio-speech-recognition-wer-guided-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# LOCAL: offline ASR evaluation only. Fill manifest using your own consented text/audio.\n# Input file transcripts.csv must contain columns: reference,hypothesis,condition.\nimport csv\nfrom collections import defaultdict\ndef edit(a,b):\n    row=list(range(len(b)+1))\n    for i,x in enumerate(a,1):\n        next_row=[i]\n        for j,y in enumerate(b,1):\n            next_row.append(min(row[j]+1,next_row[j-1]+1,row[j-1]+(x!=y)))\n        row=next_row\n    return row[-1]\ntotals=defaultdict(lambda:[0,0,0,0])\nwith open('transcripts.csv',encoding='utf-8',newline='') as handle:\n    for row in csv.DictReader(handle):\n        ref=row['reference'].casefold().split(); hyp=row['hypothesis'].casefold().split()\n        stats=totals[row['condition']]\n        if not ref:\n            stats[2]+=1; stats[3]+=int(bool(hyp)); continue\n        stats[0]+=edit(ref,hyp); stats[1]+=len(ref)\nfor condition,(errors,words,silent,hallucinated) in totals.items():\n    print(condition,'WER',errors/words if words else None,'empty refs',silent,\n          'nonempty outputs on empty refs',hallucinated)"
         }
       ],
       "exercise": {
@@ -563,7 +636,7 @@
     },
     {
       "id": "audio-speech-recognition-streaming",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Chunking, endpointing and latency",
         "ru": "Chunking, endpointing и задержка"
@@ -592,6 +665,14 @@
           "id": "audio-speech-recognition-streaming-formula",
           "type": "math",
           "latex": "RTF=t_{compute}/t_{audio}"
+        },
+        {
+          "id": "audio-speech-recognition-streaming-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Chunk example:** left text ['open','the','door'], next chunk ['the','door','slowly'] overlaps by two tokens; merged text is ['open','the','door','slowly']. A changed partial hypothesis can break exact matching; do not claim this is a robust decoder.\n\n**Debug:** measure compute duration and end-to-end latency separately, keep original audio timestamps and decide when a partial result becomes final.",
+            "ru": "**Chunk-пример:** слева ['open','the','door'], следующий ['the','door','slowly'], перекрытие два токена; слияние ['open','the','door','slowly']. Изменившаяся partial-гипотеза ломает точное совпадение; это не надёжный decoder.\n\n**Отладка:** измеряйте compute и полную latency отдельно, сохраняйте аудио timestamps и задайте правило финализации partial."
+          }
         },
         {
           "id": "audio-speech-recognition-streaming-demo",
@@ -701,6 +782,10 @@
       {
         "en": "Report WER, CER, hallucinations, latency, privacy assumptions and failure cases.",
         "ru": "Сообщите WER, CER, галлюцинации, задержку, приватность и ошибки."
+      },
+      {
+        "en": "Deliver: consented local recording/transcript manifest, exact normalization, condition-specific edit sums and WER/CER with sample counts, silence errors and latency. Explicitly mark anything you did not test. Do not commit private audio or publish transcripts without authorization.",
+        "ru": "Сдача: разрешённый локальный manifest записи/текста, правила нормализации, суммы правок и WER/CER по условиям с числом образцов, ошибки тишины и задержки. Явно отметьте непроверенное. Не коммитьте приватное аудио или тексты без разрешения."
       }
     ],
     "exercise": {

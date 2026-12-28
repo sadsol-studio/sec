@@ -70,7 +70,7 @@
   "lessons": [
     {
       "id": "vision-transformers-patches",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Patch embedding",
         "ru": "Эмбеддинги патчей"
@@ -97,6 +97,14 @@
           "id": "vision-transformers-patches-formula",
           "type": "math",
           "latex": "N=(H/P)(W/P)"
+        },
+        {
+          "id": "vision-transformers-patches-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Draw a token grid:** 4×4 single-channel image with P=2 produces four patch vectors of length 4, scanned left-to-right then top-to-bottom. RGB instead yields length 12. A projection 12→8 gives tokens shape (4,8); batch adds a leading dimension.\n\n**Debug:** if positional labels drift, inspect exact patch order and row/column convention; reject incompatible dimensions or pad consistently.",
+            "ru": "**Нарисуйте сетку:** изображение 4×4 с одним каналом и P=2 даёт четыре патча длины 4, по строкам. RGB даёт длину 12. Проекция 12→8 создаёт токены (4,8); batch добавляет ведущую ось.\n\n**Отладка:** если позиции перепутались, проверьте порядок патчей и строк/столбцов; отклоняйте некратные размеры или согласованно дополняйте padding."
+          }
         },
         {
           "id": "vision-transformers-patches-demo",
@@ -187,7 +195,7 @@
     },
     {
       "id": "vision-transformers-attention",
-      "minutes": 35,
+      "minutes": 40,
       "title": {
         "en": "Scaled dot-product attention",
         "ru": "Масштабированный dot-product attention"
@@ -218,6 +226,14 @@
           "latex": "\\mathrm{Attn}(Q,K,V)=\\mathrm{softmax}(QK^T/\\sqrt{d})V"
         },
         {
+          "id": "vision-transformers-attention-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Manual attention:** q=[1], k1=[0], k2=[1], values [2,6]. Scores 0 and 1; weights 1/(1+e)≈.269, e/(1+e)≈.731. Result ≈4.924. If q=[0], both weights .5 and result 4. This connects similarity scores to a concrete mixed feature.\n\n**Debug:** softmax along key axis, not feature axis; each row must sum to 1. Subtract max before exponentiation.",
+            "ru": "**Attention вручную:** q=[1], k1=[0], k2=[1], values [2,6]. Scores 0 и 1; веса 1/(1+e)≈.269, e/(1+e)≈.731. Выход ≈4,924. При q=[0] веса .5 и .5, выход 4. Это связывает сходство и смешанный признак.\n\n**Отладка:** softmax по оси ключей, не признаков; сумма строки должна быть 1. Вычтите максимум до экспоненты."
+          }
+        },
+        {
           "id": "vision-transformers-attention-demo",
           "type": "code",
           "language": "python",
@@ -242,6 +258,11 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=RQowiOF_FvQ"
+        },
+        {
+          "id": "vision-transformers-attention-guided-visualization",
+          "type": "visualization",
+          "kind": "attention"
         }
       ],
       "exercise": {
@@ -309,7 +330,7 @@
     },
     {
       "id": "vision-transformers-position",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Positional information and pooling",
         "ru": "Позиционная информация и pooling"
@@ -338,6 +359,14 @@
           "id": "vision-transformers-position-formula",
           "type": "math",
           "latex": "\\bar{x}=\\frac{1}{N}\\sum_{i=1}^N x_i"
+        },
+        {
+          "id": "vision-transformers-position-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Counterexample:** tokens [[1,0],[0,2]] and reversed order have mean [.5,1]. To distinguish left versus right, add distinct position vectors before an order-sensitive computation. Simply summing fixed positional vectors and then mean-pooling is still invariant to reordering content; let attention or another nonlinear operation interact with positions.\n\n**Debug:** use a paired left/right synthetic task to verify the model actually uses geometry.",
+            "ru": "**Контрпример:** токены [[1,0],[0,2]] и их обратный порядок имеют среднее [.5,1]. Чтобы различать слева/справа, добавьте позиции перед чувствительным к порядку вычислением. Простое сложение фиксированных позиций и mean-pooling всё ещё инвариантно к перестановке содержимого; нужен attention или иное нелинейное взаимодействие.\n\n**Отладка:** используйте парную синтетическую задачу слева/справа, проверьте реальное использование геометрии."
+          }
         },
         {
           "id": "vision-transformers-position-demo",
@@ -419,7 +448,7 @@
     },
     {
       "id": "vision-transformers-contrastive",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Contrastive visual representations",
         "ru": "Контрастивные представления"
@@ -448,6 +477,14 @@
           "id": "vision-transformers-contrastive-formula",
           "type": "math",
           "latex": "\\mathrm{cos}(u,v)=\\frac{u^Tv}{\\|u\\|\\|v\\|}"
+        },
+        {
+          "id": "vision-transformers-contrastive-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Compare vectors:** u=[1,0], v=[2,0] gives cosine 1 (same direction), w=[0,3] gives cosine 0. A model should often move views of the same original closer than other examples, but positives/negatives must reflect a justified augmentation and objective.\n\n**Debug:** if every cosine is ~1, inspect embedding variance and pair construction for collapse; do not confuse a numerical zero vector with meaningful similarity.",
+            "ru": "**Сравните:** u=[1,0], v=[2,0] дают cosine 1, w=[0,3] даёт 0. Модель должна часто сближать варианты одного оригинала сильнее других, но пары требуют обоснованной аугментации и цели.\n\n**Отладка:** если все cosine≈1, исследуйте дисперсию эмбеддингов и пары на collapse; нулевой вектор не означает осмысленное сходство."
+          }
         },
         {
           "id": "vision-transformers-contrastive-demo",
@@ -536,7 +573,7 @@
     },
     {
       "id": "vision-transformers-cost",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Scaling vision transformers",
         "ru": "Масштабирование ViT"
@@ -567,6 +604,14 @@
           "latex": "S_{dense}=N^2"
         },
         {
+          "id": "vision-transformers-cost-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Count real sizes:** 224×224 at P=16 gives 196 tokens, 38,416 pair scores per head before class token. P=8 gives 784 tokens and 614,656 scores, a factor 16. The score matrix scales also with batch and heads.\n\n**Debug:** out-of-memory diagnosis should begin with actual tensor shapes and batch size, not a guess about parameter count. Compare equal batch and precision across experiments.",
+            "ru": "**Посчитайте:** 224×224 при P=16 имеет 196 токенов, 38 416 парных оценок на голову без class token. P=8 даёт 784 и 614 656, рост в 16 раз. Размер также зависит от batch и числа голов.\n\n**Отладка:** при out-of-memory начните с реальных размеров тензоров и batch, не догадок о числе параметров. Сравнивайте одинаковые batch и precision."
+          }
+        },
+        {
           "id": "vision-transformers-cost-demo",
           "type": "code",
           "language": "python",
@@ -579,6 +624,13 @@
             "en": "Profile a small PyTorch transformer for two patch sizes, recording actual CPU runtime separately from theoretical counts.",
             "ru": "Измерьте маленький PyTorch-трансформер при двух размерах патча, отдельно запишите CPU-время и теоретическое число оценок."
           }
+        },
+        {
+          "id": "vision-transformers-cost-guided-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# LOCAL: PyTorch, no network downloads. Tiny spatial-order toy task.\nimport torch\nfrom torch import nn\ntorch.manual_seed(17)\ndef samples(n,seed):\n    g=torch.Generator().manual_seed(seed)\n    y=torch.randint(0,2,(n,),generator=g)\n    x=torch.randn(n,1,8,8,generator=g)*.08\n    for i,label in enumerate(y):\n        col=0 if int(label)==0 else 4\n        x[i,0,:,col:col+4]+=1.\n    return x,y\nx,y=samples(128,2)\nxt,yt=samples(64,3)\nclass TinyViT(nn.Module):\n    def __init__(self,position):\n        super().__init__()\n        self.patch=nn.Conv2d(1,8,4,stride=4)\n        self.position=nn.Parameter(torch.randn(1,4,8)*.02) if position else None\n        self.encoder=nn.TransformerEncoder(nn.TransformerEncoderLayer(\n            8,2,dim_feedforward=16,dropout=0.,batch_first=True),1)\n        self.head=nn.Linear(8,2)\n    def forward(self,x):\n        z=self.patch(x).flatten(2).transpose(1,2)\n        if self.position is not None: z=z+self.position\n        return self.head(self.encoder(z).mean(1))\nfor positional in [False,True]:\n    torch.manual_seed(17)\n    net=TinyViT(positional)\n    opt=torch.optim.Adam(net.parameters(),lr=.01)\n    for step in range(100):\n        opt.zero_grad()\n        loss=nn.functional.cross_entropy(net(x),y)\n        loss.backward(); opt.step()\n    net.eval()\n    with torch.no_grad():\n        print(positional, float((net(xt).argmax(1)==yt).float().mean()))"
         }
       ],
       "exercise": {
@@ -667,6 +719,10 @@
       {
         "en": "Ablate positional embeddings and patch size.",
         "ru": "Проведите ablation позиционных признаков и размера патча."
+      },
+      {
+        "en": "Deliver: tiny model with shape printouts B,N,D, seeded split generator, paired positional/no-position or CNN results, parameter count and CPU timing. Include one plot of errors or attention as diagnostic, not a causal explanation. Check patch ordering by hand on a 4×4 input.",
+        "ru": "Сдача: малая модель с размерами B,N,D, генератор split с seed, парные результаты с/без позиции либо CNN, параметры и CPU-time. Один график ошибок/attention как диагностика, не причинное объяснение. Проверьте порядок патчей вручную на 4×4."
       }
     ],
     "exercise": {

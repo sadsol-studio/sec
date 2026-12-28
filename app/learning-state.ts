@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { emptyProgress, addHistory, trimStudyDays, exerciseProgress, legacyExerciseId, maxNoteLength, maxNotes, mergeProgress, type CareerGoal, type ExerciseProgress, type LessonNote, type Progress, type StudyPlan } from "./progress/data";
+import { emptyProgress, addHistory, trimStudyDays, exerciseProgress, legacyExerciseId, maxNoteLength, maxNotes, mergeProgress, type CareerGoal, type ReadinessAssessment, type ProjectSubmission, type ExerciseProgress, type LessonNote, type Progress, type StudyPlan } from "./progress/data";
 import { openProgressStorage, type ProgressStorage } from "./progress/storage.client";
 import { syncAccount } from "./account/sync.client";
 
@@ -127,6 +127,14 @@ export function useLearningState(accountId: string | null = null) {
     return update((value) => ({ ...value, careerGoal }));
   }
 
+  function saveProjectSubmission(id: string, submission: Omit<ProjectSubmission,"updatedAt">) {
+    return update((value) => ({ ...value, submissions:{...value.submissions,[id]:{...submission,updatedAt:new Date().toISOString()}} }));
+  }
+
+  function saveReadiness(readiness: ReadinessAssessment) {
+    return update((value) => ({ ...value, readiness }));
+  }
+
   function saveWeeklyMinutes(weeklyMinutes: number | null) {
     return update((value) => ({ ...value, weeklyMinutes }));
   }
@@ -186,6 +194,8 @@ export function useLearningState(accountId: string | null = null) {
     exportProgress,
     saveStudyPlan,
     saveCareerGoal,
+    saveReadiness,
+    saveProjectSubmission,
     saveWeeklyMinutes,
     recordStudyTime,
     updateExercise,

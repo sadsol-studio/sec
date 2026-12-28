@@ -1,5 +1,5 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse, useLocation, useRouteError } from "react-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import "@fontsource-variable/inter";
 import "./styles.css";
 
@@ -22,6 +22,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
+        <link rel="manifest" href="/site.webmanifest" />
+        <meta name="theme-color" content="#181818" />
         <Links />
         <script dangerouslySetInnerHTML={{ __html: initializeTheme }} />
       </head>
@@ -34,8 +36,31 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+function OfflineStatus() {
+  const [online, setOnline] = useState(true);
+  const locale = useLocation().pathname.startsWith("/ru") ? "ru" : "en";
+  useEffect(() => {
+    const changed = () => setOnline(navigator.onLine);
+    changed();
+    window.addEventListener("online", changed);
+    window.addEventListener("offline", changed);
+    return () => {window.removeEventListener("online", changed); window.removeEventListener("offline", changed);};
+  }, []);
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    let active = true;
+    void navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(registration => {
+      if (!active) return;
+      const resources = performance.getEntriesByType("resource").map(entry => entry.name);
+      registration.active?.postMessage({kind: "cache-public", urls: [location.href, "/en/courses", "/ru/courses", ...resources.filter(url => new URL(url,location.origin).origin === location.origin)]});
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return online ? null : <p className="offline-status" role="status">{locale === "ru" ? "Нет соединения: доступны сохранённые уроки и гостевой прогресс. Синхронизация аккаунта и внешние видео приостановлены." : "Offline: saved lessons and guest progress are available. Account sync and external videos are paused."}</p>;
+}
+
 export default function Root() {
-  return <Outlet />;
+  return <><OfflineStatus/><Outlet/></>;
 }
 
 export function ErrorBoundary() {

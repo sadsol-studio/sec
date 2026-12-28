@@ -20,6 +20,7 @@ HARNESS = r"""
 import contextlib,io,json,sys
 data=json.loads(sys.stdin.read())
 scope={"__name__":"__main__"}
+exec(compile(data["plot_helper"],"<plot helper>","exec"),scope)
 out=io.StringIO()
 try:
   with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
@@ -46,7 +47,7 @@ def review_browser(code, mode="exec"):
 
 def execute(code,checks,folder):
     # Only reviewed project-authored content. Separate, short-lived interpreter with a minimal environment.
-    result=subprocess.run([sys.executable,"-I","-S","-c",HARNESS],input=json.dumps({"code":code,"checks":checks}),
+    result=subprocess.run([sys.executable,"-I","-S","-c",HARNESS],input=json.dumps({"code":code,"checks":checks,"plot_helper":(ROOT/"app/practice/plot_helpers.py").read_text(encoding="utf-8")}),
         text=True,capture_output=True,timeout=6,cwd=folder,env={"PATH":os.environ.get("PATH",""),"PYTHONIOENCODING":"utf-8"})
     if result.returncode: raise ValueError(f"Interpreter exited {result.returncode}")
     output=json.loads(result.stdout)
@@ -74,19 +75,19 @@ def main():
                 review_browser(block["code"]); output=execute(block["code"],[],directory); executed+=1
                 if "expectedOutput" in block and output["output"].strip()!=block["expectedOutput"].strip():raise ValueError("unexpected stdout")
             except Exception as exc:errors.append(f"{ident}/{block['id']}: {exc}")
-          exercise=item.get("exercise")
-          if not exercise:continue
-          exercises+=1;checks+=len(exercise["checks"])
-          try:
-            syntax(exercise["starter"]);syntax(exercise["solution"])
-            expressions=[check["expression"] for check in exercise["checks"]]
-            for expression in expressions:syntax(expression,"eval")
-            if args.execute_reviewed:
-              review_browser(exercise["solution"])
-              for expression in expressions:review_browser(expression,"eval")
-              output=execute(exercise["solution"],expressions,directory);executed+=1
-              if not all(output["checks"]):raise ValueError(f"failed reference solution checks {output['checks']}")
-          except Exception as exc:errors.append(f"{ident}/{exercise['id']}: {exc}")
+          for exercise in (item.get("exercise"), item.get("transfer")):
+            if not exercise:continue
+            exercises+=1;checks+=len(exercise["checks"])
+            try:
+              syntax(exercise["starter"]);syntax(exercise["solution"])
+              expressions=[check["expression"] for check in exercise["checks"]]
+              for expression in expressions:syntax(expression,"eval")
+              if args.execute_reviewed:
+                review_browser(exercise["solution"])
+                for expression in expressions:review_browser(expression,"eval")
+                output=execute(exercise["solution"],expressions,directory);executed+=1
+                if not all(output["checks"]):raise ValueError(f"failed reference solution checks {output['checks']}")
+            except Exception as exc:errors.append(f"{ident}/{exercise['id']}: {exc}")
     print(f"{courses} courses; {lessons} lessons; {examples} code examples ({local} local); {exercises} exercises; {checks} check expressions; {executed} reviewed executions")
     for error in errors:print(error,file=sys.stderr)
     return bool(errors)

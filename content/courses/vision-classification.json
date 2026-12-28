@@ -101,7 +101,7 @@
   "lessons": [
     {
       "id": "vision-classification-baseline",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Linear classification and logits",
         "ru": "Линейная классификация и логиты"
@@ -128,6 +128,14 @@
           "id": "vision-classification-baseline-formula",
           "type": "math",
           "latex": "z_k=w_k^Tx+b_k"
+        },
+        {
+          "id": "vision-classification-baseline-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example:** a 2×2 image of 4 pixels becomes x=[1,0,0,1]. Class A weights [2,−1,−1,2] yield 4; class B [−1,2,2,−1] yields −2. A wins by logit comparison. Shift the pattern by one pixel and the flattened features change despite the same visual concept.\n\n**Debug:** logits are scores, not probabilities. Confirm matrix shape classes×features, one bias per class, and hand-calculate a row before fitting.",
+            "ru": "**Пример:** изображение 2×2 разворачивается в x=[1,0,0,1]. Веса класса A [2,−1,−1,2] дают 4, класса B [−1,2,2,−1] дают −2. По логитам выигрывает A. Сдвиг фигуры на пиксель меняет плоские признаки, хотя смысл прежний.\n\n**Отладка:** логиты — оценки, не вероятности. Проверьте матрицу classes×features, одно смещение на класс, вручную вычислите строку перед обучением."
+          }
         },
         {
           "id": "vision-classification-baseline-demo",
@@ -209,7 +217,7 @@
     },
     {
       "id": "vision-classification-conv",
-      "minutes": 35,
+      "minutes": 40,
       "title": {
         "en": "Convolutional layers and dimensions",
         "ru": "Свёрточные слои и размеры"
@@ -240,6 +248,14 @@
           "latex": "n_{out}=\\left\\lfloor\\frac{n+2p-k}{s}\\right\\rfloor+1"
         },
         {
+          "id": "vision-classification-conv-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Count shapes before running.** A 32×32 RGB input with 16 3×3 filters, padding 1, stride 2 yields 16×16×16 per image. Parameter count is 16×3×3×3 + 16=448 with biases. A second convolution receives 16 channels, not 3.\n\n**Debug:** PyTorch uses B,C,H,W, not B,H,W,C. Print every layer's shape with one synthetic batch; mismatched classifier input often arises from the last pooling layer.",
+            "ru": "**Посчитайте размеры заранее.** Вход RGB 32×32, 16 фильтров 3×3, padding 1, stride 2 даёт 16×16×16 на изображение. Число параметров с bias =16×3×3×3+16=448. Вторая свёртка получает 16 каналов, не 3.\n\n**Отладка:** PyTorch использует B,C,H,W вместо B,H,W,C. Выведите размер каждого слоя на одном синтетическом батче; mismatch головы часто связан с последним pooling."
+          }
+        },
+        {
           "id": "vision-classification-conv-demo",
           "type": "code",
           "language": "python",
@@ -264,6 +280,11 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=f3g1zGdxptI"
+        },
+        {
+          "id": "interactive-experiment",
+          "type": "visualization",
+          "kind": "convolution"
         }
       ],
       "exercise": {
@@ -331,7 +352,7 @@
     },
     {
       "id": "vision-classification-learning",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Classification loss and learning",
         "ru": "Функция потерь классификации"
@@ -360,6 +381,14 @@
           "id": "vision-classification-learning-formula",
           "type": "math",
           "latex": "\\ell(z,y)=\\log\\sum_j e^{z_j}-z_y"
+        },
+        {
+          "id": "vision-classification-learning-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Trace the loss:** for logits [0,0], correct-class probability is 0.5 and cross-entropy ≈0.693. For [2,0] and first class, it is ≈0.127; if second class is correct, ≈2.127. The same logits can yield very different loss because the label matters.\n\n**Debug:** CrossEntropyLoss expects raw logits and integer indices (ordinary hard-label case), not already-softmaxed outputs. Check finite loss on one batch; if a tiny batch cannot overfit, inspect data, labels and gradients.",
+            "ru": "**Проследите loss:** logits [0,0] дают вероятность верного класса 0,5 и CE≈0,693. Для [2,0] и верного первого класса CE≈0,127; если верен второй, ≈2,127. Одни логиты дают разный loss из-за метки.\n\n**Отладка:** CrossEntropyLoss ожидает сырые logits и целочисленные индексы (обычные hard labels), не softmax. Проверьте конечный loss на батче; если малый батч не переобучается, исследуйте данные, метки и градиенты."
+          }
         },
         {
           "id": "vision-classification-learning-demo",
@@ -441,7 +470,7 @@
     },
     {
       "id": "vision-classification-metrics",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Confusion and macro metrics",
         "ru": "Матрица ошибок и macro-метрики"
@@ -472,6 +501,14 @@
           "latex": "R_c=\\frac{TP_c}{TP_c+FN_c}"
         },
         {
+          "id": "vision-classification-metrics-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example:** 90 majority examples and 10 minority examples, all predicted majority: accuracy 90%, recalls 1 and 0, macro recall 0.5. Draw a 2×2 confusion matrix [[90,0],[10,0]]. Which cell represents missing the minority class?\n\n**Debug:** swapping axes changes interpretation of off-diagonal cells; name true rows and predicted columns in plots. Report zero-support classes separately and declare how averaging handles them.",
+            "ru": "**Пример:** 90 частых и 10 редких образцов, всё предсказано частым классом: accuracy 90%, recall 1 и 0, macro recall 0,5. Нарисуйте матрицу [[90,0],[10,0]]. Какая ячейка означает пропуск редкого класса?\n\n**Отладка:** перестановка осей меняет смысл внедиагональных ячеек; подписывайте строки true и столбцы predicted. Отдельно сообщайте классы без примеров и правила усреднения."
+          }
+        },
+        {
           "id": "vision-classification-metrics-demo",
           "type": "code",
           "language": "python",
@@ -484,6 +521,11 @@
             "en": "For a deliberately imbalanced synthetic set, compare accuracy, per-class recall and macro recall. Plot a confusion matrix.",
             "ru": "Для несбалансированной синтетики сравните accuracy, recall по классам и macro recall. Постройте матрицу."
           }
+        },
+        {
+          "id": "vision-classification-metrics-guided-visualization",
+          "type": "visualization",
+          "kind": "confusion"
         }
       ],
       "exercise": {
@@ -551,7 +593,7 @@
     },
     {
       "id": "vision-classification-transfer",
-      "minutes": 25,
+      "minutes": 30,
       "title": {
         "en": "Transfer learning and leakage",
         "ru": "Transfer learning и утечки"
@@ -580,6 +622,14 @@
           "id": "vision-classification-transfer-formula",
           "type": "math",
           "latex": "\\mathcal{G}_{train}\\cap \\mathcal{G}_{test}=\\varnothing"
+        },
+        {
+          "id": "vision-classification-transfer-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Plan an experiment:** if the same original image generates versions A1 and A2, assigning A1 to train and A2 to validation is leakage. Store group ID A for both. Freeze the backbone first; print trainable parameter names, ensure only the head is trainable, and compare a fixed validation run.\n\n**Debug:** setting requires_grad=False does not automatically freeze BatchNorm running statistics. Use the intended module mode and remember model.eval() when evaluating.",
+            "ru": "**План эксперимента:** один оригинал даёт A1 и A2; A1 в train, A2 в validation — утечка. Храните ID группы A у обоих. Сначала заморозьте backbone; выведите trainable-имена, убедитесь, что обучается голова, сравните фиксированную validation.\n\n**Отладка:** requires_grad=False не замораживает автоматически статистику BatchNorm. Установите нужный режим модулей и model.eval() при оценке."
+          }
         },
         {
           "id": "vision-classification-transfer-demo",
@@ -670,7 +720,7 @@
     },
     {
       "id": "vision-classification-resnet",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "Residual networks and architectural tradeoffs",
         "ru": "Residual Networks и компромиссы архитектуры"
@@ -699,6 +749,14 @@
           "id": "vision-classification-resnet-math",
           "type": "math",
           "latex": "y=F(x)+h(x),\\quad \\frac{\\partial y}{\\partial x}=I+\\frac{\\partial F}{\\partial x}\\quad (h(x)=x)"
+        },
+        {
+          "id": "vision-classification-resnet-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked residual:** input [3,5], learned correction [−1,+2], shortcut identity yields [2,7]. If a later stage doubles width, the shortcut must also produce twice as many channels. The shortcut is not an extra concatenation; the output remains the pairwise sum.\n\n**Debug:** when tensor addition fails, print the shape of F(x) and h(x). Match channels and spatial stride with a projection, or retain identity when no change occurs.",
+            "ru": "**Residual-пример:** вход [3,5], коррекция [−1,+2], identity shortcut даёт [2,7]. Если стадия удваивает ширину, shortcut тоже должен удвоить каналы. Shortcut не конкатенация, а поэлементная сумма.\n\n**Отладка:** если сложение не работает, выведите размеры F(x) и h(x). Согласуйте каналы и stride проекцией либо сохраните identity при совпадении."
+          }
         },
         {
           "id": "vision-classification-resnet-example",
@@ -796,7 +854,7 @@
     },
     {
       "id": "vision-classification-digit-lab",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "Local lab: classification and augmentation",
         "ru": "Локальная лаборатория: классификация и аугментация"
@@ -825,6 +883,14 @@
           "id": "vision-classification-digit-lab-math",
           "type": "math",
           "latex": "A_{test}=\\frac{1}{N_{test}}\\sum_i\\mathbf1[\\arg\\max_k z_{ik}=y_i]"
+        },
+        {
+          "id": "vision-classification-digit-lab-worked-debug",
+          "type": "markdown",
+          "text": {
+            "en": "**Checklist for the first local run:** (1) open one row of each official CSV and verify 65 fields; (2) inspect 8×8 digits before and after shift: do their classes still make sense? (3) print input dtype and range (float32, 0..1), train/test counts; (4) execute one train batch and inspect finite loss; (5) run both prespecified experiments and record seed, accuracy and sample mistakes. Do not tune against the final test.\n\n**Debug:** if augmentation makes digits disappear, lower shift and consider zero padding. If loss is near log(10) and unchanged, check target dtype, optimizer.step(), and nonzero gradients.",
+            "ru": "**Чек-лист запуска локально:** (1) откройте строку каждого официального CSV и проверьте 65 полей; (2) посмотрите цифры 8×8 до/после сдвига: сохранился ли класс? (3) выведите dtype/диапазон (float32, 0..1), число train/test; (4) прогоните один батч, проверьте конечный loss; (5) выполните оба заданных эксперимента, запишите seed, accuracy и ошибки. Не настраивайтесь по финальному test.\n\n**Отладка:** если сдвиг стирает цифры, уменьшите его. Если loss около log(10) не изменяется, проверьте dtype меток, optimizer.step() и ненулевые градиенты."
+          }
         },
         {
           "id": "vision-classification-digit-lab-example",
@@ -943,6 +1009,10 @@
       {
         "en": "Record per-class metrics, robustness to shifts and source code.",
         "ru": "Запишите метрики по классам, устойчивость к сдвигам и код."
+      },
+      {
+        "en": "Deliver: a runnable notebook or script, source/license note, train/validation/test split IDs, parameter counts, confusion matrices and table for baseline/CNN or two frozen augmentation policies. Document a minority-class error; use final test only after selecting on validation.",
+        "ru": "Сдача: запускаемый notebook/скрипт, источник/лицензия, ID train/validation/test, параметры, матрицы и таблица baseline/CNN либо двух заранее заданных политик аугментации. Опишите ошибку редкого класса; финальный test только после выбора по validation."
       }
     ],
     "exercise": {
