@@ -1,0 +1,743 @@
+{
+  "id": "ml-evaluation-interpretation",
+  "direction": "machine-learning",
+  "requires": [
+    "python-foundations",
+    "linear-regression"
+  ],
+  "module": "ml-evaluation-interpretation-module",
+  "modules": [
+    {
+      "id": "ml-evaluation-interpretation-module",
+      "title": {
+        "en": "Interpretation, diagnosis and fairness",
+        "ru": "Интерпретация, диагностика и справедливость"
+      },
+      "lessons": [
+        "ml-evaluation-interpretation-bias-variance",
+        "ml-evaluation-interpretation-permutation",
+        "ml-evaluation-interpretation-local",
+        "ml-evaluation-interpretation-error-analysis",
+        "ml-evaluation-interpretation-fairness",
+        "ml-evaluation-interpretation-shift"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Interpretation, diagnosis and fairness",
+    "ru": "Интерпретация, диагностика и справедливость"
+  },
+  "track": {
+    "en": "Classical machine learning",
+    "ru": "Классическое машинное обучение"
+  },
+  "summary": {
+    "en": "Diagnose model errors and communicate limitations.",
+    "ru": "Диагностируйте ошибки и описывайте ограничения."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "ods",
+      "title": {
+        "en": "Open Machine Learning Course",
+        "ru": "Открытый курс машинного обучения"
+      },
+      "author": "ODS",
+      "href": "https://mlcourse.ai/",
+      "usage": "reference"
+    },
+    {
+      "id": "stanford",
+      "title": {
+        "en": "CS229 course materials",
+        "ru": "Материалы CS229"
+      },
+      "author": "Stanford University",
+      "href": "https://cs229.stanford.edu/",
+      "usage": "reference"
+    },
+    {
+      "id": "sklearn",
+      "title": {
+        "en": "User Guide",
+        "ru": "Руководство пользователя"
+      },
+      "author": "scikit-learn",
+      "href": "https://scikit-learn.org/stable/user_guide.html",
+      "usage": "reference"
+    },
+    {
+      "id": "fairlearn",
+      "title": {
+        "en": "Fairlearn documentation",
+        "ru": "Документация Fairlearn"
+      },
+      "author": "Fairlearn project",
+      "href": "https://fairlearn.org/main/user_guide/index.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "ml-evaluation-interpretation-bias-variance",
+      "title": {
+        "en": "Bias, variance and learning curves",
+        "ru": "Смещение, дисперсия и кривые обучения"
+      },
+      "summary": {
+        "en": "Distinguish fitting failures",
+        "ru": "Различайте причины плохого обучения"
+      },
+      "minutes": 30,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "ml-evaluation-interpretation-bias-variance-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Bias, variance and learning curves",
+            "ru": "Смещение, дисперсия и кривые обучения"
+          },
+          "text": {
+            "en": "High training error and similar validation error may indicate underfitting; low train error and high validation error suggest overfitting. Learning curves compare error at different training sizes. These patterns are clues, not proofs: poor labels and distribution shift can look similar.",
+            "ru": "Высокая ошибка train и близкая validation могут означать недообучение, низкая train и высокая validation — переобучение. Кривые обучения сравнивают ошибки при разных размерах train. Это признаки, а не доказательства: плохие метки и сдвиг распределения проявляются сходно."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-bias-variance-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-evaluation-interpretation-bias-variance-practice",
+        "title": {
+          "en": "Practice: Compute the validation gap for train=.12 and val=.35.",
+          "ru": "Практика: Вычислите разрыв для train=.12 и val=.35."
+        },
+        "description": {
+          "en": "Compute the validation gap for train=.12 and val=.35.",
+          "ru": "Вычислите разрыв для train=.12 и val=.35."
+        },
+        "starter": "gap=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "gap=.35-.12",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(gap-.23)<1e-9"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What suggests overfit?",
+          "ru": "Что указывает на переобучение?"
+        },
+        "choices": [
+          {
+            "en": "Low train error, high validation error",
+            "ru": "Низкая train, высокая validation"
+          },
+          {
+            "en": "Both low",
+            "ru": "Обе низкие"
+          },
+          {
+            "en": "No measurements",
+            "ru": "Нет измерений"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "A large generalization gap is suspicious.",
+          "ru": "Большой разрыв настораживает."
+        }
+      }
+    },
+    {
+      "id": "ml-evaluation-interpretation-permutation",
+      "title": {
+        "en": "Permutation importance",
+        "ru": "Permutation importance"
+      },
+      "summary": {
+        "en": "Measure a feature dependence",
+        "ru": "Измеряйте зависимость от признака"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-evaluation-interpretation-bias-variance"
+      ],
+      "blocks": [
+        {
+          "id": "ml-evaluation-interpretation-permutation-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Permutation importance",
+            "ru": "Permutation importance"
+          },
+          "text": {
+            "en": "Shuffle one feature in evaluation data while holding others fixed. The decrease in performance estimates how much the fitted model relies on that feature. Repeat shuffles to quantify noise. Correlated features can mask importance, and the result depends on metric and evaluation distribution.",
+            "ru": "Перемешайте один признак в оценочных данных, сохранив остальные. Падение качества оценивает зависимость модели от признака. Повторите перемешивания для оценки шума. Коррелирующие признаки маскируют важность; результат зависит от метрики и распределения данных."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-permutation-formula",
+          "type": "math",
+          "latex": "I=s_{base}-s_{shuffled}"
+        },
+        {
+          "id": "ml-evaluation-interpretation-permutation-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-evaluation-interpretation-permutation-practice",
+        "title": {
+          "en": "Practice: Compute importance from accuracy .8 and shuffled .65.",
+          "ru": "Практика: Найдите важность из accuracy .8 и .65 после перемешивания."
+        },
+        "description": {
+          "en": "Compute importance from accuracy .8 and shuffled .65.",
+          "ru": "Найдите важность из accuracy .8 и .65 после перемешивания."
+        },
+        "starter": "imp=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "imp=.8-.65",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(imp-.15)<1e-9"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Does low permutation importance prove irrelevance?",
+          "ru": "Доказывает ли малая важность бесполезность?"
+        },
+        "choices": [
+          {
+            "en": "No, correlated substitutes may exist",
+            "ru": "Нет, возможны коррелирующие замены"
+          },
+          {
+            "en": "Always yes",
+            "ru": "Всегда да"
+          },
+          {
+            "en": "Only for large models",
+            "ru": "Только для крупных моделей"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Other features can supply similar information.",
+          "ru": "Другие признаки могут давать ту же информацию."
+        }
+      }
+    },
+    {
+      "id": "ml-evaluation-interpretation-local",
+      "title": {
+        "en": "Local and global explanations",
+        "ru": "Локальные и глобальные объяснения"
+      },
+      "summary": {
+        "en": "Connect coefficients, PDP and SHAP",
+        "ru": "Свяжите коэффициенты, PDP и SHAP"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-evaluation-interpretation-permutation"
+      ],
+      "blocks": [
+        {
+          "id": "ml-evaluation-interpretation-local-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Local and global explanations",
+            "ru": "Локальные и глобальные объяснения"
+          },
+          "text": {
+            "en": "Linear coefficients describe conditional changes in the model score. Partial dependence shows average predictions when varying a feature, but can create unrealistic combinations with correlated features. SHAP attributes a model prediction relative to a background; it is not proof of causal influence. Libraries for full SHAP analysis require local or Colab execution.",
+            "ru": "Коэффициенты линейной модели описывают условные изменения оценки. Partial dependence показывает средний прогноз при изменении признака, но может создавать нереальные сочетания при корреляции. SHAP распределяет прогноз относительно базового значения; причинность не доказывается. Полный SHAP требует локального запуска или Colab."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-local-formula",
+          "type": "math",
+          "latex": "f(x)=b+\\sum_jw_jx_j"
+        },
+        {
+          "id": "ml-evaluation-interpretation-local-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-evaluation-interpretation-local-practice",
+        "title": {
+          "en": "Practice: Find contributions for w=[2,-1] and x=[3,4].",
+          "ru": "Практика: Найдите вклады для w=[2,-1] и x=[3,4]."
+        },
+        "description": {
+          "en": "Find contributions for w=[2,-1] and x=[3,4].",
+          "ru": "Найдите вклады для w=[2,-1] и x=[3,4]."
+        },
+        "starter": "contrib=[]",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "contrib=[a*b for a,b in zip([2,-1],[3,4])]",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "contrib==[6,-4]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What do SHAP values explain?",
+          "ru": "Что объясняют значения SHAP?"
+        },
+        "choices": [
+          {
+            "en": "Model output relative to baseline",
+            "ru": "Прогноз относительно базового значения"
+          },
+          {
+            "en": "Guaranteed causality",
+            "ru": "Гарантированную причинность"
+          },
+          {
+            "en": "Ground truth directly",
+            "ru": "Саму истину"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Attribution concerns the fitted model.",
+          "ru": "Атрибуция относится к обученной модели."
+        }
+      }
+    },
+    {
+      "id": "ml-evaluation-interpretation-error-analysis",
+      "title": {
+        "en": "Error slices and uncertainty",
+        "ru": "Срезы ошибок и неопределённость"
+      },
+      "summary": {
+        "en": "Find weak subpopulations",
+        "ru": "Найдите слабые подгруппы"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-evaluation-interpretation-local"
+      ],
+      "blocks": [
+        {
+          "id": "ml-evaluation-interpretation-error-analysis-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Error slices and uncertainty",
+            "ru": "Срезы ошибок и неопределённость"
+          },
+          "text": {
+            "en": "Aggregate scores hide failures on specific cohorts, devices or time periods. Compute metrics for relevant slices and report sample counts. Small groups have unstable results; confidence intervals or bootstrap estimates make uncertainty visible. Investigate whether errors reflect labels, data coverage, or model design.",
+            "ru": "Общие метрики скрывают ошибки отдельных когорт, устройств или периодов. Считайте метрики по срезам и указывайте объём выборки. Малые группы нестабильны; доверительные интервалы или bootstrap отображают неопределённость. Ищите причины в метках, покрытии и модели."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-error-analysis-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-evaluation-interpretation-error-analysis-practice",
+        "title": {
+          "en": "Practice: Calculate each group accuracy from correct/total 9/10 and 2/5.",
+          "ru": "Практика: Рассчитайте accuracy групп 9/10 и 2/5."
+        },
+        "description": {
+          "en": "Calculate each group accuracy from correct/total 9/10 and 2/5.",
+          "ru": "Рассчитайте accuracy групп 9/10 и 2/5."
+        },
+        "starter": "scores=[]",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "scores=[a/b for a,b in [(9,10),(2,5)]]",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "scores==[.9,.4]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Why report sample count per slice?",
+          "ru": "Зачем указывать размер каждого среза?"
+        },
+        "choices": [
+          {
+            "en": "To interpret uncertainty",
+            "ru": "Для оценки неопределённости"
+          },
+          {
+            "en": "To hide errors",
+            "ru": "Чтобы скрыть ошибки"
+          },
+          {
+            "en": "To remove groups",
+            "ru": "Чтобы удалить группы"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "A small group can produce a noisy metric.",
+          "ru": "Малая группа даёт шумную метрику."
+        }
+      }
+    },
+    {
+      "id": "ml-evaluation-interpretation-fairness",
+      "title": {
+        "en": "Fairness metrics",
+        "ru": "Метрики справедливости"
+      },
+      "summary": {
+        "en": "Compare group outcomes and errors",
+        "ru": "Сравнивайте исходы и ошибки групп"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-evaluation-interpretation-error-analysis"
+      ],
+      "blocks": [
+        {
+          "id": "ml-evaluation-interpretation-fairness-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Fairness metrics",
+            "ru": "Метрики справедливости"
+          },
+          "text": {
+            "en": "Demographic parity compares positive prediction rates; equal opportunity compares true-positive rates. They capture different concerns and may conflict with each other when underlying rates differ. A metric is not a legal or ethical conclusion: examine context, benefits, risks, collection quality, and affected people.",
+            "ru": "Demographic parity сравнивает частоты положительных решений; equal opportunity — доли верно найденных положительных. Метрики отражают разные вопросы и могут конфликтовать при разных базовых частотах. Метрика не является юридическим или этическим выводом: учитывайте контекст, пользу, риски, качество данных и затронутых людей."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-fairness-formula",
+          "type": "math",
+          "latex": "\\Delta_{TPR}=|TPR_A-TPR_B|"
+        },
+        {
+          "id": "ml-evaluation-interpretation-fairness-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-fairness-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab: install scikit-learn and fairlearn in an isolated environment. This example uses synthetic data for API illustration, not a meaningful quality estimate. The browser exercise below requires only standard Python.",
+            "ru": "Дополнительная лабораторная локально или в Colab: установите scikit-learn и fairlearn в изолированном окружении. Синтетические данные показывают API, но не дают содержательной оценки качества. Браузерное задание требует только стандартного Python."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-fairness-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from fairlearn.metrics import MetricFrame, selection_rate\ny_true = [1, 0, 1, 0]\ny_pred = [1, 1, 0, 0]\nframe = MetricFrame(metrics=selection_rate, y_true=y_true, y_pred=y_pred, sensitive_features=[\"A\", \"A\", \"B\", \"B\"])\nprint(frame.by_group)"
+        }
+      ],
+      "exercise": {
+        "id": "ml-evaluation-interpretation-fairness-practice",
+        "title": {
+          "en": "Practice: Compute TPR difference from 8/10 and 3/5.",
+          "ru": "Практика: Вычислите разницу TPR из 8/10 и 3/5."
+        },
+        "description": {
+          "en": "Compute TPR difference from 8/10 and 3/5.",
+          "ru": "Вычислите разницу TPR из 8/10 и 3/5."
+        },
+        "starter": "gap=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "gap=abs(8/10-3/5)",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "abs(gap-.2)<1e-9"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Which compares true positive rates?",
+          "ru": "Какая метрика сравнивает TPR?"
+        },
+        "choices": [
+          {
+            "en": "Equal opportunity",
+            "ru": "Equal opportunity"
+          },
+          {
+            "en": "Demographic parity",
+            "ru": "Demographic parity"
+          },
+          {
+            "en": "MAE",
+            "ru": "MAE"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Equal opportunity focuses on qualified actual positives.",
+          "ru": "Equal opportunity учитывает реальные положительные объекты."
+        }
+      }
+    },
+    {
+      "id": "ml-evaluation-interpretation-shift",
+      "title": {
+        "en": "Shift, monitoring and model cards",
+        "ru": "Сдвиг, мониторинг и карточки моделей"
+      },
+      "summary": {
+        "en": "Track model limitations after deployment",
+        "ru": "Отслеживайте ограничения после внедрения"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-evaluation-interpretation-fairness"
+      ],
+      "blocks": [
+        {
+          "id": "ml-evaluation-interpretation-shift-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Shift, monitoring and model cards",
+            "ru": "Сдвиг, мониторинг и карточки моделей"
+          },
+          "text": {
+            "en": "Data drift changes the feature distribution, concept drift changes the mapping between features and targets. Monitoring feature statistics may flag shifts but cannot alone measure model quality. Document training source, intended uses, limitations, metrics, evaluation slices, version and retraining conditions in a model card.",
+            "ru": "Data drift меняет распределение признаков, concept drift — зависимость цели от признаков. Мониторинг статистик может указать на сдвиг, но сам по себе не измеряет качество. В карточке модели укажите источники, назначение, ограничения, метрики, срезы, версию и условия переобучения."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-shift-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-evaluation-interpretation-shift-practice",
+        "title": {
+          "en": "Practice: Measure absolute mean shift from [1,3] to [4,6].",
+          "ru": "Практика: Вычислите абсолютный сдвиг среднего [1,3] и [4,6]."
+        },
+        "description": {
+          "en": "Measure absolute mean shift from [1,3] to [4,6].",
+          "ru": "Вычислите абсолютный сдвиг среднего [1,3] и [4,6]."
+        },
+        "starter": "shift=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "a,b=[1,3],[4,6]\nshift=abs(sum(a)/len(a)-sum(b)/len(b))",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "shift==3"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is concept drift?",
+          "ru": "Что такое concept drift?"
+        },
+        "choices": [
+          {
+            "en": "Changed relationship between inputs and targets",
+            "ru": "Изменение связи признаков и цели"
+          },
+          {
+            "en": "A new font",
+            "ru": "Новый шрифт"
+          },
+          {
+            "en": "Only larger file",
+            "ru": "Только увеличение файла"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Conditional relationships can evolve.",
+          "ru": "Условные связи могут изменяться."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "ml-evaluation-interpretation-project",
+    "title": {
+      "en": "Build a model review",
+      "ru": "Подготовьте ревью модели"
+    },
+    "summary": {
+      "en": "Report group errors, uncertainty, and a decision about deployment.",
+      "ru": "Опишите ошибки групп, неопределённость и решение о внедрении."
+    },
+    "steps": [
+      {
+        "en": "Define the intended use.",
+        "ru": "Определите назначение."
+      },
+      {
+        "en": "Calculate accuracy and group disparities.",
+        "ru": "Посчитайте accuracy и различия групп."
+      },
+      {
+        "en": "Document limitations and conditions for reconsideration.",
+        "ru": "Опишите ограничения и условия пересмотра."
+      },
+      {
+        "en": "Run the browser practice and verify every check; change data to investigate robustness.",
+        "ru": "Выполните браузерное задание, пройдите все проверки, измените данные для анализа устойчивости."
+      }
+    ],
+    "exercise": {
+      "id": "ml-evaluation-interpretation-project-practice",
+      "title": {
+        "en": "Practice: Calculate absolute positive prediction rate difference from 4/10 and 6/10.",
+        "ru": "Практика: Вычислите разницу положительных прогнозов из 4/10 и 6/10."
+      },
+      "description": {
+        "en": "Implement group_report(rows) on records (group, actual, predicted). For each group return count, accuracy, positive prediction rate and true positive rate. Compute both parity gaps and identify whether these data contain a warning worth further review.",
+        "ru": "Реализуйте group_report(rows) для записей (группа, реальная метка, прогноз). По каждой группе верните размер, accuracy, долю положительных прогнозов и TPR. Рассчитайте оба разрыва и определите, требуется ли дополнительная проверка."
+      },
+      "starter": "rows=[(\"A\",1,1),(\"A\",0,1),(\"A\",1,1),(\"A\",0,0),(\"B\",1,0),(\"B\",1,1),(\"B\",0,0),(\"B\",0,0)]\ndef group_report(rows):\n    pass\nreport={}\nparity_gap=tpr_gap=None\nreview=None",
+      "hint": {
+        "en": "Write reusable functions first, then evaluate them on the supplied data.",
+        "ru": "Сначала напишите переиспользуемые функции, затем проверьте их на предоставленных данных."
+      },
+      "explanation": {
+        "en": "The reference implementation separates reusable functions from the experiment. Its synthetic data are meant to test mechanics, not to establish real-world performance.",
+        "ru": "Эталон отделяет переиспользуемые функции от эксперимента. Синтетические данные проверяют механику, но не доказывают качество на реальных данных."
+      },
+      "solution": "rows=[(\"A\",1,1),(\"A\",0,1),(\"A\",1,1),(\"A\",0,0),(\"B\",1,0),(\"B\",1,1),(\"B\",0,0),(\"B\",0,0)]\ndef group_report(rows):\n    result={}\n    for group in sorted({r[0] for r in rows}):\n        values=[(y,p) for g,y,p in rows if g==group]\n        n=len(values)\n        positives=sum(y==1 for y,p in values)\n        result[group]=(n,sum(y==p for y,p in values)/n,sum(p==1 for y,p in values)/n,sum(y==1 and p==1 for y,p in values)/positives if positives else None)\n    return result\nreport=group_report(rows)\nparity_gap=abs(report[\"A\"][2]-report[\"B\"][2])\ntpr_gap=abs(report[\"A\"][3]-report[\"B\"][3])\nreview=parity_gap>.2 or tpr_gap>.2",
+      "checks": [
+        {
+          "label": {
+            "en": "Group report",
+            "ru": "Отчёт по группе"
+          },
+          "expression": "report[\"A\"]==(4,.75,.75,1) and report[\"B\"]==(4,.75,.25,.5)"
+        },
+        {
+          "label": {
+            "en": "Parity gaps",
+            "ru": "Разрывы"
+          },
+          "expression": "parity_gap==.5 and tpr_gap==.5"
+        },
+        {
+          "label": {
+            "en": "Flag for review, not verdict",
+            "ru": "Сигнал проверки, не приговор"
+          },
+          "expression": "review is True"
+        }
+      ]
+    }
+  }
+}

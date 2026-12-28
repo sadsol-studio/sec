@@ -1,0 +1,723 @@
+{
+  "id": "ml-feature-engineering",
+  "direction": "machine-learning",
+  "requires": [
+    "python-foundations",
+    "linear-regression"
+  ],
+  "module": "ml-feature-engineering-module",
+  "modules": [
+    {
+      "id": "ml-feature-engineering-module",
+      "title": {
+        "en": "Feature engineering and pipelines",
+        "ru": "Признаки и конвейеры"
+      },
+      "lessons": [
+        "ml-feature-engineering-missing",
+        "ml-feature-engineering-encoding",
+        "ml-feature-engineering-scaling",
+        "ml-feature-engineering-features",
+        "ml-feature-engineering-pipelines",
+        "ml-feature-engineering-imbalance"
+      ]
+    }
+  ],
+  "release": "0.1.0",
+  "title": {
+    "en": "Feature engineering and pipelines",
+    "ru": "Признаки и конвейеры"
+  },
+  "track": {
+    "en": "Classical machine learning",
+    "ru": "Классическое машинное обучение"
+  },
+  "summary": {
+    "en": "Prepare heterogeneous data without leaking target information.",
+    "ru": "Подготовьте разнородные данные без утечки целевой информации."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "ods",
+      "title": {
+        "en": "Open Machine Learning Course",
+        "ru": "Открытый курс машинного обучения"
+      },
+      "author": "ODS",
+      "href": "https://mlcourse.ai/",
+      "usage": "reference"
+    },
+    {
+      "id": "stanford",
+      "title": {
+        "en": "CS229 course materials",
+        "ru": "Материалы CS229"
+      },
+      "author": "Stanford University",
+      "href": "https://cs229.stanford.edu/",
+      "usage": "reference"
+    },
+    {
+      "id": "sklearn",
+      "title": {
+        "en": "User Guide",
+        "ru": "Руководство пользователя"
+      },
+      "author": "scikit-learn",
+      "href": "https://scikit-learn.org/stable/user_guide.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "ml-feature-engineering-missing",
+      "title": {
+        "en": "Missing data",
+        "ru": "Пропущенные данные"
+      },
+      "summary": {
+        "en": "Choose and fit imputation",
+        "ru": "Выбирайте и обучайте заполнение"
+      },
+      "minutes": 30,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "ml-feature-engineering-missing-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Missing data",
+            "ru": "Пропущенные данные"
+          },
+          "text": {
+            "en": "Missingness may itself convey information, but a missing entry is not necessarily zero. Fit mean or median imputation only on train, preserve a missingness indicator when appropriate, and consider why data are missing. Deletion can bias the sample.",
+            "ru": "Пропуск иногда несёт информацию, но пустое значение не обязательно ноль. Среднее или медиану вычисляйте только на train, при необходимости сохраняйте индикатор пропуска и изучайте причины. Удаление строк способно сместить выборку."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-missing-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-feature-engineering-missing-practice",
+        "title": {
+          "en": "Practice: Impute None using train values 2 and 6.",
+          "ru": "Практика: Заполните None средним обучающих 2 и 6."
+        },
+        "description": {
+          "en": "Impute None using train values 2 and 6.",
+          "ru": "Заполните None средним обучающих 2 и 6."
+        },
+        "starter": "train=[2,None,6]\nfilled=[]",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "train=[2,None,6]\nobserved=[v for v in train if v is not None]\nmean=sum(observed)/len(observed)\nfilled=[mean if v is None else v for v in train]",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "filled==[2,4,6]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Where should the imputation statistic be fit?",
+          "ru": "Где рассчитывать статистику заполнения?"
+        },
+        "choices": [
+          {
+            "en": "Training only",
+            "ru": "Только train"
+          },
+          {
+            "en": "All splits",
+            "ru": "Все части"
+          },
+          {
+            "en": "Test only",
+            "ru": "Только тест"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Validation must imitate unseen observations.",
+          "ru": "Валидация должна имитировать новые данные."
+        }
+      }
+    },
+    {
+      "id": "ml-feature-engineering-encoding",
+      "title": {
+        "en": "Categorical encoding",
+        "ru": "Кодирование категорий"
+      },
+      "summary": {
+        "en": "Handle unseen categories",
+        "ru": "Обрабатывайте новые категории"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-feature-engineering-missing"
+      ],
+      "blocks": [
+        {
+          "id": "ml-feature-engineering-encoding-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Categorical encoding",
+            "ru": "Кодирование категорий"
+          },
+          "text": {
+            "en": "One-hot encoding maps a category to separate binary columns. Ordinal encoding assumes a meaningful order; arbitrary numeric labels can introduce false distances. Learn category vocabulary on train and reserve an unknown handling rule. Target encoding must be fit inside folds to avoid leakage.",
+            "ru": "One-hot превращает категорию в отдельные бинарные столбцы. Ordinal предполагает смысловой порядок; произвольные числа создают ложные расстояния. Словарь категорий учите на train, предусмотрите неизвестные значения. Target encoding вычисляйте внутри фолдов во избежание утечки."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-encoding-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-feature-engineering-encoding-practice",
+        "title": {
+          "en": "Practice: One-hot encode rows red, blue with vocabulary blue, red.",
+          "ru": "Практика: Закодируйте red, blue по словарю blue, red."
+        },
+        "description": {
+          "en": "One-hot encode rows red, blue with vocabulary blue, red.",
+          "ru": "Закодируйте red, blue по словарю blue, red."
+        },
+        "starter": "rows=[]",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "vocab=[\"blue\",\"red\"]\nrows=[[int(item==v) for v in vocab] for item in [\"red\",\"blue\"]]",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "rows==[[0,1],[1,0]]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is an issue with arbitrary integer encoding?",
+          "ru": "Чем опасно произвольное числовое кодирование?"
+        },
+        "choices": [
+          {
+            "en": "Artificial order",
+            "ru": "Ложный порядок"
+          },
+          {
+            "en": "Larger target",
+            "ru": "Большая цель"
+          },
+          {
+            "en": "Always optimal",
+            "ru": "Всегда оптимально"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Distances become misleading for nominal categories.",
+          "ru": "Расстояния категорий без порядка искажаются."
+        }
+      }
+    },
+    {
+      "id": "ml-feature-engineering-scaling",
+      "title": {
+        "en": "Scaling and transforms",
+        "ru": "Масштабирование и преобразования"
+      },
+      "summary": {
+        "en": "Normalize numerical features",
+        "ru": "Нормализуйте числовые признаки"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-feature-engineering-encoding"
+      ],
+      "blocks": [
+        {
+          "id": "ml-feature-engineering-scaling-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Scaling and transforms",
+            "ru": "Масштабирование и преобразования"
+          },
+          "text": {
+            "en": "Standardization uses the training mean and standard deviation. Robust scaling uses median and interquartile range to mitigate outliers. A log transform compresses heavy tails, with care about zeros and negatives. Trees are often less sensitive to monotonic scaling; metric-based models are sensitive.",
+            "ru": "Стандартизация использует среднее и стандартное отклонение train. Robust scaling использует медиану и межквартильный размах для устойчивости к выбросам. Логарифм сжимает тяжёлые хвосты, но требует учёта нулей и отрицательных значений. Деревья обычно менее чувствительны к монотонному преобразованию, метрические модели — чувствительны."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-scaling-formula",
+          "type": "math",
+          "latex": "z=(x-\\mu)/\\sigma"
+        },
+        {
+          "id": "ml-feature-engineering-scaling-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-feature-engineering-scaling-practice",
+        "title": {
+          "en": "Practice: Standardize 8 using training mean 4 and std 2.",
+          "ru": "Практика: Стандартизируйте 8 со средним 4 и std 2."
+        },
+        "description": {
+          "en": "Standardize 8 using training mean 4 and std 2.",
+          "ru": "Стандартизируйте 8 со средним 4 и std 2."
+        },
+        "starter": "z=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "z=(8-4)/2",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "z==2"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What statistic is robust to extreme values?",
+          "ru": "Какая статистика устойчива к крайним значениям?"
+        },
+        "choices": [
+          {
+            "en": "Median",
+            "ru": "Медиана"
+          },
+          {
+            "en": "Maximum",
+            "ru": "Максимум"
+          },
+          {
+            "en": "Mean always",
+            "ru": "Всегда среднее"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Median depends on ranks.",
+          "ru": "Медиана зависит от рангов."
+        }
+      }
+    },
+    {
+      "id": "ml-feature-engineering-features",
+      "title": {
+        "en": "Feature construction and selection",
+        "ru": "Создание и отбор признаков"
+      },
+      "summary": {
+        "en": "Create meaningful predictors",
+        "ru": "Создавайте осмысленные признаки"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-feature-engineering-scaling"
+      ],
+      "blocks": [
+        {
+          "id": "ml-feature-engineering-features-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Feature construction and selection",
+            "ru": "Создание и отбор признаков"
+          },
+          "text": {
+            "en": "Ratios, time differences, counts or interactions can express domain structure. Use only information available at prediction time. Filter selection uses statistical scores, wrapper selection evaluates model subsets, embedded selection uses learned effects. Validate selection inside folds.",
+            "ru": "Отношения, интервалы времени, счётчики и взаимодействия могут описывать предметную область. Используйте только доступную в момент прогноза информацию. Filter-методы используют статистики, wrapper оценивает наборы признаков, embedded использует параметры модели. Отбор выполняйте внутри фолдов."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-features-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-feature-engineering-features-practice",
+        "title": {
+          "en": "Practice: Compute unit price for totals [20,45] and counts [4,5].",
+          "ru": "Практика: Вычислите цену единицы из [20,45] и [4,5]."
+        },
+        "description": {
+          "en": "Compute unit price for totals [20,45] and counts [4,5].",
+          "ru": "Вычислите цену единицы из [20,45] и [4,5]."
+        },
+        "starter": "unit=[]",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "unit=[a/b for a,b in zip([20,45],[4,5])]",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "unit==[5,9]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Can future purchase totals predict past churn?",
+          "ru": "Можно ли использовать будущие покупки для прогноза прошлого ухода?"
+        },
+        "choices": [
+          {
+            "en": "No, leakage",
+            "ru": "Нет, утечка"
+          },
+          {
+            "en": "Yes always",
+            "ru": "Всегда"
+          },
+          {
+            "en": "Only with scaling",
+            "ru": "Только с масштабированием"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Future signals are unavailable at prediction time.",
+          "ru": "Будущие сигналы недоступны в момент прогнозирования."
+        }
+      }
+    },
+    {
+      "id": "ml-feature-engineering-pipelines",
+      "title": {
+        "en": "Pipelines and heterogeneous columns",
+        "ru": "Конвейеры и разнородные столбцы"
+      },
+      "summary": {
+        "en": "Fit and transform consistently",
+        "ru": "Согласуйте fit и transform"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-feature-engineering-features"
+      ],
+      "blocks": [
+        {
+          "id": "ml-feature-engineering-pipelines-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Pipelines and heterogeneous columns",
+            "ru": "Конвейеры и разнородные столбцы"
+          },
+          "text": {
+            "en": "A pipeline fits preprocessing and model in one ordered process. In scikit-learn, Pipeline and ColumnTransformer offer repeatable per-column processing and validation integration. The browser exercise illustrates a pure Python equivalent; full estimator fitting is a local or Colab task.",
+            "ru": "Конвейер обучает предобработку и модель в едином порядке. В scikit-learn Pipeline и ColumnTransformer обеспечивают воспроизводимую обработку столбцов и валидацию. Браузерная практика показывает аналог на Python; полноценное обучение — локально или в Colab."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-pipelines-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        },
+        {
+          "id": "ml-feature-engineering-pipelines-local-info",
+          "type": "markdown",
+          "text": {
+            "en": "Optional local/Colab lab: install scikit-learn in an isolated environment. This example uses synthetic data for API illustration, not a meaningful quality estimate. The browser exercise below requires only standard Python.",
+            "ru": "Дополнительная лабораторная локально или в Colab: установите scikit-learn в изолированном окружении. Синтетические данные показывают API, но не дают содержательной оценки качества. Браузерное задание требует только стандартного Python."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-pipelines-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "from sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\npipe = make_pipeline(StandardScaler(), LogisticRegression())\npipe.fit([[0], [1], [3], [4]], [0, 0, 1, 1])\nprint(pipe.predict([[3]]))"
+        }
+      ],
+      "exercise": {
+        "id": "ml-feature-engineering-pipelines-practice",
+        "title": {
+          "en": "Practice: Fit center on [2,4] and transform [10].",
+          "ru": "Практика: Найдите центр на [2,4], преобразуйте [10]."
+        },
+        "description": {
+          "en": "Fit center on [2,4] and transform [10].",
+          "ru": "Найдите центр на [2,4], преобразуйте [10]."
+        },
+        "starter": "result=[]",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "train=[2,4]\ncenter=sum(train)/len(train)\nresult=[x-center for x in [10]]",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "result==[7]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "What is reused on test rows?",
+          "ru": "Что переиспользуется на тестовых строках?"
+        },
+        "choices": [
+          {
+            "en": "Fitted train transformation",
+            "ru": "Преобразование, обученное на train"
+          },
+          {
+            "en": "New fit on test",
+            "ru": "Новый fit на тесте"
+          },
+          {
+            "en": "Test labels",
+            "ru": "Тестовые метки"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "A test row must not update preprocessing.",
+          "ru": "Тестовая строка не меняет предобработку."
+        }
+      }
+    },
+    {
+      "id": "ml-feature-engineering-imbalance",
+      "title": {
+        "en": "Imbalance and sampling",
+        "ru": "Дисбаланс и сэмплирование"
+      },
+      "summary": {
+        "en": "Control the cost of rare events",
+        "ru": "Учитывайте стоимость редких событий"
+      },
+      "minutes": 30,
+      "prerequisites": [
+        "ml-feature-engineering-pipelines"
+      ],
+      "blocks": [
+        {
+          "id": "ml-feature-engineering-imbalance-theory",
+          "type": "theory",
+          "heading": {
+            "en": "Imbalance and sampling",
+            "ru": "Дисбаланс и сэмплирование"
+          },
+          "text": {
+            "en": "Class weighting changes the contribution of observations to the training loss; resampling changes which observations appear. Oversampling or synthetic methods such as SMOTE belong inside training folds. Test data should retain realistic prevalence. Compare precision, recall, calibration and decision cost.",
+            "ru": "Веса классов меняют вклад объектов в функцию потерь, сэмплирование меняет состав объектов. Oversampling и синтетические методы вроде SMOTE допустимы внутри обучающих фолдов. Тест сохраняет реальную распространённость. Сравнивайте precision, recall, калибровку и стоимость решений."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-imbalance-reference",
+          "type": "link",
+          "href": "https://scikit-learn.org/stable/user_guide.html",
+          "title": {
+            "en": "Further reading: scikit-learn user guide",
+            "ru": "Дополнительное чтение: руководство scikit-learn"
+          }
+        }
+      ],
+      "exercise": {
+        "id": "ml-feature-engineering-imbalance-practice",
+        "title": {
+          "en": "Practice: Compute weighted mean loss for errors [1,0] with weights [4,1].",
+          "ru": "Практика: Найдите взвешенную ошибку [1,0] с весами [4,1]."
+        },
+        "description": {
+          "en": "Compute weighted mean loss for errors [1,0] with weights [4,1].",
+          "ru": "Найдите взвешенную ошибку [1,0] с весами [4,1]."
+        },
+        "starter": "loss=None",
+        "hint": {
+          "en": "Compute from the given observations.",
+          "ru": "Вычислите по данным наблюдениям."
+        },
+        "explanation": {
+          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
+          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+        },
+        "solution": "e,w=[1,0],[4,1]\nloss=sum(a*b for a,b in zip(e,w))/sum(w)",
+        "checks": [
+          {
+            "label": {
+              "en": "Expected result",
+              "ru": "Ожидаемый результат"
+            },
+            "expression": "loss==.8"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "en": "Where should oversampling occur?",
+          "ru": "Где выполнять oversampling?"
+        },
+        "choices": [
+          {
+            "en": "Within train folds",
+            "ru": "Внутри train-фолдов"
+          },
+          {
+            "en": "Before any split",
+            "ru": "До всех разбиений"
+          },
+          {
+            "en": "On test",
+            "ru": "На тесте"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "en": "Otherwise duplicated information may cross partitions.",
+          "ru": "Иначе повторные данные могут пересечь выборки."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "ml-feature-engineering-project",
+    "title": {
+      "en": "Prepare a tabular dataset",
+      "ru": "Подготовка табличного датасета"
+    },
+    "summary": {
+      "en": "Create deterministic preprocessing for unknown and missing values.",
+      "ru": "Создайте детерминированную обработку неизвестных и пропущенных значений."
+    },
+    "steps": [
+      {
+        "en": "Split before fitting transformations.",
+        "ru": "Разделите до обучения преобразований."
+      },
+      {
+        "en": "Fit numeric and categorical rules.",
+        "ru": "Обучите числовые и категориальные правила."
+      },
+      {
+        "en": "Check a new row with missing data.",
+        "ru": "Проверьте новую строку с пропуском."
+      },
+      {
+        "en": "Run the browser practice and verify every check; change data to investigate robustness.",
+        "ru": "Выполните браузерное задание, пройдите все проверки, измените данные для анализа устойчивости."
+      }
+    ],
+    "exercise": {
+      "id": "ml-feature-engineering-project-practice",
+      "title": {
+        "en": "Practice: Fill missing test value with train median [2,4,100].",
+        "ru": "Практика: Заполните тестовый пропуск медианой train [2,4,100]."
+      },
+      "description": {
+        "en": "Fit numeric mean imputation and a sorted categorical vocabulary from train. Transform test rows into one numeric column and a one-hot vector. For unseen categories use all zeros; do not refit on test.",
+        "ru": "Обучите заполнение среднего и упорядоченный словарь категорий по train. Преобразуйте тест в один числовой столбец и one-hot вектор. Неизвестные категории кодируйте нулями; не обучайте заново по тесту."
+      },
+      "starter": "train=[(20,\"blue\"),(None,\"red\"),(40,\"blue\")]\ntest=[(None,\"green\"),(60,\"red\")]\ndef fit(rows):\n    pass\ndef transform(rows,mean,vocab):\n    pass\nmean=None\nvocab=[]\nencoded=[]",
+      "hint": {
+        "en": "Write reusable functions first, then evaluate them on the supplied data.",
+        "ru": "Сначала напишите переиспользуемые функции, затем проверьте их на предоставленных данных."
+      },
+      "explanation": {
+        "en": "The reference implementation separates reusable functions from the experiment. Its synthetic data are meant to test mechanics, not to establish real-world performance.",
+        "ru": "Эталон отделяет переиспользуемые функции от эксперимента. Синтетические данные проверяют механику, но не доказывают качество на реальных данных."
+      },
+      "solution": "train=[(20,\"blue\"),(None,\"red\"),(40,\"blue\")]\ntest=[(None,\"green\"),(60,\"red\")]\ndef fit(rows):\n    numbers=[v for v,_ in rows if v is not None]\n    return sum(numbers)/len(numbers),sorted({c for _,c in rows})\ndef transform(rows,mean,vocab):\n    return [[mean if v is None else v]+[int(c==known) for known in vocab] for v,c in rows]\nmean,vocab=fit(train)\nencoded=transform(test,mean,vocab)",
+      "checks": [
+        {
+          "label": {
+            "en": "Train-only mean",
+            "ru": "Среднее только из train"
+          },
+          "expression": "mean==30"
+        },
+        {
+          "label": {
+            "en": "Known categories",
+            "ru": "Известные категории"
+          },
+          "expression": "vocab==[\"blue\",\"red\"]"
+        },
+        {
+          "label": {
+            "en": "Test transformation",
+            "ru": "Преобразование теста"
+          },
+          "expression": "encoded==[[30,0,0],[60,0,1]]"
+        }
+      ]
+    }
+  }
+}
