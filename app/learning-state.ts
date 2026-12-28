@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { emptyProgress, maxNoteLength, maxNotes, mergeProgress, type LessonNote, type Progress, type StudyPlan } from "./progress/data";
+import { openProgressStorage, type ProgressStorage } from "./progress/storage.client";
+import { syncAccount } from "./account/sync.client";
+
+export type Theme = "light" | "dark" | "system";
+
+export function useLearningState(accountId: string | null = null) {
+  const [snapshot, setSnapshot] = useState<{ accountId: string | null; value: Progress } | null>(null);
+  const saved = snapshot?.accountId === accountId ? snapshot.value : null;
+  const syncTimer = useRef<number | undefined>(undefined);
+  const [storageMode, setStorageMode] = useState<ProgressStorage["mode"] | null>(null);
+  const [storageError, setStorageError] = useState(false);
+  const [theme, setTheme] = useState<Theme>("system");
+
+  useEffect(() => {
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    void openProgressStorage(accountId).then(async (storage) => {
+      if (!active) return;
+      const value = await storage.read();
+      if (!active) return;
+      setSnapshot({ accountId, value });
+      setStorageMode(storage.mode);
+      unsubscribe = storage.subscribe((value) => setSnapshot({ accountId, value }));
+    }).catch(() => {
+      if (active) setStorageError(true);
+    });
+    try {
+      const theme = localStorage.getItem("sadsol.ml.theme");
+      if (theme === "light" || theme === "dark") setTheme(theme);
+    } catch {}
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [accountId]);
+
+  useEffect(() => {
+    if (accountId === null) return;
+    const refresh = () => { void syncAccount(accountId).catch(() => {}); };
+    refresh();
+    const interval = window.setInterval(() => { if (!document.hidden) refresh(); }, 12000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearTimeout(syncTimer.current);
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [accountId]);
+
+  const update = useCallback(async (apply: (value: Progress) => Progress) => {
+    const storage = await openProgressStorage(accountId);
+    await storage.update(apply);
+    if (accountId !== null) {
+      window.clearTimeout(syncTimer.current);
+      syncTimer.current = window.setTimeout(() => { void syncAccount(accountId).catch(() => {}); }, 250);
+    }
+  }, [accountId]);
+
+  const recordActivity = useCallback((apply: (value: Progress) => Progress) => {
+    void update(apply).then(() => setStorageError(false), () => setStorageError(true));
+  }, [update]);
+
+  function toggleLesson(id: string, completed: boolean) {
+    recordActivity((value) => {
+      const marked = value.completed.includes(id);
+      if (marked === completed) return value;
+      return {
+        ...value,
+        completed: completed ? [...value.completed, id] : value.completed.filter((item) => item !== id),
+        lastLesson: id,
+      };
+    });
+  }
+
+  const visitLesson = useCallback((id: string) => {
+    recordActivity((value) => value.lastLesson === id ? value : { ...value, lastLesson: id });
+  }, [recordActivity]);
+
+  function passQuiz(id: string) {
+    recordActivity((value) => value.passed.includes(id) ? value : { ...value, passed: [...value.passed, id] });
+  }
+
+  function addNote(lessonId: string, value: string) {
+    const text = value.trim();
+    if (!text || text.length > maxNoteLength) throw new Error("Invalid note");
+    const note = { id: crypto.randomUUID(), lessonId, text };
+    return update((current) => {
+      if (current.notes.length >= maxNotes) throw new Error("Note limit reached");
+      return { ...current, notes: [...current.notes, note] };
+    });
+  }
+
+  function changeNote(note: LessonNote) {
+    const text = note.text.trim();
+    if (!text || text.length > maxNoteLength) throw new Error("Invalid note");
+    return update((current) => ({
+      ...current,
+      notes: current.notes.map((item) => item.id === note.id ? { ...item, text } : item),
+    }));
+  }
+
+  function removeNote(id: string) {
+    return update((current) => ({ ...current, notes: current.notes.filter((note) => note.id !== id) }));
+  }
+
+  function importProgress(value: Progress) {
+    return update((current) => mergeProgress(current, value));
+  }
+
+  function clearProgress() {
+    return update(() => emptyProgress);
+  }
+
+  async function exportProgress() {
+    const storage = await openProgressStorage(accountId);
+    return storage.read();
+  }
+
+  function saveStudyPlan(plan: StudyPlan) {
+    return update((value) => ({ ...value, plan }));
+  }
+
+  function updatePython(updateFields: Partial<Progress["python"]>) {
+    return update((value) => ({ ...value, python: { ...value.python, ...updateFields } }));
+  }
+
+  async function synchronize() {
+    if (accountId) await syncAccount(accountId);
+  }
+
+  async function copyGuestData() {
+    const guest = await openProgressStorage();
+    await importProgress(await guest.read());
+    await synchronize();
+  }
+
+  function changeTheme(value: Theme) {
+    setTheme(value);
+    document.documentElement.dataset.theme = value;
+    try {
+      localStorage.setItem("sadsol.ml.theme", value);
+    } catch {}
+  }
+
+  return {
+    accountId,
+    progress: saved ?? emptyProgress,
+    ready: saved !== null,
+    storageMode,
+    storageError,
+    theme,
+    toggleLesson,
+    visitLesson,
+    passQuiz,
+    addNote,
+    changeNote,
+    removeNote,
+    importProgress,
+    clearProgress,
+    exportProgress,
+    saveStudyPlan,
+    updatePython,
+    synchronize,
+    copyGuestData,
+    changeTheme,
+  };
+}
+
+export type LearningState = ReturnType<typeof useLearningState>;

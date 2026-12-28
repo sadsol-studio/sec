@@ -1,0 +1,62 @@
+import { z } from "zod";
+
+export type Locale = "en" | "ru";
+const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const enRu = z.strictObject({ en: z.string().min(1), ru: z.string().min(1) });
+const httpsUrl = z.url({ protocol: /^https$/ });
+const media = z.string().regex(/^\/media\/[a-z0-9/_-]+\.[a-z0-9]+$/);
+
+export const blockSchema = z.discriminatedUnion("type", [
+  z.strictObject({ id, type: z.literal("theory"), heading: enRu, text: enRu }),
+  z.strictObject({ id, type: z.literal("markdown"), text: enRu }),
+  z.strictObject({ id, type: z.literal("math"), latex: z.string().max(2000) }),
+  z.strictObject({ id, type: z.literal("code"), language: z.literal("python"), code: z.string() }),
+  z.strictObject({ id, type: z.literal("figure"), src: media, caption: enRu, alt: enRu }),
+  z.strictObject({ id, type: z.literal("link"), href: httpsUrl, title: enRu }),
+  z.strictObject({
+    id, type: z.literal("video"), src: media, caption: enRu,
+    subtitles: z.strictObject({ en: media, ru: media }),
+    transcript: z.array(z.strictObject({ time: z.number().nonnegative(), text: enRu })),
+  }),
+]);
+
+const lessonSchema = z.strictObject({
+  id,
+  minutes: z.number().int().positive(),
+  title: enRu,
+  summary: enRu,
+  prerequisites: z.array(id),
+  blocks: z.array(blockSchema).min(1),
+  quiz: z.strictObject({
+    question: enRu, choices: z.array(enRu).min(2), answer: z.number().int().nonnegative(), explanation: enRu,
+  }).refine((quiz) => quiz.answer < quiz.choices.length, "The answer must match one of the choices"),
+});
+
+export const courseSchema = z.strictObject({
+  id,
+  direction: id,
+  module: id,
+  release: z.string().regex(/^\d+\.\d+\.\d+$/),
+  title: enRu,
+  track: enRu,
+  summary: enRu,
+  observations: z.array(z.tuple([z.number(), z.number()])),
+  sources: z.array(z.strictObject({
+    id, title: enRu, author: z.string().min(1), href: httpsUrl, usage: z.literal("reference"),
+  })),
+  lessons: z.array(lessonSchema).min(1),
+}).superRefine((course, ctx) => {
+  const earlier = new Set<string>();
+  course.lessons.forEach((lesson, index) => {
+    if (earlier.has(lesson.id) || lesson.prerequisites.some((prerequisite) => !earlier.has(prerequisite))) {
+      ctx.addIssue({ code: "custom", path: ["lessons", index], message: "Lesson IDs must be unique and prerequisites must precede the lesson" });
+    }
+    earlier.add(lesson.id);
+    if (new Set(lesson.blocks.map((block) => block.id)).size !== lesson.blocks.length) {
+      ctx.addIssue({ code: "custom", path: ["lessons", index, "blocks"], message: "Block IDs must be unique within a lesson" });
+    }
+  });
+});
+
+export type LessonBlock = z.infer<typeof blockSchema>;
+export type Course = z.infer<typeof courseSchema>;
