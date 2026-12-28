@@ -20,6 +20,18 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+export const exerciseSchema = z.strictObject({
+  id,
+  title: enRu,
+  description: enRu,
+  starter: z.string().min(1).max(16000),
+  hint: enRu,
+  explanation: enRu,
+  solution: z.string().min(1).max(16000),
+  checks: z.array(z.strictObject({ label: enRu, expression: z.string().min(1).max(500) })).min(1).max(8),
+});
+export type Exercise = z.infer<typeof exerciseSchema>;
+
 const lessonSchema = z.strictObject({
   id,
   minutes: z.number().int().positive(),
@@ -27,6 +39,7 @@ const lessonSchema = z.strictObject({
   summary: enRu,
   prerequisites: z.array(id),
   blocks: z.array(blockSchema).min(1),
+  exercise: exerciseSchema.optional(),
   quiz: z.strictObject({
     question: enRu, choices: z.array(enRu).min(2), answer: z.number().int().nonnegative(), explanation: enRu,
   }).refine((quiz) => quiz.answer < quiz.choices.length, "The answer must match one of the choices"),

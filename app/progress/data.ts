@@ -19,36 +19,41 @@ export const planSchema = z.strictObject({
 });
 export type StudyPlan = z.infer<typeof planSchema>;
 
-const pythonSchema = z.strictObject({
+export const exerciseProgressSchema = z.strictObject({
   draft: z.string().max(16000).nullable(),
   revealed: z.boolean(),
   assisted: z.boolean(),
   independent: z.boolean(),
 });
-const emptyPython = { draft: null, revealed: false, assisted: false, independent: false };
+export const emptyExercise = { draft: null, revealed: false, assisted: false, independent: false };
 
 export const progressSchema = z.strictObject({
   completed: z.array(lessonId).max(2000),
   passed: z.array(lessonId).max(2000),
   lastLesson: lessonId.nullable(),
   plan: planSchema.nullable().default(null),
-  python: pythonSchema.default(emptyPython),
+  python: exerciseProgressSchema.default(emptyExercise),
+  exercises: z.record(lessonId, exerciseProgressSchema).refine(
+    (exercises) => Object.keys(exercises).length <= 1000 && new TextEncoder().encode(JSON.stringify(exercises)).length <= 1_500_000,
+    "Exercises exceed the local progress limit",
+  ).default({}),
   notes: z.array(note).max(maxNotes).refine(
     (notes) => new Set(notes.map(({ id }) => id)).size === notes.length,
   ),
 });
 
 export const backupSchema = z.strictObject({
-  formatVersion: z.literal(1),
+  formatVersion: z.union([z.literal(1), z.literal(2)]),
   exportedAt: z.iso.datetime(),
   progress: progressSchema,
 });
 
+export type ExerciseProgress = z.infer<typeof exerciseProgressSchema>;
 export type Progress = z.infer<typeof progressSchema>;
 export type LessonNote = z.infer<typeof note>;
 export type ProgressBackup = z.infer<typeof backupSchema>;
 
-export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, python: emptyPython };
+export const emptyProgress: Progress = { completed: [], passed: [], lastLesson: null, notes: [], plan: null, python: emptyExercise, exercises: {} };
 
 function legacyIds(value: unknown) {
   if (!Array.isArray(value)) return [];
@@ -72,6 +77,20 @@ export function readLegacyProgress(raw: string | null): Progress {
   }
 }
 
+export function mergeExerciseProgress(current: ExerciseProgress, incoming: ExerciseProgress): ExerciseProgress {
+  return {
+    draft: current.draft ?? incoming.draft,
+    independent: current.independent || incoming.independent,
+    assisted: current.assisted || incoming.assisted,
+    revealed: current.revealed || incoming.revealed,
+  };
+}
+
+export const legacyExerciseId = "regression-mse";
+export function exerciseProgress(progress: Progress, id: string): ExerciseProgress {
+  return id === legacyExerciseId ? progress.python : progress.exercises[id] ?? emptyExercise;
+}
+
 export function mergeProgress(current: Progress, incoming: Progress): Progress {
   const notes = [...current.notes];
   const ids = new Set(notes.map(({ id }) => id));
@@ -92,18 +111,17 @@ export function mergeProgress(current: Progress, incoming: Progress): Progress {
     passed: [...new Set([...current.passed, ...incoming.passed])],
     lastLesson: current.lastLesson ?? incoming.lastLesson,
     plan: current.plan ?? incoming.plan,
-    python: {
-      draft: current.python.draft ?? incoming.python.draft,
-      independent: current.python.independent || incoming.python.independent,
-      assisted: current.python.assisted || incoming.python.assisted,
-      revealed: current.python.revealed || incoming.python.revealed,
-    },
+    python: mergeExerciseProgress(current.python, incoming.python),
+    exercises: Object.fromEntries([...new Set([...Object.keys(current.exercises), ...Object.keys(incoming.exercises)])].map((id) => [
+      id,
+      mergeExerciseProgress(current.exercises[id] ?? emptyExercise, incoming.exercises[id] ?? emptyExercise),
+    ])),
     notes,
   });
 }
 
 export function createBackup(progress: Progress): ProgressBackup {
-  return { formatVersion: 1, exportedAt: new Date().toISOString(), progress };
+  return { formatVersion: 2, exportedAt: new Date().toISOString(), progress };
 }
 
 export async function readBackup(file: File): Promise<ProgressBackup> {

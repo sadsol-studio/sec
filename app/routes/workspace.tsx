@@ -5,6 +5,7 @@ import type { Route } from "./+types/workspace";
 import { course as regression, lessonPath, type Locale } from "../content/regression";
 import { catalog, getCourse, courseForLesson, coursePath, catalogLessonPath } from "../content/catalog";
 import type { Course } from "../content/course-schema";
+import { exerciseProgress } from "../progress/data";
 import { useLearningState, type LearningState } from "../learning-state";
 import { Quiz } from "../components/quiz";
 import { RegressionPlot } from "../components/regression-plot";
@@ -179,7 +180,7 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
           </Link>
         </div>
         {course.sources.map((source) => <p className="source" key={source.id}>{ru ? "Источник" : "Reference"} <a href={source.href}>{source.title[locale]}<ArrowUpRight size={13} /></a></p>)}
-        {course.id === regression.id && lesson.id === "measure-the-error" && <Suspense fallback={<p>{ru ? "Загрузка редактора…" : "Loading editor…"}</p>}><PythonExercise key={state.accountId ?? "guest"} locale={locale} state={state} /></Suspense>}
+        {lesson.exercise && <Suspense fallback={<p>{ru ? "Загрузка редактора…" : "Loading editor…"}</p>}><PythonExercise key={`${state.accountId ?? "guest"}:${lesson.exercise.id}`} exercise={lesson.exercise} locale={locale} state={state} /></Suspense>}
         <LessonNotes key={lesson.id} locale={locale} state={state} lessonId={lesson.id} />
       </article>
       <aside className="reader-outline"><h2>{ru ? "Содержание курса" : "Course outline"}</h2><LessonList course={course} locale={locale} state={state} /></aside>
@@ -236,9 +237,12 @@ function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "
     case "profile":
       return <><PageIntro title={pageTitle(page, locale)} subtitle={ru ? "Прогресс и результаты практики." : "Your progress and practice results."} />{catalog.map((course) => <section key={course.id} className="plain-panel profile-panel"><h2><Link to={`/${locale}${coursePath(course.id)}`}>{course.title[locale]}</Link></h2><CourseProgress course={course} locale={locale} state={state} /><p>{ru ? "Проверочных заданий зачтено" : "Practice questions passed"} <strong>{course.lessons.filter(({ id }) => state.progress.passed.includes(id)).length}</strong></p></section>)}
       <section className="plain-panel"><h2>{ru ? "Навыки" : "Skills"}</h2>
-        <p>{ru ? "Измерение ошибки модели" : "Measuring model error"}</p>
-        <p>{state.progress.python.independent ? (ru ? "Подтверждено в Python" : "Verified in Python") : state.progress.python.assisted
-          ? (ru ? "Проверка пройдена с разбором" : "Checks passed with the solution") : (ru ? "Подтверждение после практики" : "Evidence from Python practice")}</p>
+        {catalog.flatMap((course) => course.lessons).flatMap((lesson) => lesson.exercise ? [lesson.exercise] : []).map((exercise) => {
+          const evidence = exerciseProgress(state.progress, exercise.id);
+          return <div className="exercise-skill" key={exercise.id}><p>{exercise.id === "regression-mse" ? (ru ? "Измерение ошибки модели" : "Measuring model error") : exercise.title[locale]}</p>
+            <p>{evidence.independent ? (ru ? "Подтверждено в Python" : "Verified in Python") : evidence.assisted
+              ? (ru ? "Проверка пройдена с разбором" : "Checks passed with the solution") : (ru ? "Подтверждение после практики" : "Evidence from Python practice")}</p></div>;
+        })}
       </section>
       <Link className="button secondary" to={`/${locale}/account`}>{session.account ? (ru ? "Мой аккаунт" : "My account") : (ru ? "Войти или создать аккаунт" : "Sign in or create an account")}</Link></>;
   }

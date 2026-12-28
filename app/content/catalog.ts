@@ -6,6 +6,7 @@ export function validateCatalog(manifests: unknown[]): Course[] {
   const courses = manifests.map((manifest) => courseSchema.parse(manifest));
   const courseIds = new Set<string>();
   const lessonIds = new Set<string>();
+  const exerciseIds = new Set<string>();
   for (const course of courses) {
     if (courseIds.has(course.id)) throw new Error(`Duplicate course ID: ${course.id}`);
     if (course.requires.some((id) => !courseIds.has(id))) {
@@ -15,6 +16,10 @@ export function validateCatalog(manifests: unknown[]): Course[] {
     for (const lesson of course.lessons) {
       if (lessonIds.has(lesson.id)) throw new Error(`Duplicate lesson ID: ${lesson.id}`);
       lessonIds.add(lesson.id);
+      if (lesson.exercise) {
+        if (exerciseIds.has(lesson.exercise.id)) throw new Error(`Duplicate exercise ID: ${lesson.exercise.id}`);
+        exerciseIds.add(lesson.exercise.id);
+      }
     }
   }
   if (!courses.length) throw new Error("The course catalog is empty");

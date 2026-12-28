@@ -25,3 +25,9 @@ Register a new manifest in `app/content/catalog.ts`, in curriculum order. Its `r
 Open third-party lecture pages via `link` blocks on the appropriate lessons. Include the original course/instructor in `sources`; distinguish the language of a linked lecture from the interface language. Do not copy or rehost recordings without checking the license.
 
 The current catalog contains the introductory Python module and linear regression (six lessons). This is not the complete planned curriculum.
+
+## Python exercises
+
+A lesson can contain an optional `exercise` object: globally unique stable ID, bilingual title, description, hint and explanation; Python starter and solution; 1–8 bilingual check labels and bounded Python expressions expected to evaluate to true. These checks run in the same isolated browser Worker as the learner code. The checks are educational feedback, not tamper-resistant certification. New exercises have separate saved drafts and evidence. The original MSE exercise ID maps to its old progress field to keep existing learners' work.
+
+Exported progress now uses format version 2; the new application accepts both v1 and v2. Older versions of the application do not support new backups. Account and guest sync continue to use bounded schema-validated state.

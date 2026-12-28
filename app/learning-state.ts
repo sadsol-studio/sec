@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { emptyProgress, maxNoteLength, maxNotes, mergeProgress, type LessonNote, type Progress, type StudyPlan } from "./progress/data";
+import { emptyProgress, exerciseProgress, legacyExerciseId, maxNoteLength, maxNotes, mergeProgress, type ExerciseProgress, type LessonNote, type Progress, type StudyPlan } from "./progress/data";
 import { openProgressStorage, type ProgressStorage } from "./progress/storage.client";
 import { syncAccount } from "./account/sync.client";
 
@@ -122,8 +122,13 @@ export function useLearningState(accountId: string | null = null) {
     return update((value) => ({ ...value, plan }));
   }
 
-  function updatePython(updateFields: Partial<Progress["python"]>) {
-    return update((value) => ({ ...value, python: { ...value.python, ...updateFields } }));
+  function updateExercise(id: string, updateFields: Partial<ExerciseProgress>) {
+    return update((value) => {
+      const next = { ...exerciseProgress(value, id), ...updateFields };
+      return id === legacyExerciseId
+        ? { ...value, python: next }
+        : { ...value, exercises: { ...value.exercises, [id]: next } };
+    });
   }
 
   async function synchronize() {
@@ -161,7 +166,7 @@ export function useLearningState(accountId: string | null = null) {
     clearProgress,
     exportProgress,
     saveStudyPlan,
-    updatePython,
+    updateExercise,
     synchronize,
     copyGuestData,
     changeTheme,

@@ -1,27 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { LearningState } from "../learning-state";
-import type { Locale } from "../content/regression";
+import type { Exercise, Locale } from "../content/course-schema";
+import { exerciseProgress } from "../progress/data";
 import { PythonEditor } from "./editor";
 import { runPython, type PythonResult } from "./sandbox.client";
 
-const starter = "def mean_squared_error(actual, predicted):\n    # Replace this line with your implementation.\n    return 0\n";
-const solution = "def mean_squared_error(actual, predicted):\n    errors = [(a - b) ** 2 for a, b in zip(actual, predicted)]\n    return sum(errors) / len(errors)\n";
-const checks = [
-  { en: "Exact predictions have zero error.", ru: "У точных предсказаний ошибка равна нулю." },
-  { en: "Residuals with opposite signs both count.", ru: "Остатки разных знаков учитываются одинаково." },
-  { en: "The mean can be fractional.", ru: "Среднее может быть дробным." },
-];
-
-function downloadNotebook(source: string, title: string, description: string) {
+function downloadNotebook(source: string, title: string, description: string, exercise: Exercise) {
   const notebook = { nbformat: 4, nbformat_minor: 5, metadata: { kernelspec: { display_name: "Python 3", language: "python", name: "python3" } }, cells: [
     { cell_type: "markdown", id: "exercise", metadata: {}, source: `# ${title}\n\n${description}` },
     { cell_type: "code", id: "solution", metadata: {}, source, execution_count: null, outputs: [] },
-    { cell_type: "code", id: "checks", metadata: {}, source: "assert mean_squared_error([1, 2], [1, 2]) == 0\nassert mean_squared_error([1, 3], [2, 0]) == 5\nassert mean_squared_error([0, 0, 0, 0], [1, 1, 1, 0]) == 0.75", execution_count: null, outputs: [] },
+    { cell_type: "code", id: "checks", metadata: {}, source: exercise.checks.map(({expression}) => "assert (" + expression + ")").join("\n"), execution_count: null, outputs: [] },
   ] };
   const url = URL.createObjectURL(new Blob([JSON.stringify(notebook, null, 2)], { type: "application/x-ipynb+json" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "sadsol-linear-regression.ipynb";
+  link.download = `sadsol-${exercise.id}.ipynb`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -46,12 +39,12 @@ function ResultPlot({ points, locale }: { points: PythonResult["points"]; locale
   </figure>;
 }
 
-export function PythonExercise({ locale, state }: { locale: Locale; state: LearningState }) {
+export function PythonExercise({ exercise, locale, state }: { exercise: Exercise; locale: Locale; state: LearningState }) {
   const ru = locale === "ru";
-  const title = ru ? "Напишите функцию MSE" : "Implement mean squared error";
-  const description = ru
-    ? "Функция принимает два непустых списка одинаковой длины. Верните среднее квадратов разностей между значениями и предсказаниями."
-    : "Your function takes two nonempty lists of equal length. Return the mean of the squared differences between actual values and predictions.";
+  const { starter, solution, checks } = exercise;
+  const title = exercise.title[locale];
+  const description = exercise.description[locale];
+  const saved = exerciseProgress(state.progress, exercise.id);
   const [draft, setDraft] = useState<string | null>(null);
   const [result, setResult] = useState<PythonResult | null>(null);
   const [message, setMessage] = useState("");
@@ -59,19 +52,19 @@ export function PythonExercise({ locale, state }: { locale: Locale; state: Learn
   const [shownSolution, setShownSolution] = useState(false);
   const running = useRef<AbortController | null>(null);
   useEffect(() => { setDraft(null); setShownSolution(false); }, [state.accountId]);
-  const source = draft ?? state.progress.python.draft ?? starter;
+  const source = draft ?? saved.draft ?? starter;
   useEffect(() => () => {
     running.current?.abort();
   }, []);
 
   function change(code: string) {
     setDraft(code);
-    void state.updatePython({ draft: code }).catch(() => setMessage(ru ? "Код не сохранён." : "Could not save code."));
+    void state.updateExercise(exercise.id, { draft: code }).catch(() => setMessage(ru ? "Код не сохранён." : "Could not save code."));
   }
 
   function reveal() {
     setShownSolution(true);
-    void state.updatePython({ revealed: true }).catch(() => setMessage(ru ? "Действие не сохранено." : "Could not record this action."));
+    void state.updateExercise(exercise.id, { revealed: true }).catch(() => setMessage(ru ? "Действие не сохранено." : "Could not record this action."));
   }
 
   async function execute(check: boolean) {
@@ -82,14 +75,14 @@ export function PythonExercise({ locale, state }: { locale: Locale; state: Learn
     setResult(null);
     setMessage(ru ? "Python выполняется…" : "Running Python…");
     try {
-      const outcome = await runPython(source, check, controller.signal);
+      const outcome = await runPython(source, check ? checks.map(({ expression }) => expression) : [], controller.signal);
       setResult(outcome);
       const passed = outcome.checks.filter(Boolean).length;
-      if (check && !outcome.error && outcome.checks.length === 3) {
-        if (passed === 3) {
-          await state.updatePython(shownSolution || state.progress.python.revealed ? { assisted: true } : { independent: true });
+      if (check && !outcome.error && outcome.checks.length === checks.length) {
+        if (passed === checks.length) {
+          await state.updateExercise(exercise.id, shownSolution || saved.revealed ? { assisted: true } : { independent: true });
         }
-        setMessage(ru ? `Пройдено ${passed} из 3 проверок.` : `${passed} of 3 checks passed.`);
+        setMessage(ru ? `Пройдено ${passed} из ${checks.length} проверок.` : `${passed} of ${checks.length} checks passed.`);
       } else {
         setMessage(outcome.error ? (ru ? "Ошибка Python." : "Python reported an error.") : (ru ? "Выполнение завершено." : "Run complete."));
       }
@@ -114,16 +107,16 @@ export function PythonExercise({ locale, state }: { locale: Locale; state: Learn
       <button className="text-button" type="button" disabled={!state.ready || busy} onClick={() => change(starter)}>{ru ? "Сбросить код" : "Reset code"}</button>
     </div>
     <p className="feedback" role="status">{message}</p>
-    {result?.checks.length ? <ul className="python-checks">{result.checks.map((passed, index) => <li key={index}>{passed ? (ru ? "Пройдено" : "Pass") : (ru ? "Ошибка" : "Fail")} · {checks[index][locale]}</li>)}</ul> : null}
+    {result?.checks.length ? <ul className="python-checks">{result.checks.map((passed, index) => <li key={index}>{passed ? (ru ? "Пройдено" : "Pass") : (ru ? "Ошибка" : "Fail")} · {checks[index].label[locale]}</li>)}</ul> : null}
     {(result?.output || result?.error) && <pre className="python-output">{[result.output, result.error].filter(Boolean).join("\n")}</pre>}
     {result?.points.length ? <ResultPlot points={result.points} locale={locale} /> : null}
     <div className="python-resources">
-      <details><summary>{ru ? "Подсказка" : "Hint"}</summary><p>{ru ? "Используйте zip, чтобы объединить пары значений. Сначала вычислите квадраты отклонений, затем среднее." : "Use zip to pair values. Square the residuals, then average them."}</p></details>
+      <details><summary>{ru ? "Подсказка" : "Hint"}</summary><p>{exercise.hint[locale]}</p></details>
       {state.ready && <details onToggle={(event) => { if (event.currentTarget.open && !shownSolution) reveal(); }}><summary>{ru ? "Полное решение" : "Full solution"}</summary>
-        <p>{ru ? "Список errors хранит квадраты остатков. Деление суммы на число пар даёт среднее." : "The errors list holds squared residuals. Dividing their sum by the number of pairs gives the mean."}</p><pre>{solution}</pre>
+        <p>{exercise.explanation[locale]}</p><pre>{solution}</pre>
       </details>}
       <div className="data-actions">
-        <button className="text-button" type="button" onClick={() => downloadNotebook(source, title, description)}>{ru ? "Скачать Jupyter Notebook" : "Download Jupyter Notebook"}</button>
+        <button className="text-button" type="button" onClick={() => downloadNotebook(source, title, description, exercise)}>{ru ? "Скачать Jupyter Notebook" : "Download Jupyter Notebook"}</button>
         <a className="text-button guest-link" href="https://colab.research.google.com/" target="_blank" rel="noreferrer">{ru ? "Открыть Colab для импорта" : "Open Colab to import"}</a>
       </div>
     </div>

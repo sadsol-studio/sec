@@ -4,14 +4,14 @@ const resultSchema = z.object({
   kind: z.literal("result"),
   output: z.string().max(8192),
   error: z.string().max(8192).nullable(),
-  checks: z.array(z.boolean()).max(3),
+  checks: z.array(z.boolean()).max(8),
   points: z.array(z.tuple([z.number(), z.number()])).max(100),
 });
 export type PythonResult = z.infer<typeof resultSchema>;
 
 const workerSource = String.raw`
 self.onmessage = async (event) => {
-  const { root, code, check } = event.data;
+  const { root, code, expressions } = event.data;
   let output = "";
   let reportedError = "";
   const append = (current, line) => (current + line + "\n").slice(0, 8192);
@@ -36,12 +36,8 @@ self.onmessage = async (event) => {
         { globals: scope }
       ));
       const checks = [];
-      if (check) {
-        for (const expression of [
-          "mean_squared_error([1, 2], [1, 2]) == 0",
-          "mean_squared_error([1, 3], [2, 0]) == 5",
-          "mean_squared_error([0, 0, 0, 0], [1, 1, 1, 0]) == 0.75"
-        ]) {
+      if (expressions.length) {
+        for (const expression of expressions) {
           try { checks.push(python.runPython("bool(" + expression + ")", { globals: scope }) === true); }
           catch { checks.push(false); }
         }
@@ -66,7 +62,7 @@ function frameDocument(origin: string, root: string) {
       let worker;
       port.onmessage = ({ data }) => {
         if (data === "stop") { worker?.terminate(); port.close(); return; }
-        if (worker || typeof data?.code !== "string" || data.code.length > 16000 || typeof data.check !== "boolean") return;
+        if (worker || typeof data?.code !== "string" || data.code.length > 16000 || !Array.isArray(data.expressions) || data.expressions.length > 8 || !data.expressions.every((expression) => typeof expression === "string" && expression.length > 0 && expression.length <= 500)) return;
         const url = URL.createObjectURL(new Blob([${source}], { type: "text/javascript" }));
         worker = new Worker(url);
         URL.revokeObjectURL(url);
@@ -78,7 +74,7 @@ function frameDocument(origin: string, root: string) {
           port.postMessage({ kind: "failed" });
           worker.terminate();
         };
-        worker.postMessage({ root: ${JSON.stringify(root)}, code: data.code, check: data.check });
+        worker.postMessage({ root: ${JSON.stringify(root)}, code: data.code, expressions: data.expressions });
       };
     });
   `;
@@ -86,7 +82,7 @@ function frameDocument(origin: string, root: string) {
   return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><script>${script}</script>`;
 }
 
-export function runPython(code: string, check: boolean, signal: AbortSignal): Promise<PythonResult> {
+export function runPython(code: string, expressions: string[], signal: AbortSignal): Promise<PythonResult> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       reject(new DOMException("Execution stopped", "AbortError"));
@@ -138,7 +134,7 @@ export function runPython(code: string, check: boolean, signal: AbortSignal): Pr
     };
     frame.onload = () => {
       frame.contentWindow?.postMessage("sadsol-python", "*", [channel.port2]);
-      channel.port1.postMessage({ code, check });
+      channel.port1.postMessage({ code, expressions });
     };
     frame.srcdoc = frameDocument(location.origin, root);
     document.body.append(frame);

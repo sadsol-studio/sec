@@ -1,4 +1,4 @@
-import { mergeProgress, progressSchema, type Progress } from "./data";
+import { emptyExercise, mergeProgress, progressSchema, type ExerciseProgress, type Progress } from "./data";
 
 export const sameData = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -8,6 +8,31 @@ function reconcileList(base: string[], local: string[], remote: string[]) {
     ...remote.filter((item) => !removed.has(item)),
     ...local.filter((item) => !base.includes(item)),
   ])];
+}
+
+function reconcileExercise(base: ExerciseProgress, local: ExerciseProgress, remote: ExerciseProgress): ExerciseProgress {
+  return {
+    draft: base.draft === local.draft ? remote.draft : local.draft,
+    assisted: base.assisted === local.assisted ? remote.assisted : local.assisted,
+    independent: base.independent === local.independent ? remote.independent : local.independent,
+    revealed: base.revealed === local.revealed ? remote.revealed : local.revealed,
+  };
+}
+
+function reconcileExercises(base: Progress["exercises"], local: Progress["exercises"], remote: Progress["exercises"]): Progress["exercises"] {
+  const results: Progress["exercises"] = {};
+  for (const id of new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)])) {
+    if (sameData(base[id], local[id])) {
+      if (remote[id]) results[id] = remote[id];
+      continue;
+    }
+    if (!local[id]) {
+      if (remote[id] && !sameData(base[id], remote[id])) results[id] = remote[id];
+      continue;
+    }
+    results[id] = reconcileExercise(base[id] ?? emptyExercise, local[id], remote[id] ?? emptyExercise);
+  }
+  return results;
 }
 
 export function reconcileProgress(base: Progress, local: Progress, remote: Progress): Progress {
@@ -30,12 +55,8 @@ export function reconcileProgress(base: Progress, local: Progress, remote: Progr
     passed: reconcileList(base.passed, local.passed, remote.passed),
     lastLesson: local.lastLesson === base.lastLesson ? remote.lastLesson : local.lastLesson,
     plan: sameData(local.plan, base.plan) ? remote.plan : local.plan,
-    python: {
-      draft: base.python.draft === local.python.draft ? remote.python.draft : local.python.draft,
-      assisted: base.python.assisted === local.python.assisted ? remote.python.assisted : local.python.assisted,
-      independent: base.python.independent === local.python.independent ? remote.python.independent : local.python.independent,
-      revealed: base.python.revealed === local.python.revealed ? remote.python.revealed : local.python.revealed,
-    },
+    python: reconcileExercise(base.python, local.python, remote.python),
+    exercises: reconcileExercises(base.exercises, local.exercises, remote.exercises),
     notes,
   });
 }
