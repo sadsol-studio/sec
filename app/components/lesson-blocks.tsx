@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Markdown from "react-markdown";
 import katex from "katex";
 import type { LessonBlock, Locale } from "../content/course-schema";
@@ -23,6 +23,31 @@ function VideoBlock({ block, locale }: { block: Video; locale: Locale }) {
   </figure>;
 }
 
+type YouTubeLecture = Extract<LessonBlock, { type: "youtube-lecture" }>;
+
+function YouTubeLectureBlock({ block, locale }: { block: YouTubeLecture; locale: Locale }) {
+  const [loaded, setLoaded] = useState(false);
+  const ru = locale === "ru";
+  const language = block.language === "en" ? (ru ? "Английский" : "English") : (ru ? "Русский" : "Russian");
+  return <section id={block.id} className="reader-section youtube-lecture">
+    <div className="lecture-attribution"><span>{ru ? "ВНЕШНЯЯ ЛЕКЦИЯ" : "EXTERNAL LECTURE"}</span><span>{language}</span></div>
+    <h2>{block.title[locale]}</h2>
+    <p>{block.author}</p>
+    <div className="youtube-player">
+      {loaded ? <iframe title={block.title[locale]} src={`https://www.youtube-nocookie.com/embed/${block.videoId}`} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        : <div className="lecture-placeholder">
+          <p>{ru ? "Видео загружается с YouTube только по вашему нажатию." : "This video connects to YouTube only when you choose to load it."}</p>
+          <button type="button" className="button primary" onClick={() => setLoaded(true)}>{ru ? "Загрузить видео YouTube" : "Load YouTube video"}</button>
+        </div>}
+    </div>
+    <div className="data-actions">
+      {loaded && <button type="button" className="text-button" onClick={() => setLoaded(false)}>{ru ? "Закрыть видео" : "Close video"}</button>}
+      <a href={`https://www.youtube.com/watch?v=${block.videoId}`} target="_blank" rel="noreferrer">{ru ? "Смотреть на YouTube" : "Watch on YouTube"}</a>
+      <a href={block.source} target="_blank" rel="noreferrer">{ru ? "Материалы автора" : "Source materials"}</a>
+    </div>
+  </section>;
+}
+
 export function LessonBlocks({ blocks, locale }: { blocks: LessonBlock[]; locale: Locale }) {
   return <>{blocks.map((block) => {
     switch (block.type) {
@@ -42,6 +67,8 @@ export function LessonBlocks({ blocks, locale }: { blocks: LessonBlock[]; locale
         return <figure id={block.id} key={block.id} className="lesson-figure"><img src={block.src} alt={block.alt[locale]} loading="lazy" /><figcaption>{block.caption[locale]}</figcaption></figure>;
       case "link":
         return <p id={block.id} key={block.id} className="source"><a href={block.href}>{block.title[locale]}</a></p>;
+      case "youtube-lecture":
+        return <YouTubeLectureBlock block={block} locale={locale} key={block.id} />;
       case "video":
         return <VideoBlock block={block} locale={locale} key={block.id} />;
     }

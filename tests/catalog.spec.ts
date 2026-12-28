@@ -47,3 +47,16 @@ test("catalog rejects globally duplicate lesson IDs and unknown course prerequis
   expect(() => validateCatalog([intro, { ...regression, lessons: [{ ...regression.lessons[0], id: intro.lessons[0].id }] }])).toThrow("Duplicate lesson ID");
   expect(() => validateCatalog([{ ...intro, requires: ["unknown-course"] }, regression])).toThrow("Course prerequisites");
 });
+
+test("external lecture loads only after explicit consent", async ({ page }) => {
+  await page.route("https://www.youtube-nocookie.com/**", (route) => route.fulfill({ body: "<html><body>Video provider fixture</body></html>" }));
+  await page.goto("/en/courses/python-foundations/python-variables");
+  const embed = page.locator('iframe[src*="youtube-nocookie.com"]');
+  await expect(embed).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Watch on YouTube" })).toHaveAttribute("href", "https://www.youtube.com/watch?v=JP7ITIXGpHk");
+  await page.getByRole("button", { name: "Load YouTube video" }).click();
+  await expect(embed).toHaveAttribute("src", "https://www.youtube-nocookie.com/embed/JP7ITIXGpHk");
+  await expect(embed).toHaveAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  await page.getByRole("button", { name: "Close video" }).click();
+  await expect(embed).toHaveCount(0);
+});

@@ -31,3 +31,7 @@ The current catalog contains the introductory Python module and linear regressio
 A lesson can contain an optional `exercise` object: globally unique stable ID, bilingual title, description, hint and explanation; Python starter and solution; 1–8 bilingual check labels and bounded Python expressions expected to evaluate to true. These checks run in the same isolated browser Worker as the learner code. The checks are educational feedback, not tamper-resistant certification. New exercises have separate saved drafts and evidence. The original MSE exercise ID maps to its old progress field to keep existing learners' work.
 
 Exported progress now uses format version 2; the new application accepts both v1 and v2. Older versions of the application do not support new backups. Account and guest sync continue to use bounded schema-validated state.
+
+## External lectures
+
+The `youtube-lecture` block accepts an exact 11-character YouTube video ID, bilingual title, named author, original audio language and the HTTPS source page. The player is privacy-enhanced and click-to-load (no third-party connection before the learner requests it), with a separate original video link and course materials. Only link videos from verified publishers and check that embedding is permitted. Keep the source link available because external playback may be restricted by the publisher, country or browser. Do not download or rehost the media automatically.

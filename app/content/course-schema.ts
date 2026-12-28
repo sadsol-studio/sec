@@ -14,6 +14,12 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.strictObject({ id, type: z.literal("figure"), src: media, caption: enRu, alt: enRu }),
   z.strictObject({ id, type: z.literal("link"), href: httpsUrl, title: enRu }),
   z.strictObject({
+    id, type: z.literal("youtube-lecture"),
+    videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+    title: enRu, author: z.string().min(1).max(200),
+    language: z.enum(["en", "ru"]), source: httpsUrl,
+  }),
+  z.strictObject({
     id, type: z.literal("video"), src: media, caption: enRu,
     subtitles: z.strictObject({ en: media, ru: media }),
     transcript: z.array(z.strictObject({ time: z.number().nonnegative(), text: enRu })),
