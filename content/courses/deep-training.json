@@ -94,7 +94,7 @@
   "lessons": [
     {
       "id": "deep-training-normalization",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Normalization",
         "ru": "Нормализация"
@@ -113,8 +113,8 @@
             "ru": "Нормализация"
           },
           "text": {
-            "en": "BatchNorm normalizes features over a batch during training and uses running estimates at evaluation. LayerNorm normalizes features within an example and avoids dependency on other samples. Epsilon protects against division by zero.",
-            "ru": "BatchNorm нормализует признаки по батчу на обучении и использует накопленные оценки на инференсе. LayerNorm нормализует признаки одного примера, не завися от других объектов. Epsilon защищает от деления на ноль."
+            "en": "BatchNorm normalizes features over a batch during training and uses running estimates at evaluation. LayerNorm normalizes features within an example and avoids dependency on other samples. Epsilon protects against division by zero.\n\nTake a feature across three samples [2,4,6]: mean 4, population variance 8/3. Standardizing gives about [−1.225,0,1.225], then learned gain and shift can re-scale it. BatchNorm estimates statistics per channel and can depend heavily on batch composition when batches are small; running statistics used at eval differ from instant train-batch estimates. LayerNorm on one example uses its feature vector instead, so two different examples do not change each other's statistics. It is common in transformers and sequence models. Check normalized axes explicitly, and compare identical examples in a large versus small batch; training/evaluation mode errors are particularly easy to spot that way.",
+            "ru": "BatchNorm нормализует признаки по батчу на обучении и использует накопленные оценки на инференсе. LayerNorm нормализует признаки одного примера, не завися от других объектов. Epsilon защищает от деления на ноль.\n\nПризнак трёх примеров [2,4,6] имеет среднее 4, population variance 8/3; нормализация даёт примерно [−1,225,0,1,225], затем обучаемые масштаб и сдвиг могут изменить результат. BatchNorm считает статистику по каналам и при малом батче зависит от его состава; running-статистика eval отличается от мгновенной train. LayerNorm работает внутри вектора признаков одного примера, другой пример не влияет на его статистику. Это распространено в трансформерах. Проверьте оси нормализации и сравните одинаковые примеры в большом и малом батче: так выявляются ошибки train/eval."
           }
         },
         {
@@ -383,7 +383,7 @@
     },
     {
       "id": "deep-training-clipping",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Clipping and stability",
         "ru": "Клиппинг и стабильность"
@@ -404,8 +404,8 @@
             "ru": "Клиппинг и стабильность"
           },
           "text": {
-            "en": "Exploding gradients can destabilize optimization. Global norm clipping scales the gradient vector to a threshold when its norm is too large, preserving its direction. It does not repair incorrect gradients or data.",
-            "ru": "Взрыв градиентов дестабилизирует оптимизацию. Глобальный norm clipping масштабирует вектор градиента до порога при слишком большой норме, сохраняя направление. Это не исправляет неверные градиенты и данные."
+            "en": "Exploding gradients can destabilize optimization. Global norm clipping scales the gradient vector to a threshold when its norm is too large, preserving its direction. It does not repair incorrect gradients or data.\n\nFor gradient g=(6,8), its Euclidean norm is 10. A cap of 5 multiplies the entire vector by .5, giving (3,4): magnitude reduced but ratio of coordinates preserved. Coordinate-wise value clipping instead changes direction if only some components exceed threshold. Clip after backward and, under scaled mixed precision, after unscaling gradients, before optimizer step. A frequently clipped gradient signals a condition to investigate: learning rate, numerical range, recurrent sequence length, data corruption, or incorrect loss scaling. Log unclipped norm alongside loss and validation instead of interpreting clipping as automatic stability.",
+            "ru": "Взрыв градиентов дестабилизирует оптимизацию. Глобальный norm clipping масштабирует вектор градиента до порога при слишком большой норме, сохраняя направление. Это не исправляет неверные градиенты и данные.\n\nДля градиента g=(6,8) норма равна 10. Порог 5 умножает весь вектор на .5, даёт (3,4): длина уменьшается, отношение координат сохранено. Покомпонентное ограничение меняет направление, если порог превышен не везде. Clipping делайте после backward, при mixed precision — после unscale градиента, до optimizer.step. Частое clipping — повод изучить learning rate, числовой диапазон, длину последовательности, повреждённые данные или масштаб loss. Логируйте исходную норму вместе с loss/validation, не считайте clipping гарантией устойчивости."
           }
         },
         {
@@ -484,7 +484,7 @@
     },
     {
       "id": "deep-training-schedule",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Learning-rate schedules",
         "ru": "Расписания скорости обучения"
@@ -505,8 +505,8 @@
             "ru": "Расписания скорости обучения"
           },
           "text": {
-            "en": "A warmup gradually increases the learning rate at the beginning; decay gradually lowers it as training progresses. Cosine schedules provide smooth decay. Track validation and compare with a fixed-rate baseline.",
-            "ru": "Warmup постепенно увеличивает скорость обучения в начале; decay уменьшает её по мере обучения. Косинусное расписание обеспечивает плавный спад. Сравнивайте валидацию с базовой постоянной скоростью."
+            "en": "A warmup gradually increases the learning rate at the beginning; decay gradually lowers it as training progresses. Cosine schedules provide smooth decay. Track validation and compare with a fixed-rate baseline.\n\nWith maximum rate .001 and linear warmup over ten updates, step 5 uses .0005 and step 10=.001. During a cosine decay from maximum to minimum zero, the midpoint uses half the maximum and the final point zero. Schedules control actual optimizer updates, not necessarily epochs; if you accumulate gradients across four batches there is one optimizer update per four batches. Record optimizer and scheduler state for resuming so the effective step number remains consistent. Do not compare schedules by changing batch size, total update budget and architecture simultaneously; hold these fixed for a meaningful ablation.",
+            "ru": "Warmup постепенно увеличивает скорость обучения в начале; decay уменьшает её по мере обучения. Косинусное расписание обеспечивает плавный спад. Сравнивайте валидацию с базовой постоянной скоростью.\n\nПри максимуме .001 и линейном warmup на десять обновлений step 5 использует .0005, step 10=.001. Cosine decay от максимума до нуля на середине использует половину максимума, в конце ноль. Schedules относятся к реальным обновлениям оптимизатора, не обязательно эпохам; accumulation четырёх батчей даёт одно обновление на четыре. Сохраняйте состояние оптимизатора и scheduler для resume, чтобы число шагов совпадало. Не сравнивайте schedules, одновременно меняя batch, число updates и архитектуру; фиксируйте их для осмысленной ablation."
           }
         },
         {

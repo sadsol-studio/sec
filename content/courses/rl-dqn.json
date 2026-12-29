@@ -101,7 +101,7 @@
   "lessons": [
     {
       "id": "rl-dqn-function",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Function approximation",
         "ru": "Аппроксимация функций"
@@ -120,8 +120,8 @@
             "ru": "Аппроксимация функций"
           },
           "text": {
-            "en": "A neural network maps observed states to one Q estimate per discrete action. Unlike a tabular value, changing one parameter affects multiple states. Feature scaling and validation across initial conditions matter.",
-            "ru": "Нейросеть отображает состояния в одну Q-оценку на дискретное действие. В отличие от таблицы, изменение параметра влияет на несколько состояний. Важны масштабирование признаков и валидация по начальным условиям."
+            "en": "A neural network maps observed states to one Q estimate per discrete action. Unlike a tabular value, changing one parameter affects multiple states. Feature scaling and validation across initial conditions matter.\n\nFor discrete actions [left,right,stay], a network can output a vector of three values for one normalized state. Q(s,right) is selected by index; the model does not output one global scalar and the values are not a softmax distribution. A minibatch of B states therefore produces a (B,3) tensor. The chosen-action Q is compared with a target determined by reward and successor state. Overlapping representations allow knowledge to generalize to nearby states, but an update on one state can unintentionally modify estimates for others. Check a tiny tabular-style environment first and compare the network's greedy decisions to a known solution.",
+            "ru": "Нейросеть отображает состояния в одну Q-оценку на дискретное действие. В отличие от таблицы, изменение параметра влияет на несколько состояний. Важны масштабирование признаков и валидация по начальным условиям.\n\nДля дискретных действий [left,right,stay] сеть выдаёт три значения одного нормированного состояния. Q(s,right) выбирается индексом, это не единый скаляр и не softmax-распределение. Батч B состояний даёт (B,3). Q реально выбранного действия сравнивается с целью из награды и следующего состояния. Общие признаки обобщают знания на близкие состояния, но обновление одного состояния может менять оценки других. Сначала проверьте маленькую табличную среду, сравните greedy-выбор сети с известным решением."
           }
         },
         {
@@ -204,7 +204,7 @@
     },
     {
       "id": "rl-dqn-replay",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Experience replay",
         "ru": "Буфер опыта"
@@ -225,8 +225,8 @@
             "ru": "Буфер опыта"
           },
           "text": {
-            "en": "Replay caches transitions sampled earlier from the environment. Random minibatches reduce temporal correlation and reuse data. Capacity limits memory; data are still drawn from past behavior and may become stale.",
-            "ru": "Replay хранит переходы, собранные ранее в среде. Случайные мини-батчи снижают временную корреляцию и переиспользуют данные. Ёмкость ограничивает память, а старые данные могут устареть."
+            "en": "Replay caches transitions sampled earlier from the environment. Random minibatches reduce temporal correlation and reuse data. Capacity limits memory; data are still drawn from past behavior and may become stale.\n\nA replay item is typically (state, action, reward, next_state, terminated, truncated). Sequential successive transitions may be very similar; sampling random old transitions mixes contexts and improves sample reuse. With capacity four, inserting a fifth item into a FIFO buffer evicts the oldest. Begin training after enough distinct items exist for a batch; evaluate whether sampling is uniform or prioritized, and declare it. Replay does not create new experience or guarantee independence; changes to the behavior policy alter which transitions are represented. Snapshot terminal flags with the transition and avoid storing references to mutable state arrays.",
+            "ru": "Replay хранит переходы, собранные ранее в среде. Случайные мини-батчи снижают временную корреляцию и переиспользуют данные. Ёмкость ограничивает память, а старые данные могут устареть.\n\nЗапись replay обычно (state,action,reward,next_state,terminated,truncated). Подряд идущие переходы похожи; случайные старые переходы перемешивают контексты и увеличивают переиспользование. При ёмкости четыре пятая запись FIFO вытесняет старейшую. Начинайте обучение, когда есть достаточно разных записей для батча; декларируйте uniform/prioritized sampling. Replay не создаёт опыт и не гарантирует полной независимости; изменение поведения меняет покрытие. Сохраняйте терминальные флаги с переходом и не храните ссылки на изменяемые массивы состояний."
           }
         },
         {
@@ -297,7 +297,7 @@
     },
     {
       "id": "rl-dqn-target",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Targets and terminal masks",
         "ru": "Цели и терминальные маски"
@@ -318,8 +318,8 @@
             "ru": "Цели и терминальные маски"
           },
           "text": {
-            "en": "DQN uses a lagged target network to reduce moving-target instability. Terminal transitions do not bootstrap. Time-limit truncation can differ from true termination and should be represented separately when the MDP continues.",
-            "ru": "DQN использует отстающую целевую сеть для снижения нестабильности меняющейся цели. Терминальные переходы не используют bootstrap. Ограничение временем отличается от терминальности, если MDP продолжается."
+            "en": "DQN uses a lagged target network to reduce moving-target instability. Terminal transitions do not bootstrap. Time-limit truncation can differ from true termination and should be represented separately when the MDP continues.\n\nGiven reward 2, gamma=.9 and maximum next target Q=4, a continuing transition target is 5.6; a true terminal transition target is 2. A time-limit cutoff in a continuing MDP may retain the bootstrap term, because the task did not actually terminate. A lagging target network produces these target estimates without gradients, and receives periodic hard copies or small soft updates from the online network. The online network is optimized against the fixed target for that batch. Check online and target parameter copies, target detachment and boolean masks independently; mixing true termination with time truncation silently changes return estimates.",
+            "ru": "DQN использует отстающую целевую сеть для снижения нестабильности меняющейся цели. Терминальные переходы не используют bootstrap. Ограничение временем отличается от терминальности, если MDP продолжается.\n\nПри reward=2, gamma=.9 и max next target Q=4 continuing target равен 5,6; настоящий terminal target=2. Ограничение времени продолжающейся MDP может сохранять bootstrap, поскольку задача не завершилась. Отстающая сеть выдаёт цели без градиентов, получает периодические копии или малые soft updates онлайн-сети. Online оптимизируется относительно фиксированной цели батча. Независимо проверьте копирование параметров, detach и маски; смешение termination и truncation скрытно меняет оценку возврата."
           }
         },
         {
@@ -483,7 +483,7 @@
     },
     {
       "id": "rl-dqn-double",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Double DQN",
         "ru": "Double DQN"
@@ -504,8 +504,8 @@
             "ru": "Double DQN"
           },
           "text": {
-            "en": "A maximum over noisy Q estimates can overestimate values. Double DQN chooses the action using the online network and evaluates that action with the target network, reducing coupling of selection and evaluation.",
-            "ru": "Максимум шумных Q-оценок может завышать ценности. Double DQN выбирает действие онлайн-сетью и оценивает его целевой сетью, снижая связанность выбора и оценки."
+            "en": "A maximum over noisy Q estimates can overestimate values. Double DQN chooses the action using the online network and evaluates that action with the target network, reducing coupling of selection and evaluation.\n\nSuppose online network next values are [5,6], whereas target next values are [4,3]. Standard target-network DQN takes max[4,3]=4. Double DQN uses the online argmax (action 1) and evaluates that action as target value 3, so with reward zero and gamma=.9 the target is 2.7 rather than 3.6. The distinction reduces the coupling between selecting a high noisy estimate and reusing that same estimate for evaluation; it does not guarantee absence of all bias. Implement two separate operations—argmax and gather—and verify that both use the same successor state. Terminal masking still applies.",
+            "ru": "Максимум шумных Q-оценок может завышать ценности. Double DQN выбирает действие онлайн-сетью и оценивает его целевой сетью, снижая связанность выбора и оценки.\n\nПусть online next values [5,6], а target next [4,3]. Обычный DQN берёт max[4,3]=4. Double DQN выбирает online argmax (действие 1) и оценивает target=3, поэтому при reward=0, gamma=.9 цель 2,7 вместо 3,6. Разделение уменьшает связь выбора большого шумного значения и оценки тем же значением, но не гарантирует отсутствия любого bias. Реализуйте две операции отдельно — argmax и gather — и проверьте, что используют один next state. Терминальная маска сохраняется."
           }
         },
         {

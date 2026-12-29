@@ -66,13 +66,16 @@ export function reconcileProgress(base: Progress, local: Progress, remote: Progr
   ));
   const notes = mergeProgress({ ...remote, notes: keptNotes }, { ...remote, notes: editedLocally }).notes;
 
+  const careerGoal = sameData(local.careerGoal,base.careerGoal)?remote.careerGoal:local.careerGoal;
+  const preferred = sameData(local.readiness,base.readiness)?remote.readiness:local.readiness;
+  const readiness = [preferred,local.readiness,remote.readiness].find(entry=>entry&&entry.goal===careerGoal?.id)??null;
   return progressSchema.parse({
     completed: reconcileList(base.completed, local.completed, remote.completed),
     passed: reconcileList(base.passed, local.passed, remote.passed),
     lastLesson: local.lastLesson === base.lastLesson ? remote.lastLesson : local.lastLesson,
     plan: sameData(local.plan, base.plan) ? remote.plan : local.plan,
-    careerGoal: sameData(local.careerGoal, base.careerGoal) ? remote.careerGoal : local.careerGoal,
-    readiness: sameData(local.readiness, base.readiness) ? remote.readiness : local.readiness,
+    careerGoal,
+    readiness,
     weeklyMinutes: base.weeklyMinutes === local.weeklyMinutes ? remote.weeklyMinutes : local.weeklyMinutes,
     studyDays: reconcileStudyDays(base.studyDays, local.studyDays, remote.studyDays),
     submissions: Object.fromEntries([...new Set([...Object.keys(base.submissions),...Object.keys(local.submissions),...Object.keys(remote.submissions)])].flatMap(id=>{

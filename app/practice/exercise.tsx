@@ -9,7 +9,7 @@ import { runPython, type PythonResult } from "./sandbox.client";
 
 import { PythonPlots } from "../components/python-plots";
 
-export function PythonExercise({ exercise, locale, state, alternate=false }: { exercise: Exercise; locale: Locale; state: LearningState; alternate?:boolean }) {
+export function PythonExercise({ exercise, locale, state, alternate=false, onOutcome }: { exercise: Exercise; locale: Locale; state: LearningState; alternate?:boolean; onOutcome?: (correct:boolean)=>void }) {
   const ru = locale === "ru";
   const { starter, solution, checks } = exercise;
   const title = exercise.title[locale];
@@ -49,6 +49,7 @@ export function PythonExercise({ exercise, locale, state, alternate=false }: { e
       setResult(outcome);
       const passed = outcome.checks.filter(Boolean).length;
       if (check && !outcome.error && outcome.checks.length === checks.length) {
+        if (!controller.signal.aborted) onOutcome?.(passed===checks.length);
         if (passed === checks.length) {
           await state.updateExercise(exercise.id, shownSolution || saved.revealed ? { assisted: true } : { independent: true });
         }

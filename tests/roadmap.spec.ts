@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test("home is public and directs learners into the existing dashboard", async ({ page }) => {
+test("home is public and directs new learners into onboarding", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/en\/home$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Machine learning from first principles");
   await page.getByRole("link", { name:"Start learning" }).click();
-  await expect(page).toHaveURL(/\/en$/);
+  await expect(page).toHaveURL(/\/en\/onboarding$/);
 });
 
 test("career diagnostic records readiness separately from skill mastery", async ({ page }) => {

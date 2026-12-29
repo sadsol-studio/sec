@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Locale } from "../content/regression";
 import type { LearningState } from "../learning-state";
 import { accountRequest, broadcastSession, useAccount } from "./account-client";
@@ -8,12 +8,21 @@ type AccountState = ReturnType<typeof useAccount>;
 
 export function AccountPanel({ locale, session, state }: { locale: Locale; session: AccountState; state: LearningState }) {
   const ru = locale === "ru";
-  const [mode, setMode] = useState<"sign-in" | "register" | "recover" | "delete">("sign-in");
   const [search, setSearch] = useSearchParams();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<"sign-in" | "register" | "recover" | "delete">(search.get("register")==="1"?"register":"sign-in");
+  const transferAfterRegistration = useRef(false);
   const token = search.get("token");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(()=>{
+    if(!transferAfterRegistration.current||!session.account||!state.ready||state.accountId!==session.account.id)return;
+    transferAfterRegistration.current=false;
+    setBusy(true);
+    void state.copyGuestData().then(()=>setMessage(ru?"Ваш маршрут и гостевой прогресс сохранены в аккаунте.":"Your route and guest progress are saved to your account."),()=>setError(ru?"Аккаунт создан, но перенос не завершён. Нажмите «Перенести гостевой прогресс».":"Account created but transfer did not finish. Use Copy guest progress.")).finally(()=>setBusy(false));
+  },[session.account?.id,state.ready,state.accountId,state.copyGuestData,ru]);
 
   async function run(task: () => Promise<void>) {
     if (busy) return;
@@ -59,14 +68,18 @@ export function AccountPanel({ locale, session, state }: { locale: Locale; sessi
         await resetSession();
         return;
       }
-      if (mode === "register") await accountRequest("sign-up/email", { name, email, password });
+      if (mode === "register") {
+        await accountRequest("sign-up/email", { name, email, password });
+        if(search.get("from")==="onboarding")transferAfterRegistration.current=true;
+      }
       else await accountRequest("sign-in/email", { email, password });
       await resetSession();
+      if(search.get("from")==="welcome")navigate(mode==="register"?`/${locale}/onboarding`:`/${locale}`);
     });
   }
 
   if (!session.config) return <p className="feedback" role="status">{ru ? "Загрузка аккаунта…" : "Loading account…"}</p>;
-  if (!session.config.available) return <p>{ru ? "На этом сервере доступно гостевое обучение." : "This server is available for guest learning."} <Link to={`/${locale}`}>{ru ? "К обзору" : "Open overview"}</Link></p>;
+  if (!session.config.available) return <p>{ru ? "На этом сервере доступно гостевое обучение." : "This server is available for guest learning."} <Link to={search.get("from")==="welcome"?`/${locale}/onboarding`:`/${locale}`}>{ru ? "Продолжить гостем" : "Continue as guest"}</Link></p>;
 
   const feedback = <>
     {message && <p className="feedback" role="status">{message}</p>}
@@ -117,7 +130,7 @@ export function AccountPanel({ locale, session, state }: { locale: Locale; sessi
         {mode === "sign-in" && <>
           <button type="button" className="text-button" onClick={() => setMode("register")}>{ru ? "Создать аккаунт" : "Create an account"}</button>
           {session.config.recovery && <button type="button" className="text-button" onClick={() => setMode("recover")}>{ru ? "Забыли пароль?" : "Forgot password?"}</button>}
-          <Link className="text-button guest-link" to={`/${locale}`}>{ru ? "Продолжить гостем" : "Continue as guest"}</Link>
+          <Link className="text-button guest-link" to={search.get("from")==="welcome"?`/${locale}/onboarding`:`/${locale}`}>{ru ? "Продолжить гостем" : "Continue as guest"}</Link>
         </>}
         {mode !== "sign-in" && <button type="button" className="text-button" onClick={() => setMode("sign-in")}>{ru ? "Отмена" : "Cancel"}</button>}
       </div>}

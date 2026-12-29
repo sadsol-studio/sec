@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "./local-ai-lab.css";
 
 type Lang = "ru" | "en";
-type Task = "asr" | "en-ru" | "ru-en" | "mentor" | "tts";
+type Task = "asr" | "en-ru" | "ru-en" | "tts";
 type Device = "wasm" | "webgpu";
 type Status = "idle" | "loading" | "ready" | "running" | "error";
 type WorkerReply =
@@ -20,7 +20,6 @@ const MODEL_INFO: Record<Exclude<Task, "tts">, { name: string; size: string }> =
   asr: { name: "onnx-community/whisper-tiny", size: "~40–60 MB" },
   "en-ru": { name: "Xenova/opus-mt-en-ru", size: "~100–250 MB" },
   "ru-en": { name: "Xenova/opus-mt-ru-en", size: "~100–250 MB" },
-  mentor: { name: "onnx-community/Qwen2.5-0.5B-Instruct", size: "~500–550 MB" },
 };
 
 async function decodeMono(file: File): Promise<Float32Array> {
@@ -211,7 +210,6 @@ export function LocalAILab({ lang }: { lang: Lang }) {
           <option value="asr">{tr("Распознавание речи — Whisper Tiny", "Speech recognition — Whisper Tiny")}</option>
           <option value="en-ru">{tr("Перевод EN → RU", "Translation EN → RU")}</option>
           <option value="ru-en">{tr("Перевод RU → EN", "Translation RU → EN")}</option>
-          <option value="mentor">{tr("AI-наставник — Qwen 0.5B", "AI study helper — Qwen 0.5B")}</option>
           <option value="tts">{tr("Озвучивание (установленный локальный голос)", "Speech synthesis (installed local voice)")}</option>
         </select>
       </label>
@@ -238,10 +236,9 @@ export function LocalAILab({ lang }: { lang: Lang }) {
         {tr("Локальный аудиофайл, до 30 с / 10 МБ", "Local audio file, up to 30 s / 10 MB")}
         <input type="file" accept="audio/*" disabled={!mounted || status === "running"} onChange={e => setFile(e.target.files?.[0] ?? null)} />
       </label> : <label>
-        {task === "mentor" ? tr("Вопрос по ML", "ML question") : tr("Текст", "Text")} ({text.length}/{MAX_TEXT})
+        {tr("Текст", "Text")} ({text.length}/{MAX_TEXT})
         <textarea rows={4} value={text} maxLength={MAX_TEXT} disabled={!mounted || status === "running"} onChange={e => setText(e.target.value)} />
       </label>}
-      {task === "mentor" && <p>{tr("Модель мала и может ошибаться. Проверяйте выводы по материалам курса; наставник не получает историю обучения автоматически.", "This small model can be wrong. Verify output against course material. The helper does not receive learning history automatically.")}</p>}
       {task === "tts" ? <>
         <p>{tr("Используются только голоса с localService=true, установленные на устройстве. При отсутствии локального голоса синтез недоступен.", "Only installed voices with localService=true are used. If a local voice is missing, synthesis is unavailable.")}</p>
         <button className="button primary" type="button" disabled={!text.trim() || status === "running" || !voices.some(v => v.lang.toLowerCase().startsWith(lang))} onClick={speak}>

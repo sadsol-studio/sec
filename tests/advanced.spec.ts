@@ -38,7 +38,7 @@ test("local AI does not contact model hosts before consent", async({page})=>{
   page.on("request",req=>{if(/huggingface\.co|jsdelivr\.net/.test(req.url())) external.push(req.url())});
   await page.goto("/ru/laboratory");
   await expect(page.getByRole("heading",{name:"Локальная AI-лаборатория"})).toBeVisible();
-  await page.getByRole("combobox",{name:"Инструмент",exact:true}).selectOption("mentor");
+  await page.getByRole("combobox",{name:"Инструмент",exact:true}).selectOption("ru-en");
   await page.getByRole("textbox").fill("Что такое градиент?");
   await expect(page.getByRole("button",{name:"Выполнить локально"})).toBeDisabled();
   expect(external).toEqual([]);

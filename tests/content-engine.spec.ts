@@ -4,7 +4,8 @@ test("course outline groups lessons into modules", async ({ page }) => {
   await page.goto("/ru/courses/python-foundations");
   await expect(page.getByRole("heading", { name: "Значения и управление" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Обработка данных" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Списки и циклы/ })).toHaveCount(1);
+  await expect(page.locator(".wide-lessons").getByRole("link", { name: /Списки и циклы/ })).toHaveCount(1);
+  await expect(page.getByRole("link", {name:"Списки и циклы",exact:true})).toHaveAttribute("href", /#workshop-python-loops$/);
 });
 
 test("linear model visualization recomputes the loss when weight changes", async ({ page }) => {

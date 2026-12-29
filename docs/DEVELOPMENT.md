@@ -46,3 +46,7 @@ Public course, project, resource pages and public assets visited online can be c
 В практической лаборатории CSV-файл (до 8 КБ) читается только после выбора пользователя. Данные становятся строкой в изолированной среде Python; экспорт ноутбука с данными — отдельное действие. API графиков определён в `app/practice/plot_helpers.py`. Worker передаёт не HTML, а ограниченную схему чисел и подписей.
 
 Локальная AI-лаборатория использует pinned Transformers.js и same-origin файлы ONNX WASM из сборки Vite. Модели скачиваются с Hugging Face после согласия учащегося. Поддержка WebGPU, скорость и память зависят от устройства; облачного inference API нет. Локальные голоса используются только при `localService=true`. Для проверки production в CI с обычным Chromium после сборки запускайте `SADSOL_PRODUCTION_TEST=1 npx playwright test --config playwright.production.config.ts tests/offline.spec.ts tests/advanced.spec.ts tests/plots.spec.ts`. Конфиг запускает сервер на loopback с временной SQLite БД. Для локальной проверки сервера можно указать `HOST=127.0.0.1 npm run start`.
+
+## Развёртывание с минимальной нагрузкой
+
+Предпочтительный вариант: [Nginx и предсобранная статическая версия](deploy-static/README.md). Для гостевого обучения Node не требуется совсем; если нужны аккаунты, запускается отдельный небольшой API. [Результаты замеров и ограничения](DEPLOY-RESOURCE-NOTES.md).

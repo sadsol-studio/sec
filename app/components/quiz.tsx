@@ -4,7 +4,7 @@ import { course } from "../content/regression";
 
 type Lesson = (typeof course.lessons)[number];
 
-export function Quiz({ lesson, locale, passed, onPass, disabled=false }: { lesson: Lesson; locale: Locale; passed: boolean; onPass: () => void; disabled?: boolean }) {
+export function Quiz({ lesson, locale, passed, onPass, onOutcome, disabled=false }: { lesson: Lesson; locale: Locale; passed: boolean; onPass: () => void; onOutcome?: (correct:boolean)=>void; disabled?: boolean }) {
   const id = useId();
   const [mounted,setMounted]=useState(false);
   useEffect(()=>setMounted(true),[]);
@@ -15,7 +15,9 @@ export function Quiz({ lesson, locale, passed, onPass, disabled=false }: { lesso
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (answer === null || disabled || !mounted) return;
-    if (answer === lesson.quiz.answer) {
+    const correct = answer === lesson.quiz.answer;
+    onOutcome?.(correct);
+    if (correct) {
       setResult("right");
       onPass();
     } else {

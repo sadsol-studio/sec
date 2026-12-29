@@ -13,13 +13,14 @@ const note = z.strictObject({
 });
 
 export const goalSchema = z.enum(["foundations", "evaluation", "implementation"]);
+export const careerGoalIds = ["ml-engineer", "cv-engineer", "nlp-engineer", "llm-engineer", "ai-researcher", "mlops-engineer", "mlsecops-engineer", "deep-learning-engineer", "rl-engineer", "audio-engineer", "forecasting-engineer", "recsys-engineer", "data-scientist", "python-developer", "ml-mathematics"] as const;
 export const careerGoalSchema = z.discriminatedUnion("id", [
-  z.strictObject({ id: z.enum(["ml-engineer", "cv-engineer", "nlp-engineer", "llm-engineer", "ai-researcher", "mlops-engineer"]) }),
+  z.strictObject({ id: z.enum(careerGoalIds) }),
   z.strictObject({ id: z.literal("custom"), title: z.string().trim().min(1).max(140) }),
 ]);
 export type CareerGoal = z.infer<typeof careerGoalSchema>;
 export const readinessSchema = z.strictObject({
-  goal: z.enum(["ml-engineer","cv-engineer","nlp-engineer","llm-engineer","ai-researcher","mlops-engineer","custom"]),
+  goal: z.enum([...careerGoalIds, "custom"]),
   answers: z.record(lessonId, z.boolean()).refine((answers) => Object.keys(answers).length <= 20),
   completedAt: z.iso.datetime(),
 });
@@ -155,13 +156,15 @@ export function mergeProgress(current: Progress, incoming: Progress): Progress {
     ids.add(note.id);
     notes.push(note);
   }
+  const careerGoal = current.careerGoal ?? incoming.careerGoal;
+  const readiness = [current.readiness,incoming.readiness].find(entry=>entry && entry.goal===careerGoal?.id)??null;
   return progressSchema.parse({
     completed: [...new Set([...current.completed, ...incoming.completed])],
     passed: [...new Set([...current.passed, ...incoming.passed])],
     lastLesson: current.lastLesson ?? incoming.lastLesson,
     plan: current.plan ?? incoming.plan,
-    careerGoal: current.careerGoal ?? incoming.careerGoal,
-    readiness: current.readiness ?? incoming.readiness,
+    careerGoal,
+    readiness,
     weeklyMinutes: current.weeklyMinutes ?? incoming.weeklyMinutes,
     studyDays: mergeStudyDays(current.studyDays, incoming.studyDays),
     submissions: Object.fromEntries([...new Set([...Object.keys(current.submissions), ...Object.keys(incoming.submissions)])].map(id=>{

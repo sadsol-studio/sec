@@ -40,12 +40,14 @@ export function useLearningState(accountId: string | null = null) {
     if (accountId === null) return;
     const refresh = () => { void syncAccount(accountId).catch(() => {}); };
     refresh();
-    const interval = window.setInterval(() => { if (!document.hidden) refresh(); }, 12000);
+    const interval = window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     return () => {
       window.clearTimeout(syncTimer.current);
       window.clearInterval(interval);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
     };
   }, [accountId]);
 
@@ -54,7 +56,7 @@ export function useLearningState(accountId: string | null = null) {
     await storage.update(apply);
     if (accountId !== null) {
       window.clearTimeout(syncTimer.current);
-      syncTimer.current = window.setTimeout(() => { void syncAccount(accountId).catch(() => {}); }, 250);
+      syncTimer.current = window.setTimeout(() => { void syncAccount(accountId).catch(() => {}); }, 1500);
     }
   }, [accountId]);
 
@@ -124,7 +126,13 @@ export function useLearningState(accountId: string | null = null) {
   }
 
   function saveCareerGoal(careerGoal: CareerGoal | null) {
-    return update((value) => ({ ...value, careerGoal }));
+    return update((value) => ({ ...value, careerGoal, readiness: value.readiness?.goal === careerGoal?.id ? value.readiness : null }));
+  }
+
+  function saveOnboarding(careerGoal: CareerGoal, readiness: ReadinessAssessment, weeklyMinutes: number) {
+    if (careerGoal.id !== readiness.goal) throw new Error("Mismatched career assessment");
+    if (!Number.isInteger(weeklyMinutes) || weeklyMinutes<5 || weeklyMinutes>10080) throw new Error("Invalid study schedule");
+    return update((value) => ({ ...value, careerGoal, readiness, weeklyMinutes }));
   }
 
   function saveProjectSubmission(id: string, submission: Omit<ProjectSubmission,"updatedAt">) {
@@ -194,6 +202,7 @@ export function useLearningState(accountId: string | null = null) {
     exportProgress,
     saveStudyPlan,
     saveCareerGoal,
+    saveOnboarding,
     saveReadiness,
     saveProjectSubmission,
     saveWeeklyMinutes,

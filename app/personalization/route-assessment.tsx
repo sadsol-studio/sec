@@ -1,18 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { catalog, catalogLessonPath } from "../content/catalog";
-import { directions, directionIdForCourse, type DirectionId } from "../content/directions";
+import { catalogLessonPath } from "../content/catalog";
+import { directions, type DirectionId } from "../content/directions";
 import type { Locale } from "../content/course-schema";
 import type { LearningState } from "../learning-state";
 import type { CareerGoal } from "../progress/data";
+import { assessmentCandidates } from "./career-route";
 
 export function RouteAssessment({ locale, state, route, goal }: { locale: Locale; state: LearningState; route: DirectionId[]; goal: CareerGoal }) {
   const ru = locale === "ru";
-  const candidates = route.flatMap((id) => {
-    const courses = catalog.filter((course) => directionIdForCourse(course.direction) === id);
-    const selected = [courses[0],courses[1]].filter(Boolean);
-    return selected.map((course,index) => ({course,lesson:course.lessons[index===0?0:Math.floor(course.lessons.length/2)],direction:directions.find(direction=>direction.id===id)!}));
-  });
+  const candidates = assessmentCandidates(goal).map(item=>({...item,direction:directions.find(d=>d.id===item.direction)!}));
   const saved = state.progress.readiness?.goal === goal.id ? state.progress.readiness : null;
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");

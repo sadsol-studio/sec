@@ -72,7 +72,7 @@
   "lessons": [
     {
       "id": "pytorch-practice-tensors",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Tensor shape and broadcasting",
         "ru": "Размерности и broadcasting"
@@ -91,8 +91,8 @@
             "ru": "Размерности и broadcasting"
           },
           "text": {
-            "en": "Tensors have shape, dtype and device. Broadcasting aligns dimensions from the right; compatible axes are equal or one. A tensor on the CPU cannot be added directly to one on a GPU.",
-            "ru": "Тензоры имеют форму, тип и устройство. Broadcasting сравнивает размерности справа: оси должны совпадать или равняться единице. Тензор CPU нельзя непосредственно сложить с тензором GPU."
+            "en": "Tensors have shape, dtype and device. Broadcasting aligns dimensions from the right; compatible axes are equal or one. A tensor on the CPU cannot be added directly to one on a GPU.\n\nShapes record axes, not merely the number of elements. For an image batch (32,3,64,64), adding a channel bias shaped (3,1,1) broadcasts the same channel offset over all images and spatial coordinates. A bias shaped (3,) does not align to the channel axis, because the rightmost image dimension is 64. Matrix multiplication is different from elementwise multiplication: (B,D) @ (D,K) gives (B,K), whereas elementwise products use aligned axes. reshape can reuse storage when layout allows, but transpose changes strides, so do not assume every reshaping operation is a view. Inspect shape, dtype and device before debugging the model.",
+            "ru": "Тензоры имеют форму, тип и устройство. Broadcasting сравнивает размерности справа: оси должны совпадать или равняться единице. Тензор CPU нельзя непосредственно сложить с тензором GPU.\n\nФорма описывает оси, а не просто число элементов. Для батча изображений (32,3,64,64) bias размера (3,1,1) распространяется по изображениям и координатам, но (3,) не выравнивается по каналам: крайняя правая ось равна 64. Матричное умножение отличается от поэлементного: (B,D) @ (D,K) даёт (B,K), поэлементное использует совпадающие оси. reshape может переиспользовать память при подходящем layout, transpose меняет strides, поэтому не считайте всякое reshape представлением без копии. Перед отладкой модели выводите shape, dtype, device."
           }
         },
         {
@@ -183,7 +183,7 @@
     },
     {
       "id": "pytorch-practice-autograd",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "PyTorch autograd",
         "ru": "Автодифференцирование PyTorch"
@@ -204,8 +204,8 @@
             "ru": "Автодифференцирование PyTorch"
           },
           "text": {
-            "en": "Operations on tensors with requires_grad track a graph when gradients are enabled. Calling backward on a scalar accumulates leaf gradients. zero_grad clears previous accumulation; no_grad disables tracking during inference.",
-            "ru": "Операции с requires_grad отслеживают граф при включённом учёте градиентов. backward для скаляра накапливает градиенты листьев. zero_grad очищает накопление; no_grad отключает граф при инференсе."
+            "en": "Operations on tensors with requires_grad track a graph when gradients are enabled. Calling backward on a scalar accumulates leaf gradients. zero_grad clears previous accumulation; no_grad disables tracking during inference.\n\nExample: initialize a scalar trainable x=3, compute y=x², backward creates x.grad=6. A second backward on a newly computed y without clearing gradients adds 6, producing 12. This accumulation enables deliberate gradient accumulation across microbatches, but accidental accumulation changes the recipe. detach() breaks gradient flow through a tensor; use it when constructing fixed targets or logging, not in the trainable computation. no_grad() saves graph memory for inference, while eval() separately changes module behavior such as dropout and BatchNorm; one does not replace the other. Debug by checking loss.requires_grad and the parameter gradients immediately after backward.",
+            "ru": "Операции с requires_grad отслеживают граф при включённом учёте градиентов. backward для скаляра накапливает градиенты листьев. zero_grad очищает накопление; no_grad отключает граф при инференсе.\n\nПример: обучаемый скаляр x=3, y=x², backward создаёт x.grad=6. Второй backward на заново вычисленном y без очистки прибавит ещё 6, получим 12. Это позволяет намеренно накапливать градиенты микробатчей, но случайное накопление изменяет рецепт. detach() обрывает градиент через тензор; применяйте для фиксированных целей и логов, не в обучаемой ветви. no_grad() экономит память графа на инференсе, eval() отдельно меняет поведение dropout/BatchNorm; они не взаимозаменяемы. Для диагностики проверяйте loss.requires_grad и grad параметров сразу после backward."
           }
         },
         {
@@ -284,7 +284,7 @@
     },
     {
       "id": "pytorch-practice-modules",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "nn.Module",
         "ru": "Модули nn.Module"
@@ -305,8 +305,8 @@
             "ru": "Модули nn.Module"
           },
           "text": {
-            "en": "A module registers parameters and submodules; forward specifies data flow. Call model(x) rather than forward directly to retain hook handling. The model can expose parameters to the optimizer.",
-            "ru": "Модуль регистрирует параметры и дочерние модули; forward задаёт поток данных. Вызывайте model(x), а не forward напрямую, чтобы сохранить обработку hooks. Оптимизатор получает параметры модели."
+            "en": "A module registers parameters and submodules; forward specifies data flow. Call model(x) rather than forward directly to retain hook handling. The model can expose parameters to the optimizer.\n\nA Linear(3,2) layer holds a weight of shape (2,3) and bias of shape (2), eight trainable scalars. Assigning it as self.linear in an nn.Module registers it; storing layers only in an ordinary Python list may prevent parameter registration, so use ModuleList or Sequential for learned submodules. Register non-trainable state as buffers when it should move with the module and be saved. Calling model.parameters() is how the optimizer finds registered trainable weights; print names and sizes before training if the optimizer appears to update nothing. model.train() and model.eval() propagate mode to children but do not automatically freeze requires_grad.",
+            "ru": "Модуль регистрирует параметры и дочерние модули; forward задаёт поток данных. Вызывайте model(x), а не forward напрямую, чтобы сохранить обработку hooks. Оптимизатор получает параметры модели.\n\nLinear(3,2) хранит W размера (2,3) и bias (2), восемь обучаемых скаляров. Назначение self.linear в nn.Module регистрирует слой; хранение слоёв в простом Python-списке может не зарегистрировать параметры, поэтому используйте ModuleList или Sequential. Необучаемое состояние, которое должно перемещаться вместе с моделью и сохраняться, оформляйте buffers. model.parameters() даёт оптимизатору зарегистрированные веса; выведите их имена и размеры, если ничего не обучается. train()/eval() распространяют режим детям, но не замораживают requires_grad."
           }
         },
         {
@@ -385,7 +385,7 @@
     },
     {
       "id": "pytorch-practice-data",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Dataset and DataLoader",
         "ru": "Dataset и DataLoader"
@@ -406,8 +406,8 @@
             "ru": "Dataset и DataLoader"
           },
           "text": {
-            "en": "Dataset maps indices to samples; DataLoader combines samples into batches and can shuffle training indices. Keep validation separate and avoid leaking its labels into training. Last batches can be shorter unless drop_last is enabled.",
-            "ru": "Dataset сопоставляет индексам примеры; DataLoader объединяет их в батчи и перемешивает обучающие индексы. Отделяйте валидацию и не допускайте утечки её меток. Последний батч может быть короче, если drop_last не включён."
+            "en": "Dataset maps indices to samples; DataLoader combines samples into batches and can shuffle training indices. Keep validation separate and avoid leaking its labels into training. Last batches can be shorter unless drop_last is enabled.\n\nEach dataset item should return a consistent feature/target structure, commonly (tensor, label). For ten examples and batch_size=4 the loader produces batches 4,4,2; drop_last=True drops two observations, which may be inappropriate at validation. A custom collate function is needed when sequences have varying lengths; it can pad features and include an attention mask while preserving labels. Training order may shuffle each epoch, but validation usually stays fixed. Split groups or time first, then fit learned preprocessing on training and apply identical transform parameters elsewhere. Check that one batch has expected shapes, ranges and target encoding before running epochs.",
+            "ru": "Dataset сопоставляет индексам примеры; DataLoader объединяет их в батчи и перемешивает обучающие индексы. Отделяйте валидацию и не допускайте утечки её меток. Последний батч может быть короче, если drop_last не включён.\n\nЭлемент Dataset должен возвращать согласованную структуру, обычно (tensor,label). Для десяти примеров batch_size=4 даёт батчи 4,4,2; drop_last=True отбросит два, что нежелательно при validation. Для последовательностей разной длины нужен collate, который дополнит признаки и построит attention mask, сохранив метки. Train можно перемешивать каждую эпоху, validation обычно фиксирован. Сначала делите по группам/времени, обучайте preprocessing только на train и применяйте те же параметры остальным. До эпох проверьте на одном батче размеры, диапазоны и кодирование целей."
           }
         },
         {
@@ -494,7 +494,7 @@
     },
     {
       "id": "pytorch-practice-train",
-      "minutes": 25,
+      "minutes": 29,
       "title": {
         "en": "Training loop and optimizers",
         "ru": "Цикл обучения и оптимизаторы"
@@ -515,8 +515,8 @@
             "ru": "Цикл обучения и оптимизаторы"
           },
           "text": {
-            "en": "Training consists of resetting gradients, forward, loss, backward, and optimizer.step. Adam adapts updates using moments of gradients. Training mode enables dropout; evaluation mode disables it and uses stored batch-normalization statistics.",
-            "ru": "Обучение состоит из сброса градиентов, forward, loss, backward и optimizer.step. Adam адаптирует обновления по моментам градиентов. Режим train включает dropout; eval выключает его и использует накопленную статистику batch normalization."
+            "en": "Training consists of resetting gradients, forward, loss, backward, and optimizer.step. Adam adapts updates using moments of gradients. Training mode enables dropout; evaluation mode disables it and uses stored batch-normalization statistics.\n\nA forward pass computes predictions at current weights, loss maps the predictions and targets to a scalar, backward populates gradients, and step mutates parameters. Changing the order (e.g. step before backward) uses stale or absent gradients. For validation, switch to eval mode and no_grad, accumulate the loss weighted by batch size if loss uses mean reduction; averaging per-batch means equally overweights the final short batch. Compare train and validation curves: low training loss with rising validation loss indicates potential overfit; both high may indicate capacity, optimization or data issues. Try fitting one tiny clean batch first, then increase dataset and monitor metrics.",
+            "ru": "Обучение состоит из сброса градиентов, forward, loss, backward и optimizer.step. Adam адаптирует обновления по моментам градиентов. Режим train включает dropout; eval выключает его и использует накопленную статистику batch normalization.\n\nForward вычисляет прогноз по текущим весам, loss сводит прогноз и цель к скаляру, backward заполняет градиенты, step меняет параметры. Изменение порядка (например, step до backward) использует старые/отсутствующие градиенты. Для validation включите eval и no_grad, суммируйте loss с весом размера батча при mean reduction: равное усреднение batch loss переоценивает короткий последний батч. Малый train loss с ростом validation указывает на возможное переобучение; оба высоких — на ёмкость, оптимизацию или данные. Сначала попробуйте подогнать один маленький чистый батч, затем увеличивайте набор."
           }
         },
         {

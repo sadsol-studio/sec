@@ -1,14 +1,14 @@
 // This worker has no remote inference client. It downloads only public model
 // files after an explicit load message, then permits only local inference.
 import type {
-  AutomaticSpeechRecognitionPipeline, TextGenerationPipeline, TranslationPipeline,
+  AutomaticSpeechRecognitionPipeline, TranslationPipeline,
 } from "@huggingface/transformers";
 import asyncWasmURL from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 import asyncMjsURL from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 import syncWasmURL from "onnxruntime-web/ort-wasm-simd-threaded.wasm?url";
 import syncMjsURL from "onnxruntime-web/ort-wasm-simd-threaded.mjs?url";
 
-type Task = "asr" | "en-ru" | "ru-en" | "mentor";
+type Task = "asr" | "en-ru" | "ru-en";
 type Device = "wasm" | "webgpu";
 type Lang = "ru" | "en";
 
@@ -18,14 +18,12 @@ type Message = Load | Run;
 
 type Model =
   | { task: "asr"; pipe: AutomaticSpeechRecognitionPipeline }
-  | { task: "mentor"; pipe: TextGenerationPipeline }
   | { task: "en-ru" | "ru-en"; pipe: TranslationPipeline };
 
 const MODELS = {
   asr: "onnx-community/whisper-tiny",
   "en-ru": "Xenova/opus-mt-en-ru",
   "ru-en": "Xenova/opus-mt-ru-en",
-  mentor: "onnx-community/Qwen2.5-0.5B-Instruct",
 } as const;
 
 const MAX_AUDIO_SAMPLES = 30 * 16000;
@@ -91,8 +89,7 @@ self.onmessage = async (event: MessageEvent<Message>) => {
       };
       if (data.task === "asr") {
         model = { task: "asr", pipe: await pipeline("automatic-speech-recognition", MODELS.asr, options) };
-      } else if (data.task === "mentor") {
-        model = { task: "mentor", pipe: await pipeline("text-generation", MODELS.mentor, options) };
+
       } else {
         model = { task: data.task, pipe: await pipeline("translation", MODELS[data.task], options) };
       }
@@ -112,20 +109,8 @@ self.onmessage = async (event: MessageEvent<Message>) => {
       } else {
         const text = data.text?.trim();
         if (!text || text.length > MAX_TEXT) throw new Error("Invalid text length");
-        if (model.task === "mentor") {
-          const system = data.lang === "ru"
-            ? "Ты учебный помощник по машинному обучению. Дай краткое, проверяемое объяснение на русском языке, укажи неуверенность. Не выдумывай источники."
-            : "You are a machine learning study helper. Give a concise, verifiable explanation in English; acknowledge uncertainty. Do not invent sources.";
-          const output = await model.pipe([
-            { role: "system", content: system },
-            { role: "user", content: text },
-          ], { max_new_tokens: 160, do_sample: false });
-          const generated = output[0]?.generated_text?.at(-1)?.content;
-          result = typeof generated === "string" ? generated : "";
-        } else {
-          const output = await model.pipe(text, { max_new_tokens: 256 });
-          result = output[0]?.translation_text ?? "";
-        }
+        const output = await model.pipe(text, { max_new_tokens: 256 });
+        result = output[0]?.translation_text ?? "";
       }
       self.postMessage({ kind: "result", text: result });
     }

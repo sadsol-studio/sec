@@ -1,9 +1,9 @@
 /* Cache public course materials only. Account and sync requests always use the network. */
 const CACHE_PREFIX = "sadsol-ml-public-";
-const CACHE = CACHE_PREFIX + "v1";
+const CACHE = CACHE_PREFIX + "v4";
 const STATIC = /^\/(assets|media|datasets)\//;
 const RUNTIME = /^\/runtime\/pyodide\/0\.29\.3\/[A-Za-z0-9_.-]+$/;
-const PUBLIC_LESSON = /^\/(en|ru)\/(home|courses(?:\/[a-z0-9-]+){0,2}|projects(?:\/[a-z0-9-]+){0,2}|contribute)(?:\.data)?\/?$/;
+const PUBLIC_LESSON = /^\/(en|ru)\/(home|onboarding|courses(?:\/[a-z0-9-]+){0,2}|projects(?:\/[a-z0-9-]+){0,2}|contribute|notebook|review|challenges|data-lab)(?:\.data)?\/?$/;
 const isPublic = (url) => url.origin === self.location.origin &&
   (url.pathname === "/offline.html" || STATIC.test(url.pathname) || RUNTIME.test(url.pathname) || PUBLIC_LESSON.test(url.pathname));
 
