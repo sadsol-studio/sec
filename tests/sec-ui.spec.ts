@@ -143,3 +143,13 @@ test('incident recovery case refuses an unverified mandatory check',async({page}
  await lab.getByRole('button',{name:'Проверить',exact:true}).click();await expect(lab.getByRole('status')).toContainText('2 / 3');
  await lab.getByLabel('Нет, остаётся обязательная проверка',{exact:true}).check();await lab.getByRole('button',{name:'Проверить',exact:true}).click();await expect(lab.getByRole('status')).toContainText('3 / 3');
 });
+test('integrity lab calculates real local SHA-256 and detects changed bytes',async({page})=>{
+ await page.goto('/ru/courses/crypto-foundations/crypto-hash');
+ const lab=page.locator('.hash-lab');await expect(lab.getByRole('heading',{name:'Проверка целостности'})).toBeVisible();
+ await lab.getByRole('button',{name:'Вычислить SHA-256'}).click();await expect(lab.getByRole('status')).toContainText('Совпадает с эталоном');
+ await lab.getByRole('combobox',{name:'Копия'}).selectOption('1');
+ await lab.getByRole('button',{name:'Вычислить SHA-256'}).click();await expect(lab.getByRole('status')).toContainText('Не совпадает');
+ await lab.getByRole('combobox',{name:'Копия'}).selectOption('2');
+ await lab.getByRole('button',{name:'Вычислить SHA-256'}).click();await expect(lab.getByRole('status')).toContainText('Не совпадает');
+ await expect(lab).toContainText('Проверено: 3 / 3');
+});

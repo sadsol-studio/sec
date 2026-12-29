@@ -20,4 +20,6 @@ import manifest17 from "../../content/courses/soc-incident-response.json" with {
 import manifest18 from "../../content/courses/purple-team-validation.json" with { type: "json" };
 import manifest19 from "../../content/courses/devsecops-fundamentals.json" with { type: "json" };
 import manifest20 from "../../content/courses/appsec-web-foundations.json" with { type: "json" };
-export const manifests = [manifest0, manifest1, manifest2, manifest3, manifest4, manifest5, manifest6, manifest7, manifest8, manifest9, manifest10, manifest11, manifest12, manifest13, manifest14, manifest15, manifest16, manifest17, manifest18, manifest19, manifest20];
+import manifest21 from "../../content/courses/crypto-foundations.json" with { type: "json" };
+import manifest22 from "../../content/courses/dfir-evidence.json" with { type: "json" };
+export const manifests = [manifest0, manifest1, manifest2, manifest3, manifest4, manifest5, manifest6, manifest7, manifest8, manifest9, manifest10, manifest11, manifest12, manifest13, manifest14, manifest15, manifest16, manifest17, manifest18, manifest19, manifest20, manifest21, manifest22];
