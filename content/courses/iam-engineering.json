@@ -1,0 +1,2685 @@
+{
+  "id": "iam-engineering",
+  "direction": "iam",
+  "requires": [
+    "identity-access",
+    "python-foundations"
+  ],
+  "module": "iam-engineering-module",
+  "release": "1.0.0",
+  "title": {
+    "ru": "IAM Engineering: идентичности и доступ",
+    "en": "IAM Engineering: identity and access"
+  },
+  "track": {
+    "ru": "Управление доступом",
+    "en": "Identity and access management"
+  },
+  "summary": {
+    "ru": "Спроектируйте учёт цифровых идентичностей, RBAC/ABAC, MFA, жизненный цикл, временные привилегии и ревизию с проверяемыми результатами.",
+    "en": "Design inventories, RBAC/ABAC, MFA, identity lifecycle, temporary privileges and access reviews with verifiable outcomes."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "nist-auth",
+      "title": {
+        "ru": "NIST SP 800-63B-4 — Digital Identity Guidelines: Authentication and Authenticator Management",
+        "en": "NIST SP 800-63B-4 — Digital Identity Guidelines: Authentication and Authenticator Management"
+      },
+      "author": "NIST",
+      "href": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+      "usage": "reference"
+    },
+    {
+      "id": "entra-governance",
+      "title": {
+        "ru": "Microsoft Entra ID Governance",
+        "en": "Microsoft Entra ID Governance"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/entra/id-governance/identity-governance-overview",
+      "usage": "reference"
+    },
+    {
+      "id": "entra-reviews",
+      "title": {
+        "ru": "Microsoft Entra — Access reviews",
+        "en": "Microsoft Entra — Access reviews"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/entra/id-governance/access-reviews-overview",
+      "usage": "reference"
+    },
+    {
+      "id": "entra-fundamentals",
+      "title": {
+        "ru": "Fundamentals of securing with Microsoft Entra ID",
+        "en": "Fundamentals of securing with Microsoft Entra ID"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/entra/architecture/secure-fundamentals",
+      "usage": "reference"
+    },
+    {
+      "id": "video-identity",
+      "title": {
+        "ru": "SC-300: Implement and manage user identities",
+        "en": "SC-300: Implement and manage user identities"
+      },
+      "author": "Microsoft Learn — Exam Readiness Zone",
+      "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-implement-and-manage-user-identities/",
+      "usage": "reference"
+    },
+    {
+      "id": "video-auth",
+      "title": {
+        "ru": "SC-300: Implement authentication and access management",
+        "en": "SC-300: Implement authentication and access management"
+      },
+      "author": "Microsoft Learn — Exam Readiness Zone",
+      "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-implement-authentication-and-access-management/",
+      "usage": "reference"
+    },
+    {
+      "id": "video-governance",
+      "title": {
+        "ru": "SC-300: Plan and implement identity governance",
+        "en": "SC-300: Plan and implement identity governance"
+      },
+      "author": "Microsoft Learn — Exam Readiness Zone",
+      "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-plan-and-implement-identity-governance/",
+      "usage": "reference"
+    },
+    {
+      "id": "video-workload",
+      "title": {
+        "ru": "SC-300: Plan and implement workload identities",
+        "en": "SC-300: Plan and implement workload identities"
+      },
+      "author": "Microsoft Learn — Exam Readiness Zone",
+      "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-plan-and-implement-workload-identities",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "iam-inventory",
+      "minutes": 55,
+      "title": {
+        "ru": "Субъекты, ресурсы и инвентаризация",
+        "en": "Principals, resources and inventory"
+      },
+      "summary": {
+        "ru": "Постройте реестр идентичностей, владельцев и доступов, отделяя установление личности от решения о доступе.",
+        "en": "Build an inventory of identities, owners and grants while distinguishing identity proof from access decisions."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Что должен знать IAM-инженер",
+            "en": "What an IAM engineer needs to know"
+          },
+          "text": {
+            "ru": "IAM (Identity and Access Management) — управление цифровыми идентичностями и доступом. Задача состоит в том, чтобы нужный субъект получил нужное разрешение к нужному ресурсу на нужное время по согласованному основанию. Субъектом может быть человек, приложение, сервис, устройство или рабочий процесс. Идентичность представлена устойчивым идентификатором в системе. Отображаемое имя не подходит как уникальный ключ: два сотрудника могут иметь одинаковые имена, а один человек способен менять фамилию. Выдача повторно использованного ID после удаления также может нарушить историю. В учебных таблицах используем искусственные коды U01, S01 и R01.\n\nИдентификация — указание, кем субъект себя представляет. Аутентификация — проверка установленной личности с помощью подходящего подтверждения. Авторизация — отдельное решение, разрешено ли субъекту конкретное действие над ресурсом. Успешный вход сам по себе не даёт права читать все документы. Каталог ролей задаёт правила выдачи доступов, но окончательная проверка должна происходить на границе ресурса, а не только в интерфейсе. IAM-инженер проектирует и поддерживает эти процессы, в том числе вместе с владельцами ресурсов и службой безопасности.",
+            "en": "Identity and access management (IAM) ensures the right principal receives the right permission for the right resource, duration and approved reason. A principal may be a person, application, service, device or workload. An identity is represented by a stable system identifier. A display name is not a reliable unique key: two employees may share a name and one person may change names. Reusing a deleted identity's ID can also corrupt historical records. Our tables use fictional codes such as U01, S01 and R01.\n\nIdentification is a claim about who the subject is. Authentication verifies that identity using suitable proof. Authorization is a separate decision about whether an action on a resource is permitted. A successful login does not imply the right to read every document. A role catalogue defines grant policy, but enforcement must occur at the resource boundary rather than only in the interface. The IAM engineer designs and maintains these processes with resource owners and security teams."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Инвентаризация и ответственность",
+            "en": "Inventory and ownership"
+          },
+          "text": {
+            "ru": "Представьте внутренний портал: ресурс FIN отвечает за финансовые документы, HELP — за заявки поддержки, BUILD — за отчёты сборки. У FIN есть владелец, утверждающий правила доступа; у сервисной идентичности S01 — технический владелец, отвечающий за её назначение и обслуживание. Эти роли владельцев не означают, что владелец должен иметь любые системные привилегии. Для каждой идентичности зафиксируйте тип, статус, срок жизни, владельца и связанные роли. Для каждого разрешения — субъект, ресурс, действие, дату выдачи и основание. Устаревший реестр бесполезен: доступ может реально существовать после того, как в таблице он считается отозванным. Поэтому сравнивайте заявленный и наблюдаемый статус.\n\nНедостающий владелец является пробелом ответственности. Его нельзя автоматически заполнять именем случайного администратора. Состояние «неизвестно» отличается от «отсутствует»: если источник не предоставил сведения, нужно уточнение. В этом курсе мы моделируем политику и анализируем синтетические реестры на Python. Это не система выдачи реальных аккаунтов. В первом упражнении задача заключается в поиске неполных активных записей; неактивные мы учитываем в архиве, но не включаем в заданную очередь исправления. В профессиональной работе отдельно проверяйте удержание архивных событий и законные сроки хранения.",
+            "en": "Imagine an internal portal: FIN contains financial documents, HELP support requests and BUILD build reports. FIN has a resource owner who approves access rules; service identity S01 has a technical owner responsible for its purpose and maintenance. Ownership does not imply unrestricted system privilege. Record identity type, status, lifetime, owner and roles. Each grant records principal, resource, action, issue date and business justification. A stale inventory is of little use: actual permissions can survive after the catalogue says they were revoked. Compare declared and observed state.\n\nAn absent owner is an accountability gap; do not invent an administrator to fill it. “Unknown” differs from “absent”: missing source information requires clarification. This course models policy and analyzes synthetic rosters in Python, not issuing real accounts. The first exercise finds incomplete active records; inactive entries remain in the archive but are excluded from this remediation queue. In professional work, assess retention of archival events and applicable data-retention requirements separately."
+          }
+        },
+        {
+          "id": "video",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-implement-and-manage-user-identities/",
+          "title": {
+            "ru": "Microsoft Learn SC-300 — Implement and manage user identities (видеоурок / video lesson)",
+            "en": "Microsoft Learn SC-300 — Implement and manage user identities (видеоурок / video lesson)"
+          }
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/entra/id-governance/identity-governance-overview",
+          "title": {
+            "ru": "Microsoft Entra ID Governance",
+            "en": "Microsoft Entra ID Governance"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Реестр назначений может содержать ссылку на субъект, которого нет в текущей выгрузке каталога. Такая строка называется нарушением ссылочной целостности: одна таблица указывает на ID из другой, а там соответствующей записи нет. Она не доказывает, что субъект удалён; каталог может быть неполным. Иначе обрабатывается известный субъект с признаком inactive — его запись присутствует, но текущие назначения требуют проверки на соответствие состоянию. В Python разумно пользоваться словарём subject_id → active и проверять отдельно наличие ключа и значение признака. Оформляйте два разных списка для владельцев, не применяя исправления автоматически.",
+            "en": "A grant register may reference a principal absent from the current directory export. This is a referential-integrity discrepancy: a key points to a row missing from another table. It does not prove deletion because the directory could be incomplete. A known inactive principal is a different case: its record exists but grants need lifecycle review. Map subject_id to active and check key existence separately from its value. Create two different owner review queues without automatically applying changes."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Назначения, идентичности и ресурсная ответственность",
+            "en": "Assignments, identities and resource ownership"
+          },
+          "text": {
+            "ru": "\nВ реестре IAM полезно разделять три самостоятельные сущности: каталог субъектов, каталог ресурсов и таблицу назначений. Каталог субъектов отвечает на вопрос, кто или что выполняет операции, имеет ли идентичность активный жизненный цикл и кто за неё отвечает. Каталог ресурсов описывает защищаемый объект, его назначение и уполномоченного владельца. Таблица назначений связывает субъект с ролью или конкретным разрешением, областью и основанием. Такой ключевой раздел позволяет не дублировать сведения о владельце в каждой строке роли и обнаруживать ссылки на отсутствующие записи. Владелец учётной записи и владелец ресурса могут быть разными: например, служебной идентичностью управляет команда сборки, а читаемый документ принадлежит финансовой команде. Выдача права требует соответствующего согласованного процесса; знание ID владельца не является универсальным разрешением.\n\nРассмотрим учебный каталог: U20 — активный пользователь с владельцем PEOPLE; S20 — активная машинная идентичность с владельцем BUILD; ресурс R5 принадлежит FIN; назначения P1 связывает U20 с R5 и ролью view, P2 связывает S20 с R8, который отсутствует в текущей выгрузке ресурсов. В P2 не нужно сразу заменять R8 на похожий R5. Это нарушение ссылочной целостности между таблицами или пробел выгрузки, требующее уточнения. Если S20 всё ещё активен, его статус независимо подтверждён. Отсутствие ресурса в снимке не означает, что права S20 на R8 удалены. При формировании инвентаря покажите назначение P2, оба доступных ключа и неизвестного владельца R8.\n\nЕщё одна типичная ошибка — использовать имя человека или название сервиса вместо устойчивого ID. В переименованном объекте название изменится, но назначение может продолжать действовать. Исторические карточки должны сохранять прежнее отображаемое название отдельно от стабильного ключа. В самостоятельной работе составьте карту связей по предоставленным трём таблицам: активные субъекты, назначения с неизвестным ресурсом и субъекты без ответственного. Указывайте, чьё решение нужно для каждого вида пробела, и какие сведения позволят проверить его после изменений. Защитная сверка инвентаря подготавливает предложение владельцам, но не исполняет назначения и отзывы.",
+            "en": "An IAM inventory benefits from three separate entities: identity directory, resource catalogue and assignment ledger. The identity directory identifies who or what acts, whether its lifecycle is active and who is responsible for it. The resource catalogue identifies the protected object, purpose and accountable owner. The assignment ledger connects a principal to a role or permission, scope and approved rationale. Keeping these entities distinct avoids repeating ownership fields in every role grant and helps identify references to missing records. Identity ownership and resource ownership can differ: a build team may administer a service identity while the finance team owns a document it needs. Granting access follows the applicable approved process; knowing an owner’s ID is not blanket permission.\n\nConsider a fictional directory: U20 is an active user owned by PEOPLE; S20 is an active workload identity owned by BUILD; resource R5 belongs to FIN. Grant P1 links U20 with R5 and a view role, while P2 links S20 to R8, absent from the current resource export. Do not replace R8 with the apparently similar R5. This is a referential-integrity problem or an export gap needing clarification. S20’s independently recorded active status remains valid. Absence of R8 from the snapshot does not prove that S20 access to R8 was removed. Include P2, both available keys and unresolved R8 ownership in the inventory review.\n\nAnother common error is using display names instead of stable IDs. A renamed object may keep its existing grant despite changed presentation. Historical records preserve the earlier name separately from the durable key. In independent practice create a relationship map from supplied directories and ledger: active principals, grants referencing unknown resources and principals missing ownership. State whose decision is needed for each gap class and which evidence would verify it after approved changes. Inventory reconciliation prepares recommendations to owners; it does not perform grants or removals."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Оформите инвентаризацию E1–E2 как таблицу ID назначения, субъект, статус, ресурс, ответственный и следующий контроль. Примените E3 и отдельно запишите пробел владельца, неизвестный субъект и неактивное назначение. Для каждой позиции определите, какие сведения необходимо запросить, чтобы не применять изменение только на основании неполной таблицы.",
+            "en": "Prepare an inventory from E1–E2 with grant ID, principal, status, resource, owner and next check. Apply E3 and separately identify missing ownership, unknown principal and inactive assignment. For each, describe the evidence required before making any change."
+          }
+        },
+        {
+          "id": "iam-inventory-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Различие учётных записей, ролей и сервисных идентичностей.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: Accounts, roles and service identities.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "iam-inventory-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "iNdoPleqcCY",
+          "title": {
+            "ru": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)",
+            "en": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=iNdoPleqcCY"
+        }
+      ],
+      "exercise": {
+        "id": "iam-inventory-workbench",
+        "title": {
+          "ru": "Проверка владельцев",
+          "en": "Ownership review"
+        },
+        "description": {
+          "ru": "Реализуйте missing_owners(rows). Строка — (id, kind, active, owner), где kind=user/service/guest. Возвращайте уникальные ID только активных субъектов с пустым или состоящим из пробелов owner, по алфавиту. Не изменяйте вход.",
+          "en": "Implement missing_owners(rows). Row = (id, kind, active, owner), where kind=user/service/guest. Return sorted unique IDs for active principals with an empty or whitespace-only owner. Do not mutate the input."
+        },
+        "starter": "def missing_owners(rows):\n    return []\n",
+        "solution": "def missing_owners(rows):\n    return sorted({rid for rid,kind,active,owner in rows if active and not owner.strip()})\n",
+        "hint": {
+          "ru": "Проверьте логический статус и содержимое строки owner.",
+          "en": "Check active status and the contents of owner."
+        },
+        "explanation": {
+          "ru": "Пробелы не считаются именем владельца; неактивные записи не входят в очередь.",
+          "en": "Whitespace does not count as an owner, and inactive records are excluded."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Активный без владельца",
+              "en": "Active without owner"
+            },
+            "expression": "missing_owners([(\"U1\",\"user\",True,\"\")])==[\"U1\"]"
+          },
+          {
+            "label": {
+              "ru": "Архив",
+              "en": "Inactive"
+            },
+            "expression": "missing_owners([(\"U1\",\"user\",False,\"\")])==[]"
+          },
+          {
+            "label": {
+              "ru": "Запись с владельцем",
+              "en": "Record with owner"
+            },
+            "expression": "missing_owners([(\"S1\",\"service\",True,\"ops\")])==[]"
+          },
+          {
+            "label": {
+              "ru": "Дубли и пробелы",
+              "en": "Duplicates and whitespace"
+            },
+            "expression": "missing_owners([(\"S2\",\"service\",True,\" \"),(\"G1\",\"guest\",True,\"\"),(\"G1\",\"guest\",True,\"\")])==[\"G1\",\"S2\"]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какой элемент должен подтверждать право на конкретное действие с ресурсом?",
+          "en": "What must verify permission for a particular action on a resource?"
+        },
+        "choices": [
+          {
+            "ru": "Только факт успешного входа",
+            "en": "Successful login alone"
+          },
+          {
+            "ru": "Авторизация на границе ресурса",
+            "en": "Authorization at the resource boundary"
+          },
+          {
+            "ru": "Имя пользователя",
+            "en": "Display name"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Установление личности не заменяет проверку права на действие.",
+          "en": "Identity verification does not replace authorization."
+        }
+      },
+      "transfer": {
+        "id": "iam-independent-grant-inventory",
+        "title": {
+          "ru": "Сверка назначений с каталогом",
+          "en": "Reconcile grants with identity inventory"
+        },
+        "description": {
+          "ru": "Реализуйте inventory_issues(identities, grants). identities — уникальные строки (subject_id, active), grants — (grant_id, subject_id, role), grant_id уникален. Верните {\"missing_identity\": sorted список grant_id, субъект которых отсутствует в каталоге, \"inactive_identity\": sorted список grant_id для найденных неактивных субъектов}. Активные назначения в эти очереди не включайте, пустой каталог допустим. ID сравниваются точно; ничего не меняйте. Это очередь проверки качества и согласования, а не действие над правами.",
+          "en": "Implement inventory_issues(identities, grants). identities are unique (subject_id,active) records; grants are (grant_id,subject_id,role) with unique grant IDs. Return missing_identity = sorted grant IDs for unknown principals, inactive_identity = sorted grant IDs for known inactive principals. Exclude active principals from both queues; allow an empty directory. Compare IDs exactly and make no changes. This is a review and approval queue, not an access action."
+        },
+        "starter": "def inventory_issues(identities,grants):\n    return {\"missing_identity\":[],\"inactive_identity\":[]}\n",
+        "solution": "def inventory_issues(identities,grants):\n    directory = dict(identities)\n    missing, inactive = [], []\n    for gid,subject,role in grants:\n        if subject not in directory:\n            missing.append(gid)\n        elif not directory[subject]:\n            inactive.append(gid)\n    return {\"missing_identity\":sorted(missing),\"inactive_identity\":sorted(inactive)}\n",
+        "hint": {
+          "ru": "Преобразуйте каталог в словарь; отличайте отсутствие ключа от значения False.",
+          "en": "Map the directory to a dictionary; distinguish missing keys from False."
+        },
+        "explanation": {
+          "ru": "Отсутствующий субъект и найденный неактивный субъект имеют разные основания для проверки.",
+          "en": "An absent principal and a known inactive principal require different reviews."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Известный активный субъект",
+              "en": "Known active principal"
+            },
+            "expression": "inventory_issues([(\"S\",True)],[(\"G\",\"S\",\"viewer\")])=={\"missing_identity\":[],\"inactive_identity\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Неактивный субъект",
+              "en": "Inactive principal"
+            },
+            "expression": "inventory_issues([(\"S\",False)],[(\"G\",\"S\",\"viewer\")])=={\"missing_identity\":[],\"inactive_identity\":[\"G\"]}"
+          },
+          {
+            "label": {
+              "ru": "Не найден в каталоге",
+              "en": "Unknown principal"
+            },
+            "expression": "inventory_issues([(\"S\",True)],[(\"G\",\"T\",\"viewer\")])=={\"missing_identity\":[\"G\"],\"inactive_identity\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Разные очереди и порядок",
+              "en": "Distinct queues and order"
+            },
+            "expression": "inventory_issues([(\"A\",False),(\"B\",True)],[(\"Z\",\"C\",\"read\"),(\"F\",\"A\",\"write\"),(\"B\",\"A\",\"read\"),(\"A\",\"B\",\"read\")])=={\"missing_identity\":[\"Z\"],\"inactive_identity\":[\"B\",\"F\"]}"
+          },
+          {
+            "label": {
+              "ru": "Нет каталога",
+              "en": "Empty directory"
+            },
+            "expression": "inventory_issues([], [(\"G\",\"S\",\"viewer\")])=={\"missing_identity\":[\"G\"],\"inactive_identity\":[]}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "iam-inventory-case",
+        "title": {
+          "ru": "Три идентичности и их назначения",
+          "en": "Three principals and their grants"
+        },
+        "brief": {
+          "ru": "В учебном реестре группы управления доступом найдите разные пробелы ответственности и согласуйте основания дальнейшей проверки.",
+          "en": "Find distinct accountability gaps in a fictional identity register and justify follow-up."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Субъекты",
+              "en": "E1 · Principals"
+            },
+            "content": {
+              "ru": "U5 active owner=Sales; S2 active owner=пусто; G1 inactive owner=PeopleOps.",
+              "en": "U5 active owner=Sales; S2 active owner=blank; G1 inactive owner=PeopleOps."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Назначения",
+              "en": "E2 · Grants"
+            },
+            "content": {
+              "ru": "A1 U5 reports-view; A2 S2 build-read; A3 G1 old-view; A4 X9 portal-read.",
+              "en": "A1 U5 reports-view; A2 S2 build-read; A3 G1 old-view; A4 X9 portal-read."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Политика проверки",
+              "en": "E3 · Review policy"
+            },
+            "content": {
+              "ru": "Активные идентичности должны иметь владельца. Неизвестный ID проверяется по каталогу; неактивные назначения проверяются на исполнение отзыва.",
+              "en": "Active identities need ownership. Unknown IDs are reconciled with directory; inactive grants require revocation-status review."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "У какого активного субъекта отсутствует владелец?",
+              "en": "Which active principal lacks an owner?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "U5",
+                  "en": "U5"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "S2",
+                  "en": "S2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "G1",
+                  "en": "G1"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "S2 активен и поле владельца пусто.",
+              "en": "S2 is active with blank ownership."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Что означает назначение A4?",
+              "en": "What is the correct meaning of A4?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "X9 точно удалён",
+                  "en": "X9 was definitely removed"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "X9 автоматически разрешён",
+                  "en": "X9 is automatically allowed"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "X9 не найден в данном каталоге; нужно уточнить полноту",
+                  "en": "X9 absent from this snapshot; review completeness"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Отсутствующий ID не доказывает удаление или активность.",
+              "en": "An absent ID proves neither deletion nor activity."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Что проверить у назначения A3?",
+              "en": "What should be checked for A3?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Выполнение отзыва по неактивному G1",
+                  "en": "Revocation execution for inactive G1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Выдать ещё роли",
+                  "en": "Grant more roles"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Удалить архивную историю",
+                  "en": "Erase history"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "История не должна превращаться в действующее назначение.",
+              "en": "History should not serve as an active assignment."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "iam-rbac-abac",
+      "minutes": 55,
+      "title": {
+        "ru": "Ролевой и атрибутный контроль",
+        "en": "Role- and attribute-based access control"
+      },
+      "summary": {
+        "ru": "Моделируйте наименьшие привилегии и запрет по умолчанию на безопасных таблицах.",
+        "en": "Model least privilege and default-deny with fictional tables."
+      },
+      "prerequisites": [
+        "iam-inventory"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "RBAC, ABAC и минимальные полномочия",
+            "en": "RBAC, ABAC and least privilege"
+          },
+          "text": {
+            "ru": "RBAC (Role-Based Access Control) группирует разрешения в роли, например viewer, operator и approver. Назначение роли субъекту удобно проверять и согласовывать, в отличие от длинного списка индивидуальных исключений. Но RBAC не означает, что роли должны быть широкими. Для каждой роли перечислите разрешения в терминах действия и ресурса. Если роль «viewer» нужна только для отчётов, не добавляйте в неё редактирование финансовых записей. Принцип наименьших привилегий требует ровно того объёма полномочий, который нужен для работы. Если новое действие не описано в политике, в нашей модели оно запрещено. Такой подход называется default deny — запрет по умолчанию.\n\nABAC (Attribute-Based Access Control) учитывает атрибуты субъекта, ресурса и контекста: например, подразделение сотрудника и подразделение, которому принадлежит документ. Он позволяет различать ресурсы без создания роли на каждый экземпляр документа. На практике часто сочетают RBAC и ABAC: роль разрешает вид действия, дополнительное условие ограничивает область. Важно определить, какие атрибуты доверенные, откуда берутся и что делать при их отсутствии. Неизвестный атрибут нельзя заменять универсальным разрешением. При сборе данных следует хранить только те атрибуты, которые участвуют в решении.",
+            "en": "Role-based access control (RBAC) groups permissions into roles such as viewer, operator and approver. Role assignments are easier to review and approve than long lists of individual exceptions. But roles should not be unnecessarily broad. Define permissions as resource/action pairs. A viewer role intended for reports should not edit financial records. Least privilege limits authority to the actual job requirement. If an action is absent from the model policy, deny it by default.\n\nAttribute-based access control (ABAC) uses characteristics of the principal, resource and context, such as employee department and document department. It can distinguish resource instances without introducing a role for every document. Practical policies combine RBAC and ABAC: roles permit a class of action and an additional condition limits scope. Define trusted attribute sources and how to handle missing values. An unknown attribute must not become universal permission. Keep only attributes needed for authorization."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор таблицы разрешений",
+            "en": "Working through the access matrix"
+          },
+          "text": {
+            "ru": "Пусть роль viewer разрешает действие read, а роль editor — read и write. Дополнительное правило: документ доступен только субъекту из того же подразделения. Тогда сотрудник SALES с viewer читает документ SALES, но не редактирует его; editor из IT не может читать документ SALES. При нескольких ролях объединение разрешённых действий ещё не отменяет атрибутное условие. Неизвестная роль ничего не даёт, пустое подразделение не является совпадением. Упражнение использует упрощённую схему одной области; оно не задаёт универсальный производственный IAM-движок.\n\nВместо проверки одного удачного случая составьте матрицу. Для каждого действия нужны разрешённые и запрещённые строки, для каждого подразделения — проверка совпадения и различия. Особенно важно проверить отсутствие роли и атрибута, потому что интерфейс иногда не учитывает такие состояния. Роль «admin» не становится привилегированной автоматически по названию; она должна иметь записанные разрешения и подтверждённое назначение. Аудитор сверяет политическое ожидание с наблюдаемыми результатами проверок. Если результат противоречит правилу, сначала зарегистрируйте расхождение и уточните, какая версия политики использована. Изменение реальных прав производится по отдельному согласованному процессу.",
+            "en": "A viewer role permits read; editor permits read and write. A second rule restricts documents to the principal's department. A SALES viewer can read a SALES document but cannot edit; an IT editor cannot read SALES documents. Combining permissions from multiple roles does not remove the attribute condition. Unknown roles grant nothing and a missing department never matches. This toy model is a one-scope policy, not a universal production IAM engine.\n\nBuild a matrix rather than testing just the happy path. For every action include allowed and denied cases; for departments include matches and mismatches. Check absent roles and attributes because interfaces can mishandle those states. A role called “admin” is not inherently privileged by its name: it needs documented permissions and an approved assignment. Auditors compare policy expectations with observed test results. If the result contradicts a rule, create a discrepancy record and check the policy version. Actual access changes follow a separate approved process."
+          }
+        },
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Microsoft Learn — Azure RBAC (AZ-104, episode 6)",
+            "en": "Microsoft Learn — Azure RBAC (AZ-104, episode 6)"
+          },
+          "author": "Microsoft Learn",
+          "videoId": "uk8xwyudb1k",
+          "source": "https://www.youtube.com/watch?v=uk8xwyudb1k",
+          "language": "en"
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/entra/architecture/secure-fundamentals",
+          "title": {
+            "ru": "Fundamentals of securing with Microsoft Entra ID",
+            "en": "Fundamentals of securing with Microsoft Entra ID"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Проверка матрицы доступа начинается с согласованной политики и отдельного набора наблюдаемых результатов защитных тестов. Запишите ожидаемое решение для каждой пары роль/действие, затем учтите обязательное ограничение области. Словарь с ключом-кортежем (role, action) позволяет явно выразить разрешение и запрет. При сравнении различают два типа расхождений: неожиданное разрешение создаёт вопрос о чрезмерном доступе, а неожиданный запрет нарушает требуемую функциональность. Оба требуют проверки, даже если риски различаются. В этой задаче мы анализируем уже подготовленные результаты, не пытаясь воспроизводить нарушение в чужой системе.",
+            "en": "An access-matrix audit starts with approved policy and a separate set of observed defensive-test results. Determine the expected decision for each role/action pair, then apply mandatory scope restrictions. A dictionary keyed by (role, action) represents explicit permits and denials. Comparison yields two discrepancy types: an unexpected allow raises excessive-access concerns, while unexpected deny violates required functionality. Review both even though their impacts differ. This task analyzes prepared results without attempting to reproduce a violation against another system."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Композиция ролей, исключений и областей доступа",
+            "en": "Role composition, exceptions and scope boundaries"
+          },
+          "text": {
+            "ru": "\nПолитика доступа должна заранее определить, каким образом взаимодействуют несколько правил. В простой ролевой модели допустимые действия двух ролей могут объединяться, однако дополнительные обязательные ограничения области остаются действующими независимо от числа ролей. Реальные организации иногда работают с явными условиями запрета, исключениями, временными назначениями и иерархией ресурсов. Если в документации не указано, какой результат имеет преимущество при конфликте, нельзя самостоятельно считать, что разрешение любой роли автоматически побеждает запрет. Для учебного движка используем правило, опубликованное в описании конкретной задачи, а неоднозначные условия реальной политики передаём владельцам. Это уменьшает число скрытых предположений и помогает построить проверяемую матрицу.\n\nРассмотрим условную политику: роль read разрешает просмотр сводки, role edit позволяет изменять запись, но обе роли ограничены своим подразделением. Дополнительное обязательное условие требует active=True. Пользователь U1 имеет read и edit, принадлежит подразделению QA и активен. В собственной области два действия разрешены, в чужой — оба запрещены. Пользователь U2 с той же парой ролей неактивен, поэтому даже разрешённая для QA запись не должна становиться доступной в данной модели. Идентичность U3 с пустым подразделением не получает универсальную область доступа. Если неизвестна связь пользователя U3 с ресурсом, результатом независимой приёмки будет либо заданное политикой безопасное решение, либо неизвестность при отсутствии утверждённого правила; эти случаи нужно отличать.\n\nМатрицу проверки удобно создать заранее, до изучения результатов защитных тестов: сочетания известной и неизвестной роли, разрешённого и запрещённого действия, совпадающей и иной области, активного и отключённого статуса. Проверяйте, что ожидаемое allow соответствует утверждённым требованиям и обеспечивается легитимная функция, а ожидаемое deny связано с конкретным ограничением. Если после изменения пользовательская роль перестала выполнять положительный сценарий, это тоже регрессия, даже если все отрицательные сценарии стали завершаться запретом. В самостоятельном упражнении разберите предоставленные наблюдения в обеих категориях, сохраните версию политики, ID тестов и ожидаемые результаты. Не делайте реальных попыток доступа; цель заключается в профессиональной оценке защитной ведомости и рекомендациях владельцу.",
+            "en": "An access policy must define in advance how its separate rules combine. In a simple role model, permissions from several roles may form a union, while mandatory scope conditions still apply regardless of the number of roles. Real organizations may add explicit denies, exceptions, time-limited assignments and resource hierarchies. If policy does not define precedence for conflicting rules, do not simply assume any role grant overrides a deny. Use the rule stated in the toy specification; refer ambiguous real policy to its owner. Explicit composition makes underlying assumptions visible and this supports a reproducible test matrix.\n\nSuppose a fictional policy has a read role for viewing summaries and an edit role for changing records, but both are limited to the same department. A mandatory condition also requires active=True. Principal U1 holds both roles, belongs to QA and is active. Both actions may be permitted in its own scope, while both are denied in other departments. U2 holds the same roles but is inactive, so even its own-scope operations may not be allowed under this model. U3 has no department and does not gain universal scope because an attribute is missing. If the link between principal and resource is unknown, distinguish the safe outcome explicitly specified by policy from an unresolved acceptance result when no approved policy expectation exists.\n\nConstruct the validation matrix before inspecting control outcomes: known versus unknown roles, allowed versus denied actions, matching versus different scopes, and active versus disabled subjects. Verify that expected allow supports legitimate function under approved requirements and expected deny enforces a concrete boundary. If a policy change causes a legitimate positive case to fail, that is a control regression even if all negative cases now deny. In the independent exercise review supplied observations in both categories and preserve policy revision, test IDs and expected results. This is an evidence assessment, not an attempt to access any actual resource; the deliverable is an explained control ledger and recommendations to its accountable owner."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Разверните E1 в ожидаемую матрицу T1–T4 и добавьте по одной строке для отсутствующей роли и неизвестной области. По предоставленным результатам отметьте только подтверждённые несоответствия, остальные новые строки оставьте ожидающими проверки. Объясните владельцу разницу между чрезмерным разрешением и неожиданным запретом и составьте план регрессионной проверки.",
+            "en": "Expand E1 into the expected matrix for T1–T4 and add one missing-role case and one unknown-scope case. Mark only discrepancies supported by supplied results; leave new rows awaiting validation. Explain excessive permission versus unexpected denial and draft a regression verification plan."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "iam-policy-workbench",
+        "title": {
+          "ru": "Модель наименьших прав",
+          "en": "Least-privilege model"
+        },
+        "description": {
+          "ru": "Реализуйте allowed(roles, subject_dept, resource_dept, action, grants). grants — словарь role -> список разрешённых действий. Возвращайте True, если оба подразделения не пустые, совпадают точно, и хотя бы одна известная роль явно разрешает действие. Иначе False. Не добавляйте особый случай для названия роли.",
+          "en": "Implement allowed(roles, subject_dept, resource_dept, action, grants). grants maps role to permitted actions. Return True only if both departments are non-empty and equal exactly, and at least one known role explicitly permits the action. Otherwise False. No special cases for role names."
+        },
+        "starter": "def allowed(roles, subject_dept, resource_dept, action, grants):\n    return False\n",
+        "solution": "def allowed(roles, subject_dept, resource_dept, action, grants):\n    return bool(subject_dept and resource_dept and subject_dept == resource_dept and any(action in grants.get(role,[]) for role in roles))\n",
+        "hint": {
+          "ru": "Сначала примените обязательное условие области, затем проверьте явные назначения.",
+          "en": "Apply the mandatory scope condition before checking explicit grants."
+        },
+        "explanation": {
+          "ru": "Объединение разрешений ролей ограничено атрибутной политикой.",
+          "en": "Combined role permissions remain constrained by attribute policy."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Разрешённое чтение",
+              "en": "Allowed read"
+            },
+            "expression": "allowed([\"viewer\"],\"SALES\",\"SALES\",\"read\",{\"viewer\":[\"read\"]}) is True"
+          },
+          {
+            "label": {
+              "ru": "Запрещённая запись",
+              "en": "Denied write"
+            },
+            "expression": "allowed([\"viewer\"],\"SALES\",\"SALES\",\"write\",{\"viewer\":[\"read\"]}) is False"
+          },
+          {
+            "label": {
+              "ru": "Чужая область",
+              "en": "Different scope"
+            },
+            "expression": "allowed([\"editor\"],\"IT\",\"SALES\",\"read\",{\"editor\":[\"read\",\"write\"]}) is False"
+          },
+          {
+            "label": {
+              "ru": "Пустой атрибут",
+              "en": "Missing department"
+            },
+            "expression": "allowed([\"editor\"],\"\",\"\",\"write\",{\"editor\":[\"write\"]}) is False"
+          },
+          {
+            "label": {
+              "ru": "Неизвестная роль",
+              "en": "Unknown role"
+            },
+            "expression": "allowed([\"admin\"],\"IT\",\"IT\",\"read\",{}) is False"
+          },
+          {
+            "label": {
+              "ru": "Несколько ролей",
+              "en": "Multiple roles"
+            },
+            "expression": "allowed([\"viewer\",\"editor\"],\"IT\",\"IT\",\"write\",{\"viewer\":[\"read\"],\"editor\":[\"write\"]}) is True"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Сотрудник имеет роль editor, но ресурс относится к другому отделу; ABAC требует совпадения. Что вернуть?",
+          "en": "A principal has editor, but the resource belongs to another department and ABAC requires a match. What is the result?"
+        },
+        "choices": [
+          {
+            "ru": "Разрешить, так как роль сильнее",
+            "en": "Allow because the role is stronger"
+          },
+          {
+            "ru": "Запретить по атрибутному условию",
+            "en": "Deny by the attribute condition"
+          },
+          {
+            "ru": "Всегда спрашивать браузер",
+            "en": "Always ask the browser"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Разрешение роли не отменяет обязательное условие области действия.",
+          "en": "A role grant does not override the mandatory scope condition."
+        }
+      },
+      "transfer": {
+        "id": "iam-independent-matrix-audit",
+        "title": {
+          "ru": "Сверка защитной матрицы с результатами тестов",
+          "en": "Audit an access matrix against control-test results"
+        },
+        "description": {
+          "ru": "Напишите discrepancies(policy, tests). policy — уникальные записи (role, action, permit), tests — (test_id, role, action, same_scope, observed_allow), ID тестов уникальны; признаки булевы. Ожидание=True ровно когда политика явно разрешает пару role/action и same_scope=True; отсутствующая пара означает False. Верните {\"unexpected_allow\": sorted test_id с ожиданием False и наблюдением True, \"unexpected_deny\": sorted test_id с ожиданием True и наблюдением False}. Не изменяйте политику, результаты или права. Это разбор предоставленных защитных тестов.",
+          "en": "Implement discrepancies(policy,tests). policy has unique (role,action,permit) entries; tests has (test_id,role,action,same_scope,observed_allow) records with unique IDs; flags are boolean. Expect True exactly when policy explicitly allows the role/action pair and same_scope=True; absent pair means False. Return unexpected_allow = sorted IDs for expected False/observed True; unexpected_deny = sorted IDs for expected True/observed False. Do not alter policies, test results or grants. This analyzes supplied control tests."
+        },
+        "starter": "def discrepancies(policy,tests):\n    return {\"unexpected_allow\":[],\"unexpected_deny\":[]}\n",
+        "solution": "def discrepancies(policy,tests):\n    rules={(role,action):permit for role,action,permit in policy}\n    out={\"unexpected_allow\":[],\"unexpected_deny\":[]}\n    for tid,role,action,same_scope,observed in tests:\n        expected=bool(rules.get((role,action),False) and same_scope)\n        if observed and not expected:\n            out[\"unexpected_allow\"].append(tid)\n        elif expected and not observed:\n            out[\"unexpected_deny\"].append(tid)\n    return {key:sorted(values) for key,values in out.items()}\n",
+        "hint": {
+          "ru": "Индексируйте политику кортежем (role, action); отдельно сравните ожидание и наблюдение.",
+          "en": "Index policy by a (role, action) tuple and compare expected and observed decisions."
+        },
+        "explanation": {
+          "ru": "Несоответствие может быть чрезмерным разрешением либо неожиданным запретом; фиксируйте оба вида.",
+          "en": "A discrepancy may grant too much or deny an expected action; retain both kinds."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Подтверждённое разрешение",
+              "en": "Expected allow"
+            },
+            "expression": "discrepancies([(\"reader\",\"read\",True)],[(\"T\",\"reader\",\"read\",True,True)])=={\"unexpected_allow\":[],\"unexpected_deny\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Неожиданное разрешение",
+              "en": "Unexpected allow"
+            },
+            "expression": "discrepancies([(\"reader\",\"read\",True)],[(\"T\",\"reader\",\"read\",False,True)])[\"unexpected_allow\"]==[\"T\"]"
+          },
+          {
+            "label": {
+              "ru": "Неожиданный запрет",
+              "en": "Unexpected deny"
+            },
+            "expression": "discrepancies([(\"reader\",\"read\",True)],[(\"T\",\"reader\",\"read\",True,False)])[\"unexpected_deny\"]==[\"T\"]"
+          },
+          {
+            "label": {
+              "ru": "Пара отсутствует или явный запрет",
+              "en": "Absent pair or explicit denial"
+            },
+            "expression": "discrepancies([(\"r\",\"write\",False)],[(\"Z\",\"r\",\"unknown\",True,True),(\"A\",\"r\",\"write\",True,True)])[\"unexpected_allow\"]==[\"A\",\"Z\"]"
+          },
+          {
+            "label": {
+              "ru": "Два разных вида расхождения",
+              "en": "Two mismatch types"
+            },
+            "expression": "discrepancies([(\"r\",\"read\",True)],[(\"B\",\"r\",\"read\",True,False),(\"C\",\"r\",\"read\",False,True),(\"A\",\"r\",\"read\",True,False)])=={\"unexpected_allow\":[\"C\"],\"unexpected_deny\":[\"A\",\"B\"]}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "iam-rbac-abac-case",
+        "title": {
+          "ru": "Проверка матрицы учебного портала",
+          "en": "Fictional portal access-matrix review"
+        },
+        "brief": {
+          "ru": "Проверьте предоставленные результаты защитных тестов, сравнивая их с опубликованной ролевой и атрибутной политикой.",
+          "en": "Compare supplied defensive test results against published role and attribute requirements."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Политика",
+              "en": "E1 · Policy"
+            },
+            "content": {
+              "ru": "viewer разрешает read; editor — read, write. Для обоих обязательна совпадающая область подразделения. Иных прав нет.",
+              "en": "viewer allows read; editor allows read, write. Both require matching department scope. No other rights."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Контрольные тесты",
+              "en": "E2 · Control tests"
+            },
+            "content": {
+              "ru": "T1 viewer read same scope → allow. T2 editor write other scope → allow. T3 editor write same scope → deny. T4 viewer write same scope → deny.",
+              "en": "T1 viewer read same scope → allow. T2 editor write other scope → allow. T3 editor write same scope → deny. T4 viewer write same scope → deny."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Правило обработки",
+              "en": "E3 · Handling requirements"
+            },
+            "content": {
+              "ru": "Результаты уже подготовлены; повторная проверка после исправления должна охватить разрешённые и запрещённые случаи.",
+              "en": "Results are already prepared; post-remediation verification must include allowed and denied cases."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какой тест показывает неожиданное разрешение?",
+              "en": "Which test shows an unexpected allow?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "T2",
+                  "en": "T2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "T1",
+                  "en": "T1"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "T4",
+                  "en": "T4"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "У editor допустимое действие, но нарушено обязательное условие области.",
+              "en": "The action is role-allowed but required scope does not match."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Какой тест показывает неожиданный запрет?",
+              "en": "Which test shows an unexpected deny?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "T4",
+                  "en": "T4"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "T3",
+                  "en": "T3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "T2",
+                  "en": "T2"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Editor с совпадающей областью должен иметь write.",
+              "en": "Editor in matching scope should have write."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Какая стратегия повторного контроля правильна?",
+              "en": "Which follow-up verification approach is correct?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Проверять только один удачный тест",
+                  "en": "Test one successful case only"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Полностью отказаться от проверки области",
+                  "en": "Remove scope checks"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Проверить как ожидаемые разрешения, так и ожидаемые запреты",
+                  "en": "Check both expected allows and expected denials"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Оба типа расхождения важны и требуют проверки после согласованного исправления.",
+              "en": "Both discrepancy classes matter and require post-fix validation."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "iam-mfa-policy",
+      "minutes": 55,
+      "title": {
+        "ru": "MFA и уровень доверия",
+        "en": "MFA and authentication assurance"
+      },
+      "summary": {
+        "ru": "Отличайте факторы и устойчивость к фишингу, моделируйте условия дополнительной проверки.",
+        "en": "Distinguish factors and phishing resistance; model step-up requirements."
+      },
+      "prerequisites": [
+        "iam-rbac-abac"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Факторы и надёжность",
+            "en": "Factors and assurance"
+          },
+          "text": {
+            "ru": "Многофакторная аутентификация (MFA) требует подтверждения более чем одной категории факторов: что субъект знает, чем владеет и кем является. Два пароля относятся к одной категории — знаниям — поэтому не делают вход многофакторным. Категория фактора и технология подтверждения тоже различаются: одноразовый код действительно может подтверждать владение, но не всякая реализация защищена от обмана пользователя. Устойчивые к фишингу методы используют криптографическое связывание подтверждения с подлинным сервисом. Важно не только включить MFA в настройках, но выбрать подходящие средства, защитить процесс регистрации и восстановления и проверить, соблюдает ли политика требуемый уровень.\n\nNIST SP 800-63B описывает уровни уверенности аутентификации (AAL) и связанные требования. В этой учебной модели мы не реализуем и не сертифицируем ни один уровень AAL. Вместо этого рассматриваем переданные авторизованным источником логические признаки: успешно пройдена MFA, используется устойчивый к фишингу метод, управляется устройство. Значение таких признаков определяет доверенный сервис аутентификации, а не произвольный пользовательский параметр. Не доверяйте утверждению браузера «mfa=true», если оно не подтверждено доверенной границей.",
+            "en": "Multi-factor authentication (MFA) uses more than one factor category: something the principal knows, possesses or is. Two passwords are both knowledge and do not create MFA. Factor category and proof technology also differ: a one-time code can establish possession but not every implementation resists deception of the user. Phishing-resistant methods cryptographically bind authentication to the genuine service. Enabling MFA is only part of the job: select appropriate authenticators, secure enrollment and recovery, and verify the required assurance policy.\n\nNIST SP 800-63B describes authentication assurance levels (AALs) and their requirements. This exercise neither implements nor certifies any AAL. It uses boolean evidence from an authorized source: MFA was completed, a phishing-resistant method was used, and a managed device is present. Such assertions come from a trusted authentication service, not an arbitrary user parameter. Do not trust an unverified browser claim such as “mfa=true.”"
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Условия дополнительной проверки",
+            "en": "Step-up and recovery decisions"
+          },
+          "text": {
+            "ru": "В условном сервисе внутренние отчёты доступны только активным пользователям после MFA; административный раздел дополнительно требует устойчивого к фишингу метода и управляемого устройства. Обычный и административный доступ отличаются критичностью, поэтому набор условий различается. Признак «пользователь активен» — базовое условие: отключённая идентичность не получает доступ независимо от остальных проверок. Неизвестный уровень риска или состояние устройства следует обрабатывать по опубликованной политике с безопасным исходом, а не угадывать.\n\nПроверочные случаи включают нормальный вход, вход без MFA, MFA с методом, который не соответствует повышенному требованию, и отключённую идентичность. В рабочей системе нужно также предусмотреть безопасное восстановление, проверку полномочий сотрудников поддержки, отзыв прежних средств аутентификации и регистрацию событий изменения методов. Удобство пользователю важно, но восстановление не должно создавать более слабый путь к привилегированным ресурсам; решение о восстановлении проходит согласованный процесс. В лаборатории мы только вычисляем статус записи, не запускаем процедуру входа. Результат функции означает соответствие нашей небольшой политике и не является доказательством полноценной защиты конкретной системы.",
+            "en": "A fictional internal report service permits active users after MFA. Its administrative area also requires a phishing-resistant method and managed device. Ordinary and high-privilege access have different impact, so their conditions differ. “Active” is mandatory: a disabled principal receives no access regardless of the other assertions. Apply the published policy to unknown risk or device state, rather than guessing.\n\nTest ordinary access, missing MFA, MFA that does not meet elevated requirements and disabled identities. A working system must also address secure recovery, help-desk authority, revocation of replaced authenticators and logging of method changes. Usability matters, but recovery should not create a weaker path to privileged resources; recovery decisions follow an approved process. In the lab we compute a policy status only; no login is attempted. A function result establishes conformance to this small policy and does not establish full security of a particular system."
+          }
+        },
+        {
+          "id": "video",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-implement-authentication-and-access-management/",
+          "title": {
+            "ru": "Microsoft Learn SC-300 — Implement authentication and access management (видеоурок / video lesson)",
+            "en": "Microsoft Learn SC-300 — Implement authentication and access management (видеоурок / video lesson)"
+          }
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+          "title": {
+            "ru": "NIST SP 800-63B-4 — Authentication and Authenticator Management",
+            "en": "NIST SP 800-63B-4 — Authentication and Authenticator Management"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Кроме оценки единичного входа IAM-инженеру нужен отчёт о подготовленности сотрудников к заявленной политике. Реестр может сообщить, заведён ли соответствующий метод и удовлетворяет ли он требованиям устойчивости. Не путайте этот факт с доказательством, что при каждом входе политика действительно применяется: это требует журналов и защитной проверки. Для планирования выделяют активных субъектов, на которых распространяются повышенные требования, и отдельно считают готовых и ожидающих устранения пробелов. Разбивка по группам помогает выбрать владельца плана. Если группа не имеет затронутых субъектов, она не влияет на знаменатель отчёта по этой политике.",
+            "en": "Besides evaluating a login, IAM engineers need a readiness report for the intended policy. The directory may indicate whether an eligible authenticator is enrolled and whether it meets resistance requirements. This does not prove that the policy is enforced for every authentication; logs and defensive validation are needed. Planning counts active principals within elevated policy and separates readiness from gaps. Group breakdown supports ownership. A group with no affected principal does not contribute to the policy denominator."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Раздельные доказательства регистрации, проверки и политики",
+            "en": "Separate enrollment, authentication and policy evidence"
+          },
+          "text": {
+            "ru": "\nНаличие MFA в карточке идентичности может отражать разные состояния: метод зарегистрирован, метод допускается определённой политикой, метод успешно использован во время конкретной сессии или подтверждено, что требуемая проверка применяется к каждому обращению выбранной категории. Эти признаки нельзя использовать как взаимозаменяемые. Регистрация показывает, что у идентичности есть связанное средство подтверждения; результат входа фиксирует факт проверки в определённой сессии; ведомость политики описывает обязательное условие для нужной области. Инженер проверяет соответствие версии политики и времени сессии, применимость атрибута и наличие результата контрольных случаев. Нельзя по одной общей отметке «MFA включена» объявлять все привилегированные операции защищёнными.\n\nДопустим, в учебном каталоге U1 имеет зарегистрированное устойчивое средство, U2 зарегистрировал одноразовые коды, U3 ещё не зарегистрировал метод. Политика P1 определяет повышенные требования к административному разделу. Отдельный журнал сессий J1 содержит подтверждённый результат MFA для U1, но отсутствует результат проверки устойчивости метода в данной сессии. Реестр регистрации поддерживает вывод о готовности U1 в определённых условиях, однако J1 не удостоверяет, что все условия P1 были выполнены. Для U2 требуется установить допустимость метода относительно P1, а U3 нуждается в согласованном процессе первичной регистрации. Не заменяйте неизвестный результат доказательством несанкционированной активности: есть пробел в контроле либо в сведениях.\n\nОсобую роль играет восстановление доступа после потери устройства. Владелец процесса должен определить, кто проверяет полномочия заявителя, кто принимает решение о регистрации замены и какие записи подтверждают завершение. В учебных требованиях не нужно воспроизводить реальные процедуры входа; оцените, предусмотрены ли независимое подтверждение, отзыв заменённого средства и контроль истории изменений. Для отчёта о готовности посчитайте отдельно количество активных субъектов под политикой, имеющих соответствующие методы, и количество с ещё не подтверждённым состоянием. В самостоятельной задаче сохраняйте версии источников и основания каждого статуса. После утверждённого обновления сравните новый реестр по тем же критериям и отдельно проверьте предоставленные контрольные результаты. Это помогает владельцу увидеть реальную подготовленность без необоснованных гарантий безопасности.",
+            "en": "An MFA indicator on an identity record may represent several distinct conditions: a method is enrolled, that method complies with the intended policy, authentication succeeded during a particular session, or tests establish enforcement for every request in a specified class. These assertions are not interchangeable. Enrollment establishes a bound authenticator; a session log records a specific successful check; the policy ledger specifies mandatory requirements. The engineer verifies effective policy revision, session time, attribute relevance and control-test evidence. A generic “MFA enabled” flag does not justify declaring all privileged operations protected.\n\nSuppose fictional U1 has a registered phishing-resistant method, U2 enrolled one-time codes and U3 lacks enrollment. Policy P1 sets elevated requirements for the administrative area. An independent session log J1 confirms MFA for U1 but lacks the resistance assertion for that session. Enrollment supports some readiness conclusions; J1 does not establish full P1 enforcement. U2’s method must be reviewed against P1; U3 needs an approved enrollment process. An unknown outcome is a control or evidence gap, not proof of unauthorized activity.\n\nAccess recovery after loss of a device is another independent control. The process owner defines who verifies the claimant’s entitlement, who authorizes replacement enrollment and which records confirm completion. Rather than exercising real authentication procedures in this toy task, check whether independent approval, revocation of replaced credentials and audit history are required. For readiness reporting count active principals in scope, those with compliant registered methods and those whose status is unverified. Preserve source revisions and rationale for each status. After an approved update, assess the new roster under the same criteria and separately validate supplied control-test outcomes. This lets the owner understand readiness without unsupported guarantees about the security of every specific session."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Составьте таблицу по U1–U3: требуемые признаки, фактические утверждения, итог и объяснение. Отдельно опишите, какие доказательства нужны для проверки фактического применения политики, как задокументировать процесс восстановления и кто отвечает за устранение каждого пробела. Не смешивайте наличие метода в реестре и успешную авторизацию.",
+            "en": "Create a U1–U3 table with required flags, observed assertions, outcome and explanation. Separately describe evidence needed to validate actual enforcement, how to document recovery and who owns each readiness gap. Distinguish an enrolled authenticator from successful authorization."
+          }
+        },
+        {
+          "id": "iam-mfa-policy-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Аутентификация и дополнительные факторы.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: Authentication and additional factors.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "iam-mfa-policy-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "David J. Malan, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        }
+      ],
+      "exercise": {
+        "id": "iam-assurance-workbench",
+        "title": {
+          "ru": "Оценка условий входа",
+          "en": "Evaluate authentication conditions"
+        },
+        "description": {
+          "ru": "Реализуйте decision(active, mfa, resistant, managed, area). Все признаки булевы и предоставлены доверенным источником учебных данных. Если active=False или area отличный от \"reports\",\"admin\", вернуть \"deny\". Для reports нужен mfa; для admin нужны mfa,resistant,managed. Если нужных признаков нет, \"step-up\", иначе \"allow\".",
+          "en": "Implement decision(active, mfa, resistant, managed, area). Boolean evidence comes from a trusted fictional source. If inactive or area not reports/admin, return deny. reports requires MFA; admin requires MFA, phishing resistance and managed device. Missing requirements return step-up; otherwise allow."
+        },
+        "starter": "def decision(active,mfa,resistant,managed,area):\n    return \"deny\"\n",
+        "solution": "def decision(active,mfa,resistant,managed,area):\n    if not active or area not in {\"reports\",\"admin\"}:\n        return \"deny\"\n    if not mfa or (area==\"admin\" and not(resistant and managed)):\n        return \"step-up\"\n    return \"allow\"\n",
+        "hint": {
+          "ru": "Обязательные запреты проверьте перед требованиями области.",
+          "en": "Check mandatory denials before area requirements."
+        },
+        "explanation": {
+          "ru": "Повышенные требования дополняют MFA, не заменяя его.",
+          "en": "Elevated requirements supplement MFA, not replace it."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Обычный доступ",
+              "en": "Ordinary access"
+            },
+            "expression": "decision(True,True,False,False,\"reports\")==\"allow\""
+          },
+          {
+            "label": {
+              "ru": "Необходима MFA",
+              "en": "MFA required"
+            },
+            "expression": "decision(True,False,True,True,\"admin\")==\"step-up\""
+          },
+          {
+            "label": {
+              "ru": "Проверка устойчивости",
+              "en": "Resistance requirement"
+            },
+            "expression": "decision(True,True,False,True,\"admin\")==\"step-up\""
+          },
+          {
+            "label": {
+              "ru": "Неуправляемое устройство",
+              "en": "Unmanaged device"
+            },
+            "expression": "decision(True,True,True,False,\"admin\")==\"step-up\""
+          },
+          {
+            "label": {
+              "ru": "Отключён и неизвестная область",
+              "en": "Disabled and unknown area"
+            },
+            "expression": "decision(False,True,True,True,\"admin\")==\"deny\" and decision(True,True,True,True,\"other\")==\"deny\""
+          },
+          {
+            "label": {
+              "ru": "Все условия выполнены",
+              "en": "All conditions met"
+            },
+            "expression": "decision(True,True,True,True,\"admin\")==\"allow\""
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Два различных пароля — это два фактора?",
+          "en": "Are two different passwords two factors?"
+        },
+        "choices": [
+          {
+            "ru": "Да, если оба длинные",
+            "en": "Yes, if both are long"
+          },
+          {
+            "ru": "Нет, они относятся к одной категории знания",
+            "en": "No, they are both knowledge"
+          },
+          {
+            "ru": "Да, если их ввести с разных устройств",
+            "en": "Yes, if entered on separate devices"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "MFA различает категории факторов, а не количество полей ввода.",
+          "en": "MFA distinguishes factor categories, not the number of input fields."
+        }
+      },
+      "transfer": {
+        "id": "iam-independent-assurance-coverage",
+        "title": {
+          "ru": "Отчёт о покрытии повышенных требований",
+          "en": "Elevated assurance coverage report"
+        },
+        "description": {
+          "ru": "Реализуйте assurance_report(rows). Строка — (subject_id, group, active, required, enrolled, resistant); ID уникальны, признаки булевы. Для каждой группы, в которой есть active=True и required=True, верните {\"required\": их число, \"ready\": число среди них с enrolled=True и resistant=True, \"review_ids\": отсортированный список ID остальных}. Субъекты, для которых повышенное требование не установлено или они неактивны, не входят в этот расчёт. Группа без требуемых активных субъектов отсутствует в результате. Это проверка подготовленности по реестру, а не оценка конкретного входа.",
+          "en": "Implement assurance_report(rows). Each row = (subject_id,group,active,required,enrolled,resistant), unique ID and boolean flags. For each group containing active=True and required=True principals, return required = count, ready = count with both enrolled and resistant, review_ids = sorted remaining IDs. Exclude inactive or non-required principals from the calculation. Groups with no active required principals are absent. This checks recorded readiness, not a specific login."
+        },
+        "starter": "def assurance_report(rows):\n    return {}\n",
+        "solution": "def assurance_report(rows):\n    out={}\n    for uid,group,active,required,enrolled,resistant in rows:\n        if not (active and required):\n            continue\n        item=out.setdefault(group,{\"required\":0,\"ready\":0,\"review_ids\":[]})\n        item[\"required\"]+=1\n        if enrolled and resistant:\n            item[\"ready\"]+=1\n        else:\n            item[\"review_ids\"].append(uid)\n    for item in out.values():\n        item[\"review_ids\"].sort()\n    return out\n",
+        "hint": {
+          "ru": "Сначала отберите активных субъектов с обязательной политикой; далее отдельно считайте готовых и IDs проверки.",
+          "en": "Filter active principals with required policy, then count ready and IDs needing review."
+        },
+        "explanation": {
+          "ru": "Зарегистрированный метод и его соответствие повышенной политике — разные признаки.",
+          "en": "Enrollment and compliance with elevated policy are distinct assertions."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Готовый субъект",
+              "en": "Ready principal"
+            },
+            "expression": "assurance_report([(\"U\",\"ops\",True,True,True,True)])=={\"ops\":{\"required\":1,\"ready\":1,\"review_ids\":[]}}"
+          },
+          {
+            "label": {
+              "ru": "Метод не соответствует требованию",
+              "en": "Method does not comply"
+            },
+            "expression": "assurance_report([(\"U\",\"ops\",True,True,True,False)])[\"ops\"]=={\"required\":1,\"ready\":0,\"review_ids\":[\"U\"]}"
+          },
+          {
+            "label": {
+              "ru": "Не завершена регистрация",
+              "en": "Enrollment incomplete"
+            },
+            "expression": "assurance_report([(\"U\",\"ops\",True,True,False,True)])[\"ops\"][\"review_ids\"]==[\"U\"]"
+          },
+          {
+            "label": {
+              "ru": "Неактивный или вне требований",
+              "en": "Inactive or not required"
+            },
+            "expression": "assurance_report([(\"A\",\"ops\",False,True,True,True),(\"B\",\"ops\",True,False,True,False)])=={}"
+          },
+          {
+            "label": {
+              "ru": "Раздельные группы и порядок",
+              "en": "Distinct groups and order"
+            },
+            "expression": "assurance_report([(\"Z\",\"ops\",True,True,False,False),(\"A\",\"ops\",True,True,True,False),(\"B\",\"ops\",True,True,True,True),(\"Q\",\"finance\",True,True,False,False)])=={\"ops\":{\"required\":3,\"ready\":1,\"review_ids\":[\"A\",\"Z\"]},\"finance\":{\"required\":1,\"ready\":0,\"review_ids\":[\"Q\"]}}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "iam-mfa-policy-case",
+        "title": {
+          "ru": "Подготовка к повышенной политике",
+          "en": "Readiness for elevated authentication policy"
+        },
+        "brief": {
+          "ru": "Организация готовится применять повышенные требования к учебному административному контуру. Проверьте полноту подготовки на вымышленных признаках.",
+          "en": "A fictional organization prepares elevated authentication for a training administration area. Assess readiness from supplied flags."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Требования",
+              "en": "E1 · Requirements"
+            },
+            "content": {
+              "ru": "Для reports: active и MFA. Для admin: active, MFA, устойчивый к фишингу метод и управляемое устройство.",
+              "en": "reports requires active and MFA; admin requires active, MFA, phishing-resistant method and managed device."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Наблюдаемые признаки",
+              "en": "E2 · Observed assertions"
+            },
+            "content": {
+              "ru": "U1 active=true, MFA=true, resistant=true, managed=false, area=admin; U2 active=true, MFA=true, resistant=false, managed=false, area=reports; U3 active=false, MFA=true, resistant=true, managed=true, area=admin.",
+              "en": "U1 active=true, MFA=true, resistant=true, managed=false, area=admin; U2 active=true, MFA=true, resistant=false, managed=false, area=reports; U3 active=false, MFA=true, resistant=true, managed=true, area=admin."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Источник признаков",
+              "en": "E3 · Assertion provenance"
+            },
+            "content": {
+              "ru": "Значения E2 предоставлены доверенным учебным источником; пользовательские параметры браузера не подтверждают MFA.",
+              "en": "E2 assertions come from a trusted toy source; arbitrary browser claims do not attest MFA."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Почему U1 не удовлетворяет admin-политике?",
+              "en": "Why does U1 fail the admin policy?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Устройство не управляется",
+                  "en": "Device is unmanaged"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Не выполнена MFA",
+                  "en": "MFA missing"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Учётная запись отключена",
+                  "en": "Principal inactive"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Admin требует все перечисленные признаки, а managed=false.",
+              "en": "Admin needs every requirement; managed=false."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Как по E1 оценить U2?",
+              "en": "How does E1 classify U2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "deny: требуется resistant для любого раздела",
+                  "en": "Deny: resistance required for every area"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "step-up: устройство не управляется",
+                  "en": "Step-up: unmanaged device"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "allow для reports",
+                  "en": "Allow for reports"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "В этой модели reports требует active и MFA; они выполняются.",
+              "en": "This toy reports policy requires active and MFA; both are present."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Как оценить U3?",
+              "en": "How should U3 be classified?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "allow по сильному методу",
+                  "en": "Allow because of strong method"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "deny, поскольку субъект неактивен",
+                  "en": "Deny because principal is inactive"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Признаки можно игнорировать",
+                  "en": "Ignore all assertions"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Статус active остаётся обязательным условием.",
+              "en": "Active status is a mandatory gate."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "iam-lifecycle",
+      "minutes": 55,
+      "title": {
+        "ru": "Жизненный цикл JML",
+        "en": "Joiner–mover–leaver lifecycle"
+      },
+      "summary": {
+        "ru": "Проектируйте сверку требуемых и фактических ролей при приёме, переводе и уходе.",
+        "en": "Design desired-versus-observed role reconciliation for onboarding, transfers and departure."
+      },
+      "prerequisites": [
+        "iam-mfa-policy"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "От кадрового события до обеспеченного доступа",
+            "en": "From workforce event to managed access"
+          },
+          "text": {
+            "ru": "Жизненный цикл идентичности описывает состояния от создания до прекращения использования. Joiner — новое назначение или приём; mover — изменение роли, отдела или обязанностей; leaver — завершение отношений. Инициирующая запись должна поступать из доверенного источника, например согласованной кадровой системы. У каждого события есть дата вступления в силу. Нельзя слепо считать отсутствие строки в выгрузке увольнением: ошибка синхронизации способна привести к массовой ошибочной отмене доступа. Некорректные или неполные входные данные требуют остановки автоматического применения и проверки человеком.\n\nСистему удобно описывать через desired state (целевое состояние) и observed state (наблюдаемое состояние). Целевое множество ролей выводится из утверждённого назначения и исключений. Сравнение с реальными назначениями даёт две независимые разницы: недостающие права и лишние права. Неиспользуемая миграционная роль может перейти из одного отдела в другой, если сверка только добавляет новые назначения и не отзывает устаревшие. Уход сотрудника означает прекращение действующих прав в согласованный срок, включая активные назначения и процессы восстановления. Архивная запись нужна для истории и не должен превращаться в действующее разрешение.",
+            "en": "The identity lifecycle runs from creation to end of use. A joiner starts a relationship or assignment, a mover changes role or department, and a leaver ends the relationship. The initiating record must come from an approved source, such as an authoritative HR system. Each event has an effective date. Never blindly interpret a missing export row as departure; a synchronization error could cause large-scale erroneous revocation. Incomplete or inconsistent inputs require human validation before automatic application.\n\nModel the system using a desired state and observed state. The desired role set follows approved assignments and exceptions. Comparing actual grants reveals two distinct differences: missing permissions and excess permissions. A leftover migration role can survive a department transfer if reconciliation merely adds roles without removing obsolete ones. A departure ends active permissions by the approved deadline, including active assignments and recovery paths. Historical records remain evidence and must not turn into active grants."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Пример изменений и повторный запуск",
+            "en": "Reconciliation example and idempotence"
+          },
+          "text": {
+            "ru": "Сотруднику U01 назначена роль SALES-view, после перевода требуются роли IT-view и IT-update. Реестр фактических разрешений содержит SALES-view и IT-view. Нужны ровно одно новое назначение IT-update и один отзыв SALES-view. IT-view не требуется переоформлять. Если выполнить расчёт повторно после применения согласованных действий и сверить новый реестр, обе разницы пустые: это приближает процесс к идемпотентности (повторный запуск не создаёт новых изменений при неизменных данных). Но ошибка применения возможна даже при корректном расчёте: фактический отзыв и запись о нём нужно подтвердить отдельно.\n\nДля учётных записей приложений жизненный цикл тоже важен. У каждой машинной идентичности есть технический владелец, назначение, ограниченный набор полномочий и процедура завершения. Необходимо отслеживать, какой процесс ещё зависит от неё. Отзыв лишнего права не должен одновременно остановить согласованную критическую операцию: перед изменением владелец подтверждает область, план и контроль результата. В учебной задаче наборы ролей уже проверены и однозначны, поэтому пишем функцию разности множеств. Вывод функции — предложение для согласованного изменения, а не исполнение. Сохраните план и приложите результат повторной сверки.",
+            "en": "Principal U01 has SALES-view; after a transfer the desired roles are IT-view and IT-update. The observed list is SALES-view and IT-view. There is one missing grant, IT-update, and one excess grant, SALES-view. IT-view needs no action. If the approved changes are applied successfully, a new reconciliation returns two empty differences. That supports idempotence: repeated runs on unchanged state do not create further changes. Actual application can still fail, so confirm revocation and its audit record separately.\n\nWorkload identities also have lifecycles. Each has a technical owner, purpose, limited permissions and an offboarding process. Track dependent workloads. Revoking excess access should not inadvertently stop an approved critical operation; the owner validates scope, plan and outcome first. In the exercise, role sets have already been verified and are unambiguous, so write a set-difference function. Its output is a proposed approved-change plan, not execution. Save the plan and results of a subsequent reconciliation."
+          }
+        },
+        {
+          "id": "video",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-implement-and-manage-user-identities/",
+          "title": {
+            "ru": "Microsoft Learn SC-300 — Implement and manage user identities (видеоурок / video lesson)",
+            "en": "Microsoft Learn SC-300 — Implement and manage user identities (видеоурок / video lesson)"
+          }
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/entra/id-governance/identity-governance-overview",
+          "title": {
+            "ru": "Microsoft Entra ID Governance",
+            "en": "Microsoft Entra ID Governance"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Чтобы рассчитать целевой набор ролей, сначала нужны не фактические права, а согласованные назначения. Базовые роли могут зависеть от должностной группы. Дополнительные исключения оформляются с явным основанием, подтверждением и сроком; после истечения срока они не должны попадать в целевое состояние. Например, временная роль проекта действует до пятницы включительно, а с субботы остаются лишь базовые роли. Для активного субъекта объедините эти множества; для неактивного в заданной модели целевой список пуст. Такой расчёт является предпосылкой дальнейшей сверки desired/observed. Не меняйте фактический каталог, пока решение владельца не получено.",
+            "en": "Determining desired roles begins with approved assignments rather than observed grants. Base roles may depend on a job department. Exceptions require documented rationale, approval and expiry; after the final day they must not enter desired state. For example a project role valid through Friday disappears from the target on Saturday, leaving base roles. For an active principal, union these sets; the inactive-principal target in this model is empty. This computation precedes desired-versus-observed reconciliation. Do not alter the actual directory without owner approval."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Асинхронные изменения, события и повторная сверка",
+            "en": "Asynchronous changes, lifecycle events and reconciliation"
+          },
+          "text": {
+            "ru": "\nСобытие жизненного цикла, подготовленный план изменений и наблюдаемое состояние могут расходиться во времени. Например, кадровая система получила перевод сотрудника сегодня, но дата вступления перевода в силу назначена на завтра. Если пересчитать целевой набор ролей для текущего дня без учёта эффективной даты, можно ошибочно отозвать работающий доступ слишком рано. В процедуре важно определить, какой источник считается авторитетным для назначения и в какой момент каждое изменение становится применимым. Сама доставка события не подтверждает исполнение изменения. Поэтому сохраняют ID кадрового события, утверждённую дату, версию целевой политики, время создания плана и отдельное свидетельство фактического результата.\n\nРассмотрим вымышленного сотрудника U42. До дня 5 он находится в отделе SALES и имеет роль sales-view; с дня 6 должен иметь ops-view и ops-update. В день 4 поступило подтверждённое событие о переводе с будущей датой. Сверка на день 4 не должна считать новые ops-роли уже обязательными. В день 6 целевой набор меняется. По фактической выгрузке на день 6 у U42 остаются sales-view и ops-view; необходимы рекомендация отозвать sales-view и выдать ops-update в согласованном процессе. После выполнения уполномоченным владельцем новый снимок отражает ops-view, ops-update. Повторный расчёт даёт пустые разницы, что подтверждает соответствие наблюдаемому целевому состоянию на этот момент. Если новый снимок отсутствует, совпадение нельзя считать подтверждённым; остаётся план с ожиданием результата.\n\nПохожий вопрос возникает при временном исключении. Если роль проекта утверждена до дня 8 включительно, то с дня 9 она больше не должна входить в целевое состояние, хотя историческая запись сохранится. Не путайте окончание срока с фактом отзыва. В практическом отчёте укажите момент вычисления, исходные источники, правила активности, временные исключения, разницы и владельца исполнения. Повторный расчёт на неизменном снимке должен быть воспроизводим; новый снимок может изменить план. Отдельно отмечайте невалидные события или неполные выгрузки до применения решений. В этой модели мы создаём только проверяемые предложения и не изменяем реальные аккаунты.",
+            "en": "Lifecycle events, proposed changes and observed state can differ in time. A workforce system may receive a transfer today with an effective date tomorrow. Recomputing today’s desired roles without effective date can revoke legitimate access too early. Define the authoritative assignment source and when each change becomes applicable. Receipt of a lifecycle event does not establish execution. Preserve event ID, approved effective date, desired-policy revision, plan creation time and separate evidence of actual outcome.\n\nConsider synthetic principal U42. Through day 5 they belong to SALES with sales-view; from day 6 they should have ops-view and ops-update. A confirmed future-dated transfer arrives on day 4. Reconciliation for day 4 should not count future ops roles as mandatory. On day 6 desired state changes. The observed day-six export contains sales-view and ops-view, so the proposal is to revoke sales-view and grant ops-update under the approval process. After authorized execution, a new snapshot shows ops-view and ops-update. A subsequent calculation yields empty differences, supporting equality of observed and desired state at that time. Without the fresh snapshot, matching state cannot be considered verified; execution remains pending.\n\nA temporary exception has similar semantics. A project role approved through day 8 is no longer desired on day 9, though its historical record remains. Expiry does not prove removal. In the report record assessment time, authoritative inputs, activity rules, temporary exceptions, differences and the execution owner. Repeated calculation with unchanged inputs should reproduce the plan, while new observations may change it. Flag invalid events and incomplete exports separately before any authorized implementation. This model produces reviewable proposals only and does not alter actual accounts."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Рассчитайте целевой набор и две разницы для каждого из U10–U12. Составьте план выдач и отзывов с объяснением основания, владельцем и ожидаемым состоянием после применения. Отдельно запишите, как должен выглядеть повторный расчёт при успешном исполнении и каким образом оформлять оставшиеся расхождения.",
+            "en": "Calculate desired roles and both set differences for U10–U12. Prepare grant and revocation recommendations with rationale, owner and expected state after application. Explain what follow-up reconciliation should show after success and how remaining discrepancies would be recorded."
+          }
+        },
+        {
+          "id": "iam-lifecycle-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Вход и управление учётными записями.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: Sign-in and account management.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "iam-lifecycle-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "David J. Malan, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        }
+      ],
+      "exercise": {
+        "id": "iam-reconcile-workbench",
+        "title": {
+          "ru": "Разница состояний",
+          "en": "State reconciliation"
+        },
+        "description": {
+          "ru": "Реализуйте reconcile(current, desired) для двух списков строк-ролей. Верните {\"grant\": отсортированный список desired-current, \"revoke\": отсортированный список current-desired}. Уберите точные повторения. Это расчёт плана, не применение прав.",
+          "en": "Implement reconcile(current, desired) for two lists of role strings. Return grant = sorted desired-current and revoke = sorted current-desired. Deduplicate exact repetitions. This computes a plan only."
+        },
+        "starter": "def reconcile(current,desired):\n    return {\"grant\":[],\"revoke\":[]}\n",
+        "solution": "def reconcile(current,desired):\n    cur, want = set(current),set(desired)\n    return {\"grant\":sorted(want-cur),\"revoke\":sorted(cur-want)}\n",
+        "hint": {
+          "ru": "Преобразуйте списки в множества и сравните их в двух направлениях.",
+          "en": "Convert lists to sets and compare in both directions."
+        },
+        "explanation": {
+          "ru": "Общие элементы не требуют изменения; пустая целевая модель даёт план отзыва активных ролей.",
+          "en": "Shared elements need no change; an empty desired model yields a plan to revoke existing grants."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Перевод",
+              "en": "Transfer"
+            },
+            "expression": "reconcile([\"SALES-view\",\"IT-view\"],[\"IT-view\",\"IT-update\"])=={\"grant\":[\"IT-update\"],\"revoke\":[\"SALES-view\"]}"
+          },
+          {
+            "label": {
+              "ru": "Приём",
+              "en": "Joiner"
+            },
+            "expression": "reconcile([],[\"B\",\"A\",\"A\"])=={\"grant\":[\"A\",\"B\"],\"revoke\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Завершение",
+              "en": "Leaver"
+            },
+            "expression": "reconcile([\"B\",\"A\",\"A\"],[])=={\"grant\":[],\"revoke\":[\"A\",\"B\"]}"
+          },
+          {
+            "label": {
+              "ru": "Уже согласовано",
+              "en": "Already reconciled"
+            },
+            "expression": "reconcile([\"B\",\"A\"],[\"A\",\"B\"])=={\"grant\":[],\"revoke\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Повторная сверка",
+              "en": "Subsequent check"
+            },
+            "expression": "reconcile([\"IT-update\",\"IT-view\"],[\"IT-view\",\"IT-update\"])=={\"grant\":[],\"revoke\":[]}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "В выгрузке кадровой системы пропал пользователь, но полнота источника не подтверждена. Что делать?",
+          "en": "A principal is absent from HR export but completeness is unverified. What should be done?"
+        },
+        "choices": [
+          {
+            "ru": "Немедленно отозвать все права",
+            "en": "Immediately remove every grant"
+          },
+          {
+            "ru": "Проверить достоверность события и полноту источника до применения",
+            "en": "Verify the event and source completeness before applying changes"
+          },
+          {
+            "ru": "Признать, что доступ безопасен",
+            "en": "Declare access safe"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Пропущенная строка может быть ошибкой доставки, а не кадровым событием.",
+          "en": "A missing row could be a delivery fault rather than a workforce event."
+        }
+      },
+      "transfer": {
+        "id": "iam-independent-expiring-exceptions",
+        "title": {
+          "ru": "Целевое состояние с временными исключениями",
+          "en": "Desired state with time-limited exceptions"
+        },
+        "description": {
+          "ru": "Реализуйте desired_roles(subjects, base, exceptions, day). subjects — (id, department, active), уникальные IDs; base — словарь department → список ролей; exceptions — (id, role, valid_through, approved). Для активного субъекта целевое множество состоит из базовых ролей его отдела и всех согласованных исключений с day<=valid_through. Неактивному субъекту назначается пустой список вне зависимости от записей. Неизвестный отдел имеет пустой базовый список; исключения неизвестных ID не включайте. Возвращайте словарь для всех subjects с отсортированным уникальным списком ролей. Никаких действий с реальными учётными записями.",
+          "en": "Implement desired_roles(subjects,base,exceptions,day). subjects = (id,department,active) with unique IDs; base maps departments to role lists; exceptions = (id,role,valid_through,approved). For an active principal the desired set contains department base roles and approved exceptions with day<=valid_through. Inactive principals get an empty list regardless of other rows. Unknown department has an empty base list; ignore exceptions for unknown IDs. Return a mapping for every subject to sorted unique desired roles. Perform no action on real accounts."
+        },
+        "starter": "def desired_roles(subjects,base,exceptions,day):\n    return {}\n",
+        "solution": "def desired_roles(subjects,base,exceptions,day):\n    out={}\n    for uid,dept,active in subjects:\n        roles=set(base.get(dept,[])) if active else set()\n        if active:\n            roles.update(role for eid,role,end,approved in exceptions if eid==uid and approved and day<=end)\n        out[uid]=sorted(roles)\n    return out\n",
+        "hint": {
+          "ru": "По каждому субъекту объедините базовые роли и только действующие утверждённые исключения.",
+          "en": "For each principal, union base roles with valid approved exceptions only."
+        },
+        "explanation": {
+          "ru": "Исключение не обходит состояние неактивности и не считается постоянным назначением.",
+          "en": "An exception cannot override inactive status and is not treated as standing access."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Базовые роли",
+              "en": "Base roles"
+            },
+            "expression": "desired_roles([(\"U\",\"finance\",True)],{\"finance\":[\"read\"]},[],8)=={\"U\":[\"read\"]}"
+          },
+          {
+            "label": {
+              "ru": "Исключение на последнем дне",
+              "en": "Exception on last valid day"
+            },
+            "expression": "desired_roles([(\"U\",\"finance\",True)],{\"finance\":[\"read\"]},[(\"U\",\"temp\",8,True)],8)=={\"U\":[\"read\",\"temp\"]}"
+          },
+          {
+            "label": {
+              "ru": "Истёкший срок и несогласованность",
+              "en": "Expired and unapproved"
+            },
+            "expression": "desired_roles([(\"U\",\"finance\",True)],{\"finance\":[\"read\"]},[(\"U\",\"old\",7,True),(\"U\",\"other\",9,False)],8)=={\"U\":[\"read\"]}"
+          },
+          {
+            "label": {
+              "ru": "Неактивный субъект",
+              "en": "Inactive principal"
+            },
+            "expression": "desired_roles([(\"U\",\"finance\",False)],{\"finance\":[\"read\"]},[(\"U\",\"temp\",9,True)],8)=={\"U\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Неизвестный отдел и лишний ID",
+              "en": "Unknown department and extraneous ID"
+            },
+            "expression": "desired_roles([(\"U\",\"unknown\",True)],{},[(\"X\",\"temp\",9,True)],8)=={\"U\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Дубли назначения",
+              "en": "Duplicate roles"
+            },
+            "expression": "desired_roles([(\"U\",\"ops\",True)],{\"ops\":[\"B\",\"A\",\"A\"]},[(\"U\",\"A\",8,True),(\"U\",\"C\",8,True)],8)=={\"U\":[\"A\",\"B\",\"C\"]}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "iam-lifecycle-case",
+        "title": {
+          "ru": "Перевод и уход сотрудника",
+          "en": "Transfer and departure reconciliation"
+        },
+        "brief": {
+          "ru": "Подготовьте рекомендации по сверке ролей на основании подтверждённых кадровых событий. Фактические назначения не меняйте.",
+          "en": "Prepare reconciliation recommendations from verified workforce events. Do not change actual assignments."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Подтверждённые события",
+              "en": "E1 · Verified lifecycle events"
+            },
+            "content": {
+              "ru": "U10 переведён из отдела sales в ops. U11 завершил работу, статус inactive. U12 новый сотрудник ops.",
+              "en": "U10 transferred from sales to ops. U11 departed; inactive. U12 new ops principal."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Фактические роли",
+              "en": "E2 · Observed roles"
+            },
+            "content": {
+              "ru": "U10: sales-view; ops-view. U11: sales-view. U12: пусто.",
+              "en": "U10: sales-view; ops-view. U11: sales-view. U12: empty."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Целевые роли",
+              "en": "E3 · Desired policy"
+            },
+            "content": {
+              "ru": "ops: ops-view, ops-update; sales: sales-view; inactive: нет активных ролей.",
+              "en": "ops: ops-view, ops-update; sales: sales-view; inactive: no active roles."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какой план для U10 соответствует цели?",
+              "en": "Which plan matches U10’s target?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Выдать ops-update и отозвать sales-view",
+                  "en": "Grant ops-update and revoke sales-view"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только выдать ops-view повторно",
+                  "en": "Grant ops-view again only"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Оставить прежний отдел",
+                  "en": "Keep prior department"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Разница целевого и фактического наборов содержит оба изменения.",
+              "en": "Desired-versus-observed difference requires both actions."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Что должна предложить сверка для U11?",
+              "en": "What should reconciliation propose for U11?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Выдать ops-update",
+                  "en": "Grant ops-update"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Отозвать sales-view; подтверждение исполнения отдельно",
+                  "en": "Revoke sales-view; verify execution separately"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Игнорировать статус inactive",
+                  "en": "Ignore inactive state"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "У неактивного субъекта целевой набор пуст.",
+              "en": "An inactive principal has an empty target set."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Как проверить итог после исполнения согласованных действий?",
+              "en": "How should the result be checked after approved execution?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Доверять старой выгрузке",
+                  "en": "Trust the old export"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Убрать историю прежних ролей",
+                  "en": "Remove role history"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Получить новый снимок и повторно сравнить фактический и целевой наборы",
+                  "en": "Get a new snapshot and compare observed with target sets"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Подготовленный план не доказывает успешное выполнение.",
+              "en": "A prepared plan is not evidence of execution."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "iam-privileged-access",
+      "minutes": 55,
+      "title": {
+        "ru": "Разделение обязанностей и временные полномочия",
+        "en": "Separation of duties and temporary privilege"
+      },
+      "summary": {
+        "ru": "Проверьте конфликты ролей, срок и согласование временных привилегий.",
+        "en": "Review role conflicts, expiry and approval for temporary privileges."
+      },
+      "prerequisites": [
+        "iam-lifecycle"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "SoD и управление привилегиями",
+            "en": "SoD and privileged access"
+          },
+          "text": {
+            "ru": "Разделение обязанностей (Separation of Duties, SoD) не позволяет одному человеку единолично выполнять несовместимые функции без предусмотренного контролирующего процесса. Например, оператор формирует заявку на изменение финансового документа, а утверждающий принимает её после проверки. Если одна идентичность может создавать и утверждать собственные заявки, контроль перестаёт работать по назначению. Конфликт ролей зависит от конкретного процесса, поэтому его нельзя вывести из названий должностей. В каталоге правил явно описывают несовместимые сочетания и область действия: например, creator и approver в одном финансовом контуре.\n\nPAM (Privileged Access Management) ограничивает, кто, когда и на каком основании получает повышенные полномочия. Во многих процессах постоянная административная роль не нужна: можно давать ограниченный по времени доступ после согласования. Окончание срока не заменяет подтверждения фактического отзыва. Привилегия должна оставлять запись о запросе, согласовании, активации, использовании и завершении. Служба безопасности проверяет не только количество высоких ролей, но и отсутствие владельца, сроков, лишних контуров и дублирования полномочий. Важно, чтобы аварийный доступ существовал в определённой политикой форме, контролировался и пересматривался.",
+            "en": "Separation of duties (SoD) prevents one principal from performing incompatible functions without an agreed control process. For example, an operator creates a financial-change request while an approver independently reviews it. If a single principal creates and approves its own requests, the control loses its intended purpose. Role conflicts depend on workflows, not job titles. The policy catalogue explicitly specifies incompatible combinations and scope, such as creator/approver within one financial boundary.\n\nPrivileged access management (PAM) restricts who receives elevated authority, when and on what grounds. Many workflows need temporary privilege rather than a standing administrative assignment. An expiry timestamp does not substitute for confirmation of actual revocation. Privilege leaves records of request, approval, activation, use and completion. Security reviews consider not just the number of high-powered roles, but missing owners, lifetimes, unauthorized scopes and duplicate assignments. Emergency access must have a defined policy, monitoring and review."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка временной границы и конфликта",
+            "en": "Testing expiry and conflict boundaries"
+          },
+          "text": {
+            "ru": "В учебном каталоге действуют два несовместимых сочетания: creator/approver и security-reviewer/exception-author. Субъект U01 с creator и viewer не конфликтует; U02 с creator и approver конфликтует. Для временного назначения задано окно [start,end): начало входит, конец не входит. Это правило делает момент окончания однозначным: роль с end=20 уже недействительна на двадцатой минуте. Для нашего расчёта также нужно подтверждённое согласование. Неопределённая или недействительная граница (end меньше или равен start) считается непригодной.\n\nНе смешивайте проверку назначения со свидетельством о его использовании: наличие временного разрешения ещё не доказывает, что субъект совершал определённые действия. При анализе сохраните ID заявки, владельца ресурса, исходное назначение и версию политики. Разница между требуемым и фактически применённым отзывом оформляется как отдельная задача. Лаборатория рассчитывает конфликты на вымышленных правах и отмечает не соответствующие учебной политике назначения, не пытается получить или повысить реальные права. После исправления в производственной среде владелец проводит повторную проверку доступа в согласованных границах.",
+            "en": "The toy catalogue defines creator/approver and security-reviewer/exception-author as incompatible. U01 with creator and viewer has no conflict; U02 with creator and approver conflicts. Temporary assignments follow the half-open interval [start,end): start is included, end excluded. An assignment ending at minute 20 therefore is inactive at minute 20. The exercise also requires verified approval. Invalid time bounds, including end at or before start, are unusable.\n\nNever confuse an assignment with evidence of its use: a temporary grant does not prove that the principal took particular actions. Preserve the request ID, resource owner, original entry and policy version. A mismatch between required and actually applied revocation is a separate follow-up. This lab checks conflicts in fictional grants and flags entries that violate toy policy; it does not attempt to acquire or elevate real privileges. After any production change, the owner coordinates verification within the approved scope."
+          }
+        },
+        {
+          "id": "video",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-plan-and-implement-identity-governance/",
+          "title": {
+            "ru": "Microsoft Learn SC-300 — Plan and implement identity governance (видеоурок / video lesson)",
+            "en": "Microsoft Learn SC-300 — Plan and implement identity governance (видеоурок / video lesson)"
+          }
+        },
+        {
+          "id": "workload-video",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)",
+            "en": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)"
+          },
+          "author": "Microsoft Learn",
+          "videoId": "iNdoPleqcCY",
+          "source": "https://www.youtube.com/watch?v=iNdoPleqcCY",
+          "language": "en"
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Временное полномочие имеет два самостоятельных критерия: корректное ограничение длительности и надлежащее согласование. Даже роль с очень коротким окном не проходит процесс, если её согласовал сам заявитель при политике независимой проверки. И наоборот, согласование владельца не делает окно любой длины допустимым. В учебной модели длительность равна end-start, при end<=start окно некорректно. У записи может быть несколько причин для возврата на уточнение, поэтому храните список всех причин, а не первую найденную ошибку. Исключения из процесса в реальной организации отдельно регламентируются; данная задача проверяет опубликованные правила, не выдавая полномочий.",
+            "en": "Temporary privilege has independent requirements for time bounds and valid approval. Even a short window fails an independent-review policy if the requester approves it personally. Conversely, approval does not make an arbitrarily long duration acceptable. In the toy model duration is end-start and end<=start is invalid. One request may need clarification for multiple reasons, so retain every reason instead of the first error. Organizational exceptions require separate governance; this exercise evaluates published requirements but does not issue access."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Остаточная привилегия после срока и независимое согласование",
+            "en": "Residual privilege after expiry and independent approval"
+          },
+          "text": {
+            "ru": "\nДля управления временным доступом необходимо различать как минимум три журнала: запрос привилегии с утверждённым интервалом, запись о фактическом назначении и снимок фактического состояния после окончания срока. Истечение времени в первом журнале не гарантирует, что назначение исчезло во втором или третьем. Иногда система сообщает об успешном процессе отзыва, но независимая сверка показывает остающееся право. Поэтому контроль завершения включает наблюдение активного набора прав, а не только дату в заявке. Если заявитель самостоятельно согласовывает собственную привилегию при действующем правиле независимой проверки, проблема относится к процессу согласования, даже если окно короткое. Оба ограничения проверяются независимо.\n\nВ учебном реестре P1 выдаёт U01 роль review с 09:00 до 09:30, согласовал владелец R01. P2 выдаёт U02 роль create с 09:15 до 09:35, но указан тот же субъект как согласователь. На момент 09:20 оба интервала активны, однако P2 не удовлетворяет условию независимой проверки. На момент 09:30 P1 завершён по полуинтервалу [start,end), его право уже не должно присутствовать. Новый снимок N1 содержит P1 с active=True: это расхождение, требующее проверки исполнения. P2 остаётся отдельным вопросом об основании согласования. Не объединяйте оба случая под общей меткой «просрочка». Если N1 не содержит вообще никаких сведений P1 и полнота снимка не подтверждена, фактический отзыв остаётся неизвестным. Дата окончания сама по себе не заполняет этот пробел.\n\nВ профессиональной работе удобно вести отдельные строки на каждый критерий: длительность, независимое согласование, отсутствие несовместимых полномочий, состояние после закрытия окна, наличие требуемого аудита. Практически это означает, что в отчёте одному назначению может соответствовать несколько проблем с различными владельцами. Рецензент должен увидеть, какая проблема относится к утверждённому процессу, какая — к наблюдаемому состоянию, а какая — к отсутствующим данным. При заполнении задач используйте только заданные интервалы и результаты, сохраните точные ID и не считайте автоматическим решением реальное изменение привилегий. Корректный итог — понятный перечень доказанных расхождений и проверяемых следующих шагов.",
+            "en": "Temporary privilege requires at least three distinct records: the approved request and time interval, the actual assignment record, and an observed-state snapshot after expiry. Time expiry in the first does not guarantee the assignment disappeared in the second or third. A workflow may even report removal succeeded while independent reconciliation reveals a residual grant. Closure thus verifies actual active privileges rather than only request end date. Self-approval under a policy requiring independent approval is a process discrepancy even when the window is short. The two controls must be reviewed independently.\n\nIn a fictional register P1 grants U01 a review role from 09:00 to 09:30, approved by owner R01. P2 grants U02 a create role from 09:15 to 09:35 but lists that same principal as approver. At 09:20 both windows are active, but P2 violates independent approval. At 09:30 P1 expires under a half-open [start,end) interval and should no longer be present. A new snapshot N1 shows P1 active=True: execution needs review. P2 remains a distinct approval-basis question. Do not label both simply as expiry. If N1 lacked all P1 information and snapshot completeness was unknown, actual revocation would remain unverified. The end date does not fill this evidence gap.\n\nProfessional reviews separate criterion rows: duration, independent approval, incompatible privileges, post-window observed state and audit completeness. One assignment can generate several issues belonging to different owners. A reviewer should distinguish approved-process discrepancies, observed-state discrepancies and missing information. In the exercises use stated intervals and supplied outcomes only, retain exact references and do not treat a calculation as authority to modify actual access. The useful result is a clear evidence-backed discrepancy list and verifiable proposed next steps, each linked to an accountable owner rather than an unverified claim of remediation."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Создайте таблицу по U1–U3 и P1–P3: условие разделения обязанностей, запрос, окно, согласование, ожидаемый статус и требуемая проверка. Обоснуйте независимое согласование для временных полномочий. Отметьте конфликт и просрочку как отдельные причины и сформулируйте, какие документы подтверждают фактическое устранение расхождения.",
+            "en": "Create a table for U1–U3 and P1–P3: separation-of-duties requirement, request, interval, approval, expected state and required verification. Explain independent approval for temporary privilege. Track conflicts and expiry separately and specify the records that would confirm remediation."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "iam-privilege-workbench",
+        "title": {
+          "ru": "Проверка временных назначений и SoD",
+          "en": "Temporary grants and SoD"
+        },
+        "description": {
+          "ru": "Реализуйте review(rows, conflicts, now). Строка — (grant_id, subject, role, start, end, approved). Верните {\"invalid\": sorted уникальных ID без согласования или без действующего окна [start,end), \"conflicted\": sorted уникальных субъектов, у которых среди действующих согласованных ролей есть обе роли хотя бы одной пары conflicts}. Даже некорректные временные назначения необходимо включать в invalid.",
+          "en": "Implement review(rows, conflicts, now). Each row is (grant_id, subject, role, start, end, approved). Return invalid = sorted unique IDs without approval or a valid [start,end) window, conflicted = sorted unique principals whose valid approved roles include both roles in any conflict pair. Invalid windows belong in invalid."
+        },
+        "starter": "def review(rows,conflicts,now):\n    return {\"invalid\":[],\"conflicted\":[]}\n",
+        "solution": "def review(rows,conflicts,now):\n    invalid = set()\n    by_subject = {}\n    for gid,s,r,start,end,approved in rows:\n        if not approved or not (start <= now < end):\n            invalid.add(gid)\n        else:\n            by_subject.setdefault(s,set()).add(r)\n    conflicted = sorted(s for s,roles in by_subject.items() if any(a in roles and b in roles for a,b in conflicts))\n    return {\"invalid\":sorted(invalid),\"conflicted\":conflicted}\n",
+        "hint": {
+          "ru": "Соберите только действующие согласованные роли по субъектам; затем проверяйте пары.",
+          "en": "Group valid approved roles by principal, then evaluate the conflict pairs."
+        },
+        "explanation": {
+          "ru": "Временное окно включает начало и исключает конец. Несогласованное назначение не входит в активные роли.",
+          "en": "The window includes start and excludes end. Unapproved assignments are excluded from active roles."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Конфликт двух ролей",
+              "en": "Two-role conflict"
+            },
+            "expression": "review([(\"g1\",\"U\",\"create\",0,8,True),(\"g2\",\"U\",\"approve\",0,8,True)],[(\"create\",\"approve\")],5)=={\"invalid\":[],\"conflicted\":[\"U\"]}"
+          },
+          {
+            "label": {
+              "ru": "Момент окончания",
+              "en": "End boundary"
+            },
+            "expression": "review([(\"g\",\"U\",\"create\",0,8,True)],[],8)=={\"invalid\":[\"g\"],\"conflicted\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Момент начала",
+              "en": "Start boundary"
+            },
+            "expression": "review([(\"g\",\"U\",\"create\",2,8,True)],[],2)=={\"invalid\":[],\"conflicted\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Несогласованная роль",
+              "en": "Unapproved"
+            },
+            "expression": "review([(\"g1\",\"U\",\"create\",0,8,True),(\"g2\",\"U\",\"approve\",0,8,False)],[(\"create\",\"approve\")],5)=={\"invalid\":[\"g2\"],\"conflicted\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Разные субъекты",
+              "en": "Different principals"
+            },
+            "expression": "review([(\"g1\",\"U\",\"create\",0,8,True),(\"g2\",\"V\",\"approve\",0,8,True)],[(\"create\",\"approve\")],5)=={\"invalid\":[],\"conflicted\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Неверные окна",
+              "en": "Invalid windows"
+            },
+            "expression": "review([(\"g\",\"U\",\"create\",7,7,True),(\"h\",\"U\",\"create\",8,1,True)],[],7)[\"invalid\"]==[\"g\",\"h\"]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "У временного назначения окно [10,20). Действует ли оно в момент 20?",
+          "en": "A temporary grant uses [10,20). Is it active at 20?"
+        },
+        "choices": [
+          {
+            "ru": "Да, конец включён",
+            "en": "Yes, end included"
+          },
+          {
+            "ru": "Нет, конец не входит в окно",
+            "en": "No; the end is excluded"
+          },
+          {
+            "ru": "Всегда зависит от имени роли",
+            "en": "Always depends on the role name"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Полуинтервал исключает правую границу по явной учебной политике.",
+          "en": "The half-open interval excludes its right boundary under the stated policy."
+        }
+      },
+      "transfer": {
+        "id": "iam-independent-approval-audit",
+        "title": {
+          "ru": "Проверка согласования временных ролей",
+          "en": "Audit independent time-limited approvals"
+        },
+        "description": {
+          "ru": "Реализуйте approval_issues(requests, max_duration). request — (request_id, requester, approver, start, end, approved), уникальные IDs; время целые минуты. Верните словарь request_id → отсортированный список всех применимых причин: \"no-approval\", если approved=False или approver пустой; \"self-approval\", если requester==approver и approver непустой; \"invalid-window\", если end<=start; \"duration-too-long\", если действительное окно длится end-start > max_duration. Окно ровно max_duration допустимо. Включайте только запросы с хотя бы одной причиной; ничего не меняйте и не выдавайте права.",
+          "en": "Implement approval_issues(requests,max_duration). Each request is (request_id,requester,approver,start,end,approved), with unique IDs and integer-minute time. Return a mapping from request ID to sorted list of all applicable reasons: no-approval if approved=False or approver empty; self-approval if requester==approver and approver nonempty; invalid-window if end<=start; duration-too-long if a valid interval exceeds max_duration. Duration exactly at maximum is allowed. Include only requests with at least one reason. Make no changes or grants."
+        },
+        "starter": "def approval_issues(requests,max_duration):\n    return {}\n",
+        "solution": "def approval_issues(requests,max_duration):\n    result={}\n    for rid,requester,approver,start,end,approved in requests:\n        reasons=[]\n        if not approved or not approver:\n            reasons.append(\"no-approval\")\n        if approver and approver==requester:\n            reasons.append(\"self-approval\")\n        if end<=start:\n            reasons.append(\"invalid-window\")\n        elif end-start>max_duration:\n            reasons.append(\"duration-too-long\")\n        if reasons:\n            result[rid]=sorted(reasons)\n    return result\n",
+        "hint": {
+          "ru": "Проверяйте согласование, независимость и длительность раздельно, сохраняя все причины.",
+          "en": "Check approval, reviewer independence and duration separately and preserve all reasons."
+        },
+        "explanation": {
+          "ru": "Разделение обязанностей требует независимой проверки, а ограничение времени уменьшает стоячие полномочия.",
+          "en": "Separation of duties calls for independent review and time limits reduce standing access."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Допустимая граница",
+              "en": "Permitted duration boundary"
+            },
+            "expression": "approval_issues([(\"Q\",\"U\",\"V\",10,20,True)],10)=={}"
+          },
+          {
+            "label": {
+              "ru": "Самосогласование",
+              "en": "Self-approval"
+            },
+            "expression": "approval_issues([(\"Q\",\"U\",\"U\",10,20,True)],10)=={\"Q\":[\"self-approval\"]}"
+          },
+          {
+            "label": {
+              "ru": "Нет независимого решения",
+              "en": "Missing approval"
+            },
+            "expression": "approval_issues([(\"Q\",\"U\",\"\",10,20,True)],10)=={\"Q\":[\"no-approval\"]}"
+          },
+          {
+            "label": {
+              "ru": "Неверное окно",
+              "en": "Invalid time interval"
+            },
+            "expression": "approval_issues([(\"Q\",\"U\",\"V\",20,10,True)],10)=={\"Q\":[\"invalid-window\"]}"
+          },
+          {
+            "label": {
+              "ru": "Превышение срока",
+              "en": "Excess duration"
+            },
+            "expression": "approval_issues([(\"Q\",\"U\",\"V\",10,21,True)],10)=={\"Q\":[\"duration-too-long\"]}"
+          },
+          {
+            "label": {
+              "ru": "Несколько причин одновременно",
+              "en": "Multiple simultaneous reasons"
+            },
+            "expression": "approval_issues([(\"Q\",\"U\",\"U\",0,11,False)],10)=={\"Q\":[\"duration-too-long\",\"no-approval\",\"self-approval\"]}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "iam-privileged-access-case",
+        "title": {
+          "ru": "Контроль временного полномочия",
+          "en": "Review temporary access and role collisions"
+        },
+        "brief": {
+          "ru": "Проверяются согласованные учебные назначения и целостность процесса разделения обязанностей. Отберите только обоснованные расхождения.",
+          "en": "Review approved toy assignments and separation-of-duties integrity. Identify evidence-backed discrepancies only."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Политика",
+              "en": "E1 · Policy"
+            },
+            "content": {
+              "ru": "Роли editor и reviewer несовместимы в одном контуре. Временное полномочие требует независимого согласования и окна [start,end), текущая минута 30.",
+              "en": "editor and reviewer conflict in one scope. Temporary privilege requires independent approval and [start,end) validity; now minute 30."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Назначения",
+              "en": "E2 · Assignments"
+            },
+            "content": {
+              "ru": "U1 editor; U2 editor+reviewer; U3 reviewer.",
+              "en": "U1 editor; U2 editor+reviewer; U3 reviewer."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Временные запросы",
+              "en": "E3 · Temporary requests"
+            },
+            "content": {
+              "ru": "P1 U1, start=20, end=30, согласован; P2 U2, start=30, end=40 согласован независимым владельцем; P3 U3, start=25, end=40, согласователь отсутствует.",
+              "en": "P1 U1 start=20, end=30, approved; P2 U2 start=30, end=40 independently approved; P3 U3 start=25, end=40, reviewer absent."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какой субъект нарушает правило сочетания ролей?",
+              "en": "Which principal violates the role-conflict rule?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "U1",
+                  "en": "U1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "U2",
+                  "en": "U2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "U3",
+                  "en": "U3"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "U2 имеет обе явно несовместимые роли.",
+              "en": "U2 has both explicitly incompatible roles."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Какое временное назначение находится в действующем окне и согласовано?",
+              "en": "Which temporary grant is active and approved?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "P1",
+                  "en": "P1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "P3",
+                  "en": "P3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "P2",
+                  "en": "P2"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Минута 30 входит в [30,40); согласование есть.",
+              "en": "Minute 30 belongs to [30,40); approval exists."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Что подтверждает истечение P1?",
+              "en": "What does P1 expiration establish?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Срок закончился, фактический отзыв нужно подтвердить",
+                  "en": "Validity ended; actual revocation still needs verification"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Роль гарантированно отозвана в системе",
+                  "en": "Role definitely revoked in the system"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Всё правомерно навсегда",
+                  "en": "Everything is authorized permanently"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Срок окончания и факт применения изменения — разные данные.",
+              "en": "Expiry and implementation evidence are different facts."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "iam-audit",
+      "minutes": 55,
+      "title": {
+        "ru": "Ревизия доступа и доказательный аудит",
+        "en": "Access review and evidence-based audit"
+      },
+      "summary": {
+        "ru": "Проверьте полноту назначения, основания, статус проверки и расхождения после согласованных изменений.",
+        "en": "Inspect assignment completeness, rationale, review status and discrepancies after approved changes."
+      },
+      "prerequisites": [
+        "iam-privileged-access"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Не просто список пользователей",
+            "en": "Beyond a user list"
+          },
+          "text": {
+            "ru": "Ревизия доступа (Access Review) — периодическая проверка необходимости существующих назначений. Она начинается с определения области: какие ресурсы и роли входят в проверку, кто уполномочен принимать решение и на какой момент получены данные. Владелец ресурса или назначенный рецензент подтверждает необходимость доступа в соответствии с политикой. Сам факт того, что право использовалось, не означает его обоснованности; отсутствие использования тоже не доказывает, что оно лишнее. Например, аварийная роль может быть необходима, даже если регулярно не применяется. В отчёте различайте основание, наблюдаемую активность, решение рецензента и исполнение решения.\n\nТипичные статусы — keep (оставить), remove (удалить), pending (ожидает решения). Важна дата проверки и срок действия. Истекшая ревизия — сигнал запросить новое подтверждение, а не доказательство несанкционированного доступа. Неизвестный статус считается пробелом качества. Состояние «решение remove» отличается от «фактически удалено»: приложение могло не применить обновление, синхронизация могла закончиться с ошибкой. Последующий контроль сравнивает новый снимок фактических прав с согласованным результатом, фиксируя оставшиеся расхождения.",
+            "en": "An access review periodically checks the continued need for existing grants. Define resources, roles, authorized reviewers and the snapshot date before starting. The resource owner or delegated reviewer confirms need under policy. Merely using a grant does not prove legitimacy, nor does inactivity alone establish excess access. An emergency role may remain necessary even when rarely used. Separate justification, observed usage, reviewer decision and execution in the report.\n\nCommon review states include keep, remove and pending. Record review date and validity period. An expired review is a reason to request recertification, not proof of unauthorized access. Unknown state is a quality gap. “Decision: remove” differs from “actually removed”: the application might fail to apply a change or synchronization might be incomplete. Follow-up compares a new snapshot with the authorized outcome and records remaining discrepancies."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Как документировать выводы",
+            "en": "How to document findings"
+          },
+          "text": {
+            "ru": "Представьте таблицу четырёх назначений. G01 имеет подтверждённое решение keep, срок не истёк: продолжаем наблюдать по плану. G02 имеет remove, но право активно: нужно подтвердить исполнение решения и назначить владельца задачи. G03 — pending, потому что рецензент пока не подтвердил необходимость доступа. G04 имеет keep, срок уже истёк: запросить новую ревизию. Это разные очереди и разные сроки, поэтому не следует объединять их под общей меткой «небезопасно». Для каждого назначения запишите доступ, согласовавшего, дату, необходимое действие и свидетельство нового состояния после исполнения решения.\n\nПри публикации отчёта избегайте полных списков персональных идентификаторов и чувствительных данных. В учебной среде все IDs искусственные. Для практического отчёта достаточно агрегированных счётчиков, ограниченного набора ID под контролем, даты снимка и списка исключений. Ревизия не проверяет все угрозы, поэтому итоговая формулировка должна быть ограничена её областью. Автоматизированная проверка помогает сформировать очередь, но не заменяет владельца при определении бизнес-необходимости. При повторной проверке сравнивайте один и тот же ресурс и ту же версию правила; иначе выявленное расхождение может объясняться изменением области, а не дефектом исполнения.",
+            "en": "Consider four grants. G01 has a current keep decision: continue scheduled oversight. G02 has remove but remains active: confirm execution and assign an owner. G03 is pending because the reviewer has not confirmed business need. G04 has keep but its review has expired: request a new review. These are distinct queues and timelines; treating them all as simply “insecure” loses information. Record the grant, authorizing reviewer, date, required action and evidence of the new state once an action finishes.\n\nAvoid distributing full lists of personal identifiers or sensitive data. Our lab uses fictional IDs only. A practical report needs aggregate counts, controlled evidence references, snapshot date and exceptions. Access reviews do not assess every security risk, so restrict conclusions to review scope. Automated checks help form a queue but cannot replace an owner in deciding business need. On follow-up, compare the same resource under the same policy version; otherwise scope change may explain the discrepancy rather than failed execution."
+          }
+        },
+        {
+          "id": "video",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-300-plan-and-implement-identity-governance/",
+          "title": {
+            "ru": "Microsoft Learn SC-300 — Plan and implement identity governance (видеоурок / video lesson)",
+            "en": "Microsoft Learn SC-300 — Plan and implement identity governance (видеоурок / video lesson)"
+          }
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/entra/id-governance/access-reviews-overview",
+          "title": {
+            "ru": "Microsoft Entra — Access reviews",
+            "en": "Microsoft Entra — Access reviews"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "На уровне нескольких подразделений важны не только ID назначений, но и агрегированные счётчики подтверждённого исполнения. Для каждой системы среди согласованных отзывов должны отдельно учитываться подтверждённо неактивные права, всё ещё активные права и записи, о которых нет сведений в новом снимке. Эти три категории в сумме дают количество согласованных отзывов. Если принять отсутствующую строку за снятое право, показатель выполнения будет завышен. Разбивайте сводку по ресурсу и передавайте владельцам оставшиеся проверки. Результат не заменяет контроль полноты снимка и журнала реального изменения.",
+            "en": "Across resources, both grant-level references and aggregate execution counts matter. For approved removals, separate confirmed inactive privileges, still-active privileges and grants absent from the new snapshot. These three categories sum to the approved-removal count. Treating absence as removed overstates completion. Group the summary by resource and route unresolved checks to owners. The result does not replace snapshot completeness and actual change-log verification."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Полнота повторной ревизии и измеримая доказательность",
+            "en": "Recertification coverage and measurable evidence"
+          },
+          "text": {
+            "ru": "\nПериодическая ревизия прав полезна только в границах заявленного каталога. Список открытых задач может быть пуст не потому, что все права подтверждены, а потому, что часть назначений не попала в выгрузку. Поэтому сначала определяют ожидаемые ресурсы, число активных назначений и охват рецензирования; только затем измеряют долю подтверждённых решений. Если один ресурс полностью не представлен, отсутствие замечаний нельзя переносить на него. Для каждого решения важны ID назначения, версия снимка, полномочия рецензента, срок действия решения и независимое подтверждение исполнения, когда действие требовалось.\n\nРассмотрим учебный реестр из десяти активных назначений, входящих в область. Восемь записей попали в ревизию: четыре keep действительны, две remove согласованы и по новому снимку подтверждён один отзыв; одна pending и одна keep просрочена. Две исходные записи в выгрузку не вошли, их состояние ревизии неизвестно. Корректная сводка показывает охват 8/10, а не 100%; из двух согласованных отзывов подтверждён один. Эти знаменатели различаются и отвечают на разные вопросы. Не присваивайте отсутствующим двум записям решение keep. Даже для четырёх действительных keep результат относится к конкретному владельцу и времени, а не ко всем будущим изменениям. Когда новый ресурс добавлен после начала цикла, он не учитывается в прежней метрике без явно пересмотренной области; отразите его как новую задачу.\n\nПосле утверждённого действия полезно сформировать контрольную ведомость: требуемый итог, наблюдаемый новый статус, дата проверки и ограничения по полноте снимка. Если новое значение не совпадает с решением, проверьте наличие ошибки синхронизации и передайте владельцу запрос на уточнение, не заявляя, что расхождение исправлено. В самостоятельном практикуме сопоставьте количество решений и фактических подтверждений, отдельно назовите незакрытые записи и владельцев. При следующей ревизии храните предыдущий результат и укажите, изменился ли охват, а не сравнивайте процент без знаменателя. Это позволяет делать управленческие выводы о дисциплине процесса, не обещая абсолютную безопасность системы.",
+            "en": "A periodic access review is meaningful only within its declared inventory scope. An empty review queue can result from grants missing from an export rather than all permissions being justified. First identify expected resources, active-assignment population and reviewer coverage; only then measure approved decisions. If a resource is absent entirely, the absence of findings cannot be generalized to it. For each decision preserve assignment ID, snapshot revision, reviewer authority, validity interval and independent execution confirmation where an action was required.\n\nConsider a toy baseline of ten active grants in scope. Eight reach review: four current keep decisions, two approved removals of which the new snapshot confirms one, one pending decision and one expired keep. Two original grants were absent from the review export, so their review state is unknown. The correct summary reports coverage 8/10 rather than 100%; of two approved removals, one is verified. These denominators differ because they answer different questions. Do not assign keep to the two absent records. Even the four current keep decisions apply to specific owners and times, not arbitrary future changes. A resource newly added after starting the cycle should not change historical coverage without an explicitly revised scope; track it as a new task.\n\nAfter an approved action, build an execution ledger with required outcome, newly observed state, verification date and snapshot completeness limitations. If an observed status contradicts the decision, assess possible synchronization issues and request clarification from the owner rather than declaring successful remediation. In independent practice reconcile decision counts with verified execution and list outstanding records and owners separately. On the next review retain the previous report and identify coverage changes rather than comparing unqualified percentages. This supports governance process decisions without promising complete security of the system."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Составьте отчёт по G1–G4 с решением, сроком, наблюдаемым состоянием, необходимой проверкой и владельцем, которого требуется назначить. Подсчитайте отдельно подтверждённый, неподтверждённый отзыв и истёкшую ревизию; объясните, почему pending и неизвестность нельзя выдавать за завершённый контроль. Опишите требуемый новый снимок и правило закрытия задачи.",
+            "en": "Prepare a G1–G4 report with decision, expiry, observed state, required check and owner to assign. Count confirmed and unconfirmed removals, expired reviews separately; explain why pending and unknown cannot be described as completed. Define a required new snapshot and follow-up closure criteria."
+          }
+        },
+        {
+          "id": "iam-audit-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Роли и контроль области прав.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: Roles and scope control.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "iam-audit-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "uk8xwyudb1k",
+          "title": {
+            "ru": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)",
+            "en": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=uk8xwyudb1k"
+        }
+      ],
+      "exercise": {
+        "id": "iam-review-workbench",
+        "title": {
+          "ru": "Очереди проверки доступа",
+          "en": "Access review queues"
+        },
+        "description": {
+          "ru": "Реализуйте queue(rows, day). Строка — (grant_id, observed_active, decision, review_until). Ключи результата: \"execution\" для decision=remove и active; \"recertify\" для keep, active и review_until<day; \"pending\" для всех иных решений кроме keep/remove при active. Неактивные записи не включайте. Верните отсортированные уникальные ID внутри каждого списка.",
+          "en": "Implement queue(rows, day). Each row is (grant_id, observed_active, decision, review_until). Return execution for active remove; recertify for active keep when review_until<day; pending for any other decision except keep/remove when active. Exclude inactive records. Return sorted unique IDs in each list."
+        },
+        "starter": "def queue(rows,day):\n    return {\"execution\":[],\"recertify\":[],\"pending\":[]}\n",
+        "solution": "def queue(rows,day):\n    result = {\"execution\":set(),\"recertify\":set(),\"pending\":set()}\n    for gid,active,state,end in rows:\n        if not active:\n            continue\n        if state == \"remove\":\n            result[\"execution\"].add(gid)\n        elif state == \"keep\":\n            if end < day:\n                result[\"recertify\"].add(gid)\n        else:\n            result[\"pending\"].add(gid)\n    return {key:sorted(values) for key,values in result.items()}\n",
+        "hint": {
+          "ru": "Сначала исключите неактивные назначения; затем разделите три независимых основания.",
+          "en": "Exclude inactive grants first and route three independent reasons."
+        },
+        "explanation": {
+          "ru": "Окончание срока включительно; исполнение удаления проверяется по наблюдаемому состоянию.",
+          "en": "The review-until date is inclusive; remove execution is checked against observed state."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Удаление не исполнено",
+              "en": "Unexecuted removal"
+            },
+            "expression": "queue([(\"G\",True,\"remove\",10)],5)[\"execution\"]==[\"G\"]"
+          },
+          {
+            "label": {
+              "ru": "Уже удалено",
+              "en": "Already removed"
+            },
+            "expression": "queue([(\"G\",False,\"remove\",10)],5)=={\"execution\":[],\"recertify\":[],\"pending\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Ровно в день срока",
+              "en": "At validity boundary"
+            },
+            "expression": "queue([(\"G\",True,\"keep\",5)],5)[\"recertify\"]==[]"
+          },
+          {
+            "label": {
+              "ru": "Просроченная ревизия",
+              "en": "Expired review"
+            },
+            "expression": "queue([(\"G\",True,\"keep\",4)],5)[\"recertify\"]==[\"G\"]"
+          },
+          {
+            "label": {
+              "ru": "Решение отсутствует",
+              "en": "Missing decision"
+            },
+            "expression": "queue([(\"G\",True,\"pending\",3),(\"H\",True,\"unknown\",3)],5)[\"pending\"]==[\"G\",\"H\"]"
+          },
+          {
+            "label": {
+              "ru": "Дубли и разные группы",
+              "en": "Duplicates and separate queues"
+            },
+            "expression": "queue([(\"B\",True,\"keep\",4),(\"A\",True,\"keep\",4),(\"A\",True,\"keep\",4),(\"C\",True,\"remove\",6)],5)=={\"execution\":[\"C\"],\"recertify\":[\"A\",\"B\"],\"pending\":[]}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Владелец согласовал remove, но новый снимок показывает active=True. Какой вывод корректен?",
+          "en": "The owner approved remove, but the new snapshot still shows active=True. Which conclusion is correct?"
+        },
+        "choices": [
+          {
+            "ru": "Право уже удалено",
+            "en": "The grant was removed"
+          },
+          {
+            "ru": "Решение согласовано, исполнение не подтверждено",
+            "en": "The decision is approved but execution is unconfirmed"
+          },
+          {
+            "ru": "Ревизия не требуется никогда",
+            "en": "No future review is needed"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Согласование и исполнение являются отдельными проверяемыми событиями.",
+          "en": "Approval and execution are separately verifiable events."
+        }
+      },
+      "transfer": {
+        "id": "iam-independent-review-metrics",
+        "title": {
+          "ru": "Состояние исполнения по владельцам ресурсов",
+          "en": "Review execution status by resource"
+        },
+        "description": {
+          "ru": "Реализуйте removal_report(decisions, observed). decisions — (grant_id, resource, decision), уникальные ID; observed — (grant_id, active), уникальные ID. Учитывайте только decision=\"remove\". Для каждого ресурса с таким решением верните {\"approved\": число решений remove, \"confirmed\": число ID, присутствующих в observed с active=False, \"pending\": число присутствующих с active=True, \"unknown\": число отсутствующих ID}. Иные решения и снимки вне утверждённых removals не учитывайте. Пустой список решений даёт {}. Это только аудит подтверждений, не исполнение отзывов.",
+          "en": "Implement removal_report(decisions,observed). decisions = (grant_id,resource,decision) with unique IDs; observed = (grant_id,active) with unique IDs. Include only decision=\"remove\". For every resource with at least one remove decision, return approved = number of remove decisions, confirmed = IDs present in observed with active=False, pending = present with active=True, unknown = IDs absent from observed. Ignore other decisions and snapshot records outside approved removals. Empty decisions yields {}. This only audits evidence, not executes revocations."
+        },
+        "starter": "def removal_report(decisions,observed):\n    return {}\n",
+        "solution": "def removal_report(decisions,observed):\n    snapshot=dict(observed)\n    out={}\n    for gid,resource,decision in decisions:\n        if decision!=\"remove\":\n            continue\n        r=out.setdefault(resource,{\"approved\":0,\"confirmed\":0,\"pending\":0,\"unknown\":0})\n        r[\"approved\"]+=1\n        key=\"unknown\" if gid not in snapshot else (\"pending\" if snapshot[gid] else \"confirmed\")\n        r[key]+=1\n    return out\n",
+        "hint": {
+          "ru": "Снимок индексируйте по grant_id; отдельно проверяйте отсутствие ключа.",
+          "en": "Index the snapshot by grant ID; distinguish a missing key."
+        },
+        "explanation": {
+          "ru": "Отсутствие записи в снимке — неопределённость, а не подтверждённый отзыв.",
+          "en": "An absent snapshot row is uncertainty, not confirmed revocation."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Подтверждённый отзыв",
+              "en": "Confirmed removal"
+            },
+            "expression": "removal_report([(\"A\",\"docs\",\"remove\")],[(\"A\",False)])=={\"docs\":{\"approved\":1,\"confirmed\":1,\"pending\":0,\"unknown\":0}}"
+          },
+          {
+            "label": {
+              "ru": "Право осталось",
+              "en": "Grant still active"
+            },
+            "expression": "removal_report([(\"A\",\"docs\",\"remove\")],[(\"A\",True)])[\"docs\"][\"pending\"]==1"
+          },
+          {
+            "label": {
+              "ru": "Неполный снимок",
+              "en": "Incomplete snapshot"
+            },
+            "expression": "removal_report([(\"A\",\"docs\",\"remove\")],[])[\"docs\"][\"unknown\"]==1"
+          },
+          {
+            "label": {
+              "ru": "Иные решения",
+              "en": "Other decisions"
+            },
+            "expression": "removal_report([(\"A\",\"docs\",\"keep\"),(\"B\",\"docs\",\"pending\")],[(\"A\",False),(\"B\",False)])=={}"
+          },
+          {
+            "label": {
+              "ru": "Полная разбивка по ресурсам",
+              "en": "Complete resource breakdown"
+            },
+            "expression": "removal_report([(\"A\",\"docs\",\"remove\"),(\"B\",\"docs\",\"remove\"),(\"C\",\"docs\",\"remove\"),(\"D\",\"build\",\"remove\"),(\"E\",\"build\",\"keep\")],[(\"A\",False),(\"B\",True),(\"D\",False),(\"E\",True),(\"X\",False)])=={\"docs\":{\"approved\":3,\"confirmed\":1,\"pending\":1,\"unknown\":1},\"build\":{\"approved\":1,\"confirmed\":1,\"pending\":0,\"unknown\":0}}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "iam-audit-case",
+        "title": {
+          "ru": "Доказательства исполнения отзыва",
+          "en": "Evidence of revocation execution"
+        },
+        "brief": {
+          "ru": "Рецензент завершил часть решений, а владелец предоставил повторный снимок. Не смешивайте согласование и исполнение.",
+          "en": "A reviewer finished several decisions and the owner supplied a follow-up snapshot. Keep approval and execution distinct."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Решения",
+              "en": "E1 · Review decisions"
+            },
+            "content": {
+              "ru": "G1 remove; G2 remove; G3 keep до дня 7; G4 pending. Текущий день 8.",
+              "en": "G1 remove; G2 remove; G3 keep through day 7; G4 pending. Today day 8."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Фактический снимок",
+              "en": "E2 · Observed snapshot"
+            },
+            "content": {
+              "ru": "G1 active=false; G3 active=true; G4 active=true; G2 отсутствует в снимке.",
+              "en": "G1 active=false; G3 active=true; G4 active=true; G2 missing from snapshot."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Область",
+              "en": "E3 · Scope and rule"
+            },
+            "content": {
+              "ru": "Снимок содержит наблюдаемые статусы только в перечисленных строках; отсутствие ID не считается подтверждением отзыва.",
+              "en": "The snapshot covers listed observations only; an absent ID does not prove revocation."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какой отзыв подтверждён наблюдением?",
+              "en": "Which removal is confirmed by the snapshot?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "G1",
+                  "en": "G1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "G2",
+                  "en": "G2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Оба",
+                  "en": "Both"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "G1 есть в снимке с active=false; G2 не отражён.",
+              "en": "G1 appears inactive; G2 is absent."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Какое действие требуется для G3?",
+              "en": "What is needed for G3?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Считать инцидентом",
+                  "en": "Classify an incident"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Оставить решение навсегда",
+                  "en": "Keep indefinitely"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Запросить обновление ревизии: срок истёк",
+                  "en": "Request recertification: the review expired"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "keep до дня 7 не действует на день 8.",
+              "en": "Keep is valid through day seven, not eight."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Какие сведения нужны по G2?",
+              "en": "Which evidence is needed for G2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Другая случайная выгрузка",
+                  "en": "A random unrelated export"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Действительный новый снимок с наблюдаемым статусом G2",
+                  "en": "Valid follow-up snapshot with observed G2 status"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Ничего, remove достаточно",
+                  "en": "Nothing; remove is enough"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Отсутствие строки не подтверждает фактическое исполнение.",
+              "en": "A missing row does not confirm execution."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "project": {
+    "id": "iam-final-governance",
+    "title": {
+      "ru": "Аудит жизненного цикла и прав учебного портала",
+      "en": "Lifecycle and access audit of a fictional portal"
+    },
+    "summary": {
+      "ru": "Постройте сверку по нескольким искусственным идентичностям и подготовьте управляемый план изменений.",
+      "en": "Reconcile several fictional principals and prepare a controlled change plan."
+    },
+    "steps": [
+      {
+        "ru": "Зафиксируйте момент снимка, ресурсы, владельцев и область проверки.",
+        "en": "Record snapshot time, resources, owners and scope."
+      },
+      {
+        "ru": "Сравните наборы фактических и целевых ролей; отделите неактивные идентичности.",
+        "en": "Compare observed and desired roles, handling inactive identities."
+      },
+      {
+        "ru": "Отметьте записи без ответственного владельца; не придумывайте имя.",
+        "en": "Flag grants without an accountable owner; do not invent names."
+      },
+      {
+        "ru": "Составьте план недостающих и лишних прав, требующих согласования.",
+        "en": "Prepare a missing/excess grant plan for approval."
+      },
+      {
+        "ru": "Предложите повторную проверку после исполнения и приложите ограничения.",
+        "en": "Propose a follow-up check after execution and state limitations."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Синтетический список rows: (id, active, owner, current_roles, desired_roles). ID уникален, списки могут содержать повторы. Для неактивной идентичности целевой список пуст даже при ошибочно указанных желаемых ролях. Если owner пустой/пробелы, запишите ID в отдельный список no_owner, но рассчитайте план как рекомендацию без применения.",
+        "en": "Synthetic rows: (id, active, owner, current_roles, desired_roles). IDs are unique, role lists may contain duplicates. Inactive identities have an empty target even if a desired list was supplied accidentally. Blank or whitespace-only owner is recorded in no_owner; compute a proposal without executing it."
+      },
+      "deliverables": {
+        "ru": "Функция plan(rows), таблица рекомендованных изменений per_subject, список no_owner и отчёт с областью, ID записей, правилами, владельцами и контрольной проверкой. Изменения не считаются выполненными.",
+        "en": "Function plan(rows), per_subject proposal table, no_owner list and report with scope, record IDs, policies, owners and follow-up verification. Changes are not treated as executed."
+      },
+      "criteria": {
+        "ru": "Автопроверка: приём, перевод, неактивная идентичность, пустой владелец, повторы и пустой набор. В отчёте должны быть явно описаны различия между утверждённым планом и подтверждённым исполнением, отсутствие исходных доказательств, безопасный контроль результата.",
+        "en": "Automated checks cover onboarding, transfer, inactive identity, blank owner, duplicates and empty input. The report explicitly separates approved plan from confirmed execution, missing evidence and controlled follow-up."
+      },
+      "lessons": [
+        "iam-inventory",
+        "iam-lifecycle",
+        "iam-privileged-access",
+        "iam-audit"
+      ]
+    },
+    "exercise": {
+      "id": "iam-final-workbench",
+      "title": {
+        "ru": "Сверка реестра на уровне субъектов",
+        "en": "Per-principal roster reconciliation"
+      },
+      "description": {
+        "ru": "Напишите plan(rows), соблюдая условия проекта. Верните {\"per_subject\": {id: {\"grant\": sorted(...), \"revoke\": sorted(...)}}, \"no_owner\": sorted([...])}. Включите каждый id, даже если списки пустые. Проверка владельца действует для активных идентичностей, архив без владельца в no_owner не включайте. Не меняйте rows.",
+        "en": "Implement plan(rows) with the project rules. Return per_subject mapping ID to sorted grant/revoke lists, and sorted no_owner. Include every ID, even for empty plans. Ownership check concerns active identities; archived identities are not included in no_owner. Do not mutate rows."
+      },
+      "starter": "def plan(rows):\n    return {\"per_subject\":{},\"no_owner\":[]}\n",
+      "solution": "def plan(rows):\n    per_subject = {}\n    no_owner = []\n    for uid,active,owner,current_roles,desired_roles in rows:\n        current = set(current_roles)\n        desired = set(desired_roles) if active else set()\n        per_subject[uid] = {\"grant\":sorted(desired-current),\"revoke\":sorted(current-desired)}\n        if active and not owner.strip():\n            no_owner.append(uid)\n    return {\"per_subject\":per_subject,\"no_owner\":sorted(no_owner)}\n",
+      "hint": {
+        "ru": "Для каждого ID примените сравнение множеств и отдельное условие активности.",
+        "en": "For each ID, compare sets under an independent activity condition."
+      },
+      "explanation": {
+        "ru": "Неактивным субъектам не предлагаются выдачи; пробел владельца не скрывается.",
+        "en": "Inactive principals get no proposed grants and ownership gaps remain visible."
+      },
+      "checks": [
+        {
+          "label": {
+            "ru": "Приём",
+            "en": "Onboarding"
+          },
+          "expression": "plan([(\"U\",True,\"HR\",[],[\"read\"])])=={\"per_subject\":{\"U\":{\"grant\":[\"read\"],\"revoke\":[]}},\"no_owner\":[]}"
+        },
+        {
+          "label": {
+            "ru": "Перевод",
+            "en": "Transfer"
+          },
+          "expression": "plan([(\"U\",True,\"HR\",[\"old\",\"base\"],[\"new\",\"base\"])])[\"per_subject\"][\"U\"]=={\"grant\":[\"new\"],\"revoke\":[\"old\"]}"
+        },
+        {
+          "label": {
+            "ru": "Архив",
+            "en": "Inactive identity"
+          },
+          "expression": "plan([(\"U\",False,\"\",[\"base\"],[\"write\"])])=={\"per_subject\":{\"U\":{\"grant\":[],\"revoke\":[\"base\"]}},\"no_owner\":[]}"
+        },
+        {
+          "label": {
+            "ru": "Ответственный неизвестен",
+            "en": "Missing owner"
+          },
+          "expression": "plan([(\"U\",True,\" \",[],[])])[\"no_owner\"]==[\"U\"]"
+        },
+        {
+          "label": {
+            "ru": "Повторения и порядок",
+            "en": "Duplicates and ordering"
+          },
+          "expression": "plan([(\"U\",True,\"O\",[\"B\",\"B\",\"C\"],[\"D\",\"A\",\"A\"])])[\"per_subject\"][\"U\"]=={\"grant\":[\"A\",\"D\"],\"revoke\":[\"B\",\"C\"]}"
+        },
+        {
+          "label": {
+            "ru": "Без изменений",
+            "en": "No changes"
+          },
+          "expression": "plan([(\"U\",True,\"O\",[\"A\"],[\"A\"])])[\"per_subject\"][\"U\"]=={\"grant\":[],\"revoke\":[]}"
+        },
+        {
+          "label": {
+            "ru": "Пустой набор",
+            "en": "Empty roster"
+          },
+          "expression": "plan([])=={\"per_subject\":{},\"no_owner\":[]}"
+        }
+      ]
+    }
+  }
+}

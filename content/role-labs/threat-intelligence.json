@@ -1,0 +1,281 @@
+{
+  "id": "threat-intelligence",
+  "role": "threat-intelligence",
+  "title": {
+    "ru": "Разведывательная сводка на основе защитной телеметрии",
+    "en": "Intelligence brief from defensive telemetry"
+  },
+  "brief": {
+    "ru": "Учебная организация Northstar просит проверить, объясняется ли рост отказов входа обычным изменением сервиса. Вы получили извлечения из журнала защиты и реестр вымышленных меток. Сопоставьте сведения, учтите срок и охват, измерьте качество пробного правила и передайте обоснованную сводку. Не классифицируйте пользователей или записи как доказанную компрометацию по одному совпадению.",
+    "en": "The fictional organization Northstar asks whether a rise in login failures can be explained by an ordinary service change. You received defensive log extracts and a synthetic label register. Correlate evidence, respect expiry and coverage, measure the pilot rule, and prepare an evidence-based handoff. Do not treat a single match as confirmed compromise."
+  },
+  "minutes": 70,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Заявка и критерии исследования",
+        "en": "Research request and criteria"
+      },
+      "content": "REQUEST T-142\nWindow: day 12, shift A, minutes 0–60 UTC\nApproved data: auth counts, internal event labels, change ledger, collector health, validation summary\nFlag for review: rate increases by >= 15 percentage points vs baseline\nMinimum volume: 20 attempts in EACH compared period\nInvalid count or missing logs = insufficient data\nIndicator validity inclusive; case-insensitive synthetic labels\nNo changes to users or services"
+    },
+    {
+      "id": "E02",
+      "kind": "baseline",
+      "label": {
+        "ru": "Базовые показатели по подразделениям",
+        "en": "Department baseline"
+      },
+      "content": "baseline_period,group,attempts,failures\nday11-A,FIN,100,10\nday11-A,OPS,40,2\nday11-A,HELP,25,4\nday11-A,BUILD,50,5"
+    },
+    {
+      "id": "E03",
+      "kind": "events",
+      "label": {
+        "ru": "Сводка отказов за текущую смену",
+        "en": "Current shift counts"
+      },
+      "content": "day,shift,group,attempts,failures\n12,A,FIN,40,12\n12,A,OPS,40,3\n12,A,HELP,5,2\n12,A,BUILD,50,4"
+    },
+    {
+      "id": "E04",
+      "kind": "reference",
+      "label": {
+        "ru": "Реестр учебных меток",
+        "en": "Training label register"
+      },
+      "content": "id,label,valid_through_day,provenance\nR01,LAB-A,12,internal reviewed registry\nR02,LAB-B,11,internal reviewed registry\nR03,LAB-C,14,exercise-reviewed registry\nR04,LAB-X,9,archived record"
+    },
+    {
+      "id": "E05",
+      "kind": "events",
+      "label": {
+        "ru": "Журнал наблюдений за учебными метками",
+        "en": "Training label observation log"
+      },
+      "content": "event_id,group,minute,label\nEV01,FIN,10, lab-a \nEV02,FIN,14,LAB-B\nEV03,OPS,16,LAB-C\nEV03,OPS,16,LAB-C\nEV04,BUILD,23,LAB-Z"
+    },
+    {
+      "id": "E06",
+      "kind": "health",
+      "label": {
+        "ru": "Состояние сборщиков журналов",
+        "en": "Collector health"
+      },
+      "content": "FIN active auth feed\nOPS active auth feed\nHELP collector sync only first 5 min: PARTIAL\nBUILD active auth feed\nExpected groups: 4\nFully reporting groups: 3"
+    },
+    {
+      "id": "E07",
+      "kind": "change",
+      "label": {
+        "ru": "Согласованные работы",
+        "en": "Approved service changes"
+      },
+      "content": "CH-18 HELP connector maintenance day12-A minutes 0–60 approved\nCH-19 OPS routine update scheduled day12-B only\nFIN no approved change matching current shift A\nBUILD routine maintenance completed day11-A"
+    },
+    {
+      "id": "E08",
+      "kind": "validation",
+      "label": {
+        "ru": "Размеченная проверочная выборка",
+        "en": "Labeled validation set"
+      },
+      "content": "Ground truth: 8 rows requiring review, 12 ordinary rows\nPilot rule: 5 true positives, 3 false negatives, 2 false positives, 10 true negatives\nMetrics are for this validation set only"
+    },
+    {
+      "id": "E09",
+      "kind": "decision",
+      "label": {
+        "ru": "Варианты передачи анализа",
+        "en": "Handoff proposals"
+      },
+      "content": "H01: document FIN and both distinct active indicator matches; request HELP telemetry completion; retain uncertainty and assign owners for review\nH02: classify every matching label as proven compromise and change account privileges\nH03: declare all groups safe because only one group exceeded the threshold\nH04: erase duplicate original event entries from the source log"
+    },
+    {
+      "id": "E10",
+      "kind": "note",
+      "label": {
+        "ru": "Контроль области и ограничений",
+        "en": "Scope and limitations note"
+      },
+      "content": "Time window: day12-A only\nLabels do not establish cause; CH-18 supports explanation for data gap, not all failures\nAn approved maintenance ticket does not prove the behavior that caused observed failures\nChanges in source systems are out of scope"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Проверка базовой линии и доступности данных",
+        "en": "Baseline and data availability"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько процентных пунктов выросла доля отказов FIN? Введите число без знака процента.",
+            "en": "By how many percentage points did FIN failure rate rise? Enter a number without a percent sign."
+          },
+          "expected": "20",
+          "feedback": {
+            "ru": "12/40=30%, 10/100=10%; разность 20 процентных пунктов.",
+            "en": "12/40=30%, 10/100=10%; the difference is 20 percentage points."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код группы, для которой не выполнен минимальный объём текущей выборки.",
+            "en": "Enter the group code whose current sample fails the minimum volume requirement."
+          },
+          "expected": "HELP",
+          "feedback": {
+            "ru": "Пять попыток HELP меньше требуемых двадцати, долю нельзя использовать для вывода.",
+            "en": "HELP has five attempts, below the minimum of twenty; no result from its rate."
+          }
+        },
+        {
+          "id": "s1-3",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент групп охвачен полностью работающими сборщиками?",
+            "en": "What percentage of groups has fully reporting collectors?"
+          },
+          "expected": "75",
+          "feedback": {
+            "ru": "3 из 4, то есть 75%; HELP передаёт неполные журналы.",
+            "en": "3 of 4, or 75%; HELP has partial logs."
+          }
+        },
+        {
+          "id": "s1-4",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите ровно два документа, связывающих неполный охват HELP с запланированным обслуживанием. Укажите ровно 2 ID.",
+            "en": "Identify exactly two records connecting HELP’s incomplete coverage with planned maintenance. Enter exactly 2 IDs."
+          },
+          "expected": "E06,E07",
+          "feedback": {
+            "ru": "Состояние сборщика показывает пробел, а заявка подтверждает согласованное окно обслуживания.",
+            "en": "Collector health shows the gap; the change ledger confirms the approved maintenance window."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Сопоставление и оценка пробного правила",
+        "en": "Correlation and pilot-rule evaluation"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных event_id совпало с действующими на день 12 метками? Учтите срок и повторную доставку.",
+            "en": "How many unique event IDs matched active labels on day 12? Account for expiration and retransmissions."
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "EV01 и EV03: LAB-B просрочен, LAB-Z отсутствует, EV03 повторён.",
+            "en": "EV01 and EV03: LAB-B expired, LAB-Z is absent, and EV03 is a duplicate."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите два исходных артефакта для воспроизведения проверки совпадений меток. Укажите ровно 2 ID.",
+            "en": "Select the two original artifacts needed to reproduce label matching. Enter exactly 2 IDs."
+          },
+          "expected": "E04,E05",
+          "feedback": {
+            "ru": "Реестр содержит срок и метку, журнал содержит фактические наблюдения.",
+            "en": "The register contains validity and labels; the observation log contains observed values."
+          }
+        },
+        {
+          "id": "s2-3",
+          "kind": "number",
+          "prompt": {
+            "ru": "На проверочной выборке вычислите recall в процентах.",
+            "en": "Calculate recall in percent on the labeled validation set."
+          },
+          "expected": "62.5",
+          "feedback": {
+            "ru": "TP/(TP+FN)=5/(5+3)=0,625.",
+            "en": "TP/(TP+FN)=5/(5+3)=0.625."
+          }
+        },
+        {
+          "id": "s2-4",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько верно классифицированных строк всего в проверочной выборке?",
+            "en": "How many validation rows were correctly classified?"
+          },
+          "expected": "15",
+          "feedback": {
+            "ru": "TP+TN=5+10=15.",
+            "en": "TP+TN=5+10=15."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Сводка и передача владельцам",
+        "en": "Brief and accountable handoff"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID единственного предложения передачи, сохраняющего и совпадения, и пробелы данных, не утверждая причину.",
+            "en": "Enter the ID of the handoff proposal that retains both matches and coverage gaps without claiming a cause."
+          },
+          "expected": "H01",
+          "feedback": {
+            "ru": "H01 включает наблюдения, неполноту и ответственность; остальные варианты или скрывают данные, или делают неподтверждённый вывод.",
+            "en": "H01 preserves observations, incomplete data and ownership; the other proposals hide data or make unsupported claims."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите три документа, без которых нельзя воспроизвести числовой критерий увеличения доли отказов FIN: само правило, базу и текущую строку. Укажите ровно 3 ID.",
+            "en": "Identify the three records needed to reproduce the FIN failure-rate criterion: rule, baseline and current row. Enter exactly 3 IDs."
+          },
+          "expected": "E01,E02,E03",
+          "feedback": {
+            "ru": "Критерий, предыдущий интервал и текущие счётчики нужны одновременно.",
+            "en": "The criterion, prior-period baseline and current counts are all necessary."
+          }
+        },
+        {
+          "id": "s3-3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код согласованного изменения, относящегося к неполной доступности данных HELP в исследуемой смене.",
+            "en": "Enter the approved change code corresponding to HELP’s incomplete data in the investigated shift."
+          },
+          "expected": "CH-18",
+          "feedback": {
+            "ru": "CH-18 относится к нужному интервалу day12-A.",
+            "en": "CH-18 applies to the relevant day12-A interval."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Составьте записку для SOC: область и временное окно, рассчитанное изменение доли отказов, IDs уникальных совпадений с действующими метками, доля охваченных групп, recall, ограничения причинного вывода и обоснование выбранного предложения. Разделите факты и гипотезу; предложите ответственные роли для рассмотрения наблюдений и восстановления полноты телеметрии, указав, что назначения требуют согласования.",
+    "en": "Prepare a SOC brief with scope and time window, calculated failure-rate change, IDs of unique matches against active labels, coverage, recall, causal limitations and rationale for the selected proposal. Separate facts and hypotheses and assign accountable owners for review and telemetry restoration. Propose accountable roles for approval rather than inventing named owners."
+  }
+}

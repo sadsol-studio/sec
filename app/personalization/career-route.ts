@@ -17,7 +17,15 @@ export const careerGoals: Record<GoalId,{title:string; description:{ru:string;en
   "cloud-security":{title:"Cloud Security Engineer",description:{ru:"IAM, облачные границы, безопасные конфигурации",en:"IAM, cloud boundaries and secure configuration"},directions:[...base,"network","cloud","devsecops"]},
   "grc-analyst":{title:"GRC Analyst",description:{ru:"Риски, политики, контроль и аудит",en:"Risk, policies, controls and audit"},directions:[...base,"grc","security-audit"]},
   "security-engineer":{title:"Security Engineer",description:{ru:"Архитектура защиты и проверка требований",en:"Secure architecture and requirements verification"},directions:[...base,"network","appsec","devsecops","crypto","security-engineering"]},
-  "ai-security":{title:"AI Security Engineer",description:{ru:"Безопасная интеграция моделей и контроль данных",en:"Safe model integration and data governance"},directions:[...base,"network","appsec","ai-security"]}
+  "ai-security":{title:"AI Security Engineer",description:{ru:"Безопасная интеграция моделей и контроль данных",en:"Safe model integration and data governance"},directions:[...base,"network","appsec","ai-security"]},
+  "threat-intelligence":{title:"Threat Intelligence / Hunter",description:{ru:"Корреляция событий, аналитика угроз и поиск признаков в телеметрии",en:"Telemetry correlation, threat intelligence and hunting"},directions:[...base,"network","soc","threat-intelligence"]},
+  "iam":{title:"IAM Engineer",description:{ru:"Управление идентичностями, ролями, жизненным циклом учётных записей",en:"Identity, roles and account lifecycle"},directions:[...base,"network","iam","cloud"]},
+  "malware-analysis":{title:"Malware Analyst / Reverse Engineering",description:{ru:"Защитный анализ файлов, метаданных и цифровых артефактов",en:"Defensive analysis of files, metadata and digital artifacts"},directions:[...base,"network","dfir","malware-analysis"]},
+  "mobile-security":{title:"Mobile Security Engineer",description:{ru:"Защита мобильных приложений, хранения и доступа",en:"Mobile app, storage and access security"},directions:[...base,"network","appsec","mobile-security"]},
+  "ot-ics":{title:"OT/ICS Security Engineer",description:{ru:"Инвентаризация, сегментация и надёжность промышленных систем",en:"Industrial inventories, segmentation and resilience"},directions:[...base,"network","soc","ot-ics"]},
+  "vulnerability-management":{title:"Vulnerability Management",description:{ru:"Приоритеты устранения, проверка исправлений и отчётность",en:"Remediation priorities, verification and reporting"},directions:[...base,"network","security-audit","grc","vulnerability-management"]},
+  "security-architecture":{title:"Security Architect",description:{ru:"Границы доверия и проектирование систем защиты",en:"Trust boundaries and secure system design"},directions:[...base,"network","appsec","security-engineering","security-architecture"]},
+  "privacy":{title:"Privacy Engineer",description:{ru:"Минимизация данных, управление доступом и хранением",en:"Data minimization, access and retention controls"},directions:[...base,"iam","grc","privacy"]}
 };
 export function goalTitle(goal:CareerGoal){return goal.id==="custom"?goal.title:careerGoals[goal.id].title;}
 export function routeDirections(goal:CareerGoal){return goal.id==="custom"?base:careerGoals[goal.id].directions;}
@@ -77,7 +85,7 @@ export function learningRoute(goal:CareerGoal, readiness:ReadinessAssessment|nul
   // Assessment informs a starting point but keeps the prerequisite-ordered route visible.
   // A fully answered diagnostic should not send an advanced learner back to variables.
   // Recommend a capstone-level lesson in the chosen specialization without marking prerequisites complete.
-  const focus:Partial<Record<CareerGoal["id"],DirectionId>>={"pentest-auditor": "security-audit", "red-team": "red-team", "soc-analyst": "soc", "blue-team": "soc", "purple-team": "purple-team", "devsecops-engineer": "devsecops", "appsec-engineer": "appsec", "network-security": "network", "dfir-analyst": "dfir", "cloud-security": "cloud", "grc-analyst": "grc", "security-engineer": "security-engineering", "ai-security": "ai-security"};
+  const focus:Partial<Record<CareerGoal["id"],DirectionId>>={"pentest-auditor": "security-audit", "red-team": "red-team", "soc-analyst": "soc", "blue-team": "soc", "purple-team": "purple-team", "devsecops-engineer": "devsecops", "appsec-engineer": "appsec", "network-security": "network", "dfir-analyst": "dfir", "cloud-security": "cloud", "grc-analyst": "grc", "security-engineer": "security-engineering", "ai-security": "ai-security", "threat-intelligence": "threat-intelligence", "iam": "iam", "malware-analysis": "malware-analysis", "mobile-security": "mobile-security", "ot-ics": "ot-ics", "vulnerability-management": "vulnerability-management", "security-architecture": "security-architecture", "privacy": "privacy"};
   const advanced=valid&&groups.every(group=>group.quick)
     ? ([...candidates].reverse().find(q=>q.direction===(focus[goal.id]??"foundations")&&q.level==="advanced")??[...candidates].reverse().find(q=>q.level==="advanced"))
     : undefined;

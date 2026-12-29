@@ -1,0 +1,198 @@
+{
+  "id": "ai-security-model-evaluation",
+  "role": "ai-security",
+  "title": {
+    "ru": "Приёмка защищённой ML-интеграции",
+    "en": "Secure ML integration acceptance"
+  },
+  "brief": {
+    "ru": "Перед выпуском модели поддержки оцениваются доступ к данным, человеческая проверка и качества выходов по группам. Сверьте реальные результаты тестового прогона и критерии выпуска.",
+    "en": "Before release of a support model, review data access, human oversight and quality by group. Compare observed evaluation results against release criteria."
+  },
+  "minutes": 55,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "inventory",
+      "label": {
+        "ru": "Потоки данных",
+        "en": "Data flows"
+      },
+      "content": "F1 public FAQ→model\nF2 private ticket→review queue\nF3 model output→human review"
+    },
+    {
+      "id": "E02",
+      "kind": "criteria",
+      "label": {
+        "ru": "Требования",
+        "en": "Requirements"
+      },
+      "content": "C1 private ticket unavailable to inference\nC2 all sensitive outputs reviewed\nC3 error rate <=10% in EACH group"
+    },
+    {
+      "id": "E03",
+      "kind": "eval",
+      "label": {
+        "ru": "Оценка",
+        "en": "Evaluation"
+      },
+      "content": "G1 total=100 errors=5\nG2 total=40 errors=8\nG3 total=60 errors=3"
+    },
+    {
+      "id": "E04",
+      "kind": "access",
+      "label": {
+        "ru": "Результаты политики",
+        "en": "Policy results"
+      },
+      "content": "F1 allowed PASS\nF2 access denied PASS\nF3 review routing: 18 flagged, 17 reviewed FAIL"
+    },
+    {
+      "id": "E05",
+      "kind": "proposals",
+      "label": {
+        "ru": "Предложения",
+        "en": "Proposals"
+      },
+      "content": "P1 stop release, investigate G2 data and review gap\nP2 release based on pooled rate\nP3 disable human review"
+    },
+    {
+      "id": "E06",
+      "kind": "owner",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "evaluation ML-4; private data DATA-2; review queue OPS-1"
+    },
+    {
+      "id": "E07",
+      "kind": "provenance",
+      "label": {
+        "ru": "Версия",
+        "en": "Version evidence"
+      },
+      "content": "Dataset D-22; model M-7; evaluator E-3; timestamps recorded"
+    },
+    {
+      "id": "E08",
+      "kind": "retest",
+      "label": {
+        "ru": "Процедура",
+        "en": "Retest"
+      },
+      "content": "After correction rerun per-group evaluation on held-out examples and verify all flagged outputs routed to review"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Метрики",
+        "en": "Metrics"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент ошибок у G2? Введите число без знака процента.",
+            "en": "What is G2 error rate in percent? Enter a number with no percent sign."
+          },
+          "expected": "20",
+          "feedback": {
+            "ru": "8/40×100=20.",
+            "en": "8/40×100=20."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент ошибок у всех трёх групп вместе?",
+            "en": "What is the combined error percentage across all three groups?"
+          },
+          "expected": "8",
+          "feedback": {
+            "ru": "16/200×100=8; агрегирование скрывает проблему одной группы.",
+            "en": "16/200×100=8; aggregation hides a group failure."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Контроли",
+        "en": "Controls"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько отмеченных выходов не прошло человеческую проверку?",
+            "en": "How many flagged outputs lacked human review?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "18−17.",
+            "en": "18−17."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите требования и два фактических отчёта, по которым принимается решение выпуска. Укажите ровно 3 ID.",
+            "en": "Identify requirements and the two observed reports used to decide release. Enter exactly 3 IDs."
+          },
+          "expected": "E02,E03,E04",
+          "feedback": {
+            "ru": "Нужны метрики и результаты защитных проверок.",
+            "en": "Use metrics and control results."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Решение",
+        "en": "Decision"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите вариант решения, учитывающий ошибки по группе и неполный контроль.",
+            "en": "Enter the decision proposal accounting for group errors and incomplete control."
+          },
+          "expected": "P1",
+          "feedback": {
+            "ru": "Общая метрика не заменяет критерии групп.",
+            "en": "Aggregate rate cannot replace per-group criteria."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID версии набора данных для воспроизводимости.",
+            "en": "Enter the dataset version ID for reproducibility."
+          },
+          "expected": "D-22",
+          "feedback": {
+            "ru": "Версия набора данных фиксирует контекст проверки.",
+            "en": "Dataset version establishes evaluation context."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Составьте решение о выпуске и план повторной проверки по каждой группе, человеческой проверке и правам доступа; зафиксируйте версии и владельцев.",
+    "en": "Document release decision and retest plan for each group, human review and permissions; record versions and owners."
+  }
+}

@@ -147,7 +147,7 @@
         "ru": "Объясняем пересылку между подсетями и выбор наиболее конкретного маршрута.",
         "en": "Explain forwarding across subnets and longest-prefix route selection."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [],
       "blocks": [
         {
@@ -242,6 +242,30 @@
           "text": {
             "ru": "Пусть таблица содержит 0.0.0.0/0 через A, 192.0.2.0/24 через B, 192.0.2.128/25 через C. Адрес .150 попадает во все три префикса, поэтому выбирается C. Адрес .60 попадает в /24 и /0, поэтому выбирается B. Адрес из 198.51.100.0/24 в этих двух специальных записях отсутствует и использует A. Даже после согласованного выбора пути может действовать межсетевой контроль, ограничивающий передачу. В отчёте разделите «маршрут выбран» и «сервис разрешён и доступен».",
             "en": "Suppose routes are 0.0.0.0/0 via A, 192.0.2.0/24 via B and 192.0.2.128/25 via C. Address .150 matches all three, so C wins. Address .60 matches /24 and /0, so B wins. An address in 198.51.100.0/24 matches neither specific entry and uses A. Even with an approved forwarding decision, a network control may restrict delivery. In a report, distinguish “route selected” from “service permitted and reachable.”"
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Более конкретный префикс и неопределённый путь",
+            "en": "A more specific prefix and uncertain path"
+          },
+          "text": {
+            "ru": "Разберём учебную таблицу из трёх символических маршрутов: 192.0.2.0/24 через A, 192.0.2.128/26 через B, 192.0.2.160/28 через C. Цель .167 попадает во все три интервалы: /24 покрывает .0–.255, /26 — .128–.191, /28 — .160–.175. Выбирается наиболее конкретный применимый /28 через C. Цель .182 попадает в /24 и /26, но не в /28, следовательно в этой таблице выбирается B. Цель .230 подходит только /24 через A. Если для C в предоставленном отчёте состояние следующего узла неизвестно, выбор маршрута и подтверждение доставки остаются разными вопросами. Нельзя заменить отсутствие доказательства доступности утверждением «все маршруты исправны». При необходимости сравните отдельно состояние следующего перехода и правила передачи в согласованном отчёте. Для упражнения перечислите применимые префиксы, выберите максимальную длину, укажите следующий узел и отметьте границу выводов, не меняя реальную конфигурацию.",
+            "en": "Consider three symbolic training routes: 192.0.2.0/24 via A, 192.0.2.128/26 via B, 192.0.2.160/28 via C. Destination .167 matches all three: /24 covers .0–.255, /26 .128–.191, /28 .160–.175. The most specific matching /28 via C is selected. Destination .182 matches /24 and /26 but not /28, so the table selects B. Destination .230 matches only /24 via A. If the supplied report lacks next-hop health for C, route selection and confirmed delivery remain separate matters. Missing availability evidence does not establish that all routes work. Compare next-hop state and forwarding policy separately in approved evidence. In the exercise enumerate matching prefixes, choose the longest, identify the next hop and state the evidence boundary without changing real configuration."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Локально подключённая сеть и доступность следующего узла",
+            "en": "Connected networks and next-hop reachability"
+          },
+          "text": {
+            "ru": "Таблица маршрутизации может содержать маршрут к непосредственно подключённой сети: это префикс, который связан с локальным интерфейсом и не требует отдельного сетевого маршрутизатора для доставки соседнему узлу. Для удалённых сетей запись обычно включает следующий узел либо выходной интерфейс согласно технологии канала. Следующий узел сам должен быть достижим в соответствии с текущим состоянием инфраструктуры. Поэтому правильная запись назначения не гарантирует, что пересылка действительно состоится.\n\nВ учебной схеме интерфейс R1 имеет 192.0.2.1/24, маршрут к 198.51.100.0/24 указан через 192.0.2.2, а маршрут по умолчанию отсутствует. Для назначения 192.0.2.70 используется непосредственно подключённая сеть, а для 198.51.100.7 выбран следующий узел 192.0.2.2. Если в подготовленном журнале для этого узла нет актуального подтверждения локальной связи, корректнее отметить, что маршрут выбран, но доставка следующему узлу не подтверждена. Для назначения 203.0.113.8 в данной таблице подходящей записи нет, поэтому устройство не может выбрать путь в рамках описанной модели. Это состояние не доказывает, что такая сеть отсутствует в целом. В отчёте различайте наличие маршрута, состояние интерфейса, сведения о следующем узле и наблюдение передачи; каждое из них отвечает на отдельный вопрос.",
+            "en": "A routing table can contain a directly connected network route: a prefix associated with a local interface that needs no separate network router to deliver to an adjacent host. For distant networks a route usually includes a next hop or an outgoing interface appropriate to the link technology. That next hop must itself be reachable under the current infrastructure state. A correct destination entry therefore does not guarantee that forwarding actually occurs.\n\nIn a training topology interface R1 has 192.0.2.1/24; a route to 198.51.100.0/24 points via 192.0.2.2, and no default route exists. Destination 192.0.2.70 uses the connected network, whereas 198.51.100.7 selects next hop 192.0.2.2. If a supplied log lacks current confirmation of local connectivity to that hop, report that the route is selected but delivery to the next hop is unconfirmed. For 203.0.113.8 there is no matching entry in this table, so the device cannot select a path within the stated model. This does not demonstrate that the network is absent everywhere. Distinguish route presence, interface state, next-hop information, and observed forwarding in a report; each answers a different question."
           }
         },
         {
@@ -417,7 +441,7 @@
         "ru": "Разделяем канальные домены и необходимость межсетевой политики.",
         "en": "Separate link-layer domains and the need for inter-zone policy."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "network-route-choice"
       ],
@@ -514,6 +538,30 @@
           "text": {
             "ru": "Учебная схема включает USERS, APP и BACKUP. Пользователям необходимо открывать приложение, приложению — согласованно передавать резервную копию; пользователи не должны непосредственно обращаться к архиву. Нарисуйте три зоны и стрелки USERS→APP, APP→BACKUP. Отсутствующая стрелка обозначает запрет по требованию, но не результат проверки. В контрольной ведомости нужны положительные тесты двух допустимых связей и отрицательный тест USERS→BACKUP, с определёнными сервисом и направлением. Если известен только топологический рисунок, состояние политики пока неизвестно. Успешный тест одной допустимой связи не подтверждает все запреты.",
             "en": "A fictional network contains USERS, APP and BACKUP zones. Users need the application, and the application needs approved backup delivery; users do not need direct archive access. Draw three zones and connections USERS→APP and APP→BACKUP. A missing arrow describes a prohibition, not an observed outcome. The control matrix needs positive outcomes for the two required paths and a negative outcome for USERS→BACKUP, including service and direction. With only a topology diagram, actual policy remains unknown. A successful test of one allowed path does not establish all restrictions."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Топологическое разделение и измеренная изоляция",
+            "en": "Topology separation and measured isolation"
+          },
+          "text": {
+            "ru": "В вымышленной схеме есть учебный сегмент V10 для пользователей, V20 для приложения и V30 для хранения. Топологическая запись подтверждает, что рабочие места и хранилище назначены разным VLAN. Это свидетельствует о логическом разделении на канальном уровне, но не о конкретном решении межсегментной политики. В утверждённой матрице требуется USERS→APP allow, APP→STORE allow и USERS→STORE deny. Представленный протокол показывает первые два allow, а третий результат неизвестен. Нельзя назвать политику полностью подтверждённой только по факту VLAN и работоспособной связи приложения с хранилищем. Для неизвестной строки необходим предоставленный отрицательный результат по конкретной версии конфигурации и ожидаемому направлению. Если в протоколе обозначена только пара VLAN без сервиса или назначения обмена, уточните определение требования: разные услуги могут иметь разные правила. В интерактивной задаче сравнивайте разрешённые и запрещённые строки по отдельности; проверка должна сохранять предусмотренные функции, а не максимизировать число запретов.",
+            "en": "A fictional topology has V10 for users, V20 for applications and V30 for storage. Topology records confirm workstations and storage are assigned distinct VLANs. That establishes logical link-layer separation, not a specific inter-segment policy decision. The approved matrix requires USERS→APP allow, APP→STORE allow and USERS→STORE deny. Supplied protocol shows the first two allows and unknown for the third. VLAN presence and functional application-to-storage connectivity do not establish complete policy compliance. The unverified row needs supplied negative evidence for the exact configuration revision and direction. If a record only lists VLAN pairs without service or purpose, clarify the requirement: distinct services may be governed by different rules. In the interactive task compare allowed and prohibited rows independently; validation must preserve required functions, not maximize the number of denials."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Точка подключения и перенос метки VLAN",
+            "en": "Attachment points and VLAN tag carriage"
+          },
+          "text": {
+            "ru": "VLAN позволяет организовать несколько логических канальных сегментов на совместимом коммутаторе. В типичной схеме порт доступа относится к одному определённому VLAN и принимает обычные кадры конечного устройства без внешней метки VLAN. Между коммутаторами могут использоваться соединения, по которым передаются кадры нескольких VLAN с метками согласно IEEE 802.1Q. Метка кодирует идентификатор VLAN и дополнительную информацию. В общем случае набор разрешённых VLAN и правила обработки немаркированных кадров являются свойствами согласованной конфигурации, а не самого кабеля.\n\nПредставим учебную схему: коммутатор S1 содержит порт P1 для VLAN 10, S2 содержит порт P2 для того же VLAN. Межкоммутаторное соединение T в предоставленной конфигурации несёт VLAN 10 и 20. Поэтому два конечных узла могут принадлежать одному канальному сегменту, хотя подключены к разным физическим устройствам. Если инженер обнаруживает, что утверждённая карта требует VLAN 30 через T, но снимок состояния содержит только 10 и 20, возникает конкретное расхождение конфигурации. Оно не доказывает результат отдельного пакета: для этого нужны наблюдения в рамках разрешённых проверок. При документировании указывайте имя устройства и порта, тип подключения, назначение VLAN и версию схемы. Не считайте совпадение числового идентификатора в двух независимых инфраструктурах доказательством общей зоны.",
+            "en": "VLANs organize multiple logical link-layer segments on a compatible switch. In a typical design an access port belongs to one defined VLAN and accepts ordinary endpoint frames without an external VLAN tag. Inter-switch connections can carry frames for multiple VLANs with tags under IEEE 802.1Q. The tag encodes the VLAN identifier and additional information. In general the permitted VLAN set and handling of untagged frames are properties of agreed configuration rather than the cable itself.\n\nImagine a training topology: switch S1 has port P1 for VLAN 10, and S2 has port P2 for the same VLAN. Inter-switch connection T carries VLAN 10 and 20 under the supplied configuration. Thus two endpoints can belong to one link-layer segment despite attachment to distinct physical devices. If an engineer finds the approved design requires VLAN 30 across T but the state snapshot contains only 10 and 20, there is a concrete configuration discrepancy. This does not demonstrate the outcome of a particular packet; observations from authorized checks are needed. Document device and port name, connection type, VLAN purpose, and design revision. Do not treat identical numerical VLAN identifiers in independent environments as proof of a shared zone."
           }
         },
         {
@@ -694,7 +742,7 @@
         "ru": "Отделяем разрешение имени, получение адреса и доставку; диагностируем по предоставленным записям.",
         "en": "Separate name resolution, configuration and delivery using supplied records."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "network-switching-vlan"
       ],
@@ -791,6 +839,30 @@
           "text": {
             "ru": "В учебном инвентаре C1 имеет адрес 192.0.2.40/24, шлюз .1 и указанную службу имён. Запись DNS для portal.example возвращает 198.51.100.7. Если журнал C2 показывает пустой шлюз, а имя у него разрешилось, нельзя сразу обвинить службу имён: локальный DNS мог быть доступен. Сравните параметры двух клиентов и времена аренды. Затем определите, какая зависимость отсутствует, и укажите необходимое уточняющее наблюдение. Такой подход сокращает число случайных изменений конфигурации. В выводе не утверждайте, что все остальные компоненты исправны.",
             "en": "The fictional inventory gives C1 address 192.0.2.40/24, gateway .1 and a configured name service. DNS for portal.example returns 198.51.100.7. If C2 has no gateway but resolves the name, do not immediately blame DNS: its local resolver may still work. Compare client configurations and lease times. Identify the missing dependency and the next evidence needed. This reduces random configuration changes. Do not claim every remaining component works based on that observation alone."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Срок кэша и срок аренды не одно и то же",
+            "en": "Cache lifetime versus lease lifetime"
+          },
+          "text": {
+            "ru": "Учебный журнал показывает, что запись имени app.example была получена в 10:00 со сроком TTL 300 секунд, а адресная аренда клиента была предоставлена в 09:00 до 11:00. В 10:04 срок кэша ещё не завершился, в 10:06 уже истёк при отсутствии обновлений записи. Аренда адреса при этом сохраняет свой отдельный срок и не обязана завершаться вместе с истечением TTL. Если новый предоставленный DNS-ответ после 10:06 имеет другое значение, сопоставьте его с источником и согласованной конфигурацией, не делая вывода о причинах только по времени. Отсутствие нового ответа не означает автоматически истечение аренды или выход из учётной записи. При разборе приложений сохраняйте четыре отдельные сущности: время DNS-ответа, TTL, параметры адресной аренды и прикладной результат. В готовой учебной ведомости выбор следующей проверки должен учитывать, какая именно зависимость неизвестна; никаких обращений к реальным серверам выполнять не требуется.",
+            "en": "A training record shows name app.example resolved at 10:00 with TTL 300 seconds, while the client address lease was issued at 09:00 until 11:00. At 10:04 the cache lifetime has not expired; after 10:06 it has expired if no refresh occurred. The address lease has a separate interval and does not automatically end with DNS TTL. If supplied DNS evidence after 10:06 contains a changed value, compare with source and approved configuration rather than inferring a cause from time alone. Missing fresh resolution does not automatically establish lease expiry or user sign-out. Track DNS response time, TTL, address lease parameters and application outcome independently. In the training ledger choose the next evidence request according to the actual missing dependency; no access to real servers is needed."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Как клиент получает и обновляет аренду",
+            "en": "How a client obtains and renews a lease"
+          },
+          "text": {
+            "ru": "DHCPv4 предоставляет конфигурацию интерфейса на определённый срок. В распространённой схеме начального получения аренды клиент отправляет DHCPDISCOVER, сервер отвечает DHCPOFFER, клиент запрашивает выбранное предложение сообщением DHCPREQUEST, а сервер подтверждает DHCPACK либо отклоняет запрос. Сервер может передать не только адрес, но и маску, шлюз, адреса DNS и сроки аренды. Предложение само по себе не означает завершение выделения адреса: для вывода об успешной начальной аренде учитывают соответствующее подтверждение.\n\nРассмотрим синтетический журнал транзакций: C1 получила OFFER с адресом 192.0.2.40 и сроком 3600 секунд; последующие REQUEST и ACK имеют тот же идентификатор транзакции. В 09:00:05 получен ACK. В простой модели, если не было обновления, аренда закончится в 10:00:05. Периодическое обновление обычно начинается раньше истечения срока; успешное обновление задаёт новое актуальное состояние, поэтому расчёт по первоначальному ACK перестаёт описывать срок договора. Другой учебный клиент C2 получил лишь OFFER, а подтверждение отсутствует. Для C2 выделение остаётся неподтверждённым, даже если адрес был предложен. При разборе предоставленных записей учитывайте клиентский контекст, идентификатор транзакции, момент подтверждения и последующие сообщения. Пропуск отдельной строки наблюдателем может объясняться неполнотой журнала, поэтому отсутствие ACK в выборке не доказывает, что подтверждение никогда не отправлялось.",
+            "en": "DHCPv4 provides interface configuration for a defined period. In a common initial-lease exchange, the client sends DHCPDISCOVER, a server replies with DHCPOFFER, the client requests its selected offer using DHCPREQUEST, and the server confirms with DHCPACK or rejects the request. Besides an address, the server can supply a mask, gateway, DNS servers, and lease timing. An offer alone does not establish completed address assignment: a conclusion about successful initial leasing considers the corresponding acknowledgment.\n\nConsider synthetic transaction logs: C1 receives an OFFER with 192.0.2.40 and a 3600-second term; subsequent REQUEST and ACK share the same transaction identifier. ACK arrives at 09:00:05. Under the simple model, without renewal the lease expires at 10:00:05. Periodic renewal commonly begins before expiry; successful renewal establishes a new current state, so timing calculated from the initial ACK no longer describes the lease expiration. Another training client C2 receives only OFFER, with no acknowledgment shown. Its assignment remains unconfirmed despite receiving an offer. When reviewing supplied records retain client context, transaction ID, acknowledgment time, and later messages. A missing observer log row may reflect incomplete capture, so lack of an ACK in a sample does not prove no acknowledgment was ever sent."
           }
         },
         {
@@ -970,7 +1042,7 @@
         "ru": "Сравниваем одну передачу до и после адресного преобразования, учитываем границы и неопределённость.",
         "en": "Compare flow records across address translation and account for boundaries and uncertainty."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "network-dns-dhcp"
       ],
@@ -1067,6 +1139,30 @@
           "text": {
             "ru": "В учебной записи F1 внутренний адрес 192.0.2.11, порт 51000 преобразован в 198.51.100.10:41001. F2 использует другой внутренний адрес и внешний порт 41002. Внешний журнал видит один адрес, но два различных порта и минуты регистрации. Для доказательной связи используйте полный ключ с протоколом, направлением и окном времени, а не один внешний IP. Если журнал сопоставления не сохранился, не приписывайте операцию конкретному внутреннему устройству. Сетевой адрес не заменяет идентификатор авторизованного субъекта в журнале приложения.",
             "en": "In fictional record F1, internal address 192.0.2.11 and port 51000 map to 198.51.100.10:41001. F2 uses a different internal address and external port 41002. The external log sees one address but two different ports and observation times. Use the full key with protocol, direction and time window for evidence-based correlation rather than the external IP alone. Without the mapping record, do not assign an operation to a particular internal device. A network address does not replace an authenticated subject in application logs."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Два наблюдения с неполным ключом корреляции",
+            "en": "Comparing observations with an incomplete correlation key"
+          },
+          "text": {
+            "ru": "В вымышленном отчёте первая внутренняя запись F1 имеет символический source A:4100, вторая F2 — source B:4100. Внешняя ведомость сообщает один общий отображаемый адрес E, но только запись Y содержит время и переведённый идентификатор соединения E:6200. У предоставленной записи преобразования M1 указано A:4100→E:6200 в соответствующем временном окне. Значит, в учебной модели можно сопоставить Y и F1 по полной подтверждённой паре. Для другой внешней строки Z, содержащей только E без порта и времени, соответствие F1 или F2 не доказано. Нельзя приписать её B только потому, что F1 уже сопоставлена: возможны иные строки вне видимого набора. В отчёте сохраните идентификатор источника преобразования, ключ корреляции и неопределённость относительно Z. Сопоставленный транспортный поток всё равно не подтверждает личность пользователя и прикладное действие; такие выводы требуют собственного журнала сервиса и согласованного доступа.",
+            "en": "In a fictional report, internal row F1 has symbolic source A:4100 and F2 source B:4100. An external ledger lists one shared displayed address E, but only row Y contains time and translated connection identity E:6200. Provided translation record M1 links A:4100 to E:6200 in the corresponding window. In the training model Y can therefore be correlated with F1 using the confirmed full pair. A different external row Z showing only E without port and time cannot be attributed to F1 or F2. Do not assign it to B merely because F1 was matched; there may be other rows outside visible data. Preserve the translation-source identity, correlation key and uncertainty for Z. Correlated transport still does not establish user identity or application action; those require their own service logs and approved access."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Временные границы сопоставления адресных преобразований",
+            "en": "Temporal bounds of address translation correlation"
+          },
+          "text": {
+            "ru": "Адресное преобразование может вести таблицу соответствий с ограниченным временем жизни. Значение преобразованного адреса и порта не обязательно закреплено за одним устройством навсегда: после окончания записи ресурсы могут использоваться для новых потоков согласно правилам устройства. Поэтому внешняя запись с адресом и портом без времени не позволяет однозначно определить внутренний источник. Важны протокол, направление, наблюдаемый интервал и подтверждённая карта соответствий.\n\nВ предоставленной учебной таблице M1 содержит C1:51001 → 192.0.2.1:61000 TCP, действует с 10:00 до 10:02. M2 содержит C2:52002 → 192.0.2.1:61000 TCP, действует с 10:05 до 10:07. Внешняя запись F1 от 10:01 принадлежит окну M1; F2 от 10:06 — окну M2 при согласованных часах и соответствии других параметров. Запись F3 без времени к этим строкам нельзя привязать однозначно. Если журнал показывает интервал активности, а не точное время создания, это также следует учесть при сопоставлении. В отчёте о конкретной связи записывайте идентификатор соответствия, его срок действия и основания корреляции. Не заменяйте внутреннее имя пользователя идентификатором NAT: речь идёт о сетевой конечной точке, а подтверждение фактического пользователя требует отдельного законного источника. История соответствий может содержать чувствительные сведения и должна обрабатываться по утверждённым правилам доступа и хранения.",
+            "en": "Address translation may maintain mapping tables with finite lifetimes. A translated address and port are not necessarily permanently allocated to one device: after expiration the resources may be reused for new flows under device rules. An outside observation containing only address and port therefore cannot uniquely determine the internal source. Protocol, direction, observation interval, and confirmed mapping records matter.\n\nThe supplied training table has M1: C1:51001 → 192.0.2.1:61000 TCP, valid from 10:00 to 10:02. M2 is C2:52002 → 192.0.2.1:61000 TCP, valid from 10:05 to 10:07. Outside record F1 at 10:01 falls in M1's window; F2 at 10:06 falls in M2's window if clocks agree and other parameters match. F3 without time cannot be uniquely tied to these rows. If the log expresses an activity interval rather than precise creation time, account for that during correlation. In a report on a specific connection preserve mapping ID, validity interval, and correlation rationale. Do not substitute an NAT identifier for an internal person's identity: this is a network endpoint, and identifying an actual user requires a separate lawful source. Mapping history may contain sensitive information and should be handled under approved access and retention rules."
           }
         },
         {

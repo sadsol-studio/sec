@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { catalogLessonPath, courseForLesson } from "../content/catalog";
 import { directions } from "../content/directions";
+import {effectiveDirections} from "./career-route";
 import { evaluateSkills, type SkillStatus } from "../content/skills";
 import type { Locale } from "../content/course-schema";
 import type { LearningState } from "../learning-state";
@@ -13,11 +14,11 @@ const labels: Record<SkillStatus, { en: string; ru: string }> = {
   verified: { en: "Verified", ru: "Подтверждено" },
 };
 
-function radarPoint(index: number, fraction: number) {
-  const angle = -Math.PI / 2 + (index / directions.length) * Math.PI * 2;
+function radarPoint(index: number, fraction: number, count: number) {
+  const angle = -Math.PI / 2 + (index / count) * Math.PI * 2;
   return [200 + Math.cos(angle) * 120 * fraction, 165 + Math.sin(angle) * 120 * fraction];
 }
-const polygon = (fractions: number[]) => fractions.map((fraction, index) => radarPoint(index, fraction).join(",")).join(" ");
+const polygon = (fractions: number[]) => fractions.map((fraction, index) => radarPoint(index, fraction, fractions.length).join(",")).join(" ");
 
 export function SkillProfile({ locale, state }: { locale: Locale; state: LearningState }) {
   const ru = locale === "ru";
@@ -27,22 +28,24 @@ export function SkillProfile({ locale, state }: { locale: Locale; state: Learnin
     const available = evaluated.filter((skill) => skill.direction === direction.id);
     return { ...direction, skills: available, verified: available.filter((skill) => skill.status === "verified").length };
   });
-  const fractions = axes.map((axis) => axis.skills.length ? axis.verified / axis.skills.length : 0);
+  const goal=state.progress.careerGoal;
+  const focus=goal&&goal.id!=="custom"?effectiveDirections(goal):null;
+  const selected=focus?axes.filter(axis=>focus.includes(axis.id)):axes;
+  const charts=selected.length>12?[selected.slice(0,12),selected.slice(12)]:[selected];
   return <section className="plain-panel skill-profile">
     <h2>{ru ? "Карта компетенций" : "Skill map"}</h2>
     <p className="skill-count">{ru ? `Проверено навыков: ${count} из ${evaluated.length}` : `Verified skills: ${count} of ${evaluated.length}`}</p>
-    <div className="skill-chart">
-      <svg viewBox="0 0 400 330" role="img" aria-label={ru ? "Радар компетенций" : "Skill radar"}>
-        {[0.25, 0.5, 0.75, 1].map((fraction) => <polygon key={fraction} points={polygon(axes.map(() => fraction))} fill="none" stroke="var(--line)" strokeWidth="1"/>)}
-        {axes.map((axis, index) => {
-          const [x,y] = radarPoint(index, 1);
-          const [lx,ly] = radarPoint(index, 1.21);
+    <div className={charts.length>1?"skill-chart skill-chart-multiple":"skill-chart"}>{charts.map((radar,chartIndex)=>{const fractions=radar.map(axis=>axis.skills.length?axis.verified/axis.skills.length:0);return <svg key={chartIndex} viewBox="0 0 400 330" role="img" aria-label={chartIndex===0?(ru?"Радар компетенций":"Skill radar"):(ru?"Радар специализаций":"Specialization radar")}>
+        {[0.25, 0.5, 0.75, 1].map((fraction) => <polygon key={fraction} points={polygon(radar.map(() => fraction))} fill="none" stroke="var(--line)" strokeWidth="1"/>)}
+        {radar.map((axis, index) => {
+          const [x,y] = radarPoint(index, 1, radar.length);
+          const [lx,ly] = radarPoint(index, 1.21, radar.length);
           return <g key={axis.id}><line x1="200" y1="165" x2={x} y2={y} stroke="var(--line)" />
             <text x={lx} y={ly} dominantBaseline="middle" textAnchor="middle" fontSize="9.5" fill="var(--muted)">{axis.short[locale]}</text></g>;
         })}
         <polygon points={polygon(fractions)} fill="var(--text)" opacity=".14" stroke="var(--text)" strokeWidth="2"/>
-        {axes.map((axis,index) => axis.skills.length > 0 && <circle key={axis.id} cx={radarPoint(index,fractions[index])[0]} cy={radarPoint(index,fractions[index])[1]} r="3" fill="var(--text)"/>)}
-      </svg>
+        {radar.map((axis,index) => axis.skills.length > 0 && <circle key={axis.id} cx={radarPoint(index,fractions[index],radar.length)[0]} cy={radarPoint(index,fractions[index],radar.length)[1]} r="3" fill="var(--text)"/>)}
+      </svg>})}
     </div>
     <div className="skill-breakdown">{axes.map((axis) => <details key={axis.id} className="skill-axis"><summary><strong>{axis.title[locale]}</strong><span>{axis.skills.length ? `${axis.verified}/${axis.skills.length}` : (ru ? "Нет опубликованных проверок" : "No published assessments")}</span></summary>
       {axis.skills.length > 0 ? <ul>{axis.skills.map((skill) => <li key={skill.id}>

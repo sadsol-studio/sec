@@ -108,7 +108,7 @@
         "ru": "Разберите идею границы доверия; затем сформулируйте контракт изменяющей операции.",
         "en": "Review the trust boundary concept, then specify a state-changing operation contract."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [],
       "blocks": [
         {
@@ -203,6 +203,30 @@
           "text": {
             "ru": "Учебный API создаёт заявку: тема — текст от 1 до 100 символов, описание — до 1000, сотрудник определяется сессией, состояние создаётся сервером как new. Поле сотрудника не нужно принимать от клиента как доказательство личности. Матрица включает нормальное создание, отсутствие темы, превышение длины и запись в неподходящем контексте полномочий. Для каждой строки задайте ожидаемое состояние, статус и отсутствие побочных изменений при отказе. Если новый релиз требует ещё одно поле, проверьте совместимость старых законных запросов или ясно определите изменение версии.",
             "en": "A fictional API creates a request: title text of 1–100 characters, description up to 1000, employee identity established by session, and state initialized by the server to new. Client employee input is not proof of identity. The matrix tests normal creation, missing title, excessive length and operations in an unauthorized context. Define expected state, status and absence of unintended changes on rejection. If a new release requires an additional field, verify compatibility with existing legitimate requests or explicitly introduce a version change."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Compatibility, outcomes, and side effects",
+            "ru": "Совместимость, результат и побочные эффекты"
+          },
+          "text": {
+            "en": "Suppose version 1 accepts an optional note field, while version 2 requires it. An omitted field in an older request is not the same as an empty string: the contract must define both states. When adding a requirement, either provide a compatible default or publish a new interface version with an agreed migration. Imagine a request that changes two notification settings together. If either setting violates the contract, the stored pair must remain unchanged. Compare both values before and after the check. A response with a correct message is not sufficient evidence that the data stayed unchanged. Record the contract version and the expected persistence outcome separately in your matrix.",
+            "ru": "Пусть версия 1 принимает необязательное поле note, а версия 2 требует указать его. Отсутствие поля в старом запросе не означает передачу пустой строки: это два разных состояния, и контракт должен объяснять оба. При добавлении требования нужно либо предусмотреть совместимое значение, либо выпускать новую версию интерфейса с согласованной миграцией. Представьте, что запрос изменяет сразу две настройки уведомлений. Если одна из настроек не соответствует контракту, сохранённая пара должна остаться прежней. Сравнивайте состояние обеих настроек до и после проверки. Нельзя считать ответ с корректным сообщением достаточным доказательством неизменности данных. В вашей матрице укажите версию контракта и отдельный ожидаемый результат сохранения."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Схема результата и смысл ошибки",
+            "en": "Response schemas and error semantics"
+          },
+          "text": {
+            "ru": "Контракт описывает не только входящие данные. Компонент, которому передаётся результат, тоже должен понимать его структуру, значение и допустимые состояния. Возьмём вымышленный сервис регистрации на консультацию. Его ответ содержит идентификатор заявки, состояние и время следующего шага, если оно уже определено. Для состояния pending время консультации ещё неизвестно, а для confirmed оно обязательно. Если ответ содержит значение confirmed без времени, тип отдельных полей может быть допустимым, но смысл всей записи нарушен. Поэтому контракт устанавливает совместные ограничения нескольких полей, а не только правила для каждого отдельно. Такое требование можно выразить таблицей состояний, понятной разработчику и владельцу продукта.\n\nПроверьте модель на трёх предоставленных владельцем результатах: C1 содержит pending и незаполненное время; C2 содержит confirmed и 15:30; C3 содержит confirmed и незаполненное время. Первые два результата соответствуют согласованным состояниям. Третий противоречит требованию. Однако из него нельзя узнать причину ошибки: возможно, зависимый компонент ещё не передал время или интерфейс неверно преобразовал ответ. Для уточнения запросите владельца обработки и сведения о происхождении данных. В карточке требования укажите, какой переход состояния разрешён и какое поле обязательно в новом состоянии. Ошибка в ответе не всегда означает ошибку всего бизнес-процесса, поэтому не объявляйте запись созданной или отклонённой лишь по тексту интерфейса.\n\nДля самостоятельной проверки важно сформулировать единицу контроля: одна строка таблицы — один вход, контекст, ожидаемый ответ и окончательное состояние. Иногда требуется отдельная строка наблюдения для каждого зависимого компонента. Обязательно объясните в отчёте, почему неопределённый результат отличается от отрицательного: в первом случае нужное наблюдение отсутствует, во втором есть прямое несоответствие контракту. Такое разграничение позволяет разработчику устранить конкретную ошибку и не менять без оснований другие элементы согласованного интерфейса.",
+            "en": "A contract describes incoming data and also the result. A component receiving the result must understand its structure, meanings, and valid states. Consider a fictional consultation registration service. Its response includes a request identifier, status, and next appointment time if known. A pending request does not yet have an appointment time, but a confirmed request requires it. When a response says confirmed without a time, individual field types may be valid while the meaning of the record is inconsistent. A contract therefore defines relationships between fields, not just a separate rule for each one. A state table expresses this requirement in a way understandable to developers and the product owner.\n\nReview three results supplied by the owner: C1 says pending with no time, C2 says confirmed at 15:30, and C3 says confirmed without a time. The first two fit the agreed states; the third violates a requirement. However, this does not reveal the cause. A dependency might have not supplied the time, or the interface might have transformed the result incorrectly. Ask the processing owner for provenance information. In the requirement record, specify valid state transitions and which fields become mandatory in each state. An error in a response does not necessarily indicate failure of the entire process; do not declare a request created or denied based solely on interface wording.\n\nFor independent validation, define the unit of review: one table row represents an input, context, expected result, and final state. A separate observation row may be needed for each dependency. Explain why an unknown result differs from a negative result. In the first case the necessary observation is absent; in the second there is direct inconsistency with the contract. This distinction helps a developer fix the identified problem without changing unrelated interface behavior."
           }
         },
         {
@@ -396,7 +420,7 @@
         "ru": "Сформулируйте требования к загрузке и хранению пользовательских документов.",
         "en": "Specify requirements for uploading and storing user documents."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "api-schema"
       ],
@@ -479,6 +503,30 @@
           "text": {
             "ru": "В учебном сервисе принимаются документы не больше 1000 байт, структура должна быть PASS, а право записи подтверждено. F1 имеет 999 байт и все положительные признаки, F2 — 1001 байт, F3 — неизвестную структуру, F4 — неподтверждённую принадлежность. Только F1 соответствует всей матрице. После исправления проверяются ожидаемое сохранение F1, ожидаемые отказы F2–F4 и законное чтение сохранённого объекта. Если отказ произошёл из-за неизвестного значения проверки, укажите конкретный незакрытый контроль, а не объявляйте документ вредоносным. Сохраните версии метаданных и результат каждой строки.",
             "en": "A fictional service accepts documents up to 1000 bytes, requires structural PASS and verified write authority. F1 has 999 bytes and all positive properties, F2 has 1001 bytes, F3 has unknown structure and F4 lacks confirmed ownership. Only F1 meets the entire matrix. After remediation, verify its expected save, expected rejection of F2–F4 and legitimate access to the saved object. If rejection is due to an unknown verification result, state the open check rather than calling the document malicious. Preserve metadata versions and each row’s result."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Object states and completion",
+            "ru": "Состояния объекта и завершение обработки"
+          },
+          "text": {
+            "en": "Acceptance and completed processing are separate stages. A service may initially mark a file as awaiting validation, then accepted or rejected. Until an affirmative decision, the file must not appear ready for use. If the trusted validator stops working, an item remains pending only for an agreed period, after which the error policy applies. In a training register, three objects are pending, two accepted, and one rejected. A failure while validating the first item does not make the other pending files accepted. Record the number of available files and the number awaiting a decision separately. In the exercise, check each object's status transition and the preservation of already accepted materials when another object is rejected.",
+            "ru": "Приём и успешное завершение обработки — разные этапы. Сервис может сначала присвоить файлу статус «ожидает проверки», затем «принят» или «отклонён». До положительного решения пользователь не должен видеть его как готовый к использованию. Если доверенный компонент прекратил работу, объект остаётся в ожидающем состоянии лишь в течение согласованного срока; затем применяется правило обработки ошибки. В учебном реестре три объекта ожидают, два приняты и один отклонён. Сбой проверки первого объекта не превращает другие ожидающие файлы в принятые. Запишите отдельно количество доступных файлов и количество объектов, требующих решения: это разные показатели. В таблице практики проверяйте изменение статуса каждого объекта и сохранность ранее принятых материалов при отказе."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка происхождения и состояния файлов",
+            "en": "File provenance and lifecycle evidence"
+          },
+          "text": {
+            "ru": "При рассмотрении принятого файла важна прослеживаемость: возможность понять, откуда произошёл результат проверки и к какому объекту он относится. Один компонент может регистрировать заявку на загрузку, другой проверять структуру, третий хранить разрешённые материалы. В учебной модели каждому объекту присваивают постоянный внутренний идентификатор, а разные операции имеют отдельные отметки. Это позволяет отличить результат проверки прошлого файла от результата проверки нового, даже если у них одинаковое внешнее имя. Смысл реестра в том, чтобы связать документ, версию проверки и решение о доступности. Визуальное имя не является достаточной связью.\n\nРассмотрим архив учебных инструкций. Карточка U1 относится к файлу F11 и содержит положительный результат проверки структуры в 10:00. Карточка U2 относится к F12, но результат контроля ещё не предоставлен. Сводный отчёт в 10:05 показывает два принятых объекта, хотя подтверждение второго не найдено. Достоверно установлено несоответствие отчёта правилам приёмки, если они требуют положительного результата до доступности. Из отсутствующего результата нельзя вывести свойства самого файла. Следующий шаг — запросить запись проверяющего компонента, состояние процесса и идентификатор объекта у владельца. После сверки обновляется решение об объекте, но исходная запись проверки должна оставаться связанной с предыдущим состоянием.\n\nПолезный отчёт об обработке отдельно отвечает на вопросы о ресурсе: какой объём данных должен храниться, в течение какого времени незавершённый объект может находиться в очереди, кто может читать подтверждённый материал, какое действие требуется после согласованного удаления. Если документ больше не нужен пользователю, это ещё не подтверждает прохождение цикла удаления. Проверьте зарегистрированный срок, статус основного хранения и состояние необходимых копий. В вашей практической таблице предусмотрите хотя бы один случай незавершённой обработки, отдельное ожидаемое изменение инвентаря и проверку сохранности ранее принятых материалов. Ошибка в одном процессе не должна автоматически означать удаление всех материалов или необоснованное расширение доступности.",
+            "en": "Provenance in file review means understanding where a validation result came from and which object it describes. One component may register an upload request, another validate structure, and a third store approved materials. The training model uses stable internal object identifiers and separate operation records. This distinguishes validation of an old file from validation of a new one even if both have the same displayed name. The register connects the object, validation version, and availability decision. A visible filename alone does not establish that relationship.\n\nConsider a training-instruction archive. Record U1 refers to file F11 and includes a positive structure check at 10:00. U2 refers to F12 but its check result has not yet been supplied. A summary at 10:05 says two items were accepted although the second lacks evidence. If acceptance requires positive confirmation before availability, the summary conflicts with that policy. The missing result establishes no property of the file itself. Ask the owner for the validator's record, current processing status, and object identifier. Update the object decision after reconciliation while retaining the historical observation linked to prior state.\n\nA useful processing report separately addresses resource questions: how much should be stored, how long pending objects may remain in a queue, who may read verified material, and what happens after approved deletion. A user no longer needing a document does not establish successful deletion. Check the registered deadline, primary-store status, and relevant copies. Include a pending-processing case in practice, specify its expected inventory effect, and confirm preservation of previously accepted material. A failure of one process must not automatically trigger deletion of all files or unjustified expansion of availability."
           }
         },
         {
@@ -672,7 +720,7 @@
         "ru": "Разберите часть лекции об аккаунтах, затем составьте политику сессии для кабинета.",
         "en": "Review the accounts lecture, then design a session policy for a portal."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "api-file-review"
       ],
@@ -755,6 +803,30 @@
           "text": {
             "ru": "Условный U1 вошёл с ролью редактора, U2 — с ролью читателя. До отзыва U1 разрешено изменить своё согласованное содержимое; U2 доступно только чтение. После согласованного отзыва роли U1 изменение должно быть отказано, а чтение — обработано согласно новой политике. U2 сохраняет законную функцию. В тестовой ведомости запишите последовательность состояний, переход, объект, ожидаемый исход и фактический результат. Если отказ подтвердился только после повторного запуска сервиса, уточните допустимый срок прекращения полномочий: это отдельное требование, а не автоматически выполненная работа.",
             "en": "Fictional U1 signs in as an editor while U2 signs in as a reader. Before revocation U1 may modify approved content; U2 may only read. After authorized U1 role revocation, modification should be denied and reading evaluated under new policy. U2 retains legitimate functionality. In the test register record state sequence, transition, object, expected outcome and observed result. If denial is confirmed only after a service restart, clarify the allowed revocation delay: it is a separate requirement rather than automatically completed work."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Time boundaries and consistent observations",
+            "ru": "Временные границы и согласованность наблюдений"
+          },
+          "text": {
+            "en": "Suppose a training service sets an idle limit of 15 minutes and an absolute session lifetime of 60 minutes. A session starts at 09:00, with its last action at 09:10. At 09:24 both time conditions hold, but at 09:25 the idle limit is reached, so the session has expired. Even with continuous activity, the absolute deadline arrives at 10:00. These two limits must not be added together. Use a common evaluation time so adjacent results remain comparable. If the last activity timestamp is unknown, idle duration cannot be calculated; report the missing data separately. In the exercise, record timestamps, calculated intervals, and decisions rather than only the resulting status.",
+            "ru": "Предположим, политика учебного сервиса определяет период бездействия 15 минут и максимальную жизнь сессии 60 минут. Сессия началась в 09:00, последнее действие произошло в 09:10. В 09:24 условия времени выполнены, но в 09:25 достигнута граница бездействия, поэтому сессия уже истекла. Даже если действия происходили непрерывно, в 10:00 наступает абсолютная граница. Эти два ограничения нельзя складывать. Используйте единое время проверки, иначе ваши результаты по соседним строкам могут оказаться несопоставимыми. При неизвестной метке последнего действия нельзя вычислить длительность бездействия: отметьте недостающие данные отдельно. При выполнении задания записывайте исходные метки времени, вычисленные интервалы и решение, а не только статус."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Обновление, завершение и наблюдение переходов",
+            "en": "Renewal, termination, and transition observations"
+          },
+          "text": {
+            "ru": "В проекте необходимо заранее установить, изменяет ли обычная активность время окончания сессии. В одной модели разрешённый запрос сдвигает границу бездействия, но не максимальный срок. В другой модели срок всегда отсчитывается от начала независимо от активности. Ни один вариант не следует из самого понятия сессии: конкретная политика определяется владельцем и отражается в требованиях. Чтобы результаты разных проверок оставались сопоставимыми, фиксируйте версию правила и используйте одинаковый источник времени. Если часы одного компонента отстают от другого, сначала согласуйте способ приведения отметок; иначе запись за минуту до предполагаемой границы может оказаться неоднозначной.\n\nПредставим учебную ведомость настроек с двумя отдельными сценариями. S1 создана в 12:00, активность 12:18, предел бездействия 20 минут, абсолютный предел 40 минут. S2 создана в 12:25, активность 12:26, пределы те же. В 12:38 для первой сессии наступает граница бездействия; для второй прошло 12 минут без активности, поэтому условие бездействия соблюдено. В 12:40 истекает и абсолютный срок первой сессии. При этом решение о допустимости операции для второй остаётся отдельным: проверка времени не подтверждает рабочие полномочия. Запишите исходные метки времени, две рассчитанные величины и ожидаемый статус для каждой контрольной строки.\n\nДля завершения полномочия важна последовательность наблюдений. Заявка на выход, ответ интерфейса и подтверждение серверного состояния могут иметь разные источники. Если владелец предоставил только запись о нажатии кнопки выхода, подтверждение завершённой сессии отсутствует. Если предоставлено наблюдение отказа дальнейшего действия в завершённом контексте, оно относится к конкретной проверяемой операции и указанной версии. Полезная приёмка также должна подтверждать законную работу другой сессии, которую согласованное завершение не затрагивает. В самостоятельной таблице избегайте общего статуса «всё работает»: перечислите условия, конкретные наблюдения и незакрытые вопросы так, чтобы следующий преподаватель или разработчик мог повторить анализ.",
+            "en": "A design must establish whether ordinary activity changes session expiration. One model extends the idle deadline after permitted activity but never extends the maximum lifetime. Another keeps a fixed deadline measured from creation. Neither follows automatically from the definition of a session: the owner defines the specific policy and records it in requirements. Make results comparable by recording the policy version and using a shared time source. If component clocks differ, agree how to normalize timestamps before evaluating boundaries, since a result apparently one minute before a deadline might otherwise be ambiguous.\n\nImagine a training settings register with two separate scenarios. S1 starts at 12:00, last activity 12:18, idle limit 20 minutes and absolute limit 40 minutes. S2 starts at 12:25, last activity 12:26, with the same limits. At 12:38, S1 reaches the idle boundary; S2 has been idle twelve minutes, so its idle condition still holds. At 12:40 S1 also reaches its absolute deadline. But whether S2 may perform a particular operation remains separate: time validity is not evidence of business permissions. Record the original timestamps, both calculated intervals, and expected status for every row.\n\nAuthorization termination requires a sequence of observations. A logout request, interface response, and verified server state may come from different sources. If an owner supplies only a record that someone clicked logout, termination remains unverified. A supplied observation of denial in the terminated context supports only that particular operation and release. Useful acceptance also verifies legitimate activity through a different session that agreed termination must not affect. Avoid a blanket everything works status in independent tables: record conditions, specific observations, and unresolved questions so another teacher or developer can repeat the analysis."
           }
         },
         {
@@ -948,7 +1020,7 @@
         "ru": "Превратите обнаруженные несоответствия в измеримые требования, исправления и проверку.",
         "en": "Turn observed mismatches into measurable requirements, fixes and validation."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "api-session-review"
       ],
@@ -1031,6 +1103,30 @@
           "text": {
             "ru": "Вымышленный релиз V2 вводит исправление проверки чтения защищённых документов. Матрица V1 фиксирует один неверный результат, а V2 содержит ожидаемое чтение собственника PASS, ожидаемый отказ чужому пользователю PASS и проверку истёкшей сессии UNKNOWN. Установлена успешность двух случаев, но третий не доказан. Составьте отчёт без преувеличения, отметьте версию, владельца проверки сессии и срок. После его выполнения сопоставьте требования ко всем трём строкам. Если защита сработала, но законному пользователю недоступен документ по предусмотренному сценарию, приёмка также остаётся открытой.",
             "en": "Fictional release V2 corrects a protected-document read check. V1 records an incorrect outcome, and V2 records expected owner read PASS, expected denial to another user PASS and expired-session behavior UNKNOWN. Two outcomes are verified; the third is not. Report that scope without overstatement, with version, session-check owner and deadline. Reassess all three requirements once evidence arrives. If protection works but a legitimate user cannot access the intended document, acceptance also remains open."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Acceptance scope and reproducibility",
+            "ru": "Объём приёмки и воспроизводимость"
+          },
+          "text": {
+            "en": "An acceptance record separately identifies the requirement, component, version, dataset, and status of every check. For example, R7 requires legitimate notification edits to persist and rejected operations to leave settings unchanged. In version 4.2 the first check passes, but the second supplies only an interface response. The requirement is therefore only partly evidenced: storage state has not been measured. If a fix affects shared settings persistence, include other legitimate workflows that use that mechanism in regression review. Never automatically carry an old release's result forward. In your table, link each observation to a check, name missing evidence, and identify who should obtain it.",
+            "ru": "В карточке приёмки отдельно фиксируют идентификатор требования, компонент, версию, набор данных и статус каждой проверки. Например, поставлено требование R7: разрешённое изменение уведомлений сохраняется, а отклонённая операция не изменяет настройки. В версии 4.2 первая проверка успешна, для второй предоставлен только ответ интерфейса. Значит, требование пока подтверждено частично: состояние хранилища не измерено. Если исправление затрагивает общий механизм сохранения настроек, нужно включить в повторную проверку и другие законные сценарии, использующие этот механизм. Не присваивайте результат старого релиза новой версии автоматически. В своей таблице свяжите каждое наблюдение с одной строкой проверки, обозначьте недостающий артефакт и ответственного за его получение."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Доказательная ведомость и решение о выпуске",
+            "en": "Evidence sheets and release decisions"
+          },
+          "text": {
+            "ru": "Для повторной проверки важно заранее определить, какие изменения затронуты исправлением и какое прежнее требование должно продолжать выполняться. Представьте версию учебного API, в которой ранее существовал неправильный результат обработки запроса к карточке курса. Команда изменила общий компонент формирования результатов. В новой версии одна карточка проверена владельцем, а остальные представления, использующие общий компонент, ещё не рассмотрены. Сфера изменения шире конкретной изначальной ошибки. Это не означает, что все остальные операции нарушены, но обоснованная приёмка должна учитывать зависимые требования. Соберите карту на уровне компонентов: какой компонент изменён, какие законные операции от него зависят и какие ожидаемые свойства необходимо сохранить.\n\nДля сравнения используются разные виды сведений: описание утверждённого требования, результат проверки до изменения, результат после изменения и решение о готовности. Если к отчёту приложен только вывод о прежней ошибке, он не доказывает новую реализацию. Если приведено название исправления без результата, состояние остаётся неподтверждённым. Если новая проверка успешна, но выполнена на другой версии, уточните применимость к проверяемому выпуску. В учебном наборе V1 имеет отрицательный результат требования R1, V2 содержит положительный R1, неизвестный R2 для допустимого чтения и положительный R3 для неизменности других записей. Из трёх обязательных свойств подтверждены два, а третье требует отдельного наблюдения. Решение не следует из среднего процента: правило приёмки может зависеть от каждого обязательного свойства.\n\nПрофессиональная карточка должна также прогнозировать порядок завершения: назначьте ответственного за следующий результат, определите срок его предоставления и сохраните исходную запись до повторной проверки. Для письменного задания представьте таблицу с четырьмя столбцами: требование, ожидаемый результат, фактическое наблюдение, решение. Добавьте идентификаторы версий и краткое обоснование того, почему новый результат относится именно к рассматриваемому изменению. Не называйте оставшиеся риски устранёнными, если в ведомости отсутствует необходимый артефакт. Тем самым отчёт превращается в рабочий инструмент для команды, а не в итоговую отметку без возможности проверки.",
+            "en": "Before retesting, establish which behavior a fix affects and which prior requirement must continue to hold. Imagine a training API version with an incorrect result when processing a course-card request. The team changes a shared response component. The owner verifies one card in the new version, but other views using the shared component remain unreviewed. The change scope is broader than the original error. This does not mean every other operation fails, but acceptance should account for dependent requirements. Draw a component-level map: what changed, which legitimate operations depend on it, and which intended properties must be preserved.\n\nComparison uses several kinds of evidence: approved requirement, pre-change observation, post-change observation, and readiness decision. A report containing only the previous failure does not prove the new implementation. A remediation name without an outcome remains unverified. If a new check passes on another release, establish whether it applies to the release under review. In a training dataset, V1 shows R1 failing; V2 shows R1 passing, R2 for legitimate reading unknown, and R3 for other records remaining unchanged passing. Two of three mandatory properties are evidenced; the third needs separate observation. A release decision does not follow automatically from an average because every mandatory property may matter.\n\nA professional record should also outline the completion sequence: assign an owner for the next result, specify a due date, and preserve original evidence until retesting. For written practice, provide four columns: requirement, expected outcome, actual observation, and decision. Add version identifiers and explain why the new result refers to the change being reviewed. Do not record residual concerns as resolved when a required observation is missing. This makes the report a working artifact for the team rather than an unverifiable final mark."
           }
         },
         {

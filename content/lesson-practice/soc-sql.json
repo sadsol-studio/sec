@@ -1,0 +1,355 @@
+{
+  "soc-sql-filter": [
+    {
+      "id": "soc-sql-filter-applied-1",
+      "title": {
+        "ru": "Фильтр по источнику и окну",
+        "en": "Source and window filter"
+      },
+      "brief": {
+        "ru": "Учебная таблица rows = (ID,source,outcome,minute): A auth denied 10; B auth denied 20; C api denied 15; D auth allowed 16; E auth denied 19. Условие source=auth, denied, окно [10,20).",
+        "en": "Toy rows (ID,source,outcome,minute): A auth denied 10; B auth denied 20; C api denied 15; D auth allowed 16; E auth denied 19. Filter auth denied within [10,20)."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "ID подходящих строк?",
+            "en": "Matching row IDs?"
+          },
+          "explanation": {
+            "ru": "A/E удовлетворяют всем условиям, B на исключённой границе.",
+            "en": "A/E satisfy all filters, B at exclusive end."
+          },
+          "expected": "A,E"
+        },
+        {
+          "id": "answer-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Число строк результата?",
+            "en": "Number of result rows?"
+          },
+          "explanation": {
+            "ru": "Два совпадения.",
+            "en": "Two matches."
+          },
+          "expected": "2"
+        }
+      ]
+    },
+    {
+      "id": "soc-sql-filter-applied-2",
+      "title": {
+        "ru": "Устойчивый порядок выборки",
+        "en": "Stable query ordering"
+      },
+      "brief": {
+        "ru": "Источник synthetic: ID C minute 8, A minute 8, B minute 3, D minute 12. Правило ORDER BY minute ASC, id ASC.",
+        "en": "Synthetic source: ID C minute 8, A minute 8, B minute 3, D minute 12. Rule ORDER BY minute ASC, id ASC."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Первый ID?",
+            "en": "First ID?"
+          },
+          "explanation": {
+            "ru": "3 — минимальное время.",
+            "en": "Minute 3 is lowest."
+          },
+          "expected": "B"
+        },
+        {
+          "id": "answer-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Второй ID?",
+            "en": "Second ID?"
+          },
+          "explanation": {
+            "ru": "При равной минуте A раньше C по id.",
+            "en": "At tie, A sorts before C."
+          },
+          "expected": "A"
+        }
+      ]
+    }
+  ],
+  "soc-sql-counts": [
+    {
+      "id": "soc-sql-counts-applied-1",
+      "title": {
+        "ru": "COUNT и NULL в журнале",
+        "en": "COUNT and NULL"
+      },
+      "brief": {
+        "ru": "События (id,session): E1 S1; E2 NULL; E3 S1; E4 S2; E5 NULL.",
+        "en": "Events (id,session): E1 S1; E2 NULL; E3 S1; E4 S2; E5 NULL."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "COUNT(*)?",
+            "en": "COUNT(*)?"
+          },
+          "explanation": {
+            "ru": "Пять строк.",
+            "en": "Five rows."
+          },
+          "expected": "5"
+        },
+        {
+          "id": "answer-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "COUNT(session)?",
+            "en": "COUNT(session)?"
+          },
+          "explanation": {
+            "ru": "Три ненулевых строки.",
+            "en": "Three non-NULL rows."
+          },
+          "expected": "3"
+        },
+        {
+          "id": "answer-3",
+          "kind": "number",
+          "prompt": {
+            "ru": "COUNT(DISTINCT session)?",
+            "en": "COUNT(DISTINCT session)?"
+          },
+          "explanation": {
+            "ru": "Два различных сеанса.",
+            "en": "Two distinct sessions."
+          },
+          "expected": "2"
+        }
+      ]
+    },
+    {
+      "id": "soc-sql-counts-applied-2",
+      "title": {
+        "ru": "GROUP BY и ограничение групп",
+        "en": "Grouping and HAVING"
+      },
+      "brief": {
+        "ru": "Учебные строки denied: auth A1 A2 A3, api B1 B2, file C1. Запрос группирует по source и оставляет COUNT(*)>=2.",
+        "en": "Toy denied rows: auth A1 A2 A3, api B1 B2, file C1. Group by source, retain COUNT(*)>=2."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие группы остаются?",
+            "en": "Which groups remain?"
+          },
+          "explanation": {
+            "ru": "auth=3, api=2, file=1.",
+            "en": "auth=3, api=2, file=1."
+          },
+          "expected": "auth,api"
+        },
+        {
+          "id": "answer-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Суммарное количество строк оставшихся групп?",
+            "en": "Total rows represented by retained groups?"
+          },
+          "explanation": {
+            "ru": "3+2=5.",
+            "en": "3+2=5."
+          },
+          "expected": "5"
+        }
+      ]
+    }
+  ],
+  "soc-sql-context": [
+    {
+      "id": "soc-sql-context-applied-1",
+      "title": {
+        "ru": "LEFT JOIN и потерянный инвентарь",
+        "en": "LEFT JOIN and missing inventory"
+      },
+      "brief": {
+        "ru": "events: E1→A, E2→B, E3→C. assets: A owner Ops, C owner Finance. Соединяйте по asset.",
+        "en": "events: E1→A, E2→B, E3→C. assets: A owner Ops, C owner Finance. Join on asset."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Число строк INNER JOIN?",
+            "en": "INNER JOIN row count?"
+          },
+          "explanation": {
+            "ru": "A/C найдены.",
+            "en": "A/C found."
+          },
+          "expected": "2"
+        },
+        {
+          "id": "answer-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Число строк LEFT JOIN?",
+            "en": "LEFT JOIN row count?"
+          },
+          "explanation": {
+            "ru": "Все события сохранены.",
+            "en": "All events retained."
+          },
+          "expected": "3"
+        },
+        {
+          "id": "answer-3",
+          "kind": "text",
+          "prompt": {
+            "ru": "ID события с неизвестным контекстом?",
+            "en": "Event ID with missing context?"
+          },
+          "explanation": {
+            "ru": "B отсутствует в инвентаре.",
+            "en": "B missing from inventory."
+          },
+          "expected": "E2"
+        }
+      ]
+    },
+    {
+      "id": "soc-sql-context-applied-2",
+      "title": {
+        "ru": "Дублирующий ключ и кардинальность",
+        "en": "Duplicate key and cardinality"
+      },
+      "brief": {
+        "ru": "events: E1/A, E2/B, E3/B. assets: A/ops, B/finance, B/stale. LEFT JOIN по asset без дополнительного отбора.",
+        "en": "events: E1/A, E2/B, E3/B. assets: A/ops, B/finance, B/stale. LEFT JOIN by asset without version filtering."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Число строк результата?",
+            "en": "Joined row count?"
+          },
+          "explanation": {
+            "ru": "A даёт 1, два B дают по 2.",
+            "en": "A yields one; each B yields two."
+          },
+          "expected": "5"
+        },
+        {
+          "id": "answer-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Число уникальных ID событий?",
+            "en": "Unique event IDs?"
+          },
+          "explanation": {
+            "ru": "E1/E2/E3.",
+            "en": "E1/E2/E3."
+          },
+          "expected": "3"
+        }
+      ]
+    }
+  ],
+  "soc-sql-timeline": [
+    {
+      "id": "soc-sql-timeline-applied-1",
+      "title": {
+        "ru": "Сеансы с общим актором",
+        "en": "Sessions sharing an actor"
+      },
+      "brief": {
+        "ru": "Строки (ID,actor,session,minute): A U1 S1 4; B U1 S2 5; C U1 S1 7; D U1 NULL 8. Исследуется S1.",
+        "en": "Rows (ID,actor,session,minute): A U1 S1 4; B U1 S2 5; C U1 S1 7; D U1 NULL 8. Investigate S1."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "ID событий с подтверждённым общим session?",
+            "en": "Event IDs with shared confirmed session?"
+          },
+          "explanation": {
+            "ru": "Обе в S1; B другой сеанс, D NULL.",
+            "en": "Both S1; B differs, D missing."
+          },
+          "expected": "A,C"
+        },
+        {
+          "id": "answer-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Интервал между ними в минутах?",
+            "en": "Minutes between matched records?"
+          },
+          "explanation": {
+            "ru": "7−4=3.",
+            "en": "7−4=3."
+          },
+          "expected": "3"
+        }
+      ]
+    },
+    {
+      "id": "soc-sql-timeline-applied-2",
+      "title": {
+        "ru": "Порядок отображения при равных timestamp",
+        "en": "Display ordering for tied timestamps"
+      },
+      "brief": {
+        "ru": "Даны ID Z/A/C, session K. Минуты: Z=11, A=11, C=12. Сортируйте minute, id; точность одна минута.",
+        "en": "IDs Z/A/C in session K. Minute Z=11, A=11, C=12. Sort by minute, id, timestamp resolution one minute."
+      },
+      "minutes": 8,
+      "fields": [
+        {
+          "id": "answer-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Первый ID в отображении?",
+            "en": "First displayed ID?"
+          },
+          "explanation": {
+            "ru": "На минуте 11 A сортируется раньше Z.",
+            "en": "A sorts before Z at minute 11."
+          },
+          "expected": "A"
+        },
+        {
+          "id": "answer-2",
+          "kind": "written",
+          "prompt": {
+            "ru": "Почему нельзя считать последовательность A→Z установленной во времени?",
+            "en": "Why is actual A→Z order not established?"
+          },
+          "explanation": {
+            "ru": "Равные временные метки при дискретной точности; id только стабилизирует сортировку.",
+            "en": "Tied timestamps at coarse resolution; ID only stabilizes display."
+          }
+        }
+      ]
+    }
+  ]
+}

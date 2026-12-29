@@ -69,7 +69,7 @@
         "ru": "Отделите сборку образа от конфигурации запущенного процесса; определите минимальные полномочия.",
         "en": "Separate image assembly from running process configuration and identify least privilege."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [],
       "blocks": [
         {
@@ -150,6 +150,30 @@
           "text": {
             "ru": "Учебный образ I1 запускается как сервис чтения. Конфигурация A использует выделенного пользователя, разрешённый каталог и согласованный интерфейс. B использует тот же образ, но перечень подключённых ресурсов неизвестен. Совпадение образа или его хеша не подтверждает эквивалентность A и B: runtime-свойства могут различаться. В матрице отдельно отразите версию образа, пользователя процесса, назначение тома, доступ к сети и пределы ресурсов. Для каждой строки нужно доказательство конкретного экземпляра. Не переносите статус PASS из среды A в среду B без подтверждения.",
             "en": "Fictional image I1 runs a read service. Configuration A uses a dedicated user, approved directory and agreed interface. B uses the same image but attached resources are unknown. Matching image hashes do not establish equivalence: runtime properties may differ. Record image version, process identity, mount purpose, network access and resource limits separately. Each row requires evidence of the particular instance. Do not copy a PASS from A to B without verifying its applicability."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Файловые слои, процесс и его права",
+            "en": "Filesystem layers, process and permissions"
+          },
+          "text": {
+            "ru": "У образа может быть задан пользователь по умолчанию, но свойства конкретного процесса определяются итоговой конфигурацией запуска. Поверх неизменяемых слоёв образа обычно создаётся изменяемый слой экземпляра; это не то же самое, что подключённое постоянное хранилище. Подготовленный образ может не включать нежелательных компонентов, однако слишком широкий доступ процесса к ресурсам остаётся отдельным вопросом. Рассмотрим два символических workload с одинаковым digest D1: у первого задана ожидаемая непривилегированная роль, у второго поле роли отсутствует. Сравнение digest устанавливает совпадение содержимого образа, но не подтверждает выполнение требования о правах второго процесса. Для него нужно получить итоговую конфигурацию и результат проверки соответствующей политики. Если справка только описывает предполагаемые настройки, сформулируйте состояние «не подтверждено». В кейсе рассматривайте строку образа и строку запуска независимо. Ошибка — считать ограничение ресурсов или непривилегированную роль универсальной защитой от любых проблем в приложении: серверная авторизация, правильная обработка входа и защита зависимостей остаются самостоятельными требованиями.",
+            "en": "An image can declare a default user, but actual process properties depend on final run configuration. An instance typically gets a writable layer above immutable image layers; this is distinct from mounted persistent storage. An image may contain no unwanted components while excessive runtime access is a separate issue. Consider two symbolic workloads with the same digest D1: the first has the required unprivileged identity; the second lacks an identity field. Matching digests establish image-content correspondence but do not confirm the second process meets its privilege requirement. Obtain its final configuration and matching policy evidence. If a reference describes intended rather than observed settings, mark the status unconfirmed. In the case assess image identity and runtime record independently. Do not treat resource limits or nonprivileged identities as universal app protection: server authorization, input handling and dependency safeguards remain separate requirements."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Версия, конфигурация и наблюдаемые данные",
+            "en": "Version, configuration, and observed state"
+          },
+          "text": {
+            "ru": "Для контейнерного приложения полезно различать три источника сведений: неизменяемое содержимое образа, параметры запуска и наблюдаемое состояние экземпляра. Образ определяет, какие программы и файлы подготовлены к запуску. Параметры определяют, с какими входами и ограничениями они работают. Наблюдаемое состояние показывает результат конкретного запуска. Если параметры изменяются без пересборки, идентификатор образа может оставаться прежним, но поведение экземпляра изменится.\n \nРассмотрим вымышленный сервис подготовки отчётов. В согласованной карточке образа указана версия 3.4, а конфигурация среды требует временную папку, которая должна быть очищена после обработки. В предоставленном отчёте экземпляра указана та же версия образа, но вывод о временной папке отсутствует. Можно подтвердить соответствие версии по зафиксированным идентификаторам, но нельзя подтвердить очистку. Недостающую проверку запрашивают отдельно. Если новая версия образа отличается только обновлением библиотеки, существующие проверки конфигурации остаются полезны как требования, но свидетельства об исполнении должны относиться к новому экземпляру.\n \nДополнительно разделяют полномочия процессов и состав доступных данных. Даже учётная запись с небольшим числом полномочий может обрабатывать чувствительный документ, если эта функция входит в её назначение. Защита не заканчивается выбором небольшого числа прав: нужны допустимые получатели и сроки хранения результата.\n \nВ практической карточке фиксируйте происхождение каждого факта: манифест или инвентарь образа, утверждённую конфигурацию, предоставленный отчёт экземпляра. При расхождении не заменяйте один источник другим.",
+            "en": "For a containerized application distinguish three sources of information: immutable image content, runtime parameters, and observed instance state. The image defines programs and files prepared for execution. Parameters define the inputs and restrictions under which they operate. Observed state shows the outcome of a particular run. If configuration changes without rebuilding, the image identifier may remain unchanged while instance behavior changes.\n \nConsider a fictional reporting service. Its approved image record identifies version 3.4, and the environment configuration requires a temporary folder to be cleaned after processing. The supplied instance report shows the same image version but contains no conclusion about the temporary folder. Version correspondence can be confirmed using recorded identifiers, but cleanup cannot. Request the missing verification separately. If a new image version differs only by a library update, existing configuration checks remain relevant as requirements, but execution evidence must relate to the new instance.\n \nDistinguish process privileges from available data as well. An account with few privileges can still handle a sensitive document if that function belongs to its role. Protection does not end with selecting a small set of privileges: authorized recipients and output retention periods are needed.\n \nIn practice cards record the origin of each fact: image manifest or inventory, approved configuration, and supplied instance report. When they disagree, do not replace one source with another. A precise record makes it possible to understand which observation needs subsequent review without confusing configuration and its effects."
           }
         },
         {
@@ -339,7 +363,7 @@
         "ru": "Сопоставьте назначение службы с необходимыми ресурсами.",
         "en": "Relate the service function to required resources."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "container-image-runtime"
       ],
@@ -422,6 +446,30 @@
           "text": {
             "ru": "Учебный каталог читает справочник, а отдельная служба сохраняет резервную копию. Каталогу нужен доступ только на чтение справочника, резервной службе — согласованный архивный том. Если конфигурация показывает право записи каталога в архив, это расхождение с назначением, а не автоматически подтверждённое изменение данных. Если ограничение памяти неизвестно, отметьте отсутствие доказательства. Составьте ожидаемую таблицу по обоим контейнерам и сравните её с готовым снимком. При проверке исправления сохраните функцию чтения каталога и запись архива законным сервисом.",
             "en": "A fictional catalog reads reference data, while a separate service stores backups. The catalog needs read-only reference access; the backup service needs its approved archive volume. If configuration permits the catalog to write to the archive, that is a purpose discrepancy rather than proof of actual data modification. If memory limits are unknown, record missing evidence. Compare an expected table for both containers to the supplied snapshot. Revalidation must preserve catalog reading and legitimate archive writes by the designated service."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Матрица ресурсов и их необходимого назначения",
+            "en": "Resource matrix and required purposes"
+          },
+          "text": {
+            "ru": "Разделите запросы службы на чтение входных данных, запись результата и обращение к зависимостям. В учебном отчётном сервисе input-data требуется только читать, result-data — записывать согласно назначению, а справочные файлы принадлежат другой команде и не используются. Сохраните строки этого назначения до сравнения с предоставленной конфигурацией томов. Если в ней неожиданно указан широкий доступ ко всем трём каталогам, это повод пересмотреть избыточные права. Разрешённое сетевое взаимодействие также описывают целью: например, чтение согласованной сводки из базы, а не абстрактная доступность всей инфраструктуры. Не меняйте реальную маршрутизацию по учебной таблице. Отдельный ресурсный лимит, заданный без измерения нормального режима, тоже не даёт полной картины; нужно сравнить ожидаемую нагрузку и предоставленный результат. Неизвестный предел не означает его бесконечность и не означает соответствие. Для кейса оформите три независимых категории: необходимость подключения, согласованный объём прав, наличие доказательства ресурсного ограничения. После изменения одного свойства проверяют штатную функцию, чтобы не принять потерю работоспособности за улучшение защиты.",
+            "en": "Separate input reads, output writes and dependency communication. A fictional reporting service needs read-only input-data and purpose-bound writable result-data; reference files owned by another team are unused. Record those purposes before comparing supplied volume configuration. Unexpected broad access to all three directories calls for least-access review. Network exchange likewise needs a purpose, such as reading an agreed summary from a database rather than abstract access to all infrastructure. Do not alter real routing from a training table. A resource limit chosen without normal-load measurements also gives incomplete evidence; compare expected workload and observed results. An unknown limit is neither proven unlimited nor compliant. For the case distinguish attachment need, approved access scope and evidence of resource limits. After changing one property, verify normal functionality so lost availability is not mistaken for improved protection."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Назначение хранилища и жизненный цикл данных",
+            "en": "Storage purpose and data lifecycle"
+          },
+          "text": {
+            "ru": "Хранилище выбирается исходя из назначения данных, а не из предпочтения использовать постоянные или временные файловые области везде. Для исходных материалов может потребоваться доступ на чтение, для результата отдельная область записи, для промежуточных вычислений временная папка. Если все три категории находятся в одном изменяемом каталоге, сложнее определить, какое изменение допустимо, а какое требует отдельного согласования. Раздельные области также позволяют применять разные сроки хранения.\n \nПредставим контейнер учебной обработки изображений. Он получает исходные фотографии, формирует уменьшенные копии и выпускную ведомость. Оригиналы должны сохраняться без изменений, уменьшенные копии нужны до завершения нового процесса выгрузки, ведомость хранится согласно правилам проекта. У каждой категории собственный жизненный цикл. Если у временной папки отсутствует ограничение объёма, накопление старых данных может мешать последующим операциям. С другой стороны, слишком малый лимит способен прервать обработку допустимого большого файла. Параметр выбирают по ожидаемому объёму и согласованной реакции при превышении.\n \nДля сетевого обмена действует аналогичная логика назначения. Если приложение формирует локальный отчёт без внешних сервисов, сетевой обмен не является обязательным свойством этой функции. Если выпускная ведомость передаётся отдельному согласованному сервису, нужно документировать именно этот обмен и определить ожидаемое поведение при недоступности получателя. Успешное сетевое соединение не означает принятие ведомости.\n \nВ практике расставляйте категории по требуемым свойствам отдельно: возможность чтения, необходимость записи, срок хранения и зависимость от других компонентов. Не смешивайте необходимость хранения данных с необходимостью доступа ко всем ресурсам среды.",
+            "en": "Storage is selected according to data purpose, not a preference to use permanent or temporary filesystem areas everywhere. Source material may require read access, output its own writable area, and intermediate computations a temporary folder. Placing all three categories into one mutable directory makes it harder to determine which changes are expected and which require separate approval. Separate areas also support different retention periods.\n \nImagine an educational image-processing container. It receives original photographs, creates thumbnails, and prepares a release manifest. Original files must remain unchanged, thumbnails are needed until a new export process completes, and the manifest is retained according to project rules. Each category has its own lifecycle. Without a volume limit, accumulation of stale temporary data can interfere with subsequent operations. Conversely, an excessively small limit may interrupt valid processing of a large file. Select the parameter according to expected workloads and agreed behavior when the limit is exceeded.\n \nThe same purpose-based reasoning applies to networking. An application producing local reports without external services does not inherently require network communication. If a manifest is sent to an approved separate service, document that exchange and define expected behavior when its recipient is unavailable. Successful connection does not establish manifest acceptance.\n \nIn practice classify each storage category separately by required properties: readability, write necessity, retention period, and dependencies on other components. Do not confuse the requirement to store information with the requirement to access all environmental resources. This distinction supports meaningful review of configurations and evidence."
           }
         },
         {
@@ -615,7 +663,7 @@
         "ru": "Проверьте требования к непривилегированному запуску и ограничениям конфигурации.",
         "en": "Review unprivileged execution and configuration restrictions."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "container-storage-network"
       ],
@@ -698,6 +746,30 @@
           "text": {
             "ru": "Учебный контейнер C1 соответствует всем заявленным свойствам, C2 имеет несогласованную возможность записи, C3 содержит неполный снимок. Для C1 статус PASS применим к проверенному набору; C2 требует исправления свойства записи; C3 требует получения конкретного поля конфигурации. Ошибочно назначать C3 PASS лишь потому, что нарушения не видно. После изменения C2 нужно проверить не только устранённое расхождение, но и выполнение законной функции приложения. Запишите владельца, версию снимка, точное отклонение и критерий закрытия каждой открытой строки.",
             "en": "Fictional container C1 meets the supplied properties, C2 permits an unapproved write, and C3 has an incomplete snapshot. C1 passes the checked set; C2 needs correction of the write property; C3 requires a specific missing configuration field. Do not make C3 PASS merely because no discrepancy is visible. After C2 changes, verify both the corrected property and legitimate application function. Record owner, snapshot version, precise discrepancy and closure criterion for each open row."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Декларация, правило допуска и наблюдаемый экземпляр",
+            "en": "Declaration, admission rule and observed instance"
+          },
+          "text": {
+            "ru": "Политика допуска имеет область действия: профиль, окружение и тип ресурса. Если рабочая нагрузка состоит из основного контейнера и вспомогательного процесса, требование должно оцениваться для обоих, когда это предусмотрено правилом. Подтверждение непривилегированного запуска основного процесса не доказывает соответствие помощника. Представим обязательную учебную политику P7: идентичность процесса должна быть указана, административные полномочия не разрешены, а предел памяти задан. В W1 все три поля удовлетворяют требованиям; в W2 поле роли корректно, но административный режим не соответствует; W3 не содержит записи о памяти. W1 соответствует именно предоставленной политике, W2 имеет установленное отклонение, W3 остаётся непроверенным по неполному полю. В реальной системе дополнительные механизмы изоляции и настройки могут задавать другие требования. Не используйте этот учебный профиль в качестве универсального стандарта для всех workloads. В лаборатории укажите для каждого отказа конкретное поле и правило, а после устранения требуется отдельное доказательство штатного запуска новой версии. Если правило содержит исключения для специальной роли, проверьте их границы и действующий срок отдельно.",
+            "en": "An admission rule has a scope: profile, environment and resource type. If a workload has a main container and helper process, evaluate both when required by the rule. Confirming the main process is unprivileged does not establish helper compliance. Consider fictional mandatory policy P7: process identity specified, administrative privileges prohibited, memory limit set. W1 satisfies all three fields; W2 has appropriate identity but administrative mode conflicts; W3 lacks a memory entry. W1 meets the supplied rule, W2 has a confirmed mismatch and W3 remains unverified for the missing field. Actual systems may have other isolation and configuration requirements. Do not treat this training profile as a universal standard for all workloads. In the lab identify the exact field and rule associated with each blocker; remediation needs separate evidence of normal operation on the new version. When a rule has exceptions for a special role, verify their scope and validity independently."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Правила для разных функций и временные исключения",
+            "en": "Rules for distinct functions and temporary exceptions"
+          },
+          "text": {
+            "ru": "Хорошая политика должна быть достаточно точной, чтобы разные проверяющие одинаково классифицировали один и тот же документ. Требование «контейнер должен быть безопасным» не позволяет сравнить конфигурацию с измеримым критерием. Требование с перечисленными свойствами, назначением и условиями допустимого отклонения становится проверяемым. При этом отдельное правило может относиться только к определённой категории приложений.\n \nНапример, редактирующий сервис требует изменяемого хранилища для пользовательских документов, а сервис подсчёта статистики принимает входные данные только для чтения и возвращает результат в отдельную папку. Запрет любой записи для обоих экземпляров нарушит функцию первого. Разрешение изменять входные данные для обоих создаст ненужные полномочия у второго. Политика должна учитывать разные роли и выделять минимум необходимого доступа для каждой.\n \nВременное исключение необходимо отличать от постоянного требования. В вымышленной заявке допускается использование дополнительной области записи для миграции учебных файлов в течение двух дней. Условия включают владельца, точный перечень данных, утверждённую процедуру и дату повторного рассмотрения. После окончания срока запись должна быть пересмотрена даже при отсутствии нового сообщения об ошибках. Документ, показывающий существование исключения, не доказывает соответствия всем его условиям.\n \nПрактическая таблица проверки должна различать по меньшей мере три результата: соответствует, не соответствует, недостаточно данных. Если утверждённое значение параметра существует, а наблюдаемое не предоставлено, вывод относится к третьей категории. Недостающие сведения не следует заменять желаемыми значениями или безосновательно приписывать нарушению.",
+            "en": "A good policy must be precise enough for different reviewers to classify the same document consistently. A requirement saying that a container must be secure does not permit comparison against a measurable criterion. A requirement listing properties, purpose, and conditions for acceptable deviation can be verified. Particular rules may apply only to certain application categories.\n \nFor example, an editing service requires mutable storage for user documents, whereas a statistics service receives read-only inputs and writes results into a separate directory. Prohibiting all writes on both instances would break the first service. Allowing both to modify input creates unnecessary privileges for the second. Policy must account for different roles and allocate minimum necessary access to each.\n \nDistinguish a temporary exception from a permanent requirement. A fictional request permits an additional write area for a migration of educational files for two days. Its conditions include an owner, exact data categories, an approved procedure, and a review date. After expiry the record must be reviewed even without a new error report. Documentation establishing that an exception exists does not establish that all its conditions have been met.\n \nA practical review matrix requires at least three outcomes: compliant, noncompliant, and insufficient evidence. If the approved setting exists but the observed value is absent, the conclusion belongs to the third category. Do not replace missing evidence with desired values or attribute it to a violation without support."
           }
         },
         {
@@ -892,7 +964,7 @@
         "ru": "Подготовьте решение о выпуске, проверку штатной работы и восстановление.",
         "en": "Prepare a rollout decision, legitimate behavior review and recovery."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "container-policy"
       ],
@@ -975,6 +1047,30 @@
           "text": {
             "ru": "В учебной ведомости R3 образ проверен, пользователь процесса соответствует политике, техническая проба отвечает, но запрос законного пользователя на сохранение возвращает ошибку. В выпуске открыта регрессия функции, хотя старт и часть защитных проверок прошли. Добавьте запись ожидаемого результата сохранения, фактический статус, версию, ответственного и срок. Если старый R2 поддерживает требуемые функции, согласованный план возврата может использоваться ответственным приёмщиком. До повторного допуска проверьте R3 на положительном случае сохранения и на ожидаемых отказах в недопустимых контекстах.",
             "en": "In register R3, the image is verified, process identity meets policy and the technical health probe responds, but a legitimate user’s save request fails. Functional regression remains open despite a successful startup and some passed protective checks. Record expected save outcome, actual result, version, owner and deadline. If R2 supports the required operations, an authorized decision maker may use the agreed rollback plan. Before readmission, validate R3 both on legitimate saving and expected denials in unauthorized contexts."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяемая идентичность версии и функциональный результат",
+            "en": "Verifiable release identity and functional result"
+          },
+          "text": {
+            "ru": "Приёмочный протокол связывает идентификатор образа с конкретной редакцией декларации и результатом наблюдения. Для одного образа D2 возможны декларации G1 и G2, различающиеся подключённым томом или пределом ресурсов. Успешный тест G1 не подтверждает G2, даже если бинарный код не менялся. В учебной ведомости D2/G2 успешно запускается и отвечает на техническую проверку доступности, но штатное сохранение отчёта завершилось ошибкой. Техническая проба показывает только наблюдаемое свойство, например доступность, а не все обязательные функции или защитные правила. Для решения владельцу нужны функциональный результат, состояние контрольных требований, версия и план повторной проверки. При восстановлении сравнивается известный кандидат с текущими требованиями, включая состояние данных, совместимость и остаточные риски. Если документация старого выпуска неполна, нельзя считать его доказанно допустимым только потому, что он был знаком эксплуатации. В кейсе формулируйте решение как набор конкретных недостающих доказательств, а не безусловное указание выполнить откат. Необходимо отличать успешное восстановление технической доступности от подтверждения пользовательской функции: при восстановлении обе проверки должны иметь собственные ожидаемые результаты, источник наблюдения и версию проверенной конфигурации.",
+            "en": "An acceptance record links image identity to a particular declaration revision and observation outcome. One image D2 can have declarations G1 and G2 with different mounted storage or resource limits. A successful test of G1 does not establish G2 even if binary code is unchanged. In the training ledger D2/G2 runs and responds to a liveness-style check but legitimate report saving fails. A technical probe demonstrates only its observed property, such as availability, not every mandatory function and security rule. The owner needs functional outcomes, control evidence, version and retest plan. For recovery, compare the known candidate against current requirements, including data state, compatibility and remaining risks. Incomplete evidence for an older version cannot be treated as proven acceptable just because operations know it. In the case express the decision in terms of particular missing evidence rather than an unconditional rollback instruction. Distinguish successful technical availability recovery from confirmation of user functionality: both checks need separate expected outcomes, observation sources and tested configuration version."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Покрытие функций при приёмке выпуска",
+            "en": "Functional coverage during release acceptance"
+          },
+          "text": {
+            "ru": "Приёмка выпуска должна связывать версию контейнерного образа с функциями, проверенными в определённой среде. Отметка «контейнер запущен» говорит только о наблюдении запуска, если именно так определён критерий. Она не доказывает успешное сохранение результата, корректность доступа к данным или возможность восстановления. Для каждой обязательной функции указывают отдельное ожидаемое свойство и источник фактического результата.\n \nРассмотрим вымышленный сервис обработки документов. Версия 4.1 успешно запускается, принимает файл разрешённого формата и формирует результат. При этом отчёт о поведении после получения некорректного файла отсутствует, а результаты проверки сохранения после перезапуска относятся к старой версии 4.0. Ведомость готовности должна фиксировать два подтверждённых свойства, одну неизвестную проверку и устаревшее свидетельство. Нельзя объявить новый выпуск полностью готовым, сложив эти результаты без учёта версий.\n \nПроверка стабильности относится к периоду наблюдения. Если десять операций завершились успешно в течение пятнадцати минут, это не даёт основания утверждать отсутствие проблем при недельной эксплуатации. Зафиксируйте объём наблюдения, набор данных и перечень непроверенных условий. При выпуске также полезно назначить момент повторного рассмотрения результатов, чтобы случайные ошибки не оставались вне поля зрения.\n \nОткат является отдельным изменением. Возвращение предыдущего образа может быть недостаточно, если новая версия сохранила документы в другом формате. План должен содержать согласованные условия совместимости данных, ожидаемые функции и владельца решения. В практических карточках не путайте намерение откатить изменение с подтверждённым восстановлением функции.",
+            "en": "Release acceptance associates a container image version with functions verified in a particular environment. A container running label only demonstrates startup if that is what the criterion defines. It does not prove successful result storage, correct data access, or recoverability. For each mandatory function specify a distinct expected property and source of observed outcome.\n \nConsider a fictional document-processing service. Version 4.1 starts successfully, accepts a file of permitted format, and produces a result. However, evidence of behavior after receiving an invalid file is missing; storage after restart was checked only on the preceding version 4.0. A readiness record should show confirmed properties, an unknown check, and stale evidence. It cannot establish complete readiness by combining all those results without accounting for versions.\n \nStability evidence belongs to an observation period. If ten operations succeeded during fifteen minutes, this does not establish absence of problems throughout a week of operation. Record observation size, dataset, and untested conditions. At release time specify a point for reviewing subsequent outcomes so intermittent errors remain visible.\n \nRollback is an independent change. Returning to the previous image may be insufficient if the new version stored documents in a different format. The plan requires agreed data compatibility conditions, expected functions, and a decision owner. In practice cards distinguish intention to roll back a change from verified restoration of its function."
           }
         },
         {

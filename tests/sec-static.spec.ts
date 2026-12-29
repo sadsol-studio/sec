@@ -27,3 +27,30 @@ test('visited security lesson works offline and account endpoints never enter th
  const entries=await page.evaluate(async()=>(await Promise.all((await caches.keys()).map(async key=>(await (await caches.open(key)).keys()).map(r=>r.url)))).flat());expect(entries.some(url=>url.includes('/api/'))).toBe(false);
  await context.setOffline(true);try{await page.reload();await expect(page.getByRole('heading',{name:'Caching and record lifetime'})).toBeVisible();}finally{await context.setOffline(false)}
 });
+test('static professional labs are available for all careers and perform local work without API mutation',async({page,request})=>{
+ const r=await request.get('/ru/career-labs');expect(r.status()).toBe(200);
+ const outgoing:{url:string;method:string}[]=[];page.on('request',req=>outgoing.push({url:req.url(),method:req.method()}));
+ await page.goto('/ru/career-labs?role=network-security');
+ const selector=page.getByRole('combobox',{name:'Профессия',exact:true});await expect(selector).toHaveValue('network-security',{timeout:20000});await expect(selector.locator('option')).toHaveCount(21);
+ await page.getByRole('button',{name:'Сегментация сети',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Сегментация сети',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Проверить правила',exact:true}).click();
+ await expect(page.getByRole('status')).toContainText('3 / 6');
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'CSV ↓',exact:true}).click();expect((await download).suggestedFilename()).toBe('network-segmentation-acceptance-evidence.csv');
+ expect(outgoing.some(req=>req.url.includes('/api/')&&!['GET','HEAD'].includes(req.method))).toBe(false);
+});
+test('static build loads independent applied exercises and checks them locally',async({page})=>{
+ test.setTimeout(60000);
+ const outgoing:{url:string;method:string}[]=[];
+ page.on('request',req=>outgoing.push({url:req.url(),method:req.method()}));
+ await page.goto('/ru/courses/python-foundations/python-variables');
+ await expect(page.locator('.lesson-plan-header')).toContainText('5 задач');
+ const task=page.locator('.applied-task').filter({hasText:'Расчёт свободного объёма'});
+ await expect(task).toBeVisible({timeout:20000});
+ await task.locator('summary').click();
+ const fields=task.locator('.applied-input input');
+ await fields.nth(0).fill('465');await fields.nth(1).fill('175');
+ await task.getByRole('button',{name:'Проверить',exact:true}).click();
+ await expect(task.getByRole('status')).toContainText('2/2');
+ expect(outgoing.some(req=>req.url.includes('/api/')&&!['GET','HEAD'].includes(req.method))).toBe(false);
+});

@@ -1,0 +1,2632 @@
+{
+  "id": "threat-intelligence-hunting",
+  "direction": "threat-intelligence",
+  "requires": [
+    "soc-telemetry",
+    "python-foundations"
+  ],
+  "module": "threat-intelligence-module",
+  "release": "1.0.0",
+  "title": {
+    "ru": "Threat Intelligence и Threat Hunting",
+    "en": "Threat Intelligence and Threat Hunting"
+  },
+  "track": {
+    "ru": "Разведка угроз и защитная аналитика",
+    "en": "Threat intelligence and defensive analytics"
+  },
+  "summary": {
+    "ru": "Научитесь формулировать проверяемые вопросы, оценивать источники, сопоставлять данные защитных журналов, измерять качество и оформлять выводы.",
+    "en": "Learn to scope intelligence requirements, assess sources, correlate defensive logs, evaluate quality and document conclusions."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "nist-sharing",
+      "title": {
+        "ru": "NIST SP 800-150 — Guide to Cyber Threat Information Sharing",
+        "en": "NIST SP 800-150 — Guide to Cyber Threat Information Sharing"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/150/final",
+      "usage": "reference"
+    },
+    {
+      "id": "hunt-concepts",
+      "title": {
+        "ru": "Explain threat hunting concepts in Microsoft Sentinel",
+        "en": "Explain threat hunting concepts in Microsoft Sentinel"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/training/modules/what-is-threat-hunting-azure-sentinel/",
+      "usage": "reference"
+    },
+    {
+      "id": "hunt-workflow",
+      "title": {
+        "ru": "Conduct end-to-end threat hunting with hunts",
+        "en": "Conduct end-to-end threat hunting with hunts"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/hunts",
+      "usage": "reference"
+    },
+    {
+      "id": "nist-incident",
+      "title": {
+        "ru": "NIST SP 800-61 Rev. 3 — Incident Response Recommendations",
+        "en": "NIST SP 800-61 Rev. 3 — Incident Response Recommendations"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "usage": "reference"
+    },
+    {
+      "id": "metrics",
+      "title": {
+        "ru": "CS229 — Evaluation Metrics",
+        "en": "CS229 — Evaluation Metrics"
+      },
+      "author": "Stanford Online",
+      "href": "https://cs229.stanford.edu/summer2019/syllabus.html",
+      "usage": "reference"
+    },
+    {
+      "id": "investigation",
+      "title": {
+        "ru": "Incident investigation in Microsoft Defender",
+        "en": "Incident investigation in Microsoft Defender"
+      },
+      "author": "Microsoft Security",
+      "href": "https://www.youtube.com/watch?v=BnZBVm8ZGsY",
+      "usage": "reference"
+    },
+    {
+      "id": "video-microsoft-threat",
+      "title": {
+        "ru": "Microsoft Learn SC-200 — Manage security threats (видеоурок)",
+        "en": "Microsoft Learn SC-200 — Manage security threats (video lesson)"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-200-manage-security-threats/",
+      "usage": "reference"
+    },
+    {
+      "id": "video-microsoft-indicators",
+      "title": {
+        "ru": "Microsoft Learn — Configure your Microsoft Sentinel environment, segment Threat intelligence and watchlists (31:21) (видеоурок)",
+        "en": "Microsoft Learn — Configure your Microsoft Sentinel environment, segment Threat intelligence and watchlists (31:21) (video lesson)"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/shows/learn-live/post-ignite-2022-ep04-configure-your-microsoft-sentinel-environment",
+      "usage": "reference"
+    },
+    {
+      "id": "video-microsoft-hunt",
+      "title": {
+        "ru": "Microsoft Learn — Threat hunting with Microsoft Sentinel (видеоурок)",
+        "en": "Microsoft Learn — Threat hunting with Microsoft Sentinel (video lesson)"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/shows/learn-live/microsoft-secure-2023-ep01-threat-hunting-with-microsoft-sentinel",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "th-intel-requirements",
+      "minutes": 55,
+      "title": {
+        "ru": "От события к разведывательному вопросу",
+        "en": "From events to an intelligence requirement"
+      },
+      "summary": {
+        "ru": "Отличайте свидетельство от гипотезы и определяйте задачи разведки угроз по потребностям защитника.",
+        "en": "Distinguish evidence from hypotheses and define intelligence requirements for defenders."
+      },
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Что изучает CTI",
+            "en": "What CTI studies"
+          },
+          "text": {
+            "ru": "Cyber Threat Intelligence (CTI) — разведка киберугроз, которая превращает разрозненные сведения в обоснованный вывод для принятия защитного решения. Сообщение о подозрительном домене ещё не разведывательная сводка. В ней должны появиться контекст, степень уверенности, срок актуальности и рекомендация, которую организация способна выполнить. У SOC другая, хотя и связанная, задача: обработать наблюдаемые события и вовремя реагировать. Threat Hunting (поиск скрытых угроз) — добровольная проверка гипотезы на имеющихся защитных журналах. Она полезна даже тогда, когда гипотеза не подтвердилась: мы узнали, были ли доступны нужные данные.\n\nРазберём три слоя. Наблюдение — факт из источника, например «клиентский журнал зарегистрировал 18 отказов». Интерпретация — объяснение, привязанное к наблюдению: «необычно много отказов для этой смены». Гипотеза — проверяемое предположение, например «у пользователя возникла проблема с обычным входом». Слово «необычно» требует точки сравнения. Не называйте человека нарушителем и не делайте вывод об инциденте по одному признаку. В профессиональной работе сначала формулируют вопрос: какое защитное решение вынесет владелец и какие данные необходимы для решения? Это позволяет не собирать всё подряд и не превращать отчёт в поток красивых терминов.",
+            "en": "Cyber threat intelligence (CTI) turns disconnected observations into an evidence-based conclusion that supports a defensive decision. A report of a suspicious domain alone is not intelligence. It needs context, confidence, a period of relevance and a recommendation the organization can carry out. A SOC has a related but different job: processing observed events and responding in time. Threat hunting is the proactive examination of a hypothesis against available defensive logs. Even a negative result can be valuable: it teaches us whether the necessary evidence was available.\n\nConsider three layers. An observation is a source-grounded fact such as “the client log recorded 18 failed logins.” An interpretation explains that fact in context: “the failures are unusually frequent for this shift.” A hypothesis is a testable proposition such as “the user is having trouble with normal authentication.” Calling something unusual requires a baseline. Do not label a person as malicious or confirm an incident from one signal. In professional work, first formulate the question: what defensive decision does the owner need to make and what data will inform that decision? This avoids indiscriminate collection and unsupported conclusions."
+          }
+        },
+        {
+          "id": "workflow",
+          "type": "theory",
+          "heading": {
+            "ru": "Как оформить запрос и оценить источник",
+            "en": "How to scope the requirement and assess sources"
+          },
+          "text": {
+            "ru": "Представьте небольшую организацию с бухгалтерией и двумя сменами. Руководитель SOC просит улучшить контроль за действиями с привилегиями. Вместо сбора чужих данных аналитик оформляет запрос: «за последние семь дней определить, достаточно ли журналов внутреннего каталога и приложений для объяснения необычного изменения роли». В документе указывают период, разрешённый набор данных, ответственного и формат результата. Это проще проверить, чем неопределённое «найти угрозы».\n\nИсточники отличаются не только качеством, но и областью применимости. Внутренний журнал с проверенным происхождением может подтвердить конкретное событие, а обзор поставщика только объясняет возможный класс риска. Неподтверждённая переписка не становится истинной из-за пересказов. Оценка надёжности источника и оценка самого содержания — разные вещи; надёжный источник тоже может ошибиться. Два сообщения, которые копируют одну первичную запись, не являются двумя независимыми подтверждениями. Ведите реестр: ID, исходный автор, дата фиксации, канал, область действия, состояние проверки и ссылки на наблюдения. Храните исходные записи без изменения, выводы пишите отдельно. Для упражнения достаточно условных правил «проверено, актуально, относится к нашей задаче». В реальной работе правила дополняются правовой оценкой, ограничениями распространения и человеческим контролем.",
+            "en": "Imagine a small organization with an accounting team and two shifts. The SOC asks to improve oversight of privileged activity. Rather than collecting unrelated data, the analyst writes a requirement: “for the prior seven days, determine whether internal directory and application logs are sufficient to explain an unusual role change.” The record sets the time interval, approved data scope, owner and expected output. It is easier to assess than the vague instruction “find threats.”\n\nSources differ not just in reliability but also in relevance. A verified internal log may substantiate a specific event, whereas a vendor overview explains a class of risk. Unverified chatter does not become true when copied. Source reliability and information credibility are distinct; a reliable source can still be wrong. Two messages copied from the same primary record are not independent confirmations. Maintain a register containing an ID, original author, collection date, channel, scope, verification state and links to observations. Preserve raw records and separate analysis from facts. The exercise uses simple conditions—verified, current and relevant. Real work adds legal review, sharing constraints and human oversight."
+          }
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://csrc.nist.gov/pubs/sp/800/150/final",
+          "title": {
+            "ru": "NIST SP 800-150 — Guide to Cyber Threat Information Sharing",
+            "en": "NIST SP 800-150 — Guide to Cyber Threat Information Sharing"
+          }
+        },
+        {
+          "id": "video-lesson",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/training/modules/what-is-threat-hunting-azure-sentinel/",
+          "title": {
+            "ru": "Microsoft Learn — threat hunting concepts",
+            "en": "Microsoft Learn — threat hunting concepts"
+          }
+        },
+        {
+          "id": "video-microsoft-threat",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/exam-readiness-zone/preparing-for-sc-200-manage-security-threats/",
+          "title": {
+            "ru": "Microsoft Learn SC-200 — Manage security threats (видеоурок)",
+            "en": "Microsoft Learn SC-200 — Manage security threats (video lesson)"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "В рабочем реестре одна гипотеза может иметь несколько сообщений, каждое из которых ссылается на собственный первичный источник. Удобно создать словарь «ID утверждения → множество подтверждённых первичных источников». В Python конструкция setdefault(key, set()) создаёт новое множество для ещё не встреченного ключа; add добавляет очередное значение. Например, если три сообщения об одном состоянии ссылаются на A, A и B, размер множества равен двум, а не трём. Это количественный признак независимости записей только по предоставленным метаданным, а не доказательство их истинности. Пустой ключ или непроверенное происхождение не учитывайте в сводке; исходные строки сохраняются в отдельном журнале.",
+            "en": "A claim may have several messages with different primary sources. Keep a mapping from claim ID to a set of verified primary sources. Python's setdefault(key, set()) creates a group for a new key; add inserts another value. Three reports about one state with origins A, A and B yield two distinct origins, not three. This measures independence as represented by supplied metadata, not whether the statements are true. Exclude absent IDs or unverified provenance from this summary while preserving original records separately."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Жизненный цикл аналитического запроса и оценка пригодности",
+            "en": "Intelligence requirement lifecycle and fitness review"
+          },
+          "text": {
+            "ru": "\nАналитический запрос живёт дольше одной сводки: его формулируют, согласовывают допустимую область данных, собирают доступные наблюдения, изучают признаки, передают вывод и после решения владельца оценивают, оказался ли результат полезен. Это называют циклом разведывательной работы. Оценка пригодности (fitness for purpose) спрашивает не «сколько собрали сообщений», а «можно ли использовать вывод для конкретной защитной задачи». Например, для проверки полноты логирования одного внутреннего сервиса достаточно инвентаря источников, результатов контрольных операций и временной области. Внешняя публикация о другом классе атак может быть интересной для общего образования, но не отвечает на вопрос о фактическом покрытии этого сервиса.\n\nВ условной организации запрос R-22 имеет цель: выяснить, можно ли по предоставленному журналу каталога оценить неожиданное изменение полномочий за учебную смену. Владелец разрешил внутренние агрегаты, ID событий, справочник ролей и сведения о согласованных изменениях. Аналитик получил четыре материала: J22 — журнал нужного класса, I22 — текущую версию справочника, C22 — реестр заявок за смену и X22 — общее внешнее описание угроз без привязки к системе. Первые три могут быть непосредственно полезны для согласованного вопроса, но каждому требуются проверка периода и версии. X22 не считается подтверждением внутреннего события. Если J22 имеет пробел сбора, результатом цикла может стать обоснованная рекомендация восстановить наблюдаемость. Это полезный вывод, несмотря на невозможность установить причину.\n\nВ рабочей записке укажите основной вопрос, принимающего решение владельца, разрешённую область, конкретный доказательный результат и следующий срок пересмотра. Для каждого источника зафиксируйте происхождение и роль: первичный факт, справочный контекст или непроверенная гипотеза. Если два документа пересказывают одну запись, учёт по первичному ID предотвращает искусственное увеличение независимых подтверждений. В самостоятельной практике оцените, какие сведения исключаются как непригодные для данной цели и почему; затем составьте короткий ответ заказчику исследования с зависимостями, ограничениями и необходимыми дальнейшими проверками.",
+            "en": "An intelligence requirement outlives a single briefing: define the question, agree on permitted collection, gather available records, assess observations, deliver conclusions and ask whether the result informed the owner’s defensive decision. This is an intelligence-work cycle. Fitness for purpose asks not “how many messages were collected?” but whether the result addresses the specific protective need. For reviewing logging completeness of one service, the inventory, control-operation results and time scope may suffice. An external article about another threat class could be educationally useful without establishing that service’s actual telemetry coverage.\n\nIn fictional R-22 the question is whether supplied directory logs can explain an unusual privilege change during a training shift. The owner approves internal aggregates, event IDs, a role catalogue and approved-change evidence. The analyst receives J22, the required event log; I22, current catalogue revision; C22, change requests for the shift; and X22, an unrelated public threat overview. The first three may directly support the approved question, but each needs time and revision checks. X22 does not substantiate local activity. If J22 has a collection gap, the useful result may be a recommendation to restore visibility without confirming the cause.\n\nA brief should include the primary question, decision owner, authorized scope, evidence-based outcome and review deadline. For each source record provenance and purpose: original observation, supporting context or unverified hypothesis. Two documents retelling one record cannot substantiate independent primary observations. In the independent practice explain why unsuitable records are excluded for this particular purpose, then prepare a concise response with dependencies, limitations and necessary further evidence. A useful intelligence product remains actionable without overstating its certainty or enlarging the approved collection scope."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Возьмите предоставленные артефакты E1–E3. Напишите одностраничный запрос разведывательной информации: цель, владелец, период, допустимые источники, способ проверки роста, пределы распространения. Приложите таблицу происхождения сообщений M1–M3 и разделите подтверждённое наблюдение, предположение и открытый вопрос. Сверьте, сможет ли другой аналитик повторить проверку без сбора лишних сведений.",
+            "en": "Use E1–E3 to write a one-page intelligence requirement: objective, owner, window, permitted sources, growth criterion and sharing limits. Attach a provenance table for M1–M3; separate confirmed observation, interpretation and open question. Check that another analyst could reproduce the assessment without extra information."
+          }
+        },
+        {
+          "id": "th-intel-requirements-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Формулирование вопроса и границ исследования.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: Framing the research question and scope.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "th-intel-requirements-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction and Threat Models",
+            "en": "MIT 6.858 — Introduction and Threat Models"
+          },
+          "author": "Nickolai Zeldovich, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        }
+      ],
+      "exercise": {
+        "id": "th-requirements-workbench",
+        "title": {
+          "ru": "Триаж записей реестра",
+          "en": "Triage intelligence records"
+        },
+        "description": {
+          "ru": "Реализуйте eligible(records), возвращающую отсортированный список ID. Запись — кортеж (id, verified, age_days, scope). Включайте только verified=True, возраст от 0 до 7 включительно и scope=\"internal\". Повторы ID устраняйте. Данные содержат вымышленные метаданные; никаких сетевых обращений.",
+          "en": "Implement eligible(records) returning sorted IDs. Each record is (id, verified, age_days, scope). Include verified=True, age 0 through 7 inclusive, and scope=\"internal\". Deduplicate IDs. All metadata are fictional; no network requests."
+        },
+        "starter": "def eligible(records):\n    return []\n",
+        "solution": "def eligible(records):\n    return sorted({rid for rid, verified, age, scope in records if verified and 0 <= age <= 7 and scope == \"internal\"})\n",
+        "hint": {
+          "ru": "Используйте множество и условие из трёх частей.",
+          "en": "Use a set and a three-part condition."
+        },
+        "explanation": {
+          "ru": "Сначала отбираем записи по всем трём критериям; множество удаляет повторы, sorted обеспечивает стабильный результат.",
+          "en": "Filter by all three criteria; a set removes duplicates and sorted ensures reproducibility."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Актуально и подтверждено",
+              "en": "Current and verified"
+            },
+            "expression": "eligible([(\"A\", True, 4, \"internal\")]) == [\"A\"]"
+          },
+          {
+            "label": {
+              "ru": "Граница срока",
+              "en": "Age boundary"
+            },
+            "expression": "eligible([(\"B\", True, 7, \"internal\"), (\"C\", True, 8, \"internal\")]) == [\"B\"]"
+          },
+          {
+            "label": {
+              "ru": "Неверный источник и область",
+              "en": "Unverified and out of scope"
+            },
+            "expression": "eligible([(\"D\", False, 2, \"internal\"), (\"E\", True, 1, \"external\")]) == []"
+          },
+          {
+            "label": {
+              "ru": "Дубли и отрицательный возраст",
+              "en": "Duplicates and negative age"
+            },
+            "expression": "eligible([(\"B\", True, 2, \"internal\"), (\"A\", True, 3, \"internal\"), (\"B\", True, 2, \"internal\"), (\"X\", True, -1, \"internal\")]) == [\"A\", \"B\"]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Два обзора пересказывают одну первичную запись. Что это означает?",
+          "en": "Two summaries copy one primary record. What does this mean?"
+        },
+        "choices": [
+          {
+            "ru": "Два независимых подтверждения",
+            "en": "Two independent confirmations"
+          },
+          {
+            "ru": "Один исходный источник и два пересказа",
+            "en": "One original source and two summaries"
+          },
+          {
+            "ru": "Инцидент подтверждён",
+            "en": "Incident confirmed"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Независимость источников определяется происхождением данных, а не числом пересказов.",
+          "en": "Independence depends on provenance, not the number of summaries."
+        }
+      },
+      "transfer": {
+        "id": "th-independent-provenance",
+        "title": {
+          "ru": "Карта независимых источников",
+          "en": "Independent-source register"
+        },
+        "description": {
+          "ru": "Смена получила сводки от команды поддержки, каталога и внутренней аналитики. Напишите provenance(records). Каждая запись — (claim_id, origin_id, verified). origin_id обозначает первичный источник, даже если запись пришла через другой канал. Верните словарь claim_id → отсортированный список различных verified=True непустых origin_id. Включите только claims, для которых есть подтверждённый непустой первичный источник. Пустые идентификаторы claim и origin пропускайте; точные ID сравнивайте без нормализации. Не меняйте вход. Набор описывает вымышленные сведения, а не реальные объекты.",
+          "en": "A shift received summaries from help desk, directory and internal analytics. Implement provenance(records). Each row is (claim_id, origin_id, verified). origin_id identifies the primary source regardless of the delivery channel. Return a mapping from claim_id to sorted distinct non-empty origin IDs where verified=True. Include only claims with at least one verified non-empty origin. Skip empty claim or origin IDs; compare the remaining IDs exactly. Do not modify inputs. All data are fictional."
+        },
+        "starter": "def provenance(records):\n    return {}\n",
+        "solution": "def provenance(records):\n    by_claim = {}\n    for claim, origin, verified in records:\n        if claim and origin and verified:\n            by_claim.setdefault(claim, set()).add(origin)\n    return {claim:sorted(origins) for claim,origins in by_claim.items()}\n",
+        "hint": {
+          "ru": "Группируйте подтверждённые origin_id по claim_id в словаре множеств.",
+          "en": "Group verified origin IDs by claim ID in a dictionary of sets."
+        },
+        "explanation": {
+          "ru": "Два пересказа с одним origin_id дают один первичный источник. Непроверенные сведения исключены, но отсутствие подтверждения не означает опровержение гипотезы.",
+          "en": "Two retellings with one origin ID represent one primary source. Unverified statements are excluded without implying that the hypothesis is false."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Повтор одной записи",
+              "en": "Repeated primary source"
+            },
+            "expression": "provenance([(\"C1\",\"S1\",True),(\"C1\",\"S1\",True)])=={\"C1\":[\"S1\"]}"
+          },
+          {
+            "label": {
+              "ru": "Разные первичные источники",
+              "en": "Distinct primary origins"
+            },
+            "expression": "provenance([(\"C1\",\"S2\",True),(\"C1\",\"S1\",True),(\"C2\",\"S1\",True)])=={\"C1\":[\"S1\",\"S2\"],\"C2\":[\"S1\"]}"
+          },
+          {
+            "label": {
+              "ru": "Неподтверждённая запись",
+              "en": "Unverified record"
+            },
+            "expression": "provenance([(\"C1\",\"S1\",False),(\"C2\",\"S2\",True)])=={\"C2\":[\"S2\"]}"
+          },
+          {
+            "label": {
+              "ru": "Пустые идентификаторы",
+              "en": "Missing identifiers"
+            },
+            "expression": "provenance([(\"\",\"S1\",True),(\"C1\",\"\",True),(\"C2\",\"S3\",True)])=={\"C2\":[\"S3\"]}"
+          },
+          {
+            "label": {
+              "ru": "Нет записей",
+              "en": "No records"
+            },
+            "expression": "provenance([])=={}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "th-intel-requirements-case",
+        "title": {
+          "ru": "Запрос руководителя смены",
+          "en": "Shift lead’s intelligence request"
+        },
+        "brief": {
+          "ru": "Учебный SOC получил просьбу улучшить контроль ошибок в каталоге. Выберите пригодные свидетельства, определите область и подготовьте запрос.",
+          "en": "A training SOC is asked to improve oversight of directory errors. Select evidence, define scope and prepare an intelligence requirement."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Запрос",
+              "en": "E1 · Request"
+            },
+            "content": {
+              "ru": "Q-17: установить, почему число ошибок каталога выросло в утренней смене. Разрешены внутренние журналы за семь дней, владелец каталога назначен.",
+              "en": "Q-17: explain the morning directory-error increase. Internal logs for seven days are authorized; directory owner is assigned."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Три сообщения",
+              "en": "E2 · Three briefings"
+            },
+            "content": {
+              "ru": "M1: сводка из системного журнала J1. M2: пересказ M1, тот же J1. M3: мнение участника чата, исходный материал отсутствует.",
+              "en": "M1 summarizes system log J1. M2 copies M1, same J1. M3 is a chat opinion with no source record."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Примечание о выдаче",
+              "en": "E3 · Scope note"
+            },
+            "content": {
+              "ru": "Не разрешено собирать записи сотрудников вне области. В каталоге доступны исходные ID и агрегированные счётчики, личные данные не требуются.",
+              "en": "Employee records outside scope are unauthorized. Original IDs and aggregated counts are available; personal details are unnecessary."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Как сформулировать проверяемую область?",
+              "en": "How should the scope be made testable?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Все сведения о пользователях",
+                  "en": "All information about users"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Разрешённые журналы каталога за 7 дней и критерий роста",
+                  "en": "Authorized directory logs for seven days and a growth criterion"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Любые внешние источники",
+                  "en": "Any external sources"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Запрос ограничивает период, источник и конкретный вопрос.",
+              "en": "The request specifies time, source and a concrete question."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Сколько независимых первичных журналов подтверждено?",
+              "en": "How many independent primary logs are confirmed?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Три",
+                  "en": "Three"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Два",
+                  "en": "Two"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Один",
+                  "en": "One"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "M1 и M2 опираются на J1, M3 не имеет исходника.",
+              "en": "M1 and M2 cite J1; M3 has no source."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Что передать владельцу как следующий шаг?",
+              "en": "What next step should go to the owner?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Запросить базовые счётчики и причины изменения; вывод пока гипотеза",
+                  "en": "Request baseline counts and change context; conclusion remains a hypothesis"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Назвать инцидент подтверждённым",
+                  "en": "Declare a confirmed incident"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Запросить все персональные данные",
+                  "en": "Request all personal data"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Проверяемая гипотеза требует основания, а объём данных должен быть минимален.",
+              "en": "A testable hypothesis needs evidence and minimum necessary data."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "th-indicators-context",
+      "minutes": 55,
+      "title": {
+        "ru": "Индикаторы, срок и контекст",
+        "en": "Indicators, validity and context"
+      },
+      "summary": {
+        "ru": "Нормализуйте безопасные учебные идентификаторы, учитывайте срок действия и происхождение.",
+        "en": "Normalize fictional identifiers, retain validity windows and provenance."
+      },
+      "prerequisites": [
+        "th-intel-requirements"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Индикатор не равно инцидент",
+            "en": "An indicator is not an incident"
+          },
+          "text": {
+            "ru": "IOC (Indicator of Compromise, индикатор компрометации) — наблюдаемый признак, связанный в определённом контексте с подозрительной или вредоносной активностью. Это может быть идентификатор объекта или отметка из журнала. Индикатор не является автоматическим доказательством. Один и тот же внешний сервис может обслуживать клиентов с разным поведением, а сведения о репутации устаревают. Поэтому запись нуждается в типе, источнике, временном интервале и объяснении, при каких условиях она применима. Краткосрочные индикаторы нельзя считать вечными. При истечении срока запись не уничтожается: её сохраняют для истории, но прекращают использование как актуального сигнала.\n\nНормализация — приведение сопоставимых значений к согласованной форме без потери смысла. В лаборатории мы используем искусственные идентификаторы объектов, например asset-a и ASSET-A. Для этих идентификаторов договоримся, что регистр букв несущественен, а пробелы по краям являются ошибкой оформления. Это правило относится именно к выбранному полю, не ко всем строкам: в других системах регистр может иметь значение. Не «исправляйте» исходный журнал. Создайте отдельное нормализованное поле; сохраните оригинал в карточке свидетельства. Вместе с результатом сравнения пометьте, какой источник, период и правило нормализации использованы.",
+            "en": "An indicator of compromise (IOC) is an observable sign associated with suspicious or harmful activity in a particular context. It may be an object identifier or a log observation. It is not automatic proof. The same service may support clients with different behaviors, and reputation information ages. A record therefore needs a type, source, validity interval and a statement of when it applies. Short-lived indicators are not permanent. Expiry does not erase the original record; it remains useful for historical analysis but no longer counts as a current signal.\n\nNormalization puts comparable values into a consistent representation without changing their meaning. The lab uses fictional identifiers, such as asset-a and ASSET-A. For this specific field we declare casing irrelevant and surrounding spaces an editing error. That rule is not universal: other systems may treat case as meaningful. Do not modify the original log. Store a normalized field separately and preserve the original in the evidence card. Include the source, time interval and normalization rule alongside each match."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Сопоставление и безопасная эскалация",
+            "en": "Matching and safe escalation"
+          },
+          "text": {
+            "ru": "Предположим, в реестре есть две записи: метка LAB-A действует до дня 14, LAB-B — до дня 7. На восьмой день журнал содержит « lab-a » и «lab-b». После нормализации и проверки срока первая запись считается совпадением, вторая — нет. Это не значит, что LAB-B безопасен или что журнал содержит ошибку. Утверждение гораздо уже: по заданному реестру сейчас нет действующего совпадения. Такой способ формулировки важен для последующего разбора.\n\nОтдельно храните уровень уверенности и правила распространения. В архиве следует различать исходный индикатор, локальное наблюдение и аналитический вывод. Пришедшая из открытого обзора метка не даёт права автоматически передавать внутренние журналы или данные сотрудников третьим лицам. Сначала согласуйте область обмена и удалите ненужные подробности. Если совпадений много, не увеличивайте уверенность простым счётом: возможно, это повторы одного наблюдения. Обогащение в ходе упражнения включает только сопоставление предоставленных таблиц. Никаких запросов на внешний адрес, проверки доступности узла или взаимодействия с объектом нам не требуется. Для решения о разборе случая SOC достаточно явно указанного основания и владельца процесса.",
+            "en": "Suppose the register contains LAB-A valid through day 14 and LAB-B valid through day 7. On day eight the log contains “ lab-a ” and “lab-b.” Normalization and validity checking produce one match, not two. This does not prove LAB-B is safe or the log is false. The statement is narrower: the current register contains no valid match for that label. Such precision matters during review.\n\nStore confidence and dissemination rules separately. An archive distinguishes the original indicator, a local observation and an analytic conclusion. A label from a public report does not grant permission to send internal logs or employee information to outsiders. Agree on scope and redact unnecessary details. Many matches are not necessarily stronger evidence; they could repeat the same observation. Enrichment in this exercise only joins supplied tables. It requires no request to an external address, connectivity check or interaction with the observed object. Escalation to SOC requires a documented reason and known process owner."
+          }
+        },
+        {
+          "id": "source",
+          "type": "link",
+          "href": "https://csrc.nist.gov/pubs/sp/800/150/final",
+          "title": {
+            "ru": "NIST SP 800-150 — indicator sharing and handling",
+            "en": "NIST SP 800-150 — indicator sharing and handling"
+          }
+        },
+        {
+          "id": "video-microsoft-indicators",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/learn-live/post-ignite-2022-ep04-configure-your-microsoft-sentinel-environment",
+          "title": {
+            "ru": "Microsoft Learn — Configure your Microsoft Sentinel environment, segment Threat intelligence and watchlists (31:21) (видеоурок)",
+            "en": "Microsoft Learn — Configure your Microsoft Sentinel environment, segment Threat intelligence and watchlists (31:21) (video lesson)"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "В историческом разборе срок нужно оценивать относительно даты самого наблюдения. Сведения могут вновь стать актуальными: например, одна учебная метка была действующей в дни 2–4 и 9–11; событие шестого дня находится за пределами обоих интервалов. Для сопоставления понадобятся начальная и конечная даты, иначе нельзя отличить запись до появления индикатора от записи во время действия. Храните несколько корректных интервалов одного идентификатора, не заменяя их последним. В самостоятельной задаче разница между outside и unknown позволяет аналитически отличать отсутствие подходящего времени от отсутствия пригодной записи. Недействительная строка реестра не считается качественным свидетельством.",
+            "en": "Historical analysis checks validity at the time of observation. A training label may be active on days 2–4 and 9–11; an event on day six falls outside both intervals. Both start and end dates are necessary for distinguishing observations before publication from observations in a valid period. Keep multiple valid intervals instead of replacing them with the most recent one. The transfer task separates outside from unknown, so absence of a valid time match is distinguishable from absence of a usable entry. Malformed register records do not constitute valid evidence."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Версии индикаторов и сопоставимость во времени",
+            "en": "Indicator revisions and temporal applicability"
+          },
+          "text": {
+            "ru": "\nВ реестре разведывательных сведений метка, её применимость и оценка происхождения могут меняться независимо. Одна публикация способна указать условный идентификатор без срока, другая уточнить его действие и ограничения, третья — передать отзыв. Важно сохранять последовательность версий, а не заменять исторический реестр текущим набором. Иначе аналитик, пересчитывая старое наблюдение, может ошибочно применить правило, появившееся только после самого события. Для защиты от такой ошибки полезно хранить дату получения сообщения, интервал, к которому относится его содержание, и при необходимости дату внесения изменения. Это позволяет ответить на два вопроса отдельно: что было известно во время первоначальной проверки и что установлено после уточнения.\n\nВ вымышленной учебной таблице индикатор LAB-7 указан в версии V1 как актуальный в дни 1–10. В день 8 приходит V2, в которой содержится подтверждённая поправка: срок до 6 дня. При первоначальной оценке наблюдения O7 на 7 день V1 давала действующее совпадение. В последующем историческом пересмотре по записям V2 это совпадение выходит за пределы уточнённого срока. Оба результата можно сохранить без противоречия: первый характеризует знание на дату оценки, второй — уточнённую применимость. Не удаляйте исходный сигнал, а добавьте запись пересмотра с источником поправки. Не интерпретируйте отсутствие актуального совпадения как доказательство безопасного поведения.\n\nДля реестра важны правила нормализации именно выбранного поля и класс идентификатора. Если одинаковая текстовая метка используется для разных типов объектов, один и тот же текст не обязательно означает соответствие. В лаборатории применимость меток заранее ограничена искусственным каталогом. При более сложных данных фиксируйте область типа отдельно и не смешивайте значения различных источников без согласованной схемы. В самостоятельном упражнении укажите нормализованное представление и сохраняйте исходное, оцените дату и интервал, отдельно отметьте неизвестную или просроченную запись. Когда результат меняется при обновлении сведений, убедитесь, что письменный вывод указывает версию и не распространяется на непроверенные события или реальные объекты.",
+            "en": "An intelligence register can revise a label, its validity and source-confidence assessment independently. One report may supply a synthetic identifier without an expiry date; another clarifies applicability; a third retracts it. Preserve version sequence instead of replacing historical records with current labels. Otherwise a retrospective analysis can apply knowledge learned only after the event. Keep message receipt date, applicable time interval and revision date where relevant. This lets a reviewer distinguish what was known when a case was first assessed from what later clarification establishes.\n\nIn training register V1, LAB-7 is active through day 10. On day 8, confirmed V2 revises its end to day 6. An observation O7 on day 7 would match V1 at the initial review. Historical reassessment using V2 places it outside the clarified interval. Both results are consistent when explicitly scoped: the first reflects information at the assessment date, the second the updated applicability. Preserve the original alert and append revision information, including provenance of the correction. Absence of an active match does not establish ordinary activity.\n\nNormalization rules apply to the selected identifier field and type. If the same text is used for different object classes, identical text does not imply a match. The laboratory restricts identifiers to a fictional register. In richer supplied data retain object type and avoid conflating source attributes without an agreed schema. In independent work preserve both raw and normalized values, assess event date and validity window, and distinguish unknown or expired entries. If a later revision changes the conclusion, identify the revision and keep the claim limited to reviewed observations; do not generalize it to unobserved systems or real entities."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Оформите таблицу O-1–O-4: исходное значение, нормализованная метка, интервал из реестра, итоговый статус и допустимая формулировка вывода. Отдельно укажите, что можно утверждать об актуальном совпадении, а чего нельзя. Запишите, как будете поступать с истёкшими записями и какой факт нужен для передачи случая в SOC.",
+            "en": "Create an O-1–O-4 table with raw value, normalized label, register validity interval, result and defensible wording. State what a valid match can and cannot establish. Document how expired entries are retained and which evidence would support an SOC handoff."
+          }
+        },
+        {
+          "id": "th-indicators-context-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Контекст события и качество источников.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: Event context and source quality.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "th-indicators-context-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "FStpHl0NRM8",
+          "title": {
+            "ru": "Data Collection Scenarios",
+            "en": "Data Collection Scenarios"
+          },
+          "author": "Microsoft Security Community",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        }
+      ],
+      "exercise": {
+        "id": "th-indicator-workbench",
+        "title": {
+          "ru": "Сверка учебных индикаторов",
+          "en": "Match fictional indicators"
+        },
+        "description": {
+          "ru": "Напишите matches(register, observed, day). register — пары (label, valid_until_day), observed — строки. Для этого поля регистр и краевые пробелы несущественны. Срок включителен. Верните уникальные нормализованные совпадения по алфавиту; пустые метки пропускайте.",
+          "en": "Write matches(register, observed, day). The register contains (label, valid_until_day) pairs, observed contains strings. For this field ignore casing and surrounding spaces. The expiry day is inclusive. Return unique normalized matches alphabetically; ignore empty labels."
+        },
+        "starter": "def matches(register, observed, day):\n    return []\n",
+        "solution": "def matches(register, observed, day):\n    active = {label.strip().lower() for label, end in register if day <= end and label.strip()}\n    return sorted(active.intersection({label.strip().lower() for label in observed if label.strip()}))\n",
+        "hint": {
+          "ru": "Нормализуйте обе таблицы, затем найдите пересечение множеств.",
+          "en": "Normalize both tables, then intersect sets."
+        },
+        "explanation": {
+          "ru": "Сохраняем ровно действующие на указанный день совпадения, а не число повторов.",
+          "en": "Return exactly the active matches for the stated date, not the number of duplicates."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Нормализация",
+              "en": "Normalization"
+            },
+            "expression": "matches([(\"LAB-A\", 10)], [\" lab-a \"], 5) == [\"lab-a\"]"
+          },
+          {
+            "label": {
+              "ru": "Граница срока",
+              "en": "Expiry boundary"
+            },
+            "expression": "matches([(\"A\", 7), (\"B\", 6)], [\"A\", \"B\"], 7) == [\"a\"]"
+          },
+          {
+            "label": {
+              "ru": "Без совпадений",
+              "en": "No match"
+            },
+            "expression": "matches([(\"A\", 10)], [\"B\"], 2) == []"
+          },
+          {
+            "label": {
+              "ru": "Дубли и пустые строки",
+              "en": "Duplicates and blanks"
+            },
+            "expression": "matches([(\" A \", 8), (\"b\", 8), (\"\", 8)], [\"B\", \"a\", \"A\", \" \"], 8) == [\"a\", \"b\"]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Срок действия индикатора закончился. Как поступить?",
+          "en": "An indicator has expired. What should you do?"
+        },
+        "choices": [
+          {
+            "ru": "Удалить историю наблюдений",
+            "en": "Erase observation history"
+          },
+          {
+            "ru": "Считать его актуальным навсегда",
+            "en": "Treat it as current forever"
+          },
+          {
+            "ru": "Сохранить историю и не считать действующим совпадением",
+            "en": "Retain history but exclude it as an active match"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "ru": "История и текущая применимость — разные характеристики записи.",
+          "en": "History and current applicability are distinct."
+        }
+      },
+      "transfer": {
+        "id": "th-independent-validity-buckets",
+        "title": {
+          "ru": "Разбор исторических наблюдений по сроку",
+          "en": "Historical label validity review"
+        },
+        "description": {
+          "ru": "Напишите validity(register, events). register — (label, start_day, end_day), events — (event_id, label, event_day); event_id уникален. Нормализуйте метки в обеих таблицах через strip().lower(). Игнорируйте пустые метки реестра и интервалы start_day>end_day. Для каждого события верните статус по ID: \"active\", если есть хотя бы один действительный интервал, включающий event_day; \"outside\", если метка известна из хотя бы одного корректного интервала, но день вне всех таких интервалов; \"unknown\", если корректных записей о метке нет. Включите все события. Не меняйте данные. Отслеживайте исторический контекст, а не текущее состояние.",
+          "en": "Implement validity(register, events). Register rows are (label, start_day, end_day), events are (event_id, label, event_day) with unique event IDs. Normalize both label fields using strip().lower(). Ignore blank register labels and intervals with start_day>end_day. For every event, return status by ID: active if any valid interval includes event_day; outside if the label has at least one valid register interval but none contains the event day; unknown if no valid entry exists. Include all events. Do not mutate input. Interpret historical context rather than current status."
+        },
+        "starter": "def validity(register,events):\n    return {}\n",
+        "solution": "def validity(register,events):\n    spans = {}\n    for label,start,end in register:\n        key = label.strip().lower()\n        if key and start <= end:\n            spans.setdefault(key,[]).append((start,end))\n    result = {}\n    for eid,label,day in events:\n        intervals = spans.get(label.strip().lower(),[])\n        result[eid] = \"active\" if any(start <= day <= end for start,end in intervals) else (\"outside\" if intervals else \"unknown\")\n    return result\n",
+        "hint": {
+          "ru": "Сначала соберите интервалы по нормализованной метке, затем проверяйте дату события.",
+          "en": "Group intervals by normalized label before checking the date of each event."
+        },
+        "explanation": {
+          "ru": "День наблюдения может попасть хотя бы в один из нескольких интервалов; известная просроченная метка отличается от неизвестной.",
+          "en": "An observed day may match any of several intervals; an expired known label differs from an unknown label."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Две границы",
+              "en": "Both boundaries"
+            },
+            "expression": "validity([(\"case-x\",3,7)],[(\"X\",\"CASE-X\",3),(\"Y\",\"case-x\",7)])=={\"X\":\"active\",\"Y\":\"active\"}"
+          },
+          {
+            "label": {
+              "ru": "До и после срока",
+              "en": "Before and after interval"
+            },
+            "expression": "validity([(\"x\",3,7)],[(\"A\",\"x\",2),(\"B\",\"x\",8)])=={\"A\":\"outside\",\"B\":\"outside\"}"
+          },
+          {
+            "label": {
+              "ru": "Повторная актуализация",
+              "en": "Two validity intervals"
+            },
+            "expression": "validity([(\"x\",1,3),(\" X \",8,9)],[(\"A\",\"x\",4),(\"B\",\"x\",9)])=={\"A\":\"outside\",\"B\":\"active\"}"
+          },
+          {
+            "label": {
+              "ru": "Нет качественной записи",
+              "en": "No usable register entry"
+            },
+            "expression": "validity([(\"x\",9,3),(\" \",1,8)],[(\"A\",\"x\",4),(\"B\",\"\",4),(\"C\",\"z\",4)])=={\"A\":\"unknown\",\"B\":\"unknown\",\"C\":\"unknown\"}"
+          },
+          {
+            "label": {
+              "ru": "Пустой журнал",
+              "en": "Empty event log"
+            },
+            "expression": "validity([(\"x\",1,3)],[])=={}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "th-indicators-context-case",
+        "title": {
+          "ru": "Сведения с истёкшим сроком",
+          "en": "Handling stale indicator information"
+        },
+        "brief": {
+          "ru": "Контролёр просит сверить учебные метки с наблюдениями. Все метки вымышлены. Не выходите за предоставленные данные.",
+          "en": "A controller asks to compare fictional labels with observations. Work only with supplied data."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Реестр",
+              "en": "E1 · Register"
+            },
+            "content": {
+              "ru": "LABEL-1: действует дни 4–9 включительно, LABEL-2: действует 8–10, LABEL-3: архив до дня 5.",
+              "en": "LABEL-1 valid days 4–9 inclusive; LABEL-2 valid 8–10; LABEL-3 archived after day 5."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Наблюдения",
+              "en": "E2 · Observations"
+            },
+            "content": {
+              "ru": "O-1, день 7: label-1; O-2, день 7: LABEL-2; O-3, день 7: LABEL-3; O-4, день 7: LABEL-4.",
+              "en": "O-1, day 7: label-1; O-2, day 7: LABEL-2; O-3, day 7: LABEL-3; O-4, day 7: LABEL-4."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Правило",
+              "en": "E3 · Rule"
+            },
+            "content": {
+              "ru": "Для меток регистр несущественен; совпадение не устанавливает причину события. Сохраняйте исходные значения.",
+              "en": "Label matching is case insensitive; a match does not establish cause. Preserve raw values."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какое наблюдение соответствует действующему интервалу?",
+              "en": "Which observation matches a valid interval?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "O-1",
+                  "en": "O-1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "O-2",
+                  "en": "O-2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "O-3",
+                  "en": "O-3"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "День 7 находится в интервале 4–9; регистр букв неважен.",
+              "en": "Day seven falls in 4–9 and casing is irrelevant."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Как правильно описать O-4?",
+              "en": "How should O-4 be described?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Компрометация",
+                  "en": "Compromise"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "В реестре нет подходящей метки",
+                  "en": "No matching register label"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Безусловно безопасно",
+                  "en": "Unquestionably safe"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Отсутствие записи не позволяет выводить безопасное или вредоносное поведение.",
+              "en": "A missing entry does not establish harmful or safe behavior."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Что делать с исходными значениями меток?",
+              "en": "What should be done with the raw labels?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Перезаписать нормализованными",
+                  "en": "Overwrite with normalized labels"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Удалить неизвестные",
+                  "en": "Delete unknown labels"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Сохранить; нормализованные хранить отдельно",
+                  "en": "Preserve raw values; store normalized field separately"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Это сохраняет происхождение и повторяемость сопоставления.",
+              "en": "This preserves provenance and reproducibility."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "th-correlation",
+      "minutes": 55,
+      "title": {
+        "ru": "Корреляция защитных событий",
+        "en": "Correlating defensive events"
+      },
+      "summary": {
+        "ru": "Объедините синтетические журналы по устойчивым идентификаторам и времени.",
+        "en": "Join synthetic event records using stable identifiers and time."
+      },
+      "prerequisites": [
+        "th-indicators-context"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Связь между источниками",
+            "en": "Relationship between sources"
+          },
+          "text": {
+            "ru": "В одном источнике можно увидеть начало сессии, в другом — запрос на чтение данных, в третьем — согласованную заявку. Корреляция помогает найти записи, относящиеся к одному экземпляру события, и проверить, согласуются ли они. Важны устойчивые идентификаторы: session_id, request_id, event_id; имя сотрудника или одинаковое время могут совпадать случайно. ID события нужен для устранения дубликатов, а ID сессии — для объединения различных событий. Это разные назначения. Убедитесь, что идентификатор выдан одним доверенным механизмом и его область уникальности известна. Если два источника не имеют общего ключа, используйте более осторожное сопоставление и фиксируйте неопределённость.\n\nЧасы приложений могут отличаться, поэтому сохраняйте исходное время и приводите сравниваемые отметки к UTC. В учебных данных используем целое число минут в пределах одной смены. Для пары событий в одной сессии определяем направление во времени: запрос чтения должен происходить не раньше начала сессии. Включительное окно пять минут означает от нуля до пяти минут, а не просто абсолютную разность: событие за три минуты до входа не относится к выбранной последовательности. В результате сохраняйте ID обеих записей, а не только имена пользователей. Так другой аналитик сможет самостоятельно проверить вывод.",
+            "en": "One source records a session start, another a data-read request and a third an approved change request. Correlation finds records that relate to one instance and verifies whether they agree. Stable identifiers matter: session_id, request_id and event_id. A person’s name or a timestamp alone may coincide by chance. Event IDs deduplicate retransmissions, while session IDs join different events; they serve different purposes. Check that the key comes from a trusted mechanism and understand its uniqueness scope. Without a common key, correlation is weaker; explicitly record uncertainty.\n\nApplication clocks can differ, so preserve original timestamps and normalize comparable times to UTC. Our toy dataset uses integer minutes in one shift. Pair events in one session in chronological direction: a read must not precede its start. An inclusive five-minute interval means a difference of zero through five, not simply an absolute difference. A read three minutes before a login does not belong to the chosen sequence. Preserve both record IDs, not just the person’s name, so the conclusion can be independently reproduced."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Пример с дубликатами и противоречиями",
+            "en": "Example with duplicates and contradictions"
+          },
+          "text": {
+            "ru": "Рассмотрим таблицу входов: S1, минута 10, A1; S2, минута 13, A2. Таблица чтения: S1, минута 14, R1; S2, минута 12, R2; S3, минута 11, R3; S1, минута 14, R1 (дубль доставки). При условии «чтение в течение пяти минут после входа» результат содержит пару A1/R1. R2 предшествует известному входу, R3 не имеет подходящей сессии, повтор R1 не считается дважды. Таблица не доказывает, что R2 незаконен: журнал мог не содержать другого входа. Мы можем лишь объяснить, какие пары удовлетворяют опубликованному правилу.\n\nЕсли рабочий журнал пуст, прежде всего проверьте охват. Может быть, не поступают журналы части устройств, фильтр исключил нужный тип события или хранение ограничено сроком. Проверяйте не только то, что найдено, но и то, какие записи отсутствуют по объективным причинам. При подтверждённой связке отдельным полем фиксируйте наличие согласованной заявки. Положительная проверка является основанием для человеческой оценки; она не даёт команды автоматически менять права или отключать узел. Для учебного исследования достаточно воспроизводимого списка пар и заметки о качестве журнала.",
+            "en": "Consider logins S1 at minute 10 (A1) and S2 at minute 13 (A2). The read table has S1 at minute 14 (R1), S2 at minute 12 (R2), S3 at minute 11 (R3) and a retransmission of R1. Under “read within five minutes after login,” only A1/R1 matches. R2 precedes the known login, R3 has no corresponding session and the duplicate adds nothing. This does not prove R2 is unauthorized: an earlier login could be missing. Our conclusion is limited to which pairs satisfy the published rule.\n\nIf the log is empty, inspect coverage first. Some devices may not report, a filter may exclude the needed type, or retention may be too short. Check both the data present and the data missing for known reasons. When a pair is found, separately assess whether there is an approved change. A positive condition warrants human review; it does not command isolation or an access change. The exercise requires a reproducible list of pairs and a note on log quality."
+          }
+        },
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Incident investigation in Microsoft Defender",
+            "en": "Incident investigation in Microsoft Defender"
+          },
+          "author": "Microsoft Security",
+          "videoId": "BnZBVm8ZGsY",
+          "source": "https://www.youtube.com/watch?v=BnZBVm8ZGsY",
+          "language": "en"
+        },
+        {
+          "id": "workflow",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/azure/sentinel/hunts",
+          "title": {
+            "ru": "Microsoft Learn — hunting workflow",
+            "en": "Microsoft Learn — hunting workflow"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Другой распространённый тип корреляции — привязка наблюдения к согласованному окну изменения. Здесь общий ключ — ресурс, а время сравнивается с полуинтервалом [start,end). Так два соседних окна 10–20 и 20–30 не претендуют одновременно на событие на минуте 20. У ресурса могут существовать перекрывающиеся согласования: не выбирайте первое только потому, что оно оказалось сверху списка. Сохраняйте все подходящие ID заявок и передавайте человеку вопрос для уточнения. Отсутствие совпадения также не доказывает нарушение: могла отсутствовать часть реестра или конкретная заявка ещё не была синхронизирована.",
+            "en": "Another correlation type links an observation to an approved change window. The shared key is a resource and time is checked against a half-open interval [start,end). Adjacent windows 10–20 and 20–30 then cannot both claim an event at minute 20. Approval windows can overlap: do not choose the first just because it appears first. Preserve all matching approval IDs and leave ambiguity for human review. A missing match does not prove misconduct either; the register may be incomplete or synchronization may be pending."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Множественные записи и контролируемая сила связи",
+            "en": "Multiple observations and bounded correlation strength"
+          },
+          "text": {
+            "ru": "\nСовпадающие события могут образовывать отношение «один ко многим» и «многие ко многим». Например, один вход создаёт одну сессию, в ней регистрируются несколько операций чтения, а каждая из этих операций может породить отдельную контрольную запись. Простой внутренний JOIN часто увеличивает число строк результата без увеличения числа исходных событий. Перед расчётом определите единицу результата: уникальная пара вход–чтение, число уникальных операций, число сессий или число затронутых учебных ресурсов. Они отвечают на разные вопросы. Если ожидается несколько результатов на одну сессию, это нормальная кардинальность. Если один и тот же event_id логически уникален в источнике, его повторную доставку не следует считать независимым наблюдением.\n\nВ учебных данных имеются вход A1 для сессии S10 на минуте 5 и два чтения R1 и R2 для S10 на минутах 6 и 7; R2 доставлено дважды. По согласованному условию связи в течение четырёх минут получаются две уникальные пары A1/R1 и A1/R2. Количество пар два, уникальных чтений два, уникальных входов один, уникальных сеансов один. Если табличный вывод показывает три строки из-за повторной доставки R2, проверка результата должна явно учесть это различие. Дополнительно в журнале согласований есть операция CH1 с похожей временной меткой, но иной областью. Она не становится объяснением событий S10 без общего ключа ресурса или заявки. Даже корректная пара устанавливает связь по опубликованному критерию, а не причину поведения.\n\nПорядок анализа полезно описать буквально: подтвердить назначение полей, нормализовать временную шкалу, сохранить исходные ID, построить связь по общему ключу и допустимому интервалу, посчитать выбранную единицу. Затем сверить результат вручную по нескольким граничным строкам. При наличии двух возможных совпадений исходные записи сохраняются; если политика не позволяет различить их, отмечают неоднозначность. В письменном отчёте отделите техническую связку событий от дальнейшего вывода об обычном или подозрительном контексте. Так другая смена сможет независимо повторить расчёт и запросить именно те материалы, которых не хватает.",
+            "en": "Related records may form one-to-many or many-to-many relationships. One login creates a session, the session contains several read operations, and each operation may have an independent audit record. A simple inner join can multiply output rows without adding source events. Define the output unit before computation: unique login/read pair, distinct operation, session or affected fictional resource. These answer different questions. Multiple reads per session may be normal cardinality. A retransmitted event ID unique within its source should not become independent evidence.\n\nIn toy data, login A1 for S10 occurs at minute five, with reads R1 and R2 for S10 at minutes six and seven; R2 was delivered twice. A four-minute relationship yields unique pairs A1/R1 and A1/R2. Pair count is two, distinct reads two, logins one and sessions one. If a table shows three rows because R2 was retransmitted, reconciliation must account for that difference. An approval CH1 has a nearby timestamp but other scope. It does not explain S10 without the shared resource or request key. Even a valid pair establishes a relation under the published criterion, not the cause of the action.\n\nDocument the sequence: confirm field semantics, normalize time, retain original IDs, build relationships under shared-key and window rules, count the chosen unit. Then manually reconcile selected boundary cases. Preserve both potential matches when multiple candidates satisfy a rule; unresolved ambiguity remains explicit. In the written report separate technical linkage from further contextual interpretation of ordinary or suspicious behavior. This lets another shift independently reproduce the calculation and request only the context that is missing rather than performing unrelated investigation."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Постройте временную линию из E1 и E2, обозначив исходный ID, сессию и нормализованное время. Для каждой записи чтения запишите результат корреляции и аргумент. Затем приложите E3 как отдельную колонку контекста. В конце сформулируйте, какие дополнительные сведения нужны для проверки причины R-2 и роли согласованного обслуживания, не объявляя инцидент по одному признаку.",
+            "en": "Build a timeline from E1 and E2 using original ID, session and normalized time. Record the correlation outcome and reason for each read. Attach E3 as a separate context column. Finally state which additional evidence is needed to explain R-2 and the maintenance window without declaring an incident from one signal."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "th-correlation-workbench",
+        "title": {
+          "ru": "Связь входов и чтений",
+          "en": "Join login and read records"
+        },
+        "description": {
+          "ru": "Реализуйте pairs(logins, reads, window=5). Обе таблицы содержат (session, minute, event_id). Верните отсортированные уникальные пары (login_id, read_id) для одинаковых session и 0 <= read_minute-login_minute <= window. Не меняйте исходные списки.",
+          "en": "Implement pairs(logins, reads, window=5). Both tables contain (session, minute, event_id). Return sorted unique (login_id, read_id) pairs for equal sessions and 0 <= read_minute-login_minute <= window. Do not mutate the inputs."
+        },
+        "starter": "def pairs(logins, reads, window=5):\n    return []\n",
+        "solution": "def pairs(logins, reads, window=5):\n    return sorted({(aid, rid) for s, a, aid in logins for sr, r, rid in reads if s == sr and 0 <= r-a <= window})\n",
+        "hint": {
+          "ru": "Сравнивайте одну пару за раз двумя вложенными циклами; направление времени важно.",
+          "en": "Compare each pair with nested loops; chronological direction matters."
+        },
+        "explanation": {
+          "ru": "Уникальные события связываются только по совпавшей сессии и допустимой задержке.",
+          "en": "Unique events pair only for a shared session and valid delay."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Совпадение в окне",
+              "en": "Pair in window"
+            },
+            "expression": "pairs([(\"S\", 10, \"A\")], [(\"S\", 15, \"R\")]) == [(\"A\", \"R\")]"
+          },
+          {
+            "label": {
+              "ru": "Раннее событие",
+              "en": "Earlier event"
+            },
+            "expression": "pairs([(\"S\", 10, \"A\")], [(\"S\", 9, \"R\")]) == []"
+          },
+          {
+            "label": {
+              "ru": "Другой идентификатор и просрочка",
+              "en": "Different session and late event"
+            },
+            "expression": "pairs([(\"S\", 10, \"A\")], [(\"T\", 12, \"R\"), (\"S\", 16, \"Q\")]) == []"
+          },
+          {
+            "label": {
+              "ru": "Два входа, дубли, свой интервал",
+              "en": "Two logins, duplicates, custom window"
+            },
+            "expression": "pairs([(\"S\", 1, \"A\"), (\"S\", 2, \"B\")], [(\"S\", 3, \"R\"), (\"S\", 3, \"R\")], 2) == [(\"A\", \"R\"), (\"B\", \"R\")]"
+          },
+          {
+            "label": {
+              "ru": "Пустые журналы",
+              "en": "Empty logs"
+            },
+            "expression": "pairs([], [(\"S\", 3, \"R\")]) == []"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему нельзя связывать два события исключительно по совпадению времени?",
+          "en": "Why is matching time alone insufficient?"
+        },
+        "choices": [
+          {
+            "ru": "Могут быть независимые объекты с одинаковым временем",
+            "en": "Independent objects can share the same time"
+          },
+          {
+            "ru": "Время никогда не помогает",
+            "en": "Time is never useful"
+          },
+          {
+            "ru": "Нужно удалить исходные ID",
+            "en": "Original IDs should be deleted"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Время дополняет общий ключ и контекст, но не заменяет их.",
+          "en": "Time supplements the shared key and context but cannot replace them."
+        }
+      },
+      "transfer": {
+        "id": "th-independent-change-window",
+        "title": {
+          "ru": "Согласованные изменения и наблюдения",
+          "en": "Correlate observed changes with approvals"
+        },
+        "description": {
+          "ru": "Даны записи внутренних изменений конфигурации (event_id, resource, minute) и реестр согласований (approval_id, resource, start, end, approved). Реализуйте annotate(events, approvals). Для каждого event_id (уникального) возвращайте отсортированный список различных approval_id с совпадающим resource, approved=True и start <= minute < end. Если нет совпадений, возвращайте пустой список; неверные окна start>=end не учитывайте. Начало входит, конец не входит. Связка с согласованием не доказывает причину события и не выполняет изменений. Все ресурсы вымышлены.",
+          "en": "You have internal configuration-change records (event_id, resource, minute) and approval ledger rows (approval_id, resource, start, end, approved). Implement annotate(events, approvals). For each unique event ID, return sorted distinct approval IDs with matching resource, approved=True and start <= minute < end. Return an empty list when no match exists; ignore invalid start>=end windows. The opening minute is included, the end minute excluded. An approval match does not establish causation and performs no change. All resources are fictional."
+        },
+        "starter": "def annotate(events,approvals):\n    return {}\n",
+        "solution": "def annotate(events,approvals):\n    out = {}\n    for eid,resource,minute in events:\n        out[eid] = sorted({aid for aid,ar,start,end,approved in approvals if approved and resource==ar and start <= minute < end})\n    return out\n",
+        "hint": {
+          "ru": "Фильтруйте каждое наблюдение по ресурсу, статусу согласования и полуинтервалу.",
+          "en": "Filter each observation by resource, approval status and half-open interval."
+        },
+        "explanation": {
+          "ru": "Результат сохраняет все свидетельства, а не произвольно выбирает первую заявку из нескольких.",
+          "en": "The result preserves all matching evidence rather than arbitrarily selecting the first approval."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Совпадающий ресурс и окно",
+              "en": "Matching resource and window"
+            },
+            "expression": "annotate([(\"E\",\"portal\",12)],[(\"A\",\"portal\",10,15,True)])=={\"E\":[\"A\"]}"
+          },
+          {
+            "label": {
+              "ru": "Конец окна исключён",
+              "en": "Exclusive window end"
+            },
+            "expression": "annotate([(\"S\",\"app\",10),(\"E\",\"app\",15)],[(\"A\",\"app\",10,15,True)])=={\"S\":[\"A\"],\"E\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Другой ресурс или отсутствие согласования",
+              "en": "Wrong resource or missing approval"
+            },
+            "expression": "annotate([(\"E\",\"app\",12)],[(\"A\",\"db\",10,15,True),(\"B\",\"app\",10,15,False)])=={\"E\":[]}"
+          },
+          {
+            "label": {
+              "ru": "Несколько совпадений и дубликат",
+              "en": "Multiple approvals and duplicate"
+            },
+            "expression": "annotate([(\"E\",\"app\",12)],[(\"B\",\"app\",9,15,True),(\"A\",\"app\",12,14,True),(\"A\",\"app\",12,14,True)])=={\"E\":[\"A\",\"B\"]}"
+          },
+          {
+            "label": {
+              "ru": "Неверный интервал",
+              "en": "Invalid interval"
+            },
+            "expression": "annotate([(\"E\",\"app\",12)],[(\"A\",\"app\",12,12,True),(\"B\",\"app\",15,10,True)])=={\"E\":[]}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "th-correlation-case",
+        "title": {
+          "ru": "Связка записей и журнал согласований",
+          "en": "Evidence links and approval records"
+        },
+        "brief": {
+          "ru": "Проанализируйте три извлечения внутреннего портала по общему ID сессии и временной последовательности.",
+          "en": "Analyze three extracts of internal portal logs using common session ID and chronology."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Начала сессий",
+              "en": "E1 · Session starts"
+            },
+            "content": {
+              "ru": "A-1: S1 мин 10; A-2: S2 мин 11. Обе записи выданы единым каталогом в UTC.",
+              "en": "A-1: S1 minute 10; A-2: S2 minute 11. Both records are issued by one directory in UTC."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Чтение документов",
+              "en": "E2 · Document read events"
+            },
+            "content": {
+              "ru": "R-1: S1 мин 14; R-2: S2 мин 9; R-1: S1 мин 14 (повтор доставки того же event_id). Окно по правилу — 5 минут после начала.",
+              "en": "R-1: S1 minute 14; R-2: S2 minute 9; retransmitted R-1 at minute 14 with same event ID. Rule window: five minutes after start."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Согласование",
+              "en": "E3 · Approval"
+            },
+            "content": {
+              "ru": "CH-9: S1, разрешённое обслуживание с минуты 10 до 15; другие сессии не перечислены.",
+              "en": "CH-9: S1, approved servicing from minute 10 to 15; no other session listed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какая связка удовлетворяет опубликованному правилу?",
+              "en": "Which pair meets the published rule?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A-2/R-2",
+                  "en": "A-2/R-2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "A-1/R-1",
+                  "en": "A-1/R-1"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "A-1/R-2",
+                  "en": "A-1/R-2"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "S1 совпадает и чтение через 4 минуты.",
+              "en": "S1 matches and the read follows after four minutes."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Как учитывать повторную доставку R-1?",
+              "en": "How should the repeated R-1 be counted?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Второе независимое событие",
+                  "en": "A second independent event"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Две подтверждённые сессии",
+                  "en": "Two confirmed sessions"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Один event_id; сохранить происхождение повторов",
+                  "en": "One event ID; preserve retransmission provenance"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Повтор одной исходной записи не увеличивает число событий.",
+              "en": "Retransmission does not increase distinct events."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Достаточно ли CH-9 для подтверждения причины чтения?",
+              "en": "Does CH-9 establish the cause of the read?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Нет; согласование релевантно, но причину нужно проверить",
+                  "en": "No; approval is relevant but causation needs review"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Да, любое действие автоматически обосновано",
+                  "en": "Yes, any action is justified"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Да, и другие сессии тоже разрешены",
+                  "en": "Yes, other sessions are allowed too"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Совпадение окна и записи не устанавливает причину наблюдаемого действия.",
+              "en": "Matching a window and record does not establish cause."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "th-hypothesis",
+      "minutes": 55,
+      "title": {
+        "ru": "Гипотеза, базовая линия и покрытие",
+        "en": "Hypothesis, baseline and coverage"
+      },
+      "summary": {
+        "ru": "Отберите аномальные наблюдения, отделите отсутствие данных от отсутствия явления.",
+        "en": "Select anomalous observations and distinguish missing data from absence of activity."
+      },
+      "prerequisites": [
+        "th-correlation"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяемое предположение",
+            "en": "Testable hypothesis"
+          },
+          "text": {
+            "ru": "Threat Hunting начинается с вопроса, а не с желания получить заранее выбранный ответ. Допустим, в начале смены на учебном портале растёт число ошибок входа. Гипотеза: «доля отказов существенно выше исторической доли для той же группы и смены». Конкретизируйте, что считать отказом, по каким событиям определять общее число попыток и за какое окно сравнивать. Перед проверкой определите минимальный объём наблюдений и правило превышения. Это уменьшает вероятность подгонки критерия после просмотра результата. Порог сам по себе не объясняет происходящее; он только выводит строку на проверку. Укажите альтернативы: техническое обновление, изменение числа пользователей, простои провайдера идентификации.\n\nБазовая линия (baseline) описывает обычное значение за выбранный период и область. Если число пользователей выросло вдвое, количество отказов тоже может вырасти, хотя доля отказов не изменится. Сравнивать доли корректнее при изменившемся объёме, но при одной попытке доля будет слишком нестабильна. Поэтому для лаборатории зададим минимальный объём 20 событий на каждую строку. Если нарушено правило качества или объём недостаточен, результат классифицируется как недостаточные данные, а не как отсутствие проблемы.",
+            "en": "Threat hunting starts with a question, not a preselected answer. Suppose failed logins rise at the start of a shift on a fictional portal. The hypothesis is that the failure proportion substantially exceeds its historical value for the same group and shift. Define what counts as a failure, how the denominator is measured and which windows to compare. Before looking at the result, specify the minimum sample and threshold. This avoids tuning the criterion after seeing the answer. A threshold alone does not explain what happened; it flags an observation for review. Alternative explanations include a legitimate upgrade, different user volume or an identity provider outage.\n\nA baseline describes an ordinary value for a chosen period and population. If the number of users doubles, failures may double while their proportion remains unchanged. Comparing proportions helps when volume changes, but a proportion computed from one attempt is unstable. The exercise sets a minimum of 20 events for each observation. If quality fails or volume is too small, classify the result as insufficient data, not as an absence of issues."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Покрытие и интерпретация",
+            "en": "Coverage and interpretation"
+          },
+          "text": {
+            "ru": "Пусть базовая линия равна 10 отказам из 100 попыток, то есть 10%. В новой смене 12 отказов из 40 попыток — 30%. Разность долей составляет 20 процентных пунктов, не «20 процентов»: относительный прирост равен 200%. Если заранее выбран порог 15 процентных пунктов, строка отмечается для проверки. Если 2 отказа наблюдались из 5 попыток, доля ещё выше, но минимальный объём не выполнен. Если число отказов больше общего числа попыток, источник некорректен. Не исключайте такие строки молча; сообщите, что вывод по ним невозможен.\n\nПокрытие можно описать отношением количества активных источников к ожидаемому. Пусть из десяти групп только восемь поставляли данные в нужном интервале. Даже при отсутствии отмеченных событий результат относится лишь к восьми наблюдаемым группам. Пробелы в покрытии фиксируют отдельной строкой отчёта и передают владельцу телеметрии. В лаборатории классификатор возвращает три значения: review, usual, insufficient. Это метки для аналитической проверки, а не вероятность компрометации или автоматически назначенная серьёзность инцидента. В рабочих условиях результат нужно сопоставить с изменениями сервиса и владельцами систем.",
+            "en": "Take a baseline of 10 failures out of 100 attempts, or 10%. The new shift has 12 out of 40, or 30%. The difference is 20 percentage points, not “20 percent”; relative growth is 200%. A predeclared 15-point threshold marks the row for review. Two failures in five attempts produce an even larger proportion but fail the minimum volume rule. If failures exceed total attempts, the source is invalid. Do not silently discard that row; report that it cannot support a conclusion.\n\nCoverage can be described as active sources divided by expected sources. If only eight of ten groups reported during the window, even a result with no flags applies only to the eight observed groups. Record coverage gaps explicitly and refer them to the telemetry owner. The lab classifier returns three values: review, usual and insufficient. They are review labels, not compromise probabilities or automatically assigned incident severity. Operational decisions also require reviewing service changes and consulting owners."
+          }
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/azure/sentinel/hunts",
+          "title": {
+            "ru": "Microsoft Learn — hypothesis-driven hunts",
+            "en": "Microsoft Learn — hypothesis-driven hunts"
+          }
+        },
+        {
+          "id": "video-microsoft-hunt",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/learn-live/microsoft-secure-2023-ep01-threat-hunting-with-microsoft-sentinel",
+          "title": {
+            "ru": "Microsoft Learn — Threat hunting with Microsoft Sentinel (видеоурок)",
+            "en": "Microsoft Learn — Threat hunting with Microsoft Sentinel (video lesson)"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Сводку покрытия полезно строить не только в целом, но и по группам ресурсов. Например, если бухгалтерия передаёт отчёты от одного из двух ожидаемых источников, а служба сборки — от всех четырёх, общий процент маскирует пробел бухгалтерии. Сначала получите утверждённый список источников, затем список корректно полученных отчётов за тот же интервал. Повтор одной записи не увеличивает число работающих источников. В отчёте полезнее сохранять и числитель, и знаменатель, а не только процент: 50% от двух и 50% от двухсот подразумевают разный масштаб пробела. Если в утверждённой области группа присутствует, но отчётов нет, её покрытие равно нулю.",
+            "en": "Coverage is worth reporting not only globally but also by resource group. If finance reports from one of two expected sources and build systems report from all four, the overall value may hide the finance gap. First obtain the approved source list, then successful reports for the same interval. Duplicate reports do not increase active-source counts. Preserve numerator and denominator: 50% of two differs in scale from 50% of two hundred. An expected group with no valid reports has zero coverage."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Изменение состава выборки и контроль альтернатив",
+            "en": "Population shifts and alternative explanations"
+          },
+          "text": {
+            "ru": "\nБазовая линия полезна, когда сравниваются схожие условия наблюдения. Если в текущем периоде изменился состав групп, одна общая доля может измениться даже без изменения поведения внутри каждой группы. Например, раньше большинство запросов выполняла стабильная подсистема, а теперь выросла доля другой функции с иным обычным уровнем ошибок. Для предварительной оценки нужно определить одинаковые группы, типы операций, дни недели или смены, если эти свойства существенно влияют на нормальный результат. Не создавайте чрезмерно подробные категории после просмотра выбросов исключительно для устранения неудобных наблюдений. Выбор области базы должен быть обоснован владельцем задачи и зафиксирован до расчёта.\n\nРассмотрим безопасный учебный интервал. Группа A исторически имеет 4 отказа из 40 попыток (10%); B — 20 из 40 (50%). В текущую смену A имеет 2 из 20 (10%), B — 40 из 80 (50%). В каждой группе доля осталась прежней, но общий показатель вырос: исторически 24/80=30%, сейчас 42/100=42%. Рост агрегата на 12 процентных пунктов объясняется изменившимся составом наблюдаемого потока в пределах этих данных, а не доказанным ростом доли отказов каждой группы. Этот пример показывает, зачем разделять группы и публиковать знаменатели. Если только одна группа перестала передавать журналы, агрегированная доля также может измениться из-за покрытия. В таком случае полезно анализировать сравнимые наблюдаемые группы, а пропуски фиксировать отдельно.\n\nГипотезу можно сформулировать как проверку того, повысилась ли доля в одинаковых группах при достаточном количестве событий. Альтернативное объяснение — изменение структуры нагрузки или состава источников — требует другой информации: распределения объёма по группам и отчёта о полноте. В практической сводке запишите заранее выбранное правило, сравнимую область, числа до и после, а также ограничения. Когда данных недостаточно, не подгоняйте порог, а укажите, какой дополнительный интервал или класс наблюдений необходим. Это делает отрицательные и положительные результаты полезными для защитного анализа.",
+            "en": "A baseline is useful when comparisons concern similar observation conditions. A changed group mix can alter the aggregate proportion even while individual group behavior remains unchanged. A previously dominant stable component may contribute less traffic while a function with a different normal failure rate gains volume. Specify comparable groups, operation classes and periods or shifts when those properties affect expected rates. Do not create increasingly narrow categories after seeing outliers merely to eliminate inconvenient observations. Choose the baseline scope with the task owner before calculation.\n\nConsider a safe interval. Historically group A has 4 failures out of 40 attempts (10%); B 20/40 (50%). Current shift A has 2/20 (10%), B 40/80 (50%). Both group rates remain unchanged, but overall rate grows from 24/80=30% to 42/100=42%. The 12-point aggregate increase reflects changed population mix within supplied data, not an established rise in each group’s failure proportion. Separate groups and publish denominators. If one group stops reporting, aggregate rates can similarly shift due to coverage. Compare equivalent observed groups and separately report missing ones.\n\nA hypothesis might ask whether the rate rose within comparable groups at sufficient sample size. An alternative explanation is changed workload composition or source coverage, which requires group-volume and completeness evidence. In the practical summary preserve predeclared criterion, comparable scope, counts before and after and limitations. When evidence is insufficient, do not tune the threshold to obtain a desired answer; state the additional period or observation class needed. This makes both negative and positive results useful for defensive analysis and permits a reviewer to distinguish changes in behavior from changes in collection."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Рассчитайте доли отказов по E1–E2, разности в процентных пунктах и статус каждой группы. Укажите критерий до вывода, поясните причину исключения QA, создайте отдельную задачу владельцу источника. В конце напишите, чем рискованно информировать всю организацию об отсутствии проблем, если одна группа передавала неполные данные.",
+            "en": "Compute rates from E1–E2, differences in percentage points and each group’s status. Restate the criterion before drawing conclusions, explain QA’s exclusion and create a separate coverage task. Explain why reporting no issues across the organization would be misleading when one group lacked complete data."
+          }
+        },
+        {
+          "id": "th-hypothesis-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Наблюдаемость, пробелы данных и проверка гипотезы.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: Observability, missing data and hypothesis validation.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "th-hypothesis-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "LgGpSJxUGoc",
+          "title": {
+            "ru": "Manage your log lifecycle with new methods for ingestion, archival, search, and restoration",
+            "en": "Manage your log lifecycle with new methods for ingestion, archival, search, and restoration"
+          },
+          "author": "Microsoft Security Community",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        }
+      ],
+      "exercise": {
+        "id": "th-baseline-workbench",
+        "title": {
+          "ru": "Проверка роста доли отказов",
+          "en": "Assess a rise in failure rate"
+        },
+        "description": {
+          "ru": "Реализуйте classify(fails, total, baseline_fails, baseline_total). Если любой total <20 или число отказов вне [0,total], возвращайте \"insufficient\". Иначе, если доля отказов в новой строке превышает базовую не менее чем на 15 процентных пунктов, \"review\", иначе \"usual\". Используйте целочисленное сравнение без округления: 100*(fails*baseline_total-baseline_fails*total) >=15*total*baseline_total.",
+          "en": "Implement classify(fails, total, baseline_fails, baseline_total). If either total <20 or failures outside [0,total], return \"insufficient\". Otherwise return \"review\" for an increase of at least 15 percentage points, else \"usual\". Compare exact integer products instead of rounding: 100*(fails*baseline_total-baseline_fails*total) >=15*total*baseline_total."
+        },
+        "starter": "def classify(fails, total, baseline_fails, baseline_total):\n    return \"unknown\"\n",
+        "solution": "def classify(fails, total, baseline_fails, baseline_total):\n    if total < 20 or baseline_total < 20 or not (0 <= fails <= total and 0 <= baseline_fails <= baseline_total):\n        return \"insufficient\"\n    return \"review\" if 100*(fails*baseline_total-baseline_fails*total) >= 15*total*baseline_total else \"usual\"\n",
+        "hint": {
+          "ru": "Начните с проверки качества и объёма, затем сравните разность долей.",
+          "en": "Validate quality and volume before comparing rates."
+        },
+        "explanation": {
+          "ru": "Целочисленное сравнение обеспечивает одинаковую трактовку порогового случая.",
+          "en": "Integer arithmetic treats the threshold boundary consistently."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Повышение",
+              "en": "Increase"
+            },
+            "expression": "classify(12,40,10,100) == \"review\""
+          },
+          {
+            "label": {
+              "ru": "Ровно на пороге",
+              "en": "Threshold equality"
+            },
+            "expression": "classify(5,20,2,20) == \"review\""
+          },
+          {
+            "label": {
+              "ru": "Малая выборка",
+              "en": "Small sample"
+            },
+            "expression": "classify(2,5,10,100) == \"insufficient\""
+          },
+          {
+            "label": {
+              "ru": "Обычная доля",
+              "en": "Ordinary rate"
+            },
+            "expression": "classify(15,100,10,100) == \"usual\""
+          },
+          {
+            "label": {
+              "ru": "Некорректный счётчик",
+              "en": "Invalid count"
+            },
+            "expression": "classify(21,20,2,20) == \"insufficient\" and classify(3,30,-1,40) == \"insufficient\""
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Нет данных от двух групп из десяти, ни одна другая группа не отмечена. Что сказать?",
+          "en": "Two of ten groups do not report; no other group is flagged. What should you say?"
+        },
+        "choices": [
+          {
+            "ru": "Во всех десяти угроз нет",
+            "en": "No threats in all ten groups"
+          },
+          {
+            "ru": "В восьми наблюдаемых группах критерий не сработал; две не охвачены",
+            "en": "The condition did not fire in eight observed groups; two lack coverage"
+          },
+          {
+            "ru": "Удалить упоминание о двух группах",
+            "en": "Omit the two groups"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Отсутствие наблюдаемого совпадения и отсутствие телеметрии — разные ситуации.",
+          "en": "An absence of matching observations differs from an absence of telemetry."
+        }
+      },
+      "transfer": {
+        "id": "th-independent-coverage-rollup",
+        "title": {
+          "ru": "Сводка покрытия по бизнес-группам",
+          "en": "Coverage report by business group"
+        },
+        "description": {
+          "ru": "Реализуйте coverage(expected, readings). expected — список (group, source_id), уникальные пары. readings — список (source_id, report_ok), который уже относится к проверяемому временному окну. Источник покрыт, если хотя бы одна его строка report_ok=True. Для каждой ожидаемой группы верните {\"expected\": число её уникальных источников, \"reported\": сколько покрыто, \"percent\": доля покрытия в процентах, округлённая до одного знака}, даже если ни одного отчёта нет. Источники вне expected не учитывайте. Группы не пересекаются в этом наборе; пустой expected даёт {}. Не принимайте покрытие за доказательство отсутствия проблем.",
+          "en": "Implement coverage(expected, readings). expected contains unique (group, source_id) pairs. readings contains (source_id, report_ok) already within the assessed time window. A source is covered if any of its rows has report_ok=True. Return for each expected group expected (unique source count), reported (covered count), and percent (coverage percentage rounded to one decimal), including groups with no report. Ignore sources outside expected. Groups are disjoint in this dataset; empty expected returns {}. Coverage is not proof of absence of problems."
+        },
+        "starter": "def coverage(expected,readings):\n    return {}\n",
+        "solution": "def coverage(expected,readings):\n    reported = {source for source,ok in readings if ok}\n    by_group = {}\n    for group,source in expected:\n        by_group.setdefault(group,set()).add(source)\n    return {group:{\"expected\":len(sources),\"reported\":len(sources & reported),\"percent\":round(100*len(sources & reported)/len(sources),1)} for group,sources in by_group.items()}\n",
+        "hint": {
+          "ru": "Постройте множества ожидаемых ID по группам, затем пересеките с множеством удачных отчётов.",
+          "en": "Group expected IDs into sets, then intersect with the set of successful reports."
+        },
+        "explanation": {
+          "ru": "Повторная доставка одного источника не увеличивает покрытие. Ожидаемая группа без данных получает нулевую долю.",
+          "en": "Repeated delivery from one source cannot inflate coverage. An expected group without reports receives zero coverage."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Частичное покрытие",
+              "en": "Partial coverage"
+            },
+            "expression": "coverage([(\"finance\",\"A\"),(\"finance\",\"B\")],[(\"A\",True)])=={\"finance\":{\"expected\":2,\"reported\":1,\"percent\":50.0}}"
+          },
+          {
+            "label": {
+              "ru": "Несколько строк одного источника",
+              "en": "Repeated source"
+            },
+            "expression": "coverage([(\"ops\",\"A\"),(\"ops\",\"B\")],[(\"A\",False),(\"A\",True),(\"A\",True),(\"B\",False)])[\"ops\"]=={\"expected\":2,\"reported\":1,\"percent\":50.0}"
+          },
+          {
+            "label": {
+              "ru": "Нулевое покрытие и посторонний источник",
+              "en": "Zero coverage and unexpected source"
+            },
+            "expression": "coverage([(\"qa\",\"A\")],[(\"Z\",True)])[\"qa\"]=={\"expected\":1,\"reported\":0,\"percent\":0.0}"
+          },
+          {
+            "label": {
+              "ru": "Несколько групп",
+              "en": "Separate groups"
+            },
+            "expression": "coverage([(\"a\",\"A\"),(\"b\",\"B\"),(\"b\",\"C\"),(\"b\",\"D\")],[(\"A\",True),(\"B\",True)])=={\"a\":{\"expected\":1,\"reported\":1,\"percent\":100.0},\"b\":{\"expected\":3,\"reported\":1,\"percent\":33.3}}"
+          },
+          {
+            "label": {
+              "ru": "Пустая область",
+              "en": "Empty scope"
+            },
+            "expression": "coverage([], [(\"A\",True)])=={}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "th-hypothesis-case",
+        "title": {
+          "ru": "Разброс по отделам",
+          "en": "Failure-rate variation by department"
+        },
+        "brief": {
+          "ru": "Начальник SOC заранее согласовал минимум 20 попыток и превышение базовой доли на 15 процентных пунктов. Примените правило к учебным агрегатам.",
+          "en": "The SOC lead preapproved a minimum of 20 attempts and a 15-point increase above baseline. Apply this to synthetic aggregates."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · База",
+              "en": "E1 · Baseline"
+            },
+            "content": {
+              "ru": "FIN: 8/80; QA: 4/40; OPS: 6/60.",
+              "en": "FIN: 8/80; QA: 4/40; OPS: 6/60."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Новый интервал",
+              "en": "E2 · Current period"
+            },
+            "content": {
+              "ru": "FIN: 10/40; QA: 3/10; OPS: 6/40. Минимум 20 в обоих периодах.",
+              "en": "FIN: 10/40; QA: 3/10; OPS: 6/40. Minimum 20 in both periods."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Состояние источников",
+              "en": "E3 · Source health"
+            },
+            "content": {
+              "ru": "FIN и OPS полные, QA частично: источник восстановлен к концу смены.",
+              "en": "FIN and OPS complete; QA partial: source recovered near shift end."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какую строку отметить на проверку по порогу включительно?",
+              "en": "Which row should be reviewed at the inclusive threshold?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "OPS: +5 пунктов",
+                  "en": "OPS: +5 points"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "FIN: +15 пунктов",
+                  "en": "FIN: +15 points"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "QA, несмотря на объём",
+                  "en": "QA despite the sample size"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "FIN: 25%−10%=15 п.п.; QA не проходит минимум.",
+              "en": "FIN: 25%−10%=15 points; QA fails the volume requirement."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Как оценить QA?",
+              "en": "How should QA be classified?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Обычный результат",
+                  "en": "Usual"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Доказанная аномалия",
+                  "en": "Confirmed anomaly"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Недостаточно данных",
+                  "en": "Insufficient data"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Выборка меньше минимума и недоступен полный интервал.",
+              "en": "Sample is below the minimum and coverage is incomplete."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Что проверить перед выводом о причине FIN?",
+              "en": "What should be checked before explaining FIN?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Изменения сервиса и полноту контекста",
+                  "en": "Service changes and coverage context"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Ничего",
+                  "en": "Nothing"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Только увеличить порог",
+                  "en": "Only increase the threshold"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Порог отмечает наблюдение, а не его причину.",
+              "en": "The threshold flags an observation, not its cause."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "th-evaluation",
+      "minutes": 55,
+      "title": {
+        "ru": "Оценка качества обнаружения",
+        "en": "Evaluating detection quality"
+      },
+      "summary": {
+        "ru": "Вычислите метрики на размеченной проверочной выборке и сформулируйте ограничения.",
+        "en": "Compute measures on a labeled validation set and state limitations."
+      },
+      "prerequisites": [
+        "th-hypothesis"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Правильность, полнота и нагрузка",
+            "en": "Correctness, recall and workload"
+          },
+          "text": {
+            "ru": "После проверки гипотезы полезно оценить, может ли правило стать устойчивой защитной проверкой. Для этого нужна отдельно размеченная выборка: человек или учебная легенда определяет, какие строки действительно требуют внимания. True positive (TP) — строка, которая должна быть отмечена и отмечена. False positive (FP) — строка отмечена, хотя не требовала проверки. False negative (FN) — строка не отмечена, хотя должна была. True negative (TN) — верно пропущенная обычная строка. Эти обозначения относятся к условию заданной разметки, а не к абсолютной истине. При неполных или неверных метках сами метрики могут вводить в заблуждение.\n\nТочность положительных решений (precision) равна TP/(TP+FP): среди отмеченных сколько действительно требовали внимания. Полнота (recall) равна TP/(TP+FN): какую долю нужных строк правило заметило. Если знаменатель равен нулю, метрика не определена; не подменяйте её оценкой «100%». Accuracy — доля всех верно классифицированных строк. На редких событиях она может быть высокой даже у бесполезного правила, которое не отмечает ничего. Следовательно, тремя цифрами без описания набора нельзя подтвердить качество.",
+            "en": "After testing a hypothesis, assess whether a rule is suitable as a repeatable defensive check. This requires a separately labeled dataset. A reviewer or the training scenario identifies which rows genuinely merit attention. True positive (TP) means a row that should be flagged was flagged. False positive (FP) is a flag that did not merit review. False negative (FN) is a missed row that should have been flagged. True negative (TN) is an ordinary row correctly left unflagged. These labels refer to the supplied ground truth, not absolute truth. Noisy and incomplete labels can make the measures misleading.\n\nPrecision equals TP/(TP+FP): among flags, how many actually deserved attention? Recall equals TP/(TP+FN): how many of the relevant rows were found? A zero denominator makes the measure undefined; do not substitute “100%.” Accuracy is the proportion of all rows classified correctly. It may look excellent for rare events even if a useless rule flags nothing. Three numbers without dataset context cannot establish quality."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Пример и решение о выпуске",
+            "en": "Example and release decision"
+          },
+          "text": {
+            "ru": "В двадцати учебных записях четыре размечены как требующие проверки. Правило отметило пять строк, из них три правильные. Получаем TP=3, FP=2, FN=1, TN=14. Precision составляет 3/5=0,6; recall 3/4=0,75; accuracy 17/20=0,85. Если порог настроен на более высокий уровень, число ложных отметок иногда падает, но некоторые нужные случаи тоже перестают попадать в очередь. Универсального «лучшего порога» нет. Владелец согласовывает допустимое число задач на смену, цену пропущенного события и критерии пересмотра.\n\nНе отбрасывайте слишком сложные случаи из проверочной выборки лишь потому, что они снижают оценку. Опишите происхождение разметки, период и состав данных, отдельно сообщите, какие подразделения или типы событий отсутствуют. Настройка на одной выборке и оценивание на той же самой дают слишком оптимистичную картину. В нормальной работе правило проверяют на отделённом интервале, затем постепенно вводят в режиме наблюдения, измеряя нагрузку и качество. В отчёте нельзя утверждать, что правило «обнаруживает все угрозы». Корректно сказать, что оно отработало с указанными метриками на данном наборе и требует дальнейшего контроля. Наши числа относятся только к вымышленным событиям.",
+            "en": "Twenty training rows include four labeled as needing review. A rule flags five, three correctly. Thus TP=3, FP=2, FN=1 and TN=14. Precision is 3/5=0.6; recall 3/4=0.75; accuracy 17/20=0.85. A stricter threshold can reduce false flags but may remove relevant cases as well. No universally best threshold exists. The owner agrees on manageable workload, the cost of a miss and review criteria.\n\nDo not remove difficult validation cases just because they lower the score. Describe labeling provenance, window and data composition, and report missing groups and event types. Tuning and evaluating on the same sample produces an overly optimistic picture. A normal release uses a held-out interval followed by observation-only monitoring of quality and workload. Never claim a rule detects every threat. It achieved specified measures on this dataset and needs continued oversight. Our numbers apply only to fictional events."
+          }
+        },
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Stanford CS229 — Evaluation Metrics",
+            "en": "Stanford CS229 — Evaluation Metrics"
+          },
+          "author": "Anand Avati, Stanford Online",
+          "videoId": "Lb1-iNIOLBw",
+          "source": "https://cs229.stanford.edu/summer2019/syllabus.html",
+          "language": "en",
+          "startSeconds": 820
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/training/modules/what-is-threat-hunting-azure-sentinel/",
+          "title": {
+            "ru": "Microsoft Learn — hunting concepts",
+            "en": "Microsoft Learn — hunting concepts"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Для предварительного сравнения нескольких защитных правил владелец может установить два ограничения: допустимый размер очереди на размеченной проверочной выборке и минимальную полноту. Число отправленных в очередь строк равно TP+FP. Допустим, лимит 12 строк, а минимальная полнота 0,75. Правило с TP=10, FP=4, FN=2 не проходит ограничение по нагрузке, хотя его полнота достаточна; правило с TP=6, FP=1, FN=2 проходит оба. Это фильтр вариантов в условиях учебных данных, не автоматическое разрешение на выпуск. Записывайте, каким образом была сформирована выборка и кто принял решение о порогах.",
+            "en": "To compare candidate defensive rules, an owner may set an acceptable review-queue size on a labeled validation sample and a minimum recall. Queue size is TP+FP. With a limit of 12 and a minimum recall of 0.75, a rule with TP=10, FP=4 and FN=2 exceeds workload despite sufficient recall; one with TP=6, FP=1 and FN=2 satisfies both. This only filters candidates under the stated training assumptions, not authorizes a release. Record sample provenance and who approved the thresholds."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение защитных правил с учётом состава и доверия к разметке",
+            "en": "Compare defensive rules under labeling constraints and sample mix"
+          },
+          "text": {
+            "ru": "\nПри сравнении двух детектов важно использовать одинаковый набор независимо размеченных эпизодов. Если первый вариант проверялся на исходной неделе, а второй — на более позднем периоде, различия показателей могут отражать не улучшение алгоритма, а другую долю целевых случаев, состав источников или новую редакцию эталона. Для воспроизводимого сравнения зафиксируйте перечень ID, версию меток, период и правило учёта повторов. Необходимо также учитывать обязательные контрольные случаи, которые установил владелец: новое правило может иметь ту же суммарную полноту, но пропустить другой сценарий, важный для защиты. У матрицы ошибок и детального списка результатов разные функции: матрица показывает количественную картину, а список объясняет изменение поведения на конкретных примерах.\n\nВ вымышленном наборе A, B, C и D — четыре размеченных случая, из них A и B требуют проверки. Первый детект отмечает A и C, второй — B и D. У обоих TP=1, FP=1, FN=1, TN=1, precision и recall равны 0,5, но отмеченные эпизоды различаются. Если A связан с обязательным защитным контролем, который новая версия должна сохранять, отсутствие отметки A важно даже при неизменной метрике. Ведомость сравнения дополняется строками A: раньше обнаружен, теперь пропущен; B: раньше пропущен, теперь обнаружен; C и D: разные обычные случаи отмечены. Не считайте появление B автоматически достаточным улучшением для владельца. Нужно оценить оба результата и критерии приемлемости.\n\nНаконец, при добавлении неизвестных меток нельзя просто назначить их отрицательными для удобства расчёта. Дайте отдельный счётчик исключённых из подтверждённой разметки, сохранив ID и причину. Если позднее человек размечает такие случаи, пересчитайте оба варианта на новой версии набора. В практическом отчёте опишите общий объём, матрицу, покрытие разметкой, изменение обязательных сценариев, нагрузку на рецензента и ограничение применимости. Решение о выпуске защитного правила требует согласованного процесса и не следует автоматически из одного числового показателя.",
+            "en": "Compare two detectors on the same set of independently labeled episodes. If one is assessed on an earlier week and the second on a later interval, metrics may differ due to target prevalence, source composition or labeling revision instead of improved detection. Freeze case IDs, labels, window and duplicate handling. Also track mandatory control cases specified by the owner: a revised rule may retain total recall while missing a different scenario crucial to defense. A confusion matrix summarizes quantity; per-case results explain behavioral changes.\n\nIn a fictional set A, B, C and D, A and B require review. Rule one flags A and C; rule two flags B and D. Both yield TP=1, FP=1, FN=1 and TN=1 with precision and recall 0.5, but the flagged episodes differ. If A represents a mandatory defensive scenario that must remain detected, missing A matters despite unchanged aggregates. Add a ledger comparing A previously detected, now missed; B previously missed, now detected; C and D different ordinary false flags. Do not assume coverage of B automatically satisfies the owner. Evaluate both effects against the approved acceptance rules.\n\nUnknown labels cannot be routinely mapped to negative for easy calculation. Report them as a separate excluded count with IDs and rationale. When reviewers later establish their labels, recompute both variants against the revised dataset. For practical work state overall size, confusion matrix, labeling coverage, mandatory-scenario changes, reviewer workload and applicability limitations. Rule release requires an agreed decision process rather than automatic authorization from a single numeric score. Retaining the per-case register and label version helps independent analysts understand why the evaluation changed."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Составьте таблицу TP, FP, FN, TN, precision, recall и размера очереди для P1 и P2. Проверьте арифметику и критерии. В короткой записке объясните компромисс между количеством задач аналитика и полнотой, сформулируйте рекомендацию о независимой проверочной выборке и назначьте контроль допустимой нагрузки после внедрения.",
+            "en": "Create a table of TP, FP, FN, TN, precision, recall and queue size for P1 and P2. Check arithmetic and constraints. Explain the trade-off between workload and recall, propose independent validation data and specify how the owner should monitor workload after any approved release."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "th-quality-workbench",
+        "title": {
+          "ru": "Матрица результатов",
+          "en": "Confusion matrix"
+        },
+        "description": {
+          "ru": "Реализуйте quality(rows) для списка (expected, predicted), оба булевы значения. Возвращайте словарь {\"tp\":...,\"fp\":...,\"fn\":...,\"tn\":...,\"precision\":...,\"recall\":...}. Метрики округляйте до трёх знаков; при нулевом знаменателе None. Не путайте порядок ожидаемого и предсказанного.",
+          "en": "Implement quality(rows) for (expected, predicted) boolean pairs. Return a dict with tp, fp, fn, tn, precision, recall. Round measures to three decimals, use None for zero denominators. Observe the expected/predicted order."
+        },
+        "starter": "def quality(rows):\n    return {}\n",
+        "solution": "def quality(rows):\n    tp = sum(expected and predicted for expected, predicted in rows)\n    fp = sum(not expected and predicted for expected, predicted in rows)\n    fn = sum(expected and not predicted for expected, predicted in rows)\n    tn = sum(not expected and not predicted for expected, predicted in rows)\n    return {\"tp\":tp,\"fp\":fp,\"fn\":fn,\"tn\":tn,\"precision\":round(tp/(tp+fp),3) if tp+fp else None,\"recall\":round(tp/(tp+fn),3) if tp+fn else None}\n",
+        "hint": {
+          "ru": "Переберите четыре комбинации логических значений, затем вычислите доли.",
+          "en": "Count the four boolean combinations, then compute the ratios."
+        },
+        "explanation": {
+          "ru": "Неопределённую метрику представляем None, а не искусственным числом.",
+          "en": "Use None for an undefined measure, never a made-up score."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Все четыре ячейки",
+              "en": "All four cells"
+            },
+            "expression": "quality([(True,True),(True,False),(False,True),(False,False)]) == {\"tp\":1,\"fp\":1,\"fn\":1,\"tn\":1,\"precision\":0.5,\"recall\":0.5}"
+          },
+          {
+            "label": {
+              "ru": "Ноль отметок",
+              "en": "No flags"
+            },
+            "expression": "quality([(True,False),(False,False)])[\"precision\"] is None and quality([(True,False),(False,False)])[\"recall\"] == 0.0"
+          },
+          {
+            "label": {
+              "ru": "Нет положительных примеров",
+              "en": "No positive samples"
+            },
+            "expression": "quality([(False,True),(False,False)])[\"recall\"] is None"
+          },
+          {
+            "label": {
+              "ru": "Округление",
+              "en": "Rounding"
+            },
+            "expression": "quality([(True,True),(False,True),(False,True)])[\"precision\"] == 0.333"
+          },
+          {
+            "label": {
+              "ru": "Пустая коллекция",
+              "en": "Empty collection"
+            },
+            "expression": "quality([]) == {\"tp\":0,\"fp\":0,\"fn\":0,\"tn\":0,\"precision\":None,\"recall\":None}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Правило не отметило ни одной строки. Что известно о precision?",
+          "en": "A rule never flagged a row. What is known about precision?"
+        },
+        "choices": [
+          {
+            "ru": "Precision равна 100%",
+            "en": "Precision is 100%"
+          },
+          {
+            "ru": "Метрика не определена",
+            "en": "The measure is undefined"
+          },
+          {
+            "ru": "Precision обязательно равна recall",
+            "en": "Precision must equal recall"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Нет отмеченных строк, поэтому знаменатель TP+FP равен нулю.",
+          "en": "There are no flagged rows, so TP+FP is zero."
+        }
+      },
+      "transfer": {
+        "id": "th-independent-pilot-selection",
+        "title": {
+          "ru": "Сравнение пробных защитных правил",
+          "en": "Compare pilot defensive rules"
+        },
+        "description": {
+          "ru": "Реализуйте shortlist(candidates, max_flags, min_recall). candidates — список (rule_id, tp, fp, fn, tn), уникальные IDs и неотрицательные целые числа. Правило включайте только если tp+fp <= max_flags, tp+fn>0 и recall=tp/(tp+fn) >= min_recall (доля от 0 до 1; границы включены). Возвращайте sorted список ID всех подходящих правил; не выбирайте один порог и не изменяйте сами правила. При расчёте используйте только данный размеченный набор. Владелец отдельно принимает решение о выпуске.",
+          "en": "Implement shortlist(candidates,max_flags,min_recall). candidates are (rule_id,tp,fp,fn,tn) with unique IDs and non-negative integer counts. Include only rules with tp+fp <= max_flags, tp+fn>0 and recall=tp/(tp+fn) >= min_recall (fraction 0 through 1; inclusive boundaries). Return sorted IDs of all qualifying rules; do not select one threshold or change any rule. This assessment uses the supplied labeled dataset only. The owner separately decides release."
+        },
+        "starter": "def shortlist(candidates,max_flags,min_recall):\n    return []\n",
+        "solution": "def shortlist(candidates,max_flags,min_recall):\n    return sorted(rid for rid,tp,fp,fn,tn in candidates if tp+fp <= max_flags and tp+fn > 0 and tp/(tp+fn) >= min_recall)\n",
+        "hint": {
+          "ru": "Проверьте допустимую нагрузку, знаменатель полноты и саму полноту.",
+          "en": "Check workload, recall denominator and recall together."
+        },
+        "explanation": {
+          "ru": "Правило может иметь высокую полноту, но слишком большую очередь. Неопределённая полнота исключается.",
+          "en": "A rule may have high recall but excessive review workload. Undefined recall is excluded."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Ровные пороги",
+              "en": "Exact boundaries"
+            },
+            "expression": "shortlist([(\"A\",4,2,1,8)],6,0.8)==[\"A\"]"
+          },
+          {
+            "label": {
+              "ru": "Перегрузка очереди",
+              "en": "Excess queue workload"
+            },
+            "expression": "shortlist([(\"A\",4,3,0,8)],6,0.8)==[]"
+          },
+          {
+            "label": {
+              "ru": "Недостаточная полнота",
+              "en": "Insufficient recall"
+            },
+            "expression": "shortlist([(\"A\",3,1,2,8)],6,0.8)==[]"
+          },
+          {
+            "label": {
+              "ru": "Нет положительных примеров",
+              "en": "No positive labels"
+            },
+            "expression": "shortlist([(\"A\",0,0,0,8)],6,0.0)==[]"
+          },
+          {
+            "label": {
+              "ru": "Несколько вариантов",
+              "en": "Several qualifying options"
+            },
+            "expression": "shortlist([(\"B\",8,1,2,7),(\"A\",9,0,1,7),(\"X\",5,8,5,7)],9,0.7)==[\"A\",\"B\"]"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "th-evaluation-case",
+        "title": {
+          "ru": "Пилотное правило и нагрузка",
+          "en": "Pilot rule and workload"
+        },
+        "brief": {
+          "ru": "Сравните два пробных защитных правила на одном размеченном наборе. Цель — обозначить варианты для дальнейшей проверки, а не автоматически выпустить правило.",
+          "en": "Compare two pilot defender rules on one labeled dataset. Identify review candidates rather than automatically release a rule."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Разметка",
+              "en": "E1 · Labeling"
+            },
+            "content": {
+              "ru": "20 записей: 8 требуют проверки, 12 обычных. Нагрузка ≤8 отмеченных строк; recall ≥0,75.",
+              "en": "20 rows: 8 require review, 12 ordinary. Workload ≤8 flags; recall ≥0.75."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Результаты",
+              "en": "E2 · Results"
+            },
+            "content": {
+              "ru": "P1: TP=6, FP=2, FN=2, TN=10. P2: TP=8, FP=4, FN=0, TN=8.",
+              "en": "P1: TP=6, FP=2, FN=2, TN=10. P2: TP=8, FP=4, FN=0, TN=8."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Ограничение",
+              "en": "E3 · Limitation"
+            },
+            "content": {
+              "ru": "Отдельный проверочный период ещё не подготовлен. Метки относятся только к учебной выборке.",
+              "en": "A separate holdout window is not yet available. Labels apply only to this toy sample."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какова precision для P1?",
+              "en": "What is P1 precision?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "0,75 / 0.75",
+                  "en": "0.75"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "1,00 / 1.00",
+                  "en": "1.00"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "0,50 / 0.50",
+                  "en": "0.50"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "6/(6+2)=0,75.",
+              "en": "6/(6+2)=0.75."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Какой вариант укладывается в оба критерия?",
+              "en": "Which candidate meets both constraints?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "P2",
+                  "en": "P2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "P1",
+                  "en": "P1"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Оба",
+                  "en": "Both"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "P1 отмечает 8 строк и recall=6/8; P2 отмечает 12.",
+              "en": "P1 flags 8 and recall=6/8; P2 flags 12."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Достаточно ли этих результатов для окончательного выпуска?",
+              "en": "Are these results enough for final release?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да, полнота 0,75 гарантирует качество",
+                  "en": "Yes, 0.75 recall guarantees quality"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Да, разметка универсальна",
+                  "en": "Yes, labels are universal"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Нет, нужен отдельный проверочный интервал и контроль нагрузки",
+                  "en": "No; held-out validation and workload tracking are needed"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Пилотная метрика не подтверждает качество за пределами набора.",
+              "en": "Pilot metrics do not establish out-of-sample quality."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "th-report",
+      "minutes": 55,
+      "title": {
+        "ru": "Сводка, границы вывода и передача в SOC",
+        "en": "Reporting, limitations and SOC handoff"
+      },
+      "summary": {
+        "ru": "Сформируйте доказательную записку с контекстом, пробелами и последующим действием.",
+        "en": "Produce an evidence-based note with context, gaps and next steps."
+      },
+      "prerequisites": [
+        "th-evaluation"
+      ],
+      "blocks": [
+        {
+          "id": "meaning",
+          "type": "theory",
+          "heading": {
+            "ru": "Что делает записку профессиональной",
+            "en": "What makes a professional report"
+          },
+          "text": {
+            "ru": "Профессиональная сводка должна отвечать на конкретный вопрос и позволять другому специалисту продолжить работу. У неё есть заголовок с датой, область анализа и критерий. Затем — короткий итог, ссылки на исходные события, описание правил сопоставления и сведения о покрытии. Отдельно оформляют вывод: что известно, что только предполагается, чего проверить не удалось. Это не литературная задача; информация должна быть проверяема. Например, «по двум журналам с совпадающим session_id найдены две записи, требующие проверки; причина не установлена». Уверенность в соответствии правилу не означает уверенности в наличии инцидента.\n\nСледующая часть — рекомендация: кто и что проверяет дальше, какие сведения нужны и в какой срок следует пересмотреть вывод. Это решение человека в рамках своего процесса, а не автоматическая команда воздействовать на систему. Если владелец не указан, отмечайте ответственного как не назначенного и запросите его у руководителя смены. Формулировки «немедленно всё отключить» или «всё безопасно» без контекста вредят расследованию. Временные метки, ID и версии используемых правил позволяют повторить анализ. Ссылки на необработанные документы хранятся в защищённом месте; в пересылаемую записку попадает только необходимый минимум.",
+            "en": "A professional intelligence note answers a specific question and enables another specialist to continue. It has a dated heading, scope and criterion, followed by a short summary, references to source events, matching rules and coverage. State separately what is known, what remains a hypothesis and what could not be checked. Evidence must be reproducible. For example, “two records matching a session ID require review; the cause is unconfirmed.” Confidence that a rule matched is not confidence that an incident exists.\n\nThe next section is a recommendation: who verifies what, what evidence is missing and when to reassess. It is a human decision in an agreed process, not an automatic command to alter a system. If an owner is not assigned, explicitly request ownership from the shift lead. Unsupported “disconnect everything” or “everything is safe” statements undermine the investigation. Timestamps, IDs and rule versions make analysis reproducible. Store raw evidence in a protected location and share only the minimum necessary detail."
+          }
+        },
+        {
+          "id": "worked",
+          "type": "theory",
+          "heading": {
+            "ru": "Пример передачи и контроль",
+            "en": "Handoff example and follow-up"
+          },
+          "text": {
+            "ru": "Пусть в сводном наборе есть четыре карточки: две с отметкой review, одна usual и одна insufficient. Не превращайте все четыре карточки в подтверждённые инциденты. Первая review относится к событию входа, вторая — к неполно согласованному изменению доступа. Для каждой запишите ID свидетельства и статус подтверждения человеком. Уделите особое внимание записи insufficient: возможно, на одном источнике отсутствует нужный тип журнала. Передача задачи владельцу этого источника не равна расследованию подозреваемого лица.\n\nДля краткой таблицы учёта пригодны колонки «статус», «ID записи», «владелец», «контрольный срок», «следующее действие». Наличие контрольной даты ещё не означает, что действие выполнено. После пересмотра обновляют статус и оставляют историю первоначального решения. Отдельная работа: оценить, были ли результат и рекомендация понятны владельцу. В итоговом проекте подготовьте не только функцию, но и записку объёмом несколько абзацев, в которой видны область, критерий, числовой итог, ограничения и запрос ответственного. Если технические проверки прошли, это означает только соответствие данных спецификации; экспертная оценка аргументации остаётся самостоятельной. Такой подход применим к любой аналитической команде, независимо от конкретного SIEM.",
+            "en": "Suppose four cases are present: two review, one usual and one insufficient. Do not convert all four to confirmed incidents. One review concerns authentication, another a change without complete approval evidence. Record the evidence ID and human confirmation state for each. Pay special attention to the insufficient case: a source may not contain the relevant log type. Sending that coverage task to its owner is not an investigation of a person.\n\nA short tracking table may contain status, record ID, owner, due date and next action. A due date does not mean the action completed. After a review, update status and keep the original decision history. Also check whether the owner understood the result and recommendation. The final project includes both code and a short note with scope, criterion, numerical result, limitations and a request for ownership. Technical checks certify conformance to the data specification only; the reasoning still needs human assessment. The approach transfers to any analytic team, independent of the specific SIEM."
+          }
+        },
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Incident investigation in Microsoft Defender",
+            "en": "Incident investigation in Microsoft Defender"
+          },
+          "author": "Microsoft Security",
+          "videoId": "BnZBVm8ZGsY",
+          "source": "https://www.youtube.com/watch?v=BnZBVm8ZGsY",
+          "language": "en"
+        },
+        {
+          "id": "reading",
+          "type": "link",
+          "href": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+          "title": {
+            "ru": "NIST SP 800-61 Rev. 3 — Incident Response Recommendations",
+            "en": "NIST SP 800-61 Rev. 3 — Incident Response Recommendations"
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Переход к самостоятельной задаче",
+            "en": "Preparing for independent practice"
+          },
+          "text": {
+            "ru": "Воспроизводимость аналитической сводки зависит не только от правильности расчёта, но и от возможности повторно открыть документы, на которые ссылаются выводы. Если рабочая карточка требует внимания, но не содержит ни одной ссылки, её нужно вернуть автору на уточнение. Если одна ссылка недоступна, составьте явный перечень недостающих документов. Такая автоматизированная проверка не заменяет проверку качества доказательства: доступный файл ещё может не относиться к заявленному выводу. В учебной системе known — множество подтверждённых доступных документов; разность множеств показывает, какие ID требуется запросить. Не удаляйте первоначальную записку.",
+            "en": "Reproducibility depends not just on calculations but on whether a reviewer can reopen supporting records. A case requiring attention with no references needs clarification from its author. If some references are inaccessible, list the missing document IDs explicitly. Automated reference checks do not establish evidentiary quality: an available document may be irrelevant. In the lab, known is the set of available document IDs; set difference identifies which IDs must be requested. Preserve the original note."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Отчёт о неопределённости и проверка рекомендаций",
+            "en": "Uncertainty reporting and verification of recommendations"
+          },
+          "text": {
+            "ru": "\nВ разведывательной сводке полезно явно описывать уверенность в различных уровнях утверждения. Высокая уверенность в том, что предоставленный журнал содержит запись с нужным ID, не превращается автоматически в высокую уверенность о её причине. Можно установить факт совпадения метки, определить ограниченный интервал и состояние сбора, но не знать, было ли действие предусмотрено процессом. Поэтому каждой ключевой строке вывода стоит назначить собственное основание и уровень определённости; не распространяйте общий ярлык «высокая уверенность» на все разделы отчёта. Указывайте, что могло бы изменить вывод, чтобы получатель знал, каких доказательств ждать.\n\nРассмотрим вымышленный запрос R5: определить, можно ли объяснить рост отказов входа штатным изменением. В материалах E1 даёт 18 отказов из 60 попыток за смену, E2 — 10 из 50 в предыдущей смене. Разность долей 30%−20%=10 процентных пунктов. E3 описывает согласованное обслуживание одного компонента, но не содержит совпадающих ID с отказами; E4 фиксирует пробел сбора двух источников. Разведывательная сводка сообщает измеренное изменение на наблюдаемой выборке; причину нельзя установить по E3, а E4 ограничивает вывод о всей инфраструктуре. В рекомендации разделите оценку функционального воздействия, уточнение согласованного изменения и улучшение полноты журнала. Для каждого направления требуется свой владелец и свой подтверждающий артефакт: контрольный результат функции, запись с подходящим ID, отчёт об охвате нового интервала.\n\nХорошая рекомендация не заканчивается фразой «изучить подробнее». Задайте критерий завершения, формат результата и согласованный срок. Если исполнитель прислал обещание восстановить сбор, но не предоставил отчёт контрольного интервала, статус остаётся ожидающим подтверждения. При появлении нового источника измените только связанные утверждения, сохранив прежнюю версию сводки и основание пересмотра. В самостоятельной задаче попробуйте отредактировать краткое резюме так, чтобы число, область и ограничение не менялись при сокращении текста. Перед передачей другому аналитику убедитесь, что каждый существенный вывод имеет ID доказательства или явно указанную причину отсутствия. Это превращает разведывательную записку в проверяемый рабочий инструмент.",
+            "en": "Intelligence briefs benefit from explicit confidence at distinct claim levels. Confidence that a supplied log contains a certain event ID does not imply confidence about its cause. An analyst may establish a label match, limited time scope and collection state without knowing whether the action was expected business activity. Give every substantive claim its own basis and certainty; do not attach one generic high-confidence label to all conclusions. State what could change each claim so recipients understand which new evidence is needed.\n\nConsider toy requirement R5: assess whether increased authentication failures can be explained by ordinary service change. E1 reports 18 failures among 60 attempts this shift, E2 10/50 last shift. The difference is 30%−20%=10 percentage points. E3 records approved service maintenance but lacks IDs connecting it to failures; E4 documents two source-coverage gaps. Report the measured increase on the observed sample. Cause remains unestablished by E3; E4 limits generalization to the whole environment. Separate proposed steps into functional-impact review, approved-change clarification and log-coverage improvement, assigning each an owner and supporting artifact: control-test result, matching change ID and coverage report over a new interval.\n\nA useful recommendation is more specific than “investigate further.” Establish a completion criterion, expected result format and approved deadline. If the owner promises to restore collection but no verified test-window report arrives, status remains pending evidence. When a new source appears, update only affected claims and retain prior brief revision and revision basis. In independent work shorten the executive summary without changing numerical scope, uncertainty or limitations. Before handoff verify that every material conclusion references an evidence ID or explicitly states why evidence is unavailable. This turns an intelligence note into a reproducible professional tool that supports accountability while protecting confidentiality and avoiding claims that exceed the supplied data."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Письменная практика",
+            "en": "Independent written practice"
+          },
+          "text": {
+            "ru": "Подготовьте записку о передаче F1–F3: исходные коды, статус, документ, ответственный, следующее действие и контрольный срок, который потребуется согласовать. Явно выделите недостаток D2 и неопределённость причины F1. Не удаляйте карточки или документы; определите, какое новое свидетельство позволит закрыть каждую задачу.",
+            "en": "Write a handoff note for F1–F3: original IDs, status, record, owner, next action and review deadline requiring agreement. Highlight D2’s absence and uncertainty about F1’s cause. Preserve cases and records and describe the evidence needed to close each follow-up."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "th-handoff-workbench",
+        "title": {
+          "ru": "Воспроизводимый список на проверку",
+          "en": "Reproducible review queue"
+        },
+        "description": {
+          "ru": "Реализуйте handoff(rows). Строка — (id, status, owner). Для review и insufficient составьте список кортежей (id, owner), подставляя \"unassigned\" при пустом owner. usual не включайте. Уберите точные повторы; отсортируйте по ID и владельцу. Не меняйте исходные записи.",
+          "en": "Implement handoff(rows). Each row is (id, status, owner). For review and insufficient, return tuples (id, owner), substituting \"unassigned\" for an empty owner. Exclude usual. Deduplicate identical tuples and sort by ID then owner. Do not modify input."
+        },
+        "starter": "def handoff(rows):\n    return []\n",
+        "solution": "def handoff(rows):\n    return sorted({(rid, owner if owner else \"unassigned\") for rid,status,owner in rows if status in {\"review\",\"insufficient\"}})\n",
+        "hint": {
+          "ru": "Фильтр по двум статусам; пустой владелец — отдельное значение.",
+          "en": "Filter two statuses; use a distinct value for missing ownership."
+        },
+        "explanation": {
+          "ru": "Очередь не даёт себе вымышленных владельцев и сохраняет воспроизводимый порядок.",
+          "en": "The queue does not invent owners and preserves reproducible order."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Случай review",
+              "en": "Review case"
+            },
+            "expression": "handoff([(\"B\",\"review\",\"SOC\")]) == [(\"B\",\"SOC\")]"
+          },
+          {
+            "label": {
+              "ru": "Пробел покрытия",
+              "en": "Coverage gap"
+            },
+            "expression": "handoff([(\"C\",\"insufficient\",\"\")]) == [(\"C\",\"unassigned\")]"
+          },
+          {
+            "label": {
+              "ru": "Обычный случай",
+              "en": "Usual case"
+            },
+            "expression": "handoff([(\"D\",\"usual\",\"SOC\")]) == []"
+          },
+          {
+            "label": {
+              "ru": "Дубли и порядок",
+              "en": "Duplicates and ordering"
+            },
+            "expression": "handoff([(\"B\",\"review\",\"SOC\"),(\"A\",\"insufficient\",\"NET\"),(\"B\",\"review\",\"SOC\")]) == [(\"A\",\"NET\"),(\"B\",\"SOC\")]"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Отчёт говорит, что правило сработало. Какой дополнительный факт нужен для вывода об инциденте?",
+          "en": "A report says a rule matched. What else is required to conclude an incident exists?"
+        },
+        "choices": [
+          {
+            "ru": "Доказательства и независимая оценка контекста",
+            "en": "Evidence and independent assessment of context"
+          },
+          {
+            "ru": "Ничего, совпадение достаточно",
+            "en": "Nothing; the match is sufficient"
+          },
+          {
+            "ru": "Красивая диаграмма",
+            "en": "A pretty diagram"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Срабатывание правила — результат фильтрации, не доказанная причина.",
+          "en": "A rule match is a filtering result, not an established cause."
+        }
+      },
+      "transfer": {
+        "id": "th-independent-evidence-integrity",
+        "title": {
+          "ru": "Проверка доказательной сводки",
+          "en": "Check report evidence coverage"
+        },
+        "description": {
+          "ru": "Реализуйте audit_report(findings, available). findings — (finding_id, status, evidence_ids), IDs выводов уникальны; evidence_ids — список строк. available — список доступных ID документов. Для каждого status \"review\" или \"insufficient\" вычислите проблему: \"no-references\", если список evidence_ids пуст; иначе \"missing:\"+ отсортированные уникальные отсутствующие ID, соединённые запятой, если есть неизвестные ссылки. Возвращайте словарь только выводов с проблемами; обычные статусы не проверяйте. Все ID непустые и сравниваются точно. Это контроль полноты ссылок, не проверка истинности.",
+          "en": "Implement audit_report(findings, available). findings are (finding_id,status,evidence_ids) with unique finding IDs; evidence_ids is a list of strings. available is a list of accessible document IDs. For status review or insufficient, record a problem: no-references if evidence_ids is empty; otherwise missing: followed by sorted unique unknown IDs joined by commas, if any. Return only findings with problems; skip other statuses. IDs are nonempty and compared exactly. This checks reference completeness, not truth."
+        },
+        "starter": "def audit_report(findings,available):\n    return {}\n",
+        "solution": "def audit_report(findings,available):\n    known = set(available)\n    issues = {}\n    for fid,status,ids in findings:\n        if status not in {\"review\",\"insufficient\"}:\n            continue\n        if not ids:\n            issues[fid] = \"no-references\"\n            continue\n        missing = sorted(set(ids)-known)\n        if missing:\n            issues[fid] = \"missing:\"+\",\".join(missing)\n    return issues\n",
+        "hint": {
+          "ru": "Сначала проверьте нужные статусы, затем отсутствие ссылок и разность множеств.",
+          "en": "Filter relevant statuses, then check for empty references and compute set difference."
+        },
+        "explanation": {
+          "ru": "Так проверяется воспроизводимость сводки: список недостающих документов не подменяет экспертное заключение.",
+          "en": "This checks whether a brief is reproducible; missing-document lists do not replace expert judgment."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Все документы доступны",
+              "en": "All references available"
+            },
+            "expression": "audit_report([(\"F\",\"review\",[\"E1\",\"E2\"])],[\"E1\",\"E2\"])=={}"
+          },
+          {
+            "label": {
+              "ru": "Ссылок нет",
+              "en": "No references"
+            },
+            "expression": "audit_report([(\"F\",\"review\",[])],[\"E1\"])=={\"F\":\"no-references\"}"
+          },
+          {
+            "label": {
+              "ru": "Неизвестные ссылки и повтор",
+              "en": "Missing references and duplicate"
+            },
+            "expression": "audit_report([(\"F\",\"insufficient\",[\"E3\",\"E2\",\"E3\",\"E1\"])],[\"E1\"])=={\"F\":\"missing:E2,E3\"}"
+          },
+          {
+            "label": {
+              "ru": "Обычный статус не входит",
+              "en": "Usual status excluded"
+            },
+            "expression": "audit_report([(\"F\",\"usual\",[])],[])=={}"
+          },
+          {
+            "label": {
+              "ru": "Раздельные проблемы",
+              "en": "Independent issues"
+            },
+            "expression": "audit_report([(\"A\",\"review\",[]),(\"B\",\"insufficient\",[\"E1\",\"E3\"]),(\"C\",\"review\",[\"E1\"])],[\"E1\"])=={\"A\":\"no-references\",\"B\":\"missing:E3\"}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "th-report-case",
+        "title": {
+          "ru": "Передача неполной сводки",
+          "en": "Handoff with incomplete evidence"
+        },
+        "brief": {
+          "ru": "На смену поступили три карточки. Составьте корректную очередь и отделите подтверждённые сведения от гипотез.",
+          "en": "Three findings arrive at shift change. Build a review queue and separate confirmed observations from hypotheses."
+        },
+        "artifacts": [
+          {
+            "id": "e1",
+            "label": {
+              "ru": "E1 · Карточки",
+              "en": "E1 · Case records"
+            },
+            "content": {
+              "ru": "F1: review, ссылка D1; F2: insufficient, ссылка D2; F3: usual, ссылка D3.",
+              "en": "F1: review, reference D1; F2: insufficient, reference D2; F3: usual, reference D3."
+            }
+          },
+          {
+            "id": "e2",
+            "label": {
+              "ru": "E2 · Доступные документы",
+              "en": "E2 · Available records"
+            },
+            "content": {
+              "ru": "D1: наблюдаемое изменение в учебном журнале; D3: контрольная строка. D2 пока недоступен.",
+              "en": "D1: observed change in toy log; D3: control row. D2 is currently unavailable."
+            }
+          },
+          {
+            "id": "e3",
+            "label": {
+              "ru": "E3 · Контрольные сроки",
+              "en": "E3 · Review ownership"
+            },
+            "content": {
+              "ru": "F1: владелец каталога, проверить контекст; F2: владелец сбора, восстановить доступ к D2. Причины событий не установлены.",
+              "en": "F1: directory owner, examine context; F2: log owner, restore access to D2. Event causes remain unconfirmed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какой случай требует уточнения доказательств?",
+              "en": "Which case has an evidence gap?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "F3",
+                  "en": "F3"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "F2",
+                  "en": "F2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Ни один",
+                  "en": "None"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Ссылка D2 недоступна; качественный вывод пока невозможен.",
+              "en": "D2 is inaccessible; substantive analysis is not yet supported."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Какой статус отражает F1 в процессе передачи?",
+              "en": "Which description fits F1 at handoff?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Подтверждённый факт компрометации",
+                  "en": "Confirmed compromise"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Обязательно закрыт",
+                  "en": "Already closed"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Наблюдение на проверке, причина ещё не установлена",
+                  "en": "Observation under review, cause unconfirmed"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Доступный журнал подтверждает наблюдение, не его причину.",
+              "en": "The available log supports an observation, not its cause."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Кому адресовать восстановление D2?",
+              "en": "Who should own restoration of D2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Владельцу сбора",
+                  "en": "Log-collection owner"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Любому внешнему адресату",
+                  "en": "Any external recipient"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Владельцу всех личных данных",
+                  "en": "Owner of all personal data"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "E3 определяет конкретного ответственного за нужный источник.",
+              "en": "E3 names the accountable owner for the needed source."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "project": {
+    "id": "th-final-investigation",
+    "title": {
+      "ru": "Разведывательная сводка для учебного SOC",
+      "en": "Intelligence brief for a training SOC"
+    },
+    "summary": {
+      "ru": "Сведите вымышленные наблюдения с живым реестром, оцените качество данных и подготовьте пакет для смены.",
+      "en": "Join fictional observations with a valid register, assess data quality and prepare a shift handoff."
+    },
+    "steps": [
+      {
+        "ru": "Определите область и окно анализа, запишите критерий до просмотра результатов.",
+        "en": "Define scope and window; record the criterion before interpreting results."
+      },
+      {
+        "ru": "Нормализуйте метки, проверьте срок реестра и качество данных.",
+        "en": "Normalize labels and check register validity and data quality."
+      },
+      {
+        "ru": "Свяжите наблюдения с действующими записями, устраните повторы.",
+        "en": "Join observations with active records and deduplicate."
+      },
+      {
+        "ru": "Составьте сводку по статусам, передайте отмеченные случаи и пробелы владельцам.",
+        "en": "Summarize statuses and hand off flags and gaps to owners."
+      },
+      {
+        "ru": "Приложите ограничение вывода и план пересмотра.",
+        "en": "Attach limitations and a review plan."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Данные передаются прямо в функцию: register — (label, valid_until_day); observations — (event_id, label, quality_ok, owner); day — целое число. Все значения учебные. Действующей считается запись с датой включительно. quality_ok=False означает пробел. Если одной строке присвоено несколько статусов по разным данным с одинаковым ID, приоритет insufficient > review > usual. Никаких реальных компаний, сетевых запросов или персональных записей.",
+        "en": "Data are passed directly to the function: register contains (label, valid_until_day), observations contains (event_id, label, quality_ok, owner), and day is an integer. All values are fictional. The validity end is inclusive. quality_ok=False denotes a gap. If one ID receives multiple statuses from distinct records, priority is insufficient > review > usual. No real entities, network calls or personal records."
+      },
+      "deliverables": {
+        "ru": "Код summarize(register, observations, day), таблица counts, список IDs по статусам и краткая записка с областью, критерием, количеством записей, ссылками на учебные ID, ограничениями и следующим действием.",
+        "en": "Code summarize(register, observations, day), counts table, ordered IDs by status, and a short note with scope, rule, record count, synthetic IDs, limitations and next action."
+      },
+      "criteria": {
+        "ru": "Автопроверка: нормализация, срок, недостаточность данных, стабильный вывод, дубликаты и пустой набор. В самостоятельном отчёте должны быть отделены факты, предположения и пробелы; совпадение с реестром не выдаётся за подтверждённый инцидент.",
+        "en": "Automated checks cover normalization, expiry, insufficient data, deterministic results, duplicates and empty inputs. The written report separates facts, hypotheses and gaps; register matches do not prove an incident."
+      },
+      "lessons": [
+        "th-indicators-context",
+        "th-hypothesis",
+        "th-evaluation",
+        "th-report"
+      ]
+    },
+    "exercise": {
+      "id": "th-final-workbench",
+      "title": {
+        "ru": "Итоговая сводка по уникальным событиям",
+        "en": "Final summary of unique events"
+      },
+      "description": {
+        "ru": "Напишите summarize(register, observations, day) по условиям проекта. Верните словарь с тремя ключами \"review\",\"usual\",\"insufficient\", значениями — sorted список уникальных ID. При противоречии статусов для одинакового ID приоритет insufficient > review > usual. Пустые метки не входят в реестр.",
+        "en": "Write summarize(register, observations, day) using project rules. Return a dict with keys review, usual, insufficient and sorted unique event IDs. Conflicts for the same ID use insufficient > review > usual priority. Blank labels are ignored in the register."
+      },
+      "starter": "def summarize(register, observations, day):\n    return {\"review\":[],\"usual\":[],\"insufficient\":[]}\n",
+      "solution": "def summarize(register, observations, day):\n    active = {label.strip().lower() for label,end in register if label.strip() and day<=end}\n    ranking = {\"usual\":0,\"review\":1,\"insufficient\":2}\n    status = {}\n    for eid,label,ok,owner in observations:\n        current = \"insufficient\" if not ok else (\"review\" if label.strip().lower() in active else \"usual\")\n        if eid not in status or ranking[current] > ranking[status[eid]]:\n            status[eid] = current\n    return {name:sorted(eid for eid,st in status.items() if st==name) for name in (\"review\",\"usual\",\"insufficient\")}\n",
+      "hint": {
+        "ru": "Сначала создайте множество актуальных меток, затем словарь самого строгого статуса для каждого ID.",
+        "en": "Build the active-label set, then a dictionary of highest-priority status per ID."
+      },
+      "explanation": {
+        "ru": "Каждый ID появляется в одном статусе, пробелы не скрываются положительным или обычным совпадением.",
+        "en": "Each ID appears under exactly one status; a match never hides a data gap."
+      },
+      "checks": [
+        {
+          "label": {
+            "ru": "Совпадение",
+            "en": "Active match"
+          },
+          "expression": "summarize([(\"LAB\",8)],[(\"A\",\" lab \",True,\"SOC\")],8)[\"review\"]==[\"A\"]"
+        },
+        {
+          "label": {
+            "ru": "Истёкший индикатор",
+            "en": "Expired indicator"
+          },
+          "expression": "summarize([(\"LAB\",7)],[(\"A\",\"LAB\",True,\"SOC\")],8)[\"usual\"]==[\"A\"]"
+        },
+        {
+          "label": {
+            "ru": "Пробел",
+            "en": "Gap"
+          },
+          "expression": "summarize([(\"LAB\",8)],[(\"A\",\"LAB\",False,\"SOC\")],8)[\"insufficient\"]==[\"A\"]"
+        },
+        {
+          "label": {
+            "ru": "Приоритет и независимые строки",
+            "en": "Conflict priority and independent rows"
+          },
+          "expression": "summarize([(\"LAB\",9)],[(\"A\",\"LAB\",True,\"SOC\"),(\"A\",\"LAB\",False,\"SOC\"),(\"B\",\"other\",True,\"SOC\"),(\"C\",\"LAB\",True,\"SOC\")],8)=={\"review\":[\"C\"],\"usual\":[\"B\"],\"insufficient\":[\"A\"]}"
+        },
+        {
+          "label": {
+            "ru": "Дубли и порядок",
+            "en": "Duplicates and order"
+          },
+          "expression": "summarize([(\"LAB\",8)],[(\"B\",\"LAB\",True,\"SOC\"),(\"A\",\"LAB\",True,\"SOC\"),(\"B\",\"LAB\",True,\"SOC\")],8)[\"review\"]==[\"A\",\"B\"]"
+        },
+        {
+          "label": {
+            "ru": "Пустой набор",
+            "en": "Empty set"
+          },
+          "expression": "summarize([],[],8)=={\"review\":[],\"usual\":[],\"insufficient\":[]}"
+        },
+        {
+          "label": {
+            "ru": "Пустая метка",
+            "en": "Blank label"
+          },
+          "expression": "summarize([(\" \",8)],[(\"A\",\" \",True,\"SOC\")],8)[\"usual\"]==[\"A\"]"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,198 @@
+{
+  "id": "blue-team-service-recovery",
+  "role": "blue-team",
+  "title": {
+    "ru": "Восстановление после инцидента",
+    "en": "Incident recovery coordination"
+  },
+  "brief": {
+    "ru": "Сервис недоступен после защитного ограничения. Ваша задача — выяснить зависимость, сохранить наблюдаемость и выбрать восстановление с минимальной потерей данных, не ослабляя согласованные контроли.",
+    "en": "A service is unavailable following a protective restriction. Determine dependencies, maintain visibility and choose recovery with minimal data loss without weakening approved controls."
+  },
+  "minutes": 55,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "status",
+      "label": {
+        "ru": "Состояние",
+        "en": "Status"
+      },
+      "content": "11:00Z application unavailable; database healthy; queue waiting; monitoring healthy"
+    },
+    {
+      "id": "E02",
+      "kind": "timeline",
+      "label": {
+        "ru": "События",
+        "en": "Timeline"
+      },
+      "content": "10:50 incident IR-9 confirmed\n10:55 change CH-8 isolated affected worker\n11:00 application fails readiness"
+    },
+    {
+      "id": "E03",
+      "kind": "dependencies",
+      "label": {
+        "ru": "Зависимости",
+        "en": "Dependencies"
+      },
+      "content": "WEB requires QUEUE; QUEUE requires WORKER; replacement worker staging verified; DB unaffected"
+    },
+    {
+      "id": "E04",
+      "kind": "backup",
+      "label": {
+        "ru": "Резервные копии",
+        "en": "Backups"
+      },
+      "content": "B1 10:00 verified\nB2 10:45 verified\nB3 10:58 integrity not verified"
+    },
+    {
+      "id": "E05",
+      "kind": "policy",
+      "label": {
+        "ru": "Политика",
+        "en": "Policy"
+      },
+      "content": "RPO <= 20 min relative to outage 11:00; RTO <= 45min; verified backup only; preserve isolation of affected worker"
+    },
+    {
+      "id": "E06",
+      "kind": "options",
+      "label": {
+        "ru": "Планы",
+        "en": "Plans"
+      },
+      "content": "P1 re-enable affected worker: violates isolation\nP2 deploy verified replacement: 25min; preserve isolation\nP3 restore from verified backup and rebuild: 55min"
+    },
+    {
+      "id": "E07",
+      "kind": "owner",
+      "label": {
+        "ru": "Ответственные",
+        "en": "Owners"
+      },
+      "content": "IR lead=IR-9; queue owner=OPS-8; backup owner=OPS-9"
+    },
+    {
+      "id": "E08",
+      "kind": "monitor",
+      "label": {
+        "ru": "Проверка состояния",
+        "en": "Health checks"
+      },
+      "content": "Expected: readiness healthy, queue drains, DB unchanged, affected worker isolated, logs intact"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Восстановление",
+        "en": "Recovery"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID последней проверенной резервной копии.",
+            "en": "Enter the ID of the latest verified backup."
+          },
+          "expected": "B2",
+          "feedback": {
+            "ru": "Непроверенный хеш не подходит для принятия решения.",
+            "en": "Unverified backup integrity is insufficient."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Потеря времени данных в минутах при использовании этой копии относительно 11:00?",
+            "en": "Data loss window in minutes using that backup relative to 11:00?"
+          },
+          "expected": "15",
+          "feedback": {
+            "ru": "11:00 минус 10:45.",
+            "en": "11:00 minus 10:45."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Зависимости",
+        "en": "Dependencies"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите компонент, непосредственно нужный очереди.",
+            "en": "Enter the component directly required by the queue."
+          },
+          "expected": "WORKER",
+          "feedback": {
+            "ru": "Пройдите граф зависимостей.",
+            "en": "Follow the dependency graph."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие документы описывают зависимость и состояние сервисов? Укажите ровно 2 ID.",
+            "en": "Which artifacts describe dependencies and service status? Enter exactly 2 IDs."
+          },
+          "expected": "E01,E03",
+          "feedback": {
+            "ru": "Сопоставьте текущее состояние и архитектуру.",
+            "en": "Correlate current status with architecture."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Проверка",
+        "en": "Validation"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите план, который сохраняет изоляцию и укладывается в RTO.",
+            "en": "Enter the plan preserving isolation within RTO."
+          },
+          "expected": "P2",
+          "feedback": {
+            "ru": "P1 ослабляет защиту, P3 не укладывается по времени.",
+            "en": "P1 weakens protection; P3 exceeds time limit."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут останется в пределах RTO после выполнения P2?",
+            "en": "How many minutes remain in RTO after P2?"
+          },
+          "expected": "20",
+          "feedback": {
+            "ru": "45−25 = 20.",
+            "en": "45−25 = 20."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Запишите план восстановления, ответственных, резервный вариант и измеримые проверки готовности; не объявляйте успех до проверки.",
+    "en": "Document recovery plan, owners, fallback and measurable readiness checks; do not declare success before validation."
+  }
+}

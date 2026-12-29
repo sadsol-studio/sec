@@ -1,0 +1,255 @@
+{
+  "id": "security-architecture",
+  "role": "security-architecture",
+  "title": {
+    "ru": "Ревью архитектуры сервиса бронирования",
+    "en": "Booking service architecture review"
+  },
+  "brief": {
+    "ru": "Вы архитектор вымышленной системы Booking Lab. Команда планирует обновление, но приёмка возможна только после подтверждения обязательных свойств. Просмотрите предоставленную схему, каталог требований, результаты защитных проверок, испытания восстановления и матрицу решений. Восстановите цепочку доказательств, выберите статус каждого ключевого свойства и подготовьте вывод для владельца. Не изменяйте действующие системы; все сведения и оценки созданы для тренировки.",
+    "en": "You are the architect for fictional Booking Lab. The team is planning a release, but acceptance requires verified mandatory properties. Review the supplied diagram, requirements, defensive check outcomes, restoration trials and alternatives. Reconstruct the evidence chain, classify key properties and write a decision for the owner. All records are synthetic; no live systems are involved."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "A01",
+      "kind": "diagram",
+      "label": {
+        "ru": "Контекст и зоны",
+        "en": "Context and zones"
+      },
+      "content": "browser [public, learner] -> api [application, product team]\napi [application] -> scheduler [application, scheduling team]\nscheduler [application] -> db [data, data team]\napi [application] -> notify [external, messaging vendor]\napi [application] -> auditlog [audit, security team]\nworker [unknown] -> auditlog [audit]\nKnown zone labels are distinct except where identical."
+    },
+    {
+      "id": "A02",
+      "kind": "requirements",
+      "label": {
+        "ru": "Требования и владельцы",
+        "en": "Requirements and owners"
+      },
+      "content": "R1 mandatory: users can read their own record; cross-account reads must be denied. owner=product\nR2 mandatory: scheduler outage must leave request pending, not confirmed. owner=scheduling\nR3 mandatory: restore time <= 30 minutes AND data loss <= 5 minutes. owner=data\nR4 mandatory: notifications contain booking_id/status only. owner=product\nR5 mandatory: on-duty audit reviewers can read audit events; unrelated roles are denied. owner=security"
+    },
+    {
+      "id": "A03",
+      "kind": "test",
+      "label": {
+        "ru": "Отчёт об изоляции записей",
+        "en": "Record isolation report"
+      },
+      "content": "version=2.4.0; requirement=R1\nT01 expected allow / observed allow (own record)\nT02 expected deny / observed deny (unrelated record)\nBoth checks witnessed and signed by project reviewers."
+    },
+    {
+      "id": "A04",
+      "kind": "test",
+      "label": {
+        "ru": "Отчёт о недоступности зависимости",
+        "en": "Dependency outage report"
+      },
+      "content": "version=2.4.0; requirement=R2\nT03 expected pending / observed pending\nT04 expected no false confirmation on delayed worker / observed UNKNOWN (not executed)"
+    },
+    {
+      "id": "A05",
+      "kind": "metrics",
+      "label": {
+        "ru": "Испытание восстановления",
+        "en": "Restoration trial"
+      },
+      "content": "version=2.4.0; requirement=R3\nclock start=09:00 UTC, recovery confirmed=09:26 UTC\nlast recoverable data=08:54 UTC\nOutage reference=09:00 UTC\nRecorded actual restoration; not merely backup availability."
+    },
+    {
+      "id": "A06",
+      "kind": "test",
+      "label": {
+        "ru": "Отчёт по уведомлениям",
+        "en": "Notification result"
+      },
+      "content": "version=2.4.0; requirement=R4\nT07 observed output fields: booking_id,status\nNo extra fields / signed test result PASS"
+    },
+    {
+      "id": "A07",
+      "kind": "test",
+      "label": {
+        "ru": "Проверка доступа к журналу",
+        "en": "Audit-log access review"
+      },
+      "content": "version=2.4.0; requirement=R5\nT08 on-duty reviewer expected allow / observed allow\nT09 unrelated role expected deny / observed allow\nDefensive check recorded by review team."
+    },
+    {
+      "id": "A08",
+      "kind": "decision",
+      "label": {
+        "ru": "Матрица архитектурных вариантов",
+        "en": "Architecture alternatives"
+      },
+      "content": "A: cost=3, measured restore time=26, data loss=6, audit access failed\nB: cost=5, measured restore time=29, data loss=4, audit access unknown; outage retest unknown\nGate: mandatory failed or unknown = not eligible\nDecision identifiers: DEFER (no eligible option), SELECT-A, SELECT-B."
+    },
+    {
+      "id": "A09",
+      "kind": "note",
+      "label": {
+        "ru": "Контрольный снимок старой версии",
+        "en": "Old-version report"
+      },
+      "content": "version=2.3.1\nR2=PASS R5=PASS\nCaution: this older report is not evidence for 2.4.0."
+    },
+    {
+      "id": "A10",
+      "kind": "operations",
+      "label": {
+        "ru": "Реестр ответственных за повторные проверки",
+        "en": "Retest responsibility register"
+      },
+      "content": "R2 / scheduling team / complete missing failure-state test\nR3 / data team / repeat measured recovery exercise after improvement\nR5 / security team / verify role enforcement after correction\nFor unresolved checks, attach retest version and observation."
+    }
+  ],
+  "stages": [
+    {
+      "id": "map",
+      "title": {
+        "ru": "Разберите карту ответственности",
+        "en": "Review the responsibility map"
+      },
+      "tasks": [
+        {
+          "id": "requirements",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите ID двух артефактов, содержащих карту зон и обязательные требования для текущей версии. Укажите ровно 2 ID.",
+            "en": "Enter the two artifact IDs containing zone context and mandatory requirements. Enter exactly 2 IDs."
+          },
+          "expected": "A01,A02",
+          "feedback": {
+            "ru": "Контекст строится по A01, требования заданы в A02.",
+            "en": "A01 supplies context and A02 requirements."
+          }
+        },
+        {
+          "id": "crossings",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько известных переходов между различными зонами представлено на A01? Связь, где worker имеет unknown, не включайте.",
+            "en": "How many known cross-zone flows appear in A01? Exclude the worker with unknown zone."
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "Граница есть на browser→api, scheduler→db, api→notify, api→auditlog; api→scheduler внутри одной зоны.",
+            "en": "The four crossings are browser→api, scheduler→db, api→notify and api→auditlog."
+          }
+        }
+      ]
+    },
+    {
+      "id": "acceptance",
+      "title": {
+        "ru": "Сверьте приёмочные доказательства",
+        "en": "Reconcile acceptance evidence"
+      },
+      "tasks": [
+        {
+          "id": "failed",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие отчёты текущей версии доказывают невыполнение обязательного свойства? Укажите ровно два ID. Не включайте неизвестный результат. Укажите ровно 2 ID.",
+            "en": "Which current-version reports demonstrate unmet mandatory properties? Enter exactly two IDs; exclude unknown outcomes. Enter exactly 2 IDs."
+          },
+          "expected": "A05,A07",
+          "feedback": {
+            "ru": "Потеря данных 6 минут превышает RPO 5; результат T09 противоречит требованию отказа.",
+            "en": "6 minutes loss exceeds the 5-minute RPO; T09 contradicts required denial."
+          }
+        },
+        {
+          "id": "unknown",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какой отчёт текущей версии оставляет обязательную проверку незавершённой? Укажите ровно 1 ID.",
+            "en": "Which current-version report leaves a mandatory check incomplete? Enter exactly 1 IDs."
+          },
+          "expected": "A04",
+          "feedback": {
+            "ru": "Проверка T04 ещё не выполнена.",
+            "en": "T04 has not been executed."
+          }
+        },
+        {
+          "id": "restore-time",
+          "kind": "number",
+          "prompt": {
+            "ru": "Вычислите фактическое время восстановления по A05 (минуты).",
+            "en": "Compute actual restoration time from A05, in minutes."
+          },
+          "expected": "26",
+          "feedback": {
+            "ru": "09:26 минус 09:00 равно 26 минутам.",
+            "en": "09:26 minus 09:00 is 26 minutes."
+          }
+        },
+        {
+          "id": "loss-time",
+          "kind": "number",
+          "prompt": {
+            "ru": "Вычислите потерю данных по A05 (минуты).",
+            "en": "Compute actual data loss from A05, in minutes."
+          },
+          "expected": "6",
+          "feedback": {
+            "ru": "09:00 минус 08:54 равно 6 минутам.",
+            "en": "09:00 minus 08:54 is 6 minutes."
+          }
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "title": {
+        "ru": "Архитектурное решение и дальнейшие проверки",
+        "en": "Architecture decision and next verification"
+      },
+      "tasks": [
+        {
+          "id": "accepted",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько из пяти обязательных требований текущей версии имеют полностью положительные доказательства?",
+            "en": "How many of the five mandatory requirements are fully verified as passed?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "Полностью подтверждены R1 и R4.",
+            "en": "R1 and R4 are fully verified."
+          }
+        },
+        {
+          "id": "decision-id",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID решения из A08 применим при обязательных неизвестных и отрицательных результатах?",
+            "en": "Which decision ID from A08 applies given mandatory unknowns and failures?"
+          },
+          "expected": "DEFER",
+          "feedback": {
+            "ru": "Ни один вариант не имеет всех обязательных подтверждений; нужна повторная проверка.",
+            "en": "Neither option verifies every mandatory property; retests are needed."
+          }
+        },
+        {
+          "id": "retest",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите артефакт с назначенными владельцами повторных проверок. Укажите ровно 1 ID.",
+            "en": "Identify the artifact assigning owners for retests. Enter exactly 1 IDs."
+          },
+          "expected": "A10",
+          "feedback": {
+            "ru": "A10 назначает ответственных по R2/R3/R5.",
+            "en": "A10 names owners for R2/R3/R5."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Укажите требования и доказательства по каждому, различия отрицательного и неизвестного результата, оценку целей восстановления, решение выпуска и владельцев проверок. Объясните, относится ли старый отчёт к новой версии. Составьте схему ответственности минимум из пяти компонентов.",
+    "en": "Record requirements and evidence for each, distinguish failed from unknown results, assess recovery objectives, release decision and validation owners. Explain whether a prior report applies to the new version. Build an ownership map with at least five components."
+  }
+}

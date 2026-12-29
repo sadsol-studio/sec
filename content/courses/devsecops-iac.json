@@ -79,7 +79,7 @@
         "ru": "Посмотрите концепцию Infrastructure as Code (0:30–3:26) и жизненный цикл инфраструктуры (3:26–10:13).",
         "en": "Review IaC concepts (0:30–3:26) and infrastructure lifecycle (3:26–10:13)."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [],
       "blocks": [
         {
@@ -137,6 +137,42 @@
           "text": {
             "ru": "Каждый ресурс относится к рабочей области, среде и версии. Согласование лабораторной среды не распространяется на рабочую инфраструктуру. Запишите точное назначение ресурса, ожидаемую роль, зависимости, данные и ограничения. Если часть фактического состояния недоступна, классифицируйте его как неизвестное вместо выдумывания значения. Сначала проверяйте материалы проекта без применения изменений, затем передавайте решение ответственному в рамках согласованного процесса.",
             "en": "Each resource belongs to a workspace, environment and version. Approval of a training environment does not extend to production. Record resource purpose, intended role, dependencies, data and constraints. If actual state is unavailable, mark it unknown rather than guessing. Review project records before applying anything, then hand the decision to the responsible person within the approved process."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Три представления инфраструктуры и расхождение",
+            "en": "Three infrastructure representations and drift"
+          },
+          "text": {
+            "ru": "Представление о желаемом состоянии хранится в описании ресурсов. Это договор о том, что должно быть создано и с какими свойствами. Записанное состояние инструмента содержит связи между именованными объектами описания и ресурсами, которые инструмент знает. Фактическая инфраструктура существует независимо: администратор мог согласованно изменить внешний параметр вручную, служба могла предоставить неполные сведения, а запись состояния могла устареть. Расхождение между состояниями называют drift, но сам факт drift ещё не отвечает, изменение законное или ошибочное. Ведомость сравнения должна уточнять источник, время и область наблюдения. Не исправляйте расхождение автоматически, пока не установлены требования и владелец. Система версий позволяет сравнить намерения двух редакций, но не доказывает, что конкретный файл уже применён. Различайте описание, оценку плана и наблюдение после согласованного изменения как три самостоятельных доказательства.",
+            "en": "Desired state is recorded in resource declarations, a contract for what should exist with which properties. The tool’s recorded state contains mappings between named declarations and resources known to it. Actual infrastructure exists independently: an administrator may have made an approved manual change, a provider may report incomplete information, or state may be stale. Differences between these views are called drift, but drift alone does not establish whether a change is authorized or erroneous. A reconciliation ledger should state the source, time and scope of observation. Do not automatically change discrepancies before confirming requirements and ownership. Version control compares two descriptions of intent but does not prove a particular file has been applied. Treat declaration, plan review and post-change observation as three separate kinds of evidence."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор предоставленного отчёта",
+            "en": "Worked review of a supplied report"
+          },
+          "text": {
+            "ru": "Рассмотрим символический ресурс storage-A в среде validation: файл версии V2 задаёт режим private, предыдущая сохранённая запись состояния содержит private, последний предоставленный снимок факта содержит unknown. Из этих трёх записей можно доказать намерение V2 и содержание сохранённого состояния, но не актуальный режим ресурса. Если следующий предоставленный снимок говорит shared, фиксируется расхождение и требуется проверка причины. Владелец мог согласовать временное изменение либо произошло отклонение; без независимого подтверждения нельзя установить происхождение. В кейсе помните, что approval для validation не передаётся другому окружению только из-за похожего имени ресурса. Чтобы оценить план, убедитесь, что входная версия, рабочая область и объект указаны, а ожидаемые изменения отвечают требованиям. Чтобы оценить результат, запросите отдельно подтверждённое состояние после применения. Не подменяйте неизвестное значением из декларации: это создало бы ложное доказательство. Такая сверка помогает команде сформировать конкретный открытый вопрос, не предоставляя инструменту неограниченных полномочий.",
+            "en": "Consider symbolic storage-A in validation: V2 declaration sets private, the earlier recorded state says private, and the last supplied actual-state snapshot says unknown. These establish V2 intent and recorded state contents, but not the resource’s current setting. If the next supplied snapshot says shared, record drift and ask about its cause. The owner might have approved a temporary change or an unintended deviation may have occurred; independent evidence is required. In the case, validation approval cannot transfer to another environment merely because the resource name looks similar. To review a plan, verify input version, workspace and object are specified and expected changes meet requirements. For outcome review, obtain separately confirmed post-application state. Do not replace unknown with a declared value: this would invent evidence. Reconciliation gives owners specific questions without granting unrestricted permissions to tooling."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Объекты, идентификаторы и согласование изменений",
+            "en": "Objects, identifiers, and change reconciliation"
+          },
+          "text": {
+            "ru": "Декларативное описание задаёт объекты и свойства, которые должны существовать, но имя объекта в исходном описании не всегда является единственным устойчивым идентификатором. Читаемая подпись может измениться при обновлении терминологии или организации проекта. При сверке важно определить, считается ли новое имя переименованием существующего объекта, новым объектом или изменением его роли. Это зависит от договора конкретной системы и должно быть явно отражено в плане.\n \nНапример, в учебном проекте имеются хранилища с названиями weekly и monthly. На следующем этапе weekly переименовывается в weekly-reports, потому что его назначение уточнено. Если внутренний идентификатор и содержимое остаются прежними, изменение отображаемой подписи может не требовать создания новой области данных. Но из одного совпадения назначения нельзя заключить, что именно это происходит. Предоставленный план должен показать фактический тип изменения и связь с прежним объектом. Если в плане отмечена замена, её последствия отличаются от простой смены подписи.\n \nКроме идентификатора объекта учитывайте версию исходного описания и дату предоставленного наблюдения. Состояние, зафиксированное вчера, может совпадать с вчерашним намерением и отличаться от сегодняшнего. Это не обязательно означает непредусмотренное изменение: возможно, новый замысел ещё ожидает реализации.\n \nПри работе с практическими ведомостями сначала сопоставляйте записи по указанной схеме идентификации, затем сравнивайте свойства и время. Для неизвестной связи записывайте предположение отдельно. Не принимайте решение о необходимости изменения только по похожим названиям.",
+            "en": "A declarative description specifies objects and properties that should exist, but an object's name in source configuration is not always its only stable identifier. A readable label may change when project terminology or organization changes. Reconciliation must determine whether a new name represents an existing object's rename, a new object, or a changed role. This depends on the system contract and needs clear representation in the plan.\n \nFor example, an educational project contains storage areas named weekly and monthly. In the next stage, weekly is renamed weekly-reports to clarify its purpose. If the internal identity and contents remain unchanged, changing a display label may not require creating a new data area. Yet similar purpose alone does not establish that scenario. The supplied plan must indicate the actual change type and relationship to the former object. If it indicates replacement, consequences differ from a mere label change.\n \nAccount for source configuration version and date of observation as well as object identity. Yesterday's recorded state may agree with yesterday's intent and differ from today's configuration. This need not mean an unexpected deviation: new intent may still await implementation.\n \nWhen reviewing practical records, match entries first using the specified identification scheme, then compare properties and time. For unknown relationships record assumptions separately. Do not decide that a change is necessary merely because names resemble each other."
           }
         },
         {
@@ -337,7 +373,7 @@
         "ru": "В лекции изучите жизненный цикл и policy as code (3:26–13:04). Разберите подготовленный отчёт плана и выделите обязательные ограничения.",
         "en": "Study lifecycle and policy as code (3:26–13:04). Review a supplied plan and identify mandatory constraints."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "iac-intent-state"
       ],
@@ -397,6 +433,42 @@
           "text": {
             "ru": "Работа инженера на этапе предварительной проверки — указать факты, статус каждого контроля и решение о готовности к согласованию. Даже успешные проверки ещё не означают, что кто-то выполнил план. В учебной лаборатории задана политика: удаление защищённых данных запрещено, замена таких данных требует подтверждения восстановления, а версия согласования должна совпадать. Выходная оценка ограничена этими правилами и предоставленными сведениями.",
             "en": "The engineer’s preliminary review records facts, each control status and readiness for approval. Passing all checks still does not mean anyone executed the plan. This training lab uses a stated policy: deletion of protected data is forbidden, replacement requires verified recovery, and approval version must match. The assessment is bounded to these rules and supplied evidence."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "План как ожидаемая последовательность изменений",
+            "en": "A plan as expected changes"
+          },
+          "text": {
+            "ru": "План IaC — предварительное представление действий по конкретному набору входных данных, а не самостоятельное разрешение их выполнить. В отчётах бывают действия create, update, replace и delete. Replace означает, что в рассматриваемом плане потребуется замена объекта, которая может повлечь изменение идентичности или состояния; нельзя считать её простым редактированием одного поля. Оцените обязательную функцию ресурса, зависимые компоненты, политику хранения данных и согласованную область работ. Для значений, вычисляемых позднее, в отчёте может быть указано unknown: они требуют самостоятельного подтверждения, когда становятся доступны. Если план создаёт новый объект, не переносите на него автоматически разрешение другой записи с похожим именем. Политика должна описывать, какие виды изменений допустимы в конкретном окружении, а какие передаются на дополнительное согласование. План сохраняют с версией источников и параметрами среды, чтобы проверяемый документ соответствовал именно обсуждаемому изменению.",
+            "en": "An IaC plan is a preview of actions for a particular input set, not independent permission to execute them. Reports may list create, update, replace and delete. Replacement means the plan requires substituting an object, which may change identity or state; do not treat it as an ordinary edit to one field. Assess the resource’s mandatory function, dependents, data-retention policy and agreed scope. Values calculated later may be unknown in the report and need separate confirmation when available. A new resource in a plan does not inherit approval from another similarly named object. Policy defines permitted change types in a specific environment and which need further approval. Preserve a plan with source version and environment parameters so review refers to the exact intended change."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор трёх условных строк",
+            "en": "Three fictional plan entries"
+          },
+          "text": {
+            "ru": "В учебной среде согласованы обновления компонента отчётности, но изменение обязательного хранилища требует отдельного решения владельца. Строка P10 указывает update report-A в validation; по указанному ограничению она относится к согласованной категории. P11 содержит replace storage-A, а подтверждение владельца отсутствует: запись блокируется до уточнения. P12 описывает update report-A, но target environment обозначено unknown; нельзя считать её относящейся к validation. Для каждой строки определите объект, действие, среду, правило применимости и подтверждение. Даже допустимая запись в плане не доказывает успешность последующей работы: после согласованного изменения проверяется конкретный результат и штатная функция. В интерактивной практике проверяйте строки независимо; случайная зелёная отметка первой строки не оправдывает следующие. Не пытайтесь устранять расхождение изменением фактов в предоставленном отчёте. Если предложение действительно меняется, оно должно получить новую версию плана и повторную оценку, а исходный документ остаётся в истории.",
+            "en": "In training validation, report-component updates are approved, while changing mandatory storage requires an independent owner decision. Entry P10 is update report-A in validation, within the allowed class. P11 indicates replace storage-A without owner confirmation: hold the item pending clarification. P12 indicates update report-A but target environment is unknown; validation membership cannot be assumed. For each row identify object, action, environment, applicable rule and confirmation. Even an allowed plan item does not establish successful operation: after approved change, verify specific outcomes and lawful functionality. In the interactive practice evaluate rows separately; a green first row cannot justify the rest. Do not resolve a mismatch by altering facts in a supplied report. If the proposal really changes, produce a new plan version and review while retaining the original."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Влияние плана на зависимые функции",
+            "en": "Plan impact on dependent functions"
+          },
+          "text": {
+            "ru": "Изменение ресурса необходимо оценивать не только по числу изменяемых строк. Один объект может использоваться несколькими функциями, а группа объектов может обслуживать только одну вспомогательную задачу. Поэтому масштаб плана следует измерять и по зависимостям. При этом оценка влияния по предоставленной документации остаётся предварительной, если карта зависимостей неполна.\n \nРассмотрим учебную систему публикации отчётов. В ней есть три объекта: входная область, область готовых отчётов и конфигурация расписания. План меняет только область готовых отчётов, но от неё зависят просмотр отчётов пользователем и подготовка ежемесячной статистики. Если предусмотрена замена объекта, обе функции требуют отдельного подтверждения сохранности данных и доступности результата. Несколько небольших изменений расписания могут оказаться менее значимыми, но для них тоже существуют условия приёмки: допустимое время запуска и отсутствие неожиданных повторных операций.\n \nЧасть сведений о будущем значении может быть неизвестна до исполнения плана. В таких случаях проверяющие оценивают, допустима ли неопределённость для соответствующего свойства и предусмотрена ли проверка результата. Если изменение затрагивает обязательное ограничение, одно обещание увидеть значение позже может быть недостаточно для допуска. Политика должна описывать, какие свойства требуется подтвердить заранее.\n \nВ практической таблице отделяйте изменение свойства от изменения функции. Для каждой найденной строки указывайте связанный объект, ожидаемое действие, зависимые функции и недостающие свидетельства. Не трактуйте предварительный план как подтверждение уже выполненного изменения. Вывод о фактических последствиях возможен только после соответствующей проверки результата.",
+            "en": "A resource change should not be assessed solely by the number of modified lines. One object can support several functions, while several objects may support a single auxiliary task. Assess plan scope in terms of dependencies as well as change counts. Impact evaluation from provided documentation remains provisional if the dependency map is incomplete.\n \nConsider an educational report publishing system. It has three objects: an input area, an area for completed reports, and scheduling configuration. A plan changes only the completed report area, but user report viewing and monthly statistics both depend on it. If the object is replaced, both functions need distinct confirmation of retained data and outcome availability. Several small scheduling changes might be less significant, but they also have acceptance criteria: appropriate launch time and absence of unintended repeated operations.\n \nSome future property values may be unknown until plan execution. Reviewers must assess whether uncertainty is acceptable for the property and whether a result check is planned. For a mandatory constraint, merely promising to inspect the value later may be insufficient for admission. Policy should specify which properties require advance confirmation.\n \nIn practice tables distinguish a property change from a function change. For each row identify the related object, expected action, dependent functions, and missing evidence. Do not interpret a preliminary plan as confirmation of a completed change. Conclusions about actual consequences require the corresponding outcome evidence."
           }
         },
         {
@@ -598,7 +670,7 @@
         "ru": "Управление чувствительными значениями, доступом к плану и состоянию Terraform.",
         "en": "Handling sensitive values, plan and Terraform state access."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "iac-plan-review"
       ],
@@ -666,6 +738,42 @@
           "text": {
             "ru": "В планах, логах и резервных копиях тоже могут встречаться чувствительные значения. Укажите доступ, сроки хранения и необходимость редактирования при передаче отчёта. В идеале манифест содержит ссылку на управляемый секрет, а доступ выдаётся конкретной сервисной роли в пределах цели; подстановка не превращается в общедоступное значение. Контрольная проверка фиксирует наличие назначенной политики, отсутствие ненужной выдачи данных и проверяемый процесс отзыва доступа.",
             "en": "Plans, logs, and backups can also include sensitive values. Specify access, retention and redaction for report sharing. Ideally, manifests reference managed secrets and access is granted to a specific service role for its purpose; substitution must not turn the value into public data. Verification records the assigned policy, absence of unnecessary disclosure and an auditable access revocation process."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Почему файлы состояния чувствительны",
+            "en": "Why state artifacts are sensitive"
+          },
+          "text": {
+            "ru": "Файл состояния необходим инструменту для сопоставления объектов конфигурации и известных ресурсов. Он может включать адреса, идентификаторы, параметры, историю и вычисленные значения. Даже если источник не содержит самих секретов, отдельные результаты подстановки или план могут оказаться чувствительными. Маскирование при отображении помогает не показывать значение на экране, но не гарантирует, что копия не существует в исходном файле либо другом артефакте. Поэтому отдельно проектируют права чтения состояния, управления им и проверки предоставленной очищенной ведомости. Проверяющему обычно нужны идентификатор плана, категория изменения, ожидаемые правила и итог проверки; исходное значение секрета для этой задачи не требуется. Для разных окружений определяют разные области доступа. Право читать учебный отчёт не даёт полномочий читать состояние production. Срок хранения и проверка отчёта перед передачей распространяются также на резервные копии и историю; удаление одного видимого файла не является доказательством исчезновения всех копий.",
+            "en": "State files let the tool associate declaration objects with known resources. They may contain addresses, identifiers, parameters, history and computed values. Even if declarations do not contain secrets themselves, substitution results or plans may be sensitive. Masking display helps avoid showing values on screen but does not prove a copy is absent in the source file or another artifact. Design separate authority for reading state, managing it and reviewing a supplied sanitized report. A reviewer generally needs plan ID, class of change, expected rules and outcome, not original secret values. Establish different scopes for different environments. Reading a training report does not authorize reading production state. Retention and pre-sharing review extend to backups and history; deleting one visible file does not establish that all copies vanished."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Согласованность записей при параллельной работе",
+            "en": "Consistency in concurrent work"
+          },
+          "text": {
+            "ru": "Допустим, два учебных процесса получили запись состояния revision 7. Первый согласованно фиксирует revision 8, а второй всё ещё рассчитывает решение по revision 7. Без координации второй может опираться на устаревшие сведения. Блокировка согласованной операции, проверка версии и подтверждение владельца помогают исключить несогласованную параллельную запись, но не отменяют проверку результата применения. В учебном журнале есть три участника: reviewer получает очищенный план; release-task имеет разрешённую операцию записи в validation; state-admin управляет правами. Если reviewer запрашивает исходный файл состояния из другого окружения «для удобства», основание требует уточнения. Для оценки достаточно переданной выписки и фиксированных идентификаторов. В кейсе укажите две независимые проблемы: лишние полномочия доступа к данным и риск устаревшего состояния. Не путайте блокировку редактирования и защиту чтения: необходимый контроль параллельности не означает, что содержимое можно передать любому участнику. Требуется и отдельная политика конфиденциальности.",
+            "en": "Suppose two fictional processes both receive state revision 7. The first records an approved revision 8 while the second still makes a decision using revision 7. Without coordination, the second relies on stale information. An approved-operation lock, revision verification and owner confirmation help prevent unsynchronized writes but do not replace post-application evidence. The training ledger has three participants: reviewer receives a sanitized plan, release-task has approved validation write authority, and state-admin manages permissions. A request from reviewer for original state from another environment “for convenience” needs clarification. A supplied digest and sanitized excerpt suffice for review. In the case identify independent concerns: excessive data access and stale-state risk. Do not conflate editing coordination and read protection: a concurrency lock does not mean contents can be disclosed to all participants. Separate confidentiality rules are needed."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Резервирование состояния и история решений",
+            "en": "State backup and decision history"
+          },
+          "text": {
+            "ru": "Файл состояния может содержать сведения о существующих объектах, их идентификаторах, параметрах и зависимостях. Даже если он не содержит видимого значения секрета, такие сведения могут быть конфиденциальными, поскольку описывают внутреннюю организацию среды. Категория доступа определяется составом и назначением данных, а не только расширением файла или наличием поля с названием password. Документация должна уточнять, каким ролям необходим доступ к состоянию и для какой обязанности.\n \nНапример, две команды согласуют изменения условной системы отчётов. Первая отвечает за расписание, вторая за область данных. В понедельник первая создаёт запись состояния версии 12. Во вторник вторая получает новую версию 13 после согласованного изменения. Копия версии 12 может сохраняться для восстановления и объяснения предыдущего состояния, но она не должна автоматически считаться актуальной. Если её используют для анализа следующего изменения, нужно учитывать историю перехода к версии 13. Несоответствие версий ещё не доказывает, что новое состояние повреждено.\n \nРезервная копия содержит моментальный снимок данных, а журнал решений может объяснять, почему этот снимок сформировался. Оба источника важны. Из снимка не всегда видно, было ли изменение согласовано. Из решения не всегда видно, действительно ли результат получен. Защита резервных копий должна учитывать тот же класс информации, что и защита оригинала.\n \nПри проверке практических данных фиксируйте актуальную версию, связанные изменения, допущенных владельцев и недостающие подтверждения. Не переносите конфиденциальные значения в отчёты ради удобства просмотра.",
+            "en": "State may contain information about existing objects, identifiers, parameters, and dependencies. Even without an obvious secret value, such information may be confidential because it describes internal environment organization. Access classification depends on content and purpose, not merely filename extension or the presence of a password field. Documentation should describe which roles require state access and for what duty.\n \nFor example, two teams manage changes to a fictional reporting system. One owns scheduling and the other owns data storage. On Monday the first creates state version 12. On Tuesday the second receives version 13 after an agreed change. A version 12 copy may be retained for recovery and explanation of prior state, but must not automatically be considered current. If it is used to analyze the next change, account for the transition to version 13. A version mismatch does not establish corruption of the newer state.\n \nA backup holds a snapshot of data, while the decision history can explain why that snapshot was created. Both sources matter. A snapshot may not reveal whether a change was approved. A decision may not establish that the outcome was actually obtained. Backup protection must account for the same data classification as the original.\n \nIn practical review record current version, associated changes, authorized owners, and missing confirmations. Do not transfer confidential values into reports merely for convenience."
           }
         },
         {
@@ -855,7 +963,7 @@
         "ru": "Сопоставьте изменения, результаты проверок и версию плана.",
         "en": "Relate proposed changes, control test results, and plan version."
       },
-      "minutes": 90,
+      "minutes": 105,
       "prerequisites": [
         "iac-state-secrets"
       ],
@@ -927,6 +1035,30 @@
           "text": {
             "ru": "Представьте версию плана V8, для которой журналирование проверено, права доступа проверены, восстановление не проверено. Матрица показывает PASS, PASS и UNKNOWN. Команда исправляет журналирование в V9; отчёт PASS от V8 нельзя переносить на V9 автоматически, потому что поменялись входы контроля. Свяжите каждый результат с идентификатором проверенного артефакта. Для текущей версии повторно проверяются и изменённые, и зависящие от них требования. Если для одной версии есть PASS и FAIL одной проверки, сначала выясняется причина расхождения: разные условия, данные или ошибка теста. До этого доказательство противоречиво. Контрольный список должен отличать обязательные требования от необязательных, PASS от FAIL и UNKNOWN от отсутствующей записи. Для практики определите, что блокирует учебный выпуск, затем реализуйте функцию, которая формирует список блокеров по переданным данным. Сама функция не публикует и не меняет инфраструктуру; она подготавливает объяснимое решение для ответственного инженера.",
             "en": "Imagine plan version V8 with logging and access checks passed but recovery not verified. Its matrix reads PASS, PASS and UNKNOWN. The team changes logging in V9; a V8 PASS cannot automatically transfer to V9 because inputs to the control changed. Bind each result to the checked artifact identifier. For the current version, recheck changed requirements and relevant dependent controls. If the same version has both PASS and FAIL for a requirement, investigate the discrepancy: differing conditions, data or test defects. Evidence is conflicting until resolved. A useful checklist distinguishes mandatory from optional requirements, PASS from FAIL, and UNKNOWN from missing records. First identify which evidence blocks a fictional release, then implement a function listing blockers from supplied records. The function neither deploys nor modifies infrastructure; it prepares a decision that the responsible engineer can explain."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Версия проверки и независимые результаты",
+            "en": "Check versions and independent outcomes"
+          },
+          "text": {
+            "ru": "Для отчёта о допуске полезно составить список обязательных имён: policy, allowed-operation, forbidden-operation, availability. Результаты хранятся в виде пар (версия, статус), потому что одинаковое имя проверки встречается у нескольких кандидатов. Пусть для B сохранены policy PASS и allowed-operation PASS, forbidden-operation имеет PASS от версии A, availability отсутствует. В списке блокирующих вопросов для B должны присутствовать forbidden-operation и availability. Первое относится к другому состоянию, второе не имеет результата. Это не означает, что обе проверки доказанно завершились неудачей на B. Они просто не подтверждают готовность B. Для задачи Python сначала получите запись результата по имени, затем подтвердите совпадение версии и статус PASS; только после этого требование выполнено. Перебирайте именно обязательные требования, иначе отсутствующая запись никогда не попадёт в отчёт. Сортировка результата обеспечивает стабильность ведомости. При реальном сравнении дополнительно сохраняют происхождение доказательства и время проведения; текущая задача намеренно ограничена заданной моделью. После исправления нельзя подставить старый PASS вместо новой проверки — добавляется новая запись.",
+            "en": "A release ledger can list mandatory checks: policy, allowed-operation, forbidden-operation and availability. Results contain pairs (version, status), as the same check name may appear for several candidates. For B suppose policy and allowed-operation pass, forbidden-operation has a PASS from A, and availability is absent. B’s blocker list must include forbidden-operation and availability. One refers to another state and the other has no result. This does not prove that both checks actually failed on B; they do not establish B readiness. In the Python task look up the required name, then confirm matching version and PASS. Iterate over mandatory requirements so absent records appear in the report. Sorting makes the ledger stable. Real evidence comparison additionally records provenance and time; this exercise intentionally limits the model. After a fix, a previous PASS cannot be substituted for a new check: add a fresh result."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Новая конфигурация и сохранение прежних функций",
+            "en": "New configuration and retained functionality"
+          },
+          "text": {
+            "ru": "Приёмка изменения должна учитывать не только новую функцию, ради которой выполнялось изменение, но и прежние обязательные функции. Регрессия возникает, когда после изменения перестаёт выполняться ранее соблюдавшееся требование. Она отличается от новой функции, которая ещё не была реализована. Для различения нужны исходные результаты и перечень требований, действующих в обоих состояниях.\n \nНапример, в учебном сервисе отчёт формируется каждый день и доступен для последующего просмотра. Изменение переносит время формирования на более ранний час. После изменения проверка подтверждает новое расписание, но не содержит сведений о доступности вчерашних отчётов. Это пробел в приёмке: проверка нового расписания не подтверждает сохранение предыдущей функции. Если выяснится, что прежние отчёты действительно доступны на условиях контракта, требование будет подтверждено отдельным результатом. Пока его нет, сохраняется неопределённость.\n \nПолезно составить матрицу из требований и этапов: исходная проверка, запланированное изменение, результат после изменения. Для неизменяемых требований сравнивают поведение, для изменяемых — соответствие новому утверждённому критерию. Например, более раннее время формирования не является дефектом, если это и было целью.\n \nДоказательство успешного восстановления также должно относиться к требуемой функции, а не только к положительному статусу задачи. В практических карточках учитывайте версию конфигурации и время наблюдения каждого результата. Если два результата относятся к разным средам или разным данным, их сравнение требует дополнительных обоснований.",
+            "en": "Change acceptance must cover not only the new function motivating the change, but also previously mandatory functions. A regression occurs when a previously satisfied requirement stops being satisfied after a change. It differs from a new function that has never been implemented. Distinguishing the two requires baseline results and requirements applicable in both states.\n \nFor example, a learning service generates reports every day and makes them available for subsequent viewing. A change moves report generation to an earlier hour. Afterward, a check verifies the new schedule but supplies no evidence about access to yesterday's reports. This is an acceptance gap: verifying the new schedule does not demonstrate preservation of previous functionality. If former reports are shown to remain available according to their contract, the requirement receives independent confirmation. Until then it remains uncertain.\n \nA useful matrix lists requirements and stages: baseline verification, planned change, and post-change outcome. For unchanged requirements compare behavior; for changed requirements check agreement with the newly approved criterion. For instance, an earlier generation time is not a defect if that was the purpose.\n \nEvidence of successful recovery must also relate to the required function, not just a positive task state. Practice cards should identify configuration version and observation time for each outcome. If outcomes relate to different environments or datasets, comparison requires additional justification."
           }
         },
         {

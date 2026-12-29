@@ -1,0 +1,198 @@
+{
+  "id": "devsecops-release-gate",
+  "role": "devsecops-engineer",
+  "title": {
+    "ru": "Контроль выпуска сервиса",
+    "en": "Service release gate"
+  },
+  "brief": {
+    "ru": "В репозитории готов релиз. У вас отчёты CI, сведения о зависимостях и исключениях. Определите, какие проблемы действительно блокируют выпуск, и какие проверки нужны после исправления.",
+    "en": "A service release is ready for review. You have CI reports, dependencies and exceptions. Identify actual blockers and required verification after correction."
+  },
+  "minutes": 55,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "ci",
+      "label": {
+        "ru": "Отчёт CI",
+        "en": "CI output"
+      },
+      "content": "BUILD OK\nUNIT 52/52\nSBOM OK\nPOLICY FAIL\nPROVENANCE FAIL"
+    },
+    {
+      "id": "E02",
+      "kind": "sbom",
+      "label": {
+        "ru": "Ведомость компонентов",
+        "en": "SBOM"
+      },
+      "content": "lib-core 3.2 owner=TEAM-A\nlib-render 1.4 owner=TEAM-B\nlib-parse 2.9 owner=TEAM-A"
+    },
+    {
+      "id": "E03",
+      "kind": "findings",
+      "label": {
+        "ru": "Результаты проверки",
+        "en": "Findings"
+      },
+      "content": "V-101 lib-render severity=high state=open\nV-102 lib-core severity=medium state=open\nV-103 lib-parse severity=low state=fixed"
+    },
+    {
+      "id": "E04",
+      "kind": "exceptions",
+      "label": {
+        "ru": "Исключения",
+        "en": "Exceptions"
+      },
+      "content": "EX-7 V-102 valid until 2027-01-15\nEX-8 V-101 expired 2026-12-20"
+    },
+    {
+      "id": "E05",
+      "kind": "policy",
+      "label": {
+        "ru": "Политика релиза",
+        "en": "Release policy"
+      },
+      "content": "P1 open high without valid exception blocks\nP2 build provenance verified required\nP3 fixed items do not block"
+    },
+    {
+      "id": "E06",
+      "kind": "proof",
+      "label": {
+        "ru": "Происхождение сборки",
+        "en": "Build provenance"
+      },
+      "content": "artifact digest matches manifest; signer not in approved registry; verification state=FAIL"
+    },
+    {
+      "id": "E07",
+      "kind": "owner",
+      "label": {
+        "ru": "Команды",
+        "en": "Teams"
+      },
+      "content": "TEAM-A parser/core\nTEAM-B renderer\nREL-1 signing and release"
+    },
+    {
+      "id": "E08",
+      "kind": "calendar",
+      "label": {
+        "ru": "Дата релиза",
+        "en": "Release date"
+      },
+      "content": "2026-12-29; approval board 2026-12-30"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Доказательства",
+        "en": "Evidence"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID открытой проблемы высокого приоритета без действующего исключения.",
+            "en": "Enter the ID of the open high-priority issue without a valid exception."
+          },
+          "expected": "V-101",
+          "feedback": {
+            "ru": "Проверьте дату исключения, уровень и статус.",
+            "en": "Check exception expiry, severity and status."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие артефакты позволяют сверить находки, исключения и текущую дату? Укажите ровно 3 ID.",
+            "en": "Which artifacts allow cross-checking findings, exceptions and current date? Enter exactly 3 IDs."
+          },
+          "expected": "E03,E04,E08",
+          "feedback": {
+            "ru": "Для проверки срока нужен календарь выпуска.",
+            "en": "Release date is required for expiry checks."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Контроль выпуска",
+        "en": "Release control"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько различных правил политики блокируют выпуск?",
+            "en": "How many distinct policy rules block release?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "Одна проблема зависимости и одна проблема доверия к сборке.",
+            "en": "One dependency issue and one provenance issue."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой код правила относится к подтверждению происхождения сборки?",
+            "en": "Which rule code concerns verification of build provenance?"
+          },
+          "expected": "P2",
+          "feedback": {
+            "ru": "Совпадение дайджеста не подтверждает доверенного подписанта.",
+            "en": "A digest match does not establish signer trust."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Ответственность",
+        "en": "Ownership"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какая команда отвечает за компонент lib-render?",
+            "en": "Which team owns the lib-render component?"
+          },
+          "expected": "TEAM-B",
+          "feedback": {
+            "ru": "Сверьте SBOM и реестр команд.",
+            "en": "Check the SBOM and team register."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID владельца операции подписания и релиза.",
+            "en": "Enter the owner ID for signing and release."
+          },
+          "expected": "REL-1",
+          "feedback": {
+            "ru": "Отделите владельца компонента от ответственного за выпуск.",
+            "en": "Separate component owner from release owner."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Зафиксируйте решение о выпуске, два блокирующих условия, владельцев, исправление и повторные проверки.",
+    "en": "Record release decision, two blockers, owners, remediation and rerun checks."
+  }
+}

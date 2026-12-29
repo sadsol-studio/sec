@@ -1,0 +1,248 @@
+{
+  "arch-context": [
+    {
+      "title": {
+        "ru": "Ревью уведомлений пункта проката",
+        "en": "Rental notification architecture review"
+      },
+      "brief": {
+        "ru": "Учебный пункт проката: client в public, booking-api в app, record-store в data, reminder-service в external, metrics в app. Связи F1 client→booking-api, F2 booking-api→record-store, F3 booking-api→reminder-service, F4 booking-api→metrics. Изменяется F3, владелец reminder-service — поставщик, владелец API — группа приложения. Технический отчёт ещё не объясняет владельца данных для F3.",
+        "en": "Fictional rental: client public, booking-api app, record-store data, reminder-service external, metrics app. Flows F1 client→booking-api, F2 booking-api→record-store, F3 booking-api→reminder-service, F4 booking-api→metrics. F3 changes; reminder-service owned by provider, API by app team. Data accountability for F3 unrecorded."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите ID всех известных межзонных потоков.",
+            "en": "Enter IDs of all known cross-zone flows."
+          },
+          "expected": "F1,F2,F3",
+          "explanation": {
+            "ru": "F4 относится к одной зоне app.",
+            "en": "F4 stays within app."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "written",
+          "prompt": {
+            "ru": "Запишите три вопроса к владельцам F3 перед согласованием.",
+            "en": "Write three owner questions before approving F3 change."
+          },
+          "explanation": {
+            "ru": "Рубрика: какие данные и зачем передаются, кто отвечает за их обработку, какой контроль и результат подтверждают допустимость передачи. Не придумывать отсутствующего владельца.",
+            "en": "Rubric: which data and purpose, who is accountable, and what evidence verifies the control. Do not invent the missing owner."
+          },
+          "id": "answer-2"
+        }
+      ],
+      "id": "arch-context-applied-1"
+    }
+  ],
+  "arch-properties": [
+    {
+      "title": {
+        "ru": "Приёмка разрешений библиотеки",
+        "en": "Library permission acceptance"
+      },
+      "brief": {
+        "ru": "Правило учебной библиотеки: librarian читает и меняет возвраты своего филиала; assistant читает своего филиала; другие операции закрыты. Тесты T1 librarian update same=allow; T2 assistant update same=allow; T3 librarian read other=deny; T4 assistant read same=deny. Наблюдения после знака равенства.",
+        "en": "Fictional library policy: librarian may read/update own-branch returns; assistant may read own branch; other operations denied. Tests T1 librarian update same=allow; T2 assistant update same=allow; T3 librarian read other=deny; T4 assistant read same=deny. Values after = are observed."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "ID всех расхождений с ожидаемым результатом.",
+            "en": "IDs of all mismatches against expected results."
+          },
+          "expected": "T2,T4",
+          "explanation": {
+            "ru": "T2 избыточное разрешение, T4 ошибочный отказ.",
+            "en": "T2 excess grant, T4 unexpected denial."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID наблюдения, где правильный запрет проверен.",
+            "en": "ID with correctly observed forbidden operation."
+          },
+          "expected": "T3",
+          "explanation": {
+            "ru": "Библиотекарь другого филиала должен получить отказ.",
+            "en": "Librarian must be denied outside own branch."
+          },
+          "id": "answer-2"
+        }
+      ],
+      "id": "arch-properties-applied-1"
+    }
+  ],
+  "arch-reliability": [
+    {
+      "title": {
+        "ru": "Решения после отказа планировщика",
+        "en": "Scheduler outage behavior review"
+      },
+      "brief": {
+        "ru": "Требования: после отказа планировщика статус pending до подтверждения; RTO ≤30, RPO ≤4 (минуты). Наблюдения C1 status=pending; C2 повторный запрос status=confirmed без результатов расписания; C3 восстановление 29; C4 подтверждено состояние на 5 минут раньше события.",
+        "en": "Requirements: after scheduler failure, pending until confirmed; RTO ≤30 and RPO ≤4 minutes. C1 status=pending; C2 retry status=confirmed without timetable result; C3 restore 29; C4 verified data state 5 minutes before event."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "ID известных невыполненных свойств.",
+            "en": "IDs of confirmed unmet properties."
+          },
+          "expected": "C2,C4",
+          "explanation": {
+            "ru": "C2 ложно подтверждает, C4 превышает RPO.",
+            "en": "C2 false confirmation, C4 exceeds RPO."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько минут превышено условие допустимой потери?",
+            "en": "How many minutes over the loss limit?"
+          },
+          "expected": "1",
+          "explanation": {
+            "ru": "5−4=1.",
+            "en": "5−4=1."
+          },
+          "id": "answer-2"
+        },
+        {
+          "kind": "written",
+          "prompt": {
+            "ru": "Охарактеризуйте итоговую готовность.",
+            "en": "Describe overall readiness."
+          },
+          "explanation": {
+            "ru": "Рубрика: C1 и C3 соответствуют, C2 и C4 требуют исправления; повторно проверить статус и состояние данных. Числовой RTO не заменяет проверку функции.",
+            "en": "Rubric: C1/C3 meet goals, C2/C4 need remediation and retest of status/data state. RTO does not replace functional verification."
+          },
+          "id": "answer-3"
+        }
+      ],
+      "id": "arch-reliability-applied-1"
+    }
+  ],
+  "arch-decisions": [
+    {
+      "title": {
+        "ru": "Выбор защищённого хранилища заказов",
+        "en": "Review architecture options for order records"
+      },
+      "brief": {
+        "ru": "Требования разделения филиалов и восстановления обязательны. A split-store: verified/UNKNOWN, cost=6, support=4; B shared-store: verified/verified, cost=4, support=9; C managed-store: verified/verified, cost=7, support=5; D legacy: fail/verified, cost=1, support=2. Сначала исключить обязательные неизвестные и fail, затем сравнить стоимость при предпочтении меньшей цены.",
+        "en": "Branch isolation and restore are mandatory. A split-store verified/UNKNOWN, cost=6, support=4; B shared-store verified/verified, cost=4, support=9; C managed-store verified/verified, cost=7, support=5; D legacy fail/verified, cost=1, support=2. Exclude mandatory unknown/fail, then compare cost with lower preferred."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "ID допустимых вариантов.",
+            "en": "IDs of eligible options."
+          },
+          "expected": "B,C",
+          "explanation": {
+            "ru": "У B и C оба обязательных свойства подтверждены.",
+            "en": "Both mandatory properties verified for B/C."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID наиболее дешёвого из допустимых.",
+            "en": "ID of lowest-cost eligible option."
+          },
+          "expected": "B",
+          "explanation": {
+            "ru": "4<7.",
+            "en": "4<7."
+          },
+          "id": "answer-2"
+        },
+        {
+          "kind": "written",
+          "prompt": {
+            "ru": "Какой компромисс должен быть отражён в ADR B?",
+            "en": "What tradeoff belongs in the ADR for choosing B?"
+          },
+          "explanation": {
+            "ru": "Рубрика: B дешевле, но обслуживание 9 против 5 у C; записать последствия, владельца и критерий пересмотра.",
+            "en": "Rubric: B cheaper but support effort 9 vs C 5; note consequence, owner and revisit trigger."
+          },
+          "id": "answer-3"
+        }
+      ],
+      "id": "arch-decisions-applied-1"
+    }
+  ],
+  "arch-evidence": [
+    {
+      "title": {
+        "ru": "Матрица допуска нового выпуска",
+        "en": "New release acceptance matrix"
+      },
+      "brief": {
+        "ru": "Версия 5.2.0: R1 mandatory isolation T1 PASS,T2 PASS; R2 mandatory status T3 FAIL,T4 PASS; R3 mandatory restore T5 UNKNOWN,T6 PASS; R4 optional wording T7 FAIL. Политика: mandatory PASS только если все проверки требования PASS; найденный FAIL — fail, иначе неполные — unknown. ACCEPT лишь все mandatory PASS, DEFER иначе.",
+        "en": "Version 5.2.0: R1 mandatory isolation T1 PASS,T2 PASS; R2 mandatory status T3 FAIL,T4 PASS; R3 mandatory restore T5 UNKNOWN,T6 PASS; R4 optional wording T7 FAIL. Requirement passes only with all checks PASS; known FAIL fails, otherwise missing result unknown. ACCEPT for all mandatory PASS, DEFER otherwise."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения выпуска.",
+            "en": "Release decision code."
+          },
+          "expected": "DEFER",
+          "explanation": {
+            "ru": "R2 FAIL и R3 UNKNOWN блокируют подтверждение.",
+            "en": "R2 fails and R3 unknown blocks readiness."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "ID только обязательных требований, требующих доработки.",
+            "en": "IDs of only mandatory requirements needing work."
+          },
+          "expected": "R2,R3",
+          "explanation": {
+            "ru": "R4 необязательное, учитывается отдельно.",
+            "en": "R4 optional, tracked separately."
+          },
+          "id": "answer-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько обязательных требований полностью подтверждено?",
+            "en": "How many mandatory requirements are fully verified?"
+          },
+          "expected": "1",
+          "explanation": {
+            "ru": "Только R1.",
+            "en": "Only R1."
+          },
+          "id": "answer-3"
+        }
+      ],
+      "id": "arch-evidence-applied-1"
+    }
+  ]
+}

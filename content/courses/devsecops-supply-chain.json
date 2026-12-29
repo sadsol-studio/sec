@@ -98,7 +98,7 @@
         "ru": "Разберите фрагмент лекции о проверках в CI/CD; затем проследите прямые и транзитивные зависимости.",
         "en": "Review the CI/CD checks in the lecture, then trace direct and transitive dependencies."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [],
       "blocks": [
         {
@@ -179,6 +179,30 @@
           "text": {
             "ru": "Артефакт R7 должен включать base@1, ui@3 и зависимость utility@2. В ведомости сборки находятся base@1, ui@3 и utility@1, а четвёртая строка cache@4 неожиданна. Составьте три категории: подтверждено совпадение, версия не соответствует, компонент отсутствует или не заявлен. Проблема состоит в расхождении ожидаемого и фактического состава, а не автоматически в вредоносности каждого компонента. Для utility проверьте причину разрешения версии, для cache — связь с заявленной зависимостью. После согласованного изменения сформируйте новую ведомость, привязанную к новому артефакту.",
             "en": "Artifact R7 expects base@1, ui@3 and transitive utility@2. The build register contains base@1, ui@3, utility@1 and an unexpected cache@4. Categorize matching components, version mismatches and missing or unlisted components. The established issue is a composition discrepancy, not automatic evidence of maliciousness. Investigate why utility resolved differently and which expected dependency introduced cache. After the authorized change, produce a new inventory bound to the new artifact."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Полный идентификатор и связи компонентов",
+            "en": "Component identity and relationships"
+          },
+          "text": {
+            "ru": "Название библиотеки недостаточно для однозначного сравнения. Идентификатор компонента может включать экосистему пакетов, производителя, имя и версию; важно, чтобы сравниваемые записи относились к одной и той же системе обозначений. В учебном каталоге компоненты alpha:format@2 и beta:format@2 имеют похожие имена, но разные условные экосистемы. Если одна запись обновлена, это не говорит о другой. Для отчёта о составе используйте граф зависимостей: компонент A напрямую использует B, а B зависит от C. Тогда в ведомости фактической поставки следует ожидать все реально вошедшие элементы, в том числе C, а не увеличивать число компонентов за счёт повторной ссылки на тот же ID и версию. Исключение компонента из сборки нужно подтвердить актуальным составом исходного артефакта. В лаборатории сравните ожидаемую и предоставленную ведомости именно для выбранного выпуска. Отсутствующая запись — пробел или отклонение от требования, но она не доказывает, что библиотека вредоносна. При формировании задач отдельно отметьте владельцев уточнения и сохраните прежнюю версию каталога, чтобы отслеживать изменения.",
+            "en": "A library name alone is insufficient for unambiguous comparison. A component identity may include package ecosystem, producer, name and version, and comparisons should use consistent identifiers. In the training inventory alpha:format@2 and beta:format@2 have similar names but different fictional ecosystems; updating one says nothing about the other. Represent dependencies as a graph: A directly uses B, and B depends on C. The actual composition should account for all included elements, including C, without increasing component count for repeated references to the same ID and version. Removing a package from a build needs confirmation in the new artifact’s inventory. In the lab reconcile expected and supplied component records for the selected release. Missing entry is a gap or requirement mismatch, not proof of malware. Assign owners for clarification and retain earlier inventory versions so changes can be traced."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Область охвата ведомости и версия выпуска",
+            "en": "Inventory coverage and release version"
+          },
+          "text": {
+            "ru": "Ведомость состава полезна только при ясном определении того, что в неё включено. В разных процессах могут составлять ведомость исходного проекта, среды сборки и готового приложения. Эти перечни частично пересекаются, но решают разные задачи. Инструмент, использованный исключительно для подготовки документации, не обязательно входит в поставляемый компонент. А библиотека, включённая в готовый продукт, может быть результатом транзитивной зависимости и не упоминаться в исходном списке прямых зависимостей.\n \nПредставим учебный продукт, поставляющий отчётную программу и готовую справку. Для создания справки используется редактор E, для программы — библиотека P, а P использует библиотеку Q. В ведомости среды сборки могут фигурировать E, P и Q. В ведомости готового приложения E может отсутствовать, если редактор не включается в поставку. Отсутствие E во второй ведомости не означает ошибку, когда границы охвата определены именно так. Однако отсутствие Q требует уточнения, если готовая программа действительно включает её.\n \nОбновление ведомости должно быть связано с конкретной версией продукта. Одно имя проекта не позволяет отличить два выпуска с разными зависимостями. Указывайте идентификатор артефакта, версию ведомости, момент формирования и определение охвата. Если сравниваются два списка разных типов, сначала объясните различия области охвата, затем анализируйте состав.\n \nВ практике проверяйте отдельные свойства: присутствие записи, совпадение версии, связь с артефактом и полноту требуемого охвата. Не делайте вывод о составе всего приложения только по одному перечню прямых зависимостей.",
+            "en": "A composition inventory is useful only when it defines what is included. Different processes may produce an inventory of source projects, build environments, and released applications. These lists overlap but serve distinct purposes. A tool used exclusively to prepare documentation need not belong to the delivered component. Conversely, a library included in a completed product may arrive through a transitive dependency and be absent from the original direct dependency list.\n \nImagine a learning product delivering a reporting application and finished documentation. Producing the documentation uses editor E, the application uses library P, and P depends on Q. A build environment inventory may include E, P, and Q. A delivered application inventory may omit E if the editor is not shipped. Absence of E from the second inventory does not indicate an error when coverage is defined that way. However, absence of Q needs clarification if it is actually included in the finished application.\n \nAn updated inventory must be associated with a concrete product release. One project name cannot distinguish two releases with different dependencies. Record artifact identity, inventory version, creation time, and coverage definition. When comparing lists of different types, explain coverage differences before analyzing composition.\n \nIn practice check independent properties: presence of a record, matching version, artifact association, and completeness of required coverage. Do not draw conclusions about the entire application from one list of direct dependencies."
           }
         },
         {
@@ -373,7 +397,7 @@
         "ru": "Разберите доказательства сборки и решите, можно ли доверять поставляемой версии.",
         "en": "Review build evidence and determine whether a supplied release is trustworthy."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "supply-sbom"
       ],
@@ -456,6 +480,30 @@
           "text": {
             "ru": "Релиз R1 содержит подтверждение, что хеш H1 совпадает, аттестация сборки относится к commit C1 и утверждённой среде, а проверка подписи проходит. Для R2 хеш H2 иной, но в отчёте указан прежний C1 и аттестация от R1. Нельзя использовать подтверждение R1 как автоматическое разрешение R2. Зафиксируйте четыре поля: артефакт, версия исходников, доверенная сборка, результат проверки подписи и соответствия. Если неизвестно, какая версия действительно проверялась, статус остаётся открытым до нового подтверждения. Это правило защищает качество выпуска независимо от конкретной CI-системы.",
             "en": "Release R1 has matching hash H1, build attestation tied to commit C1 and an approved build environment, and a verified signature. R2 has a different hash H2, but the report refers to old C1 and the attestation from R1. R1 evidence must not automatically authorize R2. Record artifact, source version, trusted build information, signature status and artifact correspondence. If the checked version is unknown, keep the decision open pending new evidence. This rule supports release integrity independently of the chosen CI product."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Связь исходников, исполнителя и результата проверки",
+            "en": "Link source, builder and verification outcome"
+          },
+          "text": {
+            "ru": "Для проверки происхождения полезно требовать отдельные исходные поля: идентификатор результата, идентификатор исходного снимка, идентичность сборщика и описание согласованных входов. Подтверждение подписи означает успешную проверку относительно определённого доверенного ключа, а доверие к самому ключу задаётся независимо правилами команды. Не путайте наличие строки «signed» в отчёте и предоставленное свидетельство успешно выполненной проверки. В вымышленной ведомости артефакт X имеет хеш H1 и связан с исходником C1; документ D1 относится к X/H1 и утверждённому сборщику. Пакет Y имеет иной H2, но ему ошибочно приписан D1. Подпись D1 может оставаться корректной для исходного объекта, однако это не связывает её с Y. Для нового кандидата уточните ожидаемую идентичность, соответствие аттестации и результат проверки подписи; отсутствие одного показателя формулируйте как неподтверждённое свойство. В кейсе отдельно анализируйте зелёный функциональный тест: он сообщает о поведении проверенного объекта, но не заменяет свидетельство происхождения. Сохраняйте эти поля рядом с идентификатором конкретного релиза.",
+            "en": "For provenance verification require distinct fields: output identity, source-snapshot identity, builder identity and approved-input description. Passing signature verification means successful checking against a particular trusted key; trust in that key is independently set by team policy. Do not confuse a “signed” label in a report with evidence of successful verification. In a fictional ledger, artifact X has H1 linked to source C1; D1 refers to X/H1 and an approved builder. Package Y has another H2 but is mistakenly assigned D1. D1’s signature may remain valid for its original object without binding it to Y. For the new candidate confirm expected identity, attestation correspondence and signature-validation outcome; a missing field remains an unconfirmed property. In the case assess the green functional test separately: it describes behavior of the verified object but cannot replace provenance evidence. Preserve these fields alongside the exact release identity."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка цепочки свидетельств для поставки",
+            "en": "Reviewing the release evidence chain"
+          },
+          "text": {
+            "ru": "В цепочке поставки различаются происхождение исходных файлов, процесс преобразования и итоговый объект. Свидетельство об утверждённом исходном репозитории не заменяет свидетельство о конкретной сборке. Свидетельство о сборке, в свою очередь, не заменяет проверку назначения итогового объекта. При просмотре документов важно выявлять не только отдельные подтверждения, но и связь между ними.\n \nНапример, для вымышленного выпуска D7 представлены три карточки. Первая подтверждает согласование исходного снимка S2. Вторая описывает сборку артефакта A7 из S2. Третья сообщает о положительных тестах, но указывает артефакт A6 предыдущего выпуска. Первые две карточки образуют непрерывную связь источника и результата, однако третья относится к другому объекту. Поэтому положительный тест A6 не завершает приёмку A7, даже если оба выпуска имеют одинаковое название.\n \nЦифровое подтверждение подписи или иной механизм аутентичности свидетельства имеет собственную модель доверия. Успешная техническая проверка подписи связывает документ с определённой идентичностью в рамках этой модели, но не устанавливает, что содержание полностью соответствует политике. Если подписанный документ относится к устаревшему выпуску или не содержит требуемых полей, он остаётся недостаточным для текущего решения.\n \nВ практических сценариях указывайте идентификаторы на каждом переходе и отмечайте несогласованные звенья. При неизвестном источнике не следует самостоятельно назначать ожидаемое происхождение. Отсутствующее свидетельство требует отдельного уточнения, а не повторения вывода о другом объекте.",
+            "en": "A supply chain distinguishes source file origin, the transformation process, and the resulting object. Evidence of an approved source repository cannot replace evidence about a specific build. Build evidence in turn cannot replace verification of the intended output. During document review identify not only individual confirmations but also relationships between them.\n \nFor a fictional release D7, three cards are supplied. The first confirms approval of source snapshot S2. The second describes building artifact A7 from S2. The third reports successful tests but names artifact A6 from the preceding release. The first two cards establish a continuous source-to-output relationship, while the third concerns another object. Positive tests on A6 cannot complete acceptance of A7, even if both releases share a display name.\n \nDigital signature verification or another authenticity mechanism for evidence has its own trust model. Successful technical signature verification associates a document with an identity under that model but does not establish that its contents fully satisfy policy. If the signed document concerns an outdated release or lacks required fields, it remains insufficient for the current decision.\n \nIn practical scenarios identify objects at every transition and mark mismatched links. For unknown origin do not independently assign expected provenance. Missing evidence requires separate clarification instead of repeating the conclusion about another object. This keeps provenance, testing, and application readiness separate without losing their relationship."
           }
         },
         {
@@ -649,7 +697,7 @@
         "ru": "Выберите безопасную выдачу, учёт и отзыв служебных полномочий.",
         "en": "Choose secure issuance, accounting and revocation of service credentials."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "supply-provenance"
       ],
@@ -733,6 +781,30 @@
           "text": {
             "ru": "Учебный реестр содержит S1, предназначенный сервису чтения; S2 — задаче резервирования; S3 — старому сервису, который больше не используется. Определите владельца, допустимое назначение, срок, статус и подтверждение отзыва для каждой строки. Если S3 помечен «удалён» в документе, но фактический отзыв неизвестен, задача остаётся открытой. Если новый выпуск использует S2 для другой операции, следует уточнить полномочия, а не автоматически расширять их. Для приёмки нужны положительный случай разрешённого использования и подтверждение прекращения действия отозванных полномочий.",
             "en": "A fictional register contains S1 for a read service, S2 for a backup task and S3 for a discontinued component. Record owner, permitted purpose, lifetime, status and revocation evidence for each row. If S3 is marked deleted in documentation but actual revocation is unknown, it remains open. If a new release needs S2 for another operation, review its authority rather than automatically extending it. Acceptance needs evidence of valid authorized use and cessation of revoked access."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Инвентарь идентичностей и этапы перехода",
+            "en": "Identity inventory and transition phases"
+          },
+          "text": {
+            "ru": "Для каждого полномочия укажите потребителя, цель, время действия, способ подтверждения выдачи и способ подтверждения прекращения. Это инвентарь метаданных, а не каталог настоящих секретов. В вымышленной карточке перехода от S4 к S5 сначала имеется подтверждение работы разрешённого сервиса с S5, затем требуется запись о прекращении S4. Если второй результат неизвестен, переход ещё не завершён, хотя проверка S5 успешна. И наоборот, запись «S4 отозван» не подтверждает готовность нового потребителя без самостоятельной функциональной приёмки. Не храните значение S4 или S5 в журнале для сравнения — достаточно устойчивых идентификаторов и связей с разрешённой задачей. Отдельно отмечают плановую замену и ситуацию возможного раскрытия: при втором сценарии владелец действует по принятому регламенту реагирования, который может отличаться по порядку действий. В кейсе определите, какие две группы доказательств необходимы для окончательного статуса: разрешённый новый доступ и прекращение прежнего полномочия. Не подменяйте подтверждение отзыва удалением упоминания из видимого документа.",
+            "en": "For every grant record consumer, purpose, lifetime, evidence of issuance and evidence of termination. This is metadata inventory, not a catalog of actual secrets. In a fictional transition from S4 to S5 the authorized service is confirmed to work with S5; next a termination record for S4 is required. If the latter is unknown, the transition remains incomplete even though S5 passed. Conversely an S4-revoked record does not establish new service readiness without independent functional evidence. Do not store S4 or S5 values for comparison; stable identifiers and links to the approved task suffice. Distinguish routine replacement from possible disclosure: in the latter, an owner follows the adopted incident process, which may prescribe a different order. In the case identify the two evidence groups needed for final status: legitimate new access and termination of old authority. Do not substitute deleting a visible reference for confirmed revocation."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Плановый переход между полномочиями",
+            "en": "Planned transition between credentials"
+          },
+          "text": {
+            "ru": "Ротация полномочий — процесс, состоящий из нескольких согласованных состояний, а не просто дата обновления записи. Нужно определить прежнюю и новую запись, потребителя полномочий, допустимый интервал перехода и признаки успешного завершения. Необходимо предусмотреть ситуацию, когда новое значение выдано, но потребитель ещё не подтвердил готовность к переходу. Сам факт выдачи не означает, что сервис уже использует новые полномочия.\n \nПредставим вымышленную цепочку выпуска учебных документов. Секрет X сроком до 18:00 используется подтверждённой задачей доставки. Замена Y согласована с владельцем выпуска. В 16:00 зарегистрирована выдача Y, в 16:35 предоставлено подтверждение перехода потребителя, в 17:10 зарегистрирован отзыв X. При таком наборе событий имеется последовательность выдачи, перехода и прекращения прежних полномочий. Если отметка отзыва отсутствует, переход потребителя не доказывает завершение всех стадий. Если же отметка перехода отсутствует, отзыв без отдельного подтверждения может повлиять на функцию; состояние следует передать владельцу решения для уточнения.\n \nИнвентарь полномочий должен отражать назначения и исторические связи, но не содержать самих секретов. Для анализа временных последовательностей достаточно согласованных идентификаторов событий и записей. Срок действия указывается с временной зоной, особенно когда участники находятся в разных часовых поясах.\n \nВ практической ведомости различайте запланированную дату, наблюдаемое событие и подтверждённое решение. Сопоставляйте их с одной и той же записью и потребителем. Не подставляйте фактическое время из строки плана, если событие не подтверждено.",
+            "en": "Credential rotation is a sequence of agreed states rather than merely an update date. Define former and replacement records, credential consumer, acceptable transition interval, and successful completion criteria. Account for issuance of a new value before the consumer confirms readiness to transition. Issuance alone does not demonstrate that the service is using replacement credentials.\n \nImagine a fictional educational document release chain. Secret X is valid until 18:00 and supports a confirmed delivery task. Replacement Y is agreed with the release owner. At 16:00 issuance of Y is recorded, at 16:35 the consumer transition is confirmed, and at 17:10 revocation of X is recorded. These events describe issuance, transition, and withdrawal of former privileges. If revocation evidence is absent, consumer transition does not establish completion of all stages. If transition evidence is absent, withdrawal without separate confirmation may affect functionality; escalate that uncertainty to the decision owner for clarification.\n \nAn authorization inventory should represent purposes and historical relationships without containing actual secrets. Agreed identifiers for records and events suffice for temporal analysis. Include timezone in validity timestamps, especially when participants operate in different timezones.\n \nIn practical review distinguish scheduled dates, observed events, and confirmed decisions. Associate them with the same record and consumer. Do not substitute an actual timestamp from a plan line unless the event is confirmed. These distinctions make an incomplete rotation visible without exposing any credential material."
           }
         },
         {
@@ -926,7 +998,7 @@
         "ru": "Оцените применимость уведомления и подготовьте защитные регрессии для обновления.",
         "en": "Assess advisory applicability and prepare defensive regression checks for an update."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "supply-secret-lifecycle"
       ],
@@ -1018,6 +1090,30 @@
           "text": {
             "ru": "Учебному приложению нужно обновить parser с версии 2 до 3. Он используется при импорте данных и формировании отчёта. В приёмочной ведомости: обычный документ импортируется, некорректный формат корректно отклоняется, отчёт сохраняет значения, версия parser соответствует ожидаемой, артефакт привязан к доказательству. Если первые три строки PASS, но версия артефакта UNKNOWN, полный выпуск не подтверждён. При отказе законной операции требуется расследование регрессии. Оператор предоставляет ведомость, понятный план возврата и условия повторной проверки; к выпуску допускается только согласованный конкретный артефакт.",
             "en": "A fictional application needs parser version 2 upgraded to 3. Both data import and report generation depend on it. The acceptance register checks normal import, proper rejection of invalid format, preservation of report values, expected parser version and artifact evidence. If the first three pass but the artifact version is UNKNOWN, release is not confirmed. A legitimate operation failure needs regression review. Provide the register, rollback plan and revalidation conditions; the release decision applies to the approved specific artifact."
+          }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Область применимости уведомления и контроль регрессий",
+            "en": "Advisory applicability and regressions"
+          },
+          "text": {
+            "ru": "При поступлении уведомления о проблеме в условной библиотеке catalog@2 сначала сопоставьте его с фактическим составом развернутого продукта. Если текущая ветка уже содержит catalog@3, это не доказывает, что рабочая поставка обновлена. Уведомление может зависеть от конкретного диапазона версий и условий использования; недостающие уточнения фиксируют отдельно. Команда согласовывает выбранную редакцию и создаёт новый кандидат. Приёмка фиксирует точный состав нового артефакта и конкретные положительные и отрицательные проверки функций, использующих зависимость. Допустим, candidate H2 содержит catalog@3, но проверка формирования отчёта возвращает неверное число строк: целевая версия библиотеки достигнута, однако функциональный контракт нарушен. Отказ этой функции требует отдельного исправления и повторной проверки. Если следующий результат относится к старому H1, он не подтверждает H2. В кейсе формулируйте закрытие задачи по конкретному артефакту: подтверждено нужное исправление, обязательные функции сохранены, состав поставки актуален, неопределённые обстоятельства переданы владельцу. Не объявляйте всю цепочку поставки безопасной на основании одной обновлённой зависимости.",
+            "en": "When an advisory about fictional catalog@2 arrives, first compare it with the deployed product’s actual inventory. A current source branch containing catalog@3 does not prove production has been updated. An advisory may depend on a version range and usage conditions; document unresolved details separately. The team agrees a target revision and prepares a new candidate. Acceptance identifies exact composition and positive/negative checks of functions that use the dependency. Suppose candidate H2 contains catalog@3 but report generation returns the wrong row count: the target library version is present, but a functional contract is broken. This requires its own remediation and retest. A later outcome for old H1 does not establish H2. In the case state closure against a concrete artifact: targeted remediation confirmed, required functions preserved, composition current and uncertainties assigned. Do not declare the entire supply chain safe because one dependency was updated."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Совместимость обновления и свидетельства завершения",
+            "en": "Update compatibility and completion evidence"
+          },
+          "text": {
+            "ru": "Исправление состава требует рассматривать выбранное обновление как обычное изменение программной системы со своими условиями приёмки. Решение зависит не только от наличия исправленной версии, но и от совместимости с используемыми интерфейсами, форматом данных и поддерживаемыми платформами. Поставщик может предложить несколько поддерживаемых ветвей обновлений. Выбор между ними определяется требованиями проекта и подтверждёнными сведениями о применимости уведомления.\n \nПример: учебный сервис использует библиотеку L версии 1.4 для чтения отчётов установленного формата. Для версии 1.4 выпущено уведомление; в предоставленных данных обозначены исправленные версии 1.5 и 2.0. Вторая меняет формат результата, а первая сохраняет прежний интерфейс. Оба варианта могут удовлетворять критерию уведомления, но требуют разных проверок совместимости. Если команда выбирает 1.5, необходимо подтвердить состав новой поставки и прежние функции чтения. Если выбирает 2.0, дополнительная задача состоит в согласовании нового формата с потребителями результата. Наличие исправленной версии само по себе не выбирает подходящий путь.\n \nПосле обновления полезно сравнить новую ведомость со старой по идентификаторам компонентов. Это позволяет увидеть изменения транзитивного состава и выявить необходимость дополнительных проверок. При этом совпадение новой версии библиотеки с требованием не означает, что обновление действительно развернуто во всех заявленных средах.\n \nВ практических карточках разделяйте решение об изменении, наличие проверенного артефакта и подтверждение соответствующего состояния целевой среды. Завершайте запись только в пределах подтверждённого охвата, оставляя неизвестные среды отдельными пунктами.",
+            "en": "Composition remediation treats an update as a normal software system change with its own acceptance criteria. Decisions depend not only on availability of a corrected version, but also on compatibility with interfaces, data formats, and supported platforms. A supplier may provide multiple supported update branches. Choosing between them depends on project requirements and verified advisory applicability information.\n \nFor example, a learning service uses library L version 1.4 to read reports of an agreed format. An advisory names version 1.4 and supplied evidence identifies corrected versions 1.5 and 2.0. The second changes output format, while the first retains the previous interface. Both may meet the advisory criterion but require different compatibility checks. If the team selects 1.5, verify composition of the new delivery and former reading functions. If selecting 2.0, an additional task is agreement on the new format with output consumers. The presence of a corrected version does not by itself choose the appropriate path.\n \nAfter updating, compare the new inventory with the old by component identifiers. This reveals changes to transitive composition and potential need for additional checks. Nevertheless, a new library version matching the requirement does not establish deployment in all declared environments.\n \nIn practice records distinguish the change decision, availability of a verified artifact, and confirmed state of the relevant environment. Close a record only within confirmed coverage, leaving unknown environments as separate items."
           }
         },
         {

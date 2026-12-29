@@ -1,0 +1,294 @@
+{
+  "id": "iam",
+  "role": "iam",
+  "title": {
+    "ru": "Ревизия доступа и план жизненного цикла",
+    "en": "Access review and lifecycle reconciliation"
+  },
+  "brief": {
+    "ru": "Вам поручено подготовить ревизию вымышленных аккаунтов внутреннего портала. Сверьте кадровые назначения и роли, отберите конфликты, проверьте временные полномочия, отличите утверждённый отзыв от подтверждённого исполнения. Итог — рекомендация по согласованию и повторному контролю, без изменения реальных прав.",
+    "en": "You are assigned an access review of fictional principals in an internal portal. Reconcile approved assignments and roles, identify conflicts, check temporary grants and distinguish approved revocation from verified execution. Produce a proposal and follow-up checks without changing real access."
+  },
+  "minutes": 75,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Поручение и правила",
+        "en": "Assignment and rules"
+      },
+      "content": "REVIEW IAM-024\nSnapshot: day20 minute30\nScope: all 5 fictional principals U01,U02,U03,U04,S01\nTarget roles for inactive principal = empty\nJoiner/Mover/Leaver (JML: intake, transfer, departure) plan: grant desired-current; revoke current-desired\nActive principals must have non-empty owner\nOnly calculate plans; no real access changes"
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Каталог ролей и SoD",
+        "en": "Role catalogue and separation of duties"
+      },
+      "content": "FIN-view: view approved finance records\nFIN-create: prepare reimbursement request\nFIN-approve: independently approve reimbursement\nOPS-view: read operations inventory\nOPS-update: maintain operations inventory\nAUTOMATION-report: generate build summary\nSoD conflict: FIN-create + FIN-approve in same principal\nTemporary grants: approved AND start <= now < end"
+    },
+    {
+      "id": "E03",
+      "kind": "directory",
+      "label": {
+        "ru": "Состояние цифровых идентичностей",
+        "en": "Identity inventory"
+      },
+      "content": "subject,active,type,owner\nU01,true,user,PeopleOps\nU02,true,user,Finance\nU03,false,user,PeopleOps\nU04,true,guest,\nS01,true,service,BuildOps"
+    },
+    {
+      "id": "E04",
+      "kind": "desired",
+      "label": {
+        "ru": "Целевой каталог на основании назначений",
+        "en": "Approved desired-role catalogue"
+      },
+      "content": "subject,desired_roles\nU01,OPS-view;OPS-update\nU02,FIN-view;FIN-create\nU03,FIN-view\nU04,OPS-view\nS01,AUTOMATION-report\nU03 stale role annotation: inactive status overrides it"
+    },
+    {
+      "id": "E05",
+      "kind": "observed",
+      "label": {
+        "ru": "Наблюдаемые назначения на момент снимка",
+        "en": "Observed assignments at snapshot"
+      },
+      "content": "subject,current_roles\nU01,FIN-view;OPS-view\nU02,FIN-view;FIN-create;FIN-approve\nU03,FIN-view;OPS-view\nU04,OPS-view\nS01,AUTOMATION-report"
+    },
+    {
+      "id": "E06",
+      "kind": "temporary",
+      "label": {
+        "ru": "Реестр временных полномочий",
+        "en": "Temporary grant register"
+      },
+      "content": "grant,subject,role,start,end,approved\nTG01,U01,OPS-update,25,40,true\nTG02,U02,FIN-approve,15,30,true\nTG03,U04,OPS-update,20,40,false\nTG04,S01,AUTOMATION-report,30,50,true\nTG05,U02,FIN-create,35,50,true\nCurrent minute: 30\nApproval of a temporary grant does not prove execution. E05 is the source of observed roles."
+    },
+    {
+      "id": "E07",
+      "kind": "decisions",
+      "label": {
+        "ru": "Журнал завершённой ревизии",
+        "en": "Review decision log"
+      },
+      "content": "grant_id,subject,role,decision,review_until_day\nG01,U01,FIN-view,remove,20\nG02,U02,FIN-approve,remove,20\nG03,U03,FIN-view,remove,20\nG04,U04,OPS-view,pending,22\nG05,S01,AUTOMATION-report,keep,19"
+    },
+    {
+      "id": "E08",
+      "kind": "verification",
+      "label": {
+        "ru": "Повторная сверка исполнения решений",
+        "en": "Follow-up execution snapshot"
+      },
+      "content": "grant_id,observed_active\nG01,true\nG02,false\nG03,false\nG04,true\nG05,true\nFor this snapshot review day=20 and keep expiry is inclusive"
+    },
+    {
+      "id": "E09",
+      "kind": "proposal",
+      "label": {
+        "ru": "Варианты отчёта для владельца",
+        "en": "Owner handoff proposals"
+      },
+      "content": "P01: present desired-vs-observed differences at initial snapshot, owner gap, invalid temporary grants and SoD; distinguish follow-up evidence; require approval and verify before closure\nP02: classify all remove decisions as executed, irrespective of new evidence\nP03: grant approval role to every Finance account without a new review\nP04: suppress the unowned guest because its requested role looks ordinary"
+    },
+    {
+      "id": "E10",
+      "kind": "note",
+      "label": {
+        "ru": "Различие снимков и границы",
+        "en": "Snapshot and scope note"
+      },
+      "content": "Initial snapshot E05 precedes new execution snapshot E08\nE08 validates only listed reviewed grant IDs, not all identity access\nMissing owner requires assignment through governance; absence is not automatic instruction to delete account\nTechnical evidence IDs retained; no account credentials in dataset"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Сверка жизненного цикла",
+        "en": "Lifecycle reconciliation"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько новых назначений всего требуется в первоначальном плане JML по E01, E03, E04, E05? Считайте роли, не пользователей.",
+            "en": "How many individual role grants are required by the initial JML reconciliation using E01, E03, E04 and E05?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "Только OPS-update для U01; желаемые права неактивного U03 пусты.",
+            "en": "Only OPS-update for U01; inactive U03 has an empty desired set."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько существующих назначений требуется отозвать по первоначальному плану JML?",
+            "en": "How many existing individual role grants should be proposed for revocation in the initial JML plan?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "U01 — FIN-view, U02 — FIN-approve, U03 — FIN-view и OPS-view.",
+            "en": "U01 FIN-view, U02 FIN-approve, U03 FIN-view and OPS-view."
+          }
+        },
+        {
+          "id": "s1-3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID активного субъекта, для которого отсутствует владелец.",
+            "en": "Enter the active principal ID with missing ownership."
+          },
+          "expected": "U04",
+          "feedback": {
+            "ru": "U04 — активный guest, но поле owner пусто.",
+            "en": "U04 is an active guest whose owner field is empty."
+          }
+        },
+        {
+          "id": "s1-4",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите ровно три таблицы исходных данных для расчёта плана JML: статус субъекта, цель и наблюдаемые роли. Укажите ровно 3 ID.",
+            "en": "Select exactly three source tables needed to calculate the JML plan: principal status, desired roles, observed roles. Enter exactly 3 IDs."
+          },
+          "expected": "E03,E04,E05",
+          "feedback": {
+            "ru": "Каталог статусов, целевая и наблюдаемая таблицы составляют вход для расчёта.",
+            "en": "Identity status, target and observed tables are calculation inputs."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Временные права и несовместимые роли",
+        "en": "Temporary privileges and conflicting roles"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей временных полномочий в E06 недействительны в момент 30?",
+            "en": "How many temporary grant records in E06 are invalid at minute 30?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "TG02 истёк, TG03 не согласован, TG05 ещё не начался. TG01 и TG04 действуют.",
+            "en": "TG02 expired, TG03 lacks approval, TG05 has not started. TG01 and TG04 are active."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID субъекта, нарушающего SoD по первоначальному снимку E05 и правилу E02.",
+            "en": "Enter the principal violating SoD under initial snapshot E05 and policy E02."
+          },
+          "expected": "U02",
+          "feedback": {
+            "ru": "У U02 одновременно FIN-create и FIN-approve.",
+            "en": "U02 holds both FIN-create and FIN-approve."
+          }
+        },
+        {
+          "id": "s2-3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID временного назначения, действие которого начинается ровно на минуте снимка и которое согласовано.",
+            "en": "Enter the approved temporary grant whose validity begins exactly at the snapshot minute."
+          },
+          "expected": "TG04",
+          "feedback": {
+            "ru": "Начало 30 включено; end=50, approved=true.",
+            "en": "Start 30 is included; end=50 and approved=true."
+          }
+        },
+        {
+          "id": "s2-4",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Два документа, достаточные для первоначальной проверки несовместимых ролей: правило конфликта и текущий снимок. Укажите ровно 2 ID.",
+            "en": "Select the two documents sufficient for checking the initial role conflict: rule and current snapshot. Enter exactly 2 IDs."
+          },
+          "expected": "E02,E05",
+          "feedback": {
+            "ru": "Роль и конфликт должны подтверждаться одной согласованной политикой и одним исходным снимком.",
+            "en": "The conflict and actual roles must be evaluated against the approved rule and one source snapshot."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Подтверждение изменений и передача",
+        "en": "Execution verification and handoff"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID назначения remove, всё ещё активного в повторном снимке.",
+            "en": "Enter the remove-approved grant ID still active in the follow-up snapshot."
+          },
+          "expected": "G01",
+          "feedback": {
+            "ru": "G01 имеет решение remove, но observed_active=true. G02 и G03 уже неактивны.",
+            "en": "G01 has a remove decision but remains active; G02 and G03 are inactive."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID назначения keep, требующего новой ревизии из-за истёкшего срока на день 20.",
+            "en": "Enter the keep-approved grant ID whose review expired by day 20."
+          },
+          "expected": "G05",
+          "feedback": {
+            "ru": "G05: keep до дня 19, активен в новом снимке.",
+            "en": "G05: keep through day 19 and active in the follow-up snapshot."
+          }
+        },
+        {
+          "id": "s3-3",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите два артефакта, необходимые для подтверждения исполнения remove: решение и новый снимок. Укажите ровно 2 ID.",
+            "en": "Select the two artifacts needed to verify remove execution: decision and new snapshot. Enter exactly 2 IDs."
+          },
+          "expected": "E07,E08",
+          "feedback": {
+            "ru": "Решение без повторной проверки не доказывает отзыв.",
+            "en": "A decision without follow-up does not prove revocation."
+          }
+        },
+        {
+          "id": "s3-4",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID предложения передачи, учитывающего все этапы и ограничения.",
+            "en": "Enter the handoff proposal ID that accounts for all phases and limitations."
+          },
+          "expected": "P01",
+          "feedback": {
+            "ru": "P01 разделяет наблюдение, план, подтверждение исполнения и следующий контроль.",
+            "en": "P01 separates observed state, plan, verified execution and follow-up."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Составьте отчёт ревизии: первоначальный план выдач и отзывов с количествами и IDs субъектов, пробелы владельцев, конфликт ролей, недействительные временные назначения с ID, очереди повторного контроля по результатам решений. Укажите, что новый снимок подтверждает только перечисленные назначения. Предложите владельцам проверку исполнения и новую ревизию; не выдавайте рекомендации за выполненное действие.",
+    "en": "Prepare an access review with the initial grant/revocation plan including counts and principal IDs, missing ownership, role conflict, invalid temporary grants by ID and follow-up queues based on review decisions. Explain that the new snapshot verifies only the listed grants. Propose owner-led execution verification and recertification; do not claim proposed changes have been executed."
+  }
+}

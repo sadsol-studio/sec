@@ -109,7 +109,7 @@
         "ru": "Проследите путь пакетов в лекции о коммутации, затем разберите, что можно узнать по уже собранным сводным записям.",
         "en": "Follow packet travel in the lecture on switching, then examine what already collected flow records can establish."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [],
       "blocks": [
         {
@@ -200,6 +200,30 @@
           "text": {
             "ru": "Коллектор A записал с 10:00 по 10:01 исходящие 8 пакетов и с 10:01 по 10:02 ещё 4 с той же пятиэлементной характеристикой. Две строки не обязательно означают две независимые операции приложения: это может быть разделение по окнам. Обратное направление с другой парой источника и назначения может относиться к тому же разговору. Сохраняйте исходные записи, направление и определение окна. При подсчёте числа уникальных соединений явно опишите ключ и его ограничения, а при подсчёте строк называйте результат количеством строк.",
             "en": "Collector A records eight outbound packets from 10:00 to 10:01 and four more from 10:01 to 10:02 with the same five-tuple. Two rows need not be independent application operations; they may reflect aggregation windows. The reverse direction may belong to the same conversation while swapping source and destination. Preserve original rows, direction and window definition. When counting unique connections, state the key and limitations. When counting rows, describe the result as a row count."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Сопоставимость двух источников наблюдения",
+            "en": "Comparability of two observation sources"
+          },
+          "text": {
+            "ru": "В предоставленном журнале G1 окно с 10:00 до 10:05 содержит 4 записи потока, а второй источник G2 на том же интервале содержит 7 записей. Это два известных результата, но прежде чем складывать их, разберите определения. G1 может агрегировать исходящее и обратное направления вместе, тогда как G2 записывает каждое направление отдельно. Кроме того, одна связь может быть разделена на интервалы времени. Поэтому 4+7=11 является числом строк двух отчётов, а не доказанным числом уникальных связей. Если источники не имеют общего идентификатора события, укажите, что однозначное устранение повторов не подтверждено. Для учебной сверки сохраните таблицу «источник, окно, правило агрегации, число строк, неполнота». Сравнивайте записи одного типа и не переносите результат фильтра одной точки на успешность операции приложения. Хорошая аналитическая сводка сохраняет эти ограничения рядом с числом, чтобы читатель не сделал из него более сильный вывод.",
+            "en": "In a supplied ledger, source G1 records four flow rows between 10:00 and 10:05, and G2 records seven during the same interval. Both values are known, but inspect definitions before adding them. G1 may aggregate outbound and return directions together while G2 records directions individually. A single interaction may also span multiple time windows. Thus 4+7=11 counts report rows, not proven unique interactions. Without a shared event identifier, state that reliable deduplication is unconfirmed. For training reconciliation retain source, window, aggregation rule, row count and completeness. Compare records of the same kind, and do not infer successful application operation from a filter decision at one point. A useful summary preserves those limitations next to the number so readers cannot reasonably infer a stronger conclusion."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Направление и временная семантика записи",
+            "en": "Direction and timestamp semantics"
+          },
+          "text": {
+            "ru": "Сводка потока может быть однонаправленной: отправленные и полученные пакеты учитываются в разных строках. Поэтому перестановка адресов источника и назначения меняет смысл записи. Двунаправленный формат может хранить оба счётчика в одной строке; перед объединением необходимо определить формат экспортёра. Начало и конец потока также отличаются от времени поступления записи в хранилище. Экспорт может происходить периодически, после закрытия окна или с задержкой доставки в систему аналитики.\n\nВ учебном наборе F1 содержит C→S, 900 байт, время начала 10:00:01, конца 10:00:03, время экспорта 10:00:30. F2 содержит S→C, 2500 байт, начало 10:00:02, конец 10:00:05, экспорт 10:00:31. Общий наблюдаемый объём в обоих направлениях равен 3400 байт, если окна и источники сопоставимы. Нельзя поместить эти данные исключительно в период 10:00:30–10:00:31, если анализируемое время относится к сетевому обмену. При составлении карточки указывайте, какой временной столбец выбран и являются ли направления отдельными.",
+            "en": "A flow summary can be unidirectional: sent and received packets are counted in separate rows. Swapping source and destination addresses therefore changes the record's meaning. A bidirectional format may hold both counters in a single row; establish the exporter format before combining data. Flow start and end times also differ from the timestamp when the record arrives in storage. Export can happen periodically, after the window closes, or after a delivery delay in the analytics system.\n\nIn a training dataset F1 contains C→S, 900 bytes, start 10:00:01, end 10:00:03, export 10:00:30. F2 contains S→C, 2500 bytes, start 10:00:02, end 10:00:05, export 10:00:31. Total observed volume in both directions is 3400 bytes if windows and sources are comparable. These records cannot be assigned solely to 10:00:30–10:00:31 when the analysis concerns actual network-exchange time. In a report specify which timestamp column was selected and whether directions are represented as separate entries."
           }
         },
         {
@@ -383,7 +407,7 @@
         "ru": "Используйте знания о пакетах и передаче, чтобы правильно агрегировать заранее собранные записи и не делать лишних выводов.",
         "en": "Apply packet and transmission concepts to aggregate supplied records without unsupported conclusions."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "network-flow-fields"
       ],
@@ -476,6 +500,30 @@
           "text": {
             "ru": "Коллектор фиксирует 600 кБ за 30 секунд и 1000 кБ за следующие 100 секунд. Первое окно имеет скорость 20 кБ/с, второе 10 кБ/с, хотя объём второго больше. Если третье окно содержит NULL вместо байтов, не включайте его как нулевой объём в среднюю скорость. Проверьте, что записи относятся к одному направлению и источнику, затем отдельно укажите пропуск измерения. Высокий объём не подтверждает нарушение сам по себе: ожидаемая резервная передача тоже создаёт трафик. Сопоставление со временем согласованного процесса уточняет интерпретацию.",
             "en": "A collector records 600 kB over 30 seconds and 1000 kB over the following 100 seconds. The first rate is 20 kB/s, the second 10 kB/s despite larger volume. If a third window contains NULL rather than bytes, do not treat it as zero in the average rate. Confirm that records concern the same collector and direction and report the missing measurement. High volume does not itself establish a violation: expected backup transfers also create traffic. Compare the observation against the approved process window."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Измеренная сумма и неполнота",
+            "en": "Measured sum and incomplete input"
+          },
+          "text": {
+            "ru": "Допустим, предоставлены четыре однородные учебные строки bytes: 2048, 1024, 0 и NULL. Сумма известных измерений равна 3072 байтам, то есть 3 KiB. Из четырёх строк числовое измерение имеют три. Нулевое значение учитывается как известное, тогда как NULL нужно отметить как пропуск. Поэтому средний известный объём на запись равен 3072/3 = 1024 байта, а не 3072/4 = 768 байт. Последний расчёт молча присвоил бы неизвестной строке нулевой объём. Даже вычислив среднее известных строк, нельзя представить его как точное среднее всех наблюдений без пояснения о пропуске. Во второй серии с 3072 байтами и одной полной записью совпала сумма, но различаются число записей и их полнота. В итоговом отчёте укажите число известных и неизвестных значений, определение счётчика и единицы. Если пропуск связан с отсутствием части источников, запросите их сведения отдельно.",
+            "en": "Suppose four homogeneous training rows contain bytes values 2048, 1024, 0 and NULL. Known measurements sum to 3072 bytes or 3 KiB. Three out of four rows have numeric measurements. Zero counts as measured while NULL is a gap. Average per known row is 3072/3 = 1024 bytes, not 3072/4 = 768. The latter silently assigns zero to the missing row. Even the known-row mean cannot be presented as an exact overall mean without the coverage limitation. Another series containing 3072 bytes in one complete row has the same sum but different row count and completeness. Include known and unknown counts, counter definition and units in the final report. If missing values correspond to an unavailable source, request that evidence independently."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Выборочные измерения и оценка объёма",
+            "en": "Sampled measurement and volume estimation"
+          },
+          "text": {
+            "ru": "Не все системы наблюдения собирают сведения о каждом пакете. При выборочном измерении экспортёр может учитывать только часть событий. Простейшая учебная модель выбирает один пакет из каждых десяти; реальные алгоритмы могут работать случайно и иначе учитывать длины пакетов. Перед масштабированием необходимо прочитать описания формата: счётчики могут уже представлять оценку полного объёма, и повторное умножение приведёт к серьёзному завышению.\n\nПусть в одном окне лабораторный сенсор зарегистрировал 120 выбранных пакетов общей длиной 84000 байт, а документация стенда прямо указывает, что эти значения не масштабированы и вероятность равномерного отбора равна 0,1. Простая оценка составляет 1200 пакетов и 840000 байт. Она остаётся оценкой, а не доказанным объёмом каждого отдельного потока. Если другой сенсор собрал все пакеты в том же месте и сообщил 810000 байт, разница с оценкой первой системы вполне может объясняться отбором. Для сравнения необходимо проверить одинаковые границы времени и правила подсчёта размера пакетов. При неизвестной схеме выборки исходное наблюдение нельзя превращать в надёжную оценку полной передачи. В отчёте указывайте исходную сумму, тип выборки, способ пересчёта и границы применимости.",
+            "en": "Not every observation system collects information about every packet. A sampled measurement may count only a subset of events. The simplest training model selects one packet in every ten; real algorithms may sample randomly and account for packet lengths differently. Before scaling results, inspect the documented format: counters may already be estimates of complete volume, and a second multiplication can substantially overstate them.\n\nSuppose a laboratory sensor records 120 sampled packets totaling 84000 bytes in one window, and the lab documentation explicitly states that the counts are unscaled and the uniform sampling probability is 0.1. A simple estimate is 1200 packets and 840000 bytes. It remains an estimate, not proven volume for each individual flow. If another sensor captured every packet at the same location and reports 810000 bytes, the difference from the first system's estimate may be explained by sampling. Comparison requires identical time boundaries and packet-size counting conventions. When the sampling scheme is unknown, the observation cannot reliably be converted into total transmitted volume. A report should specify the original sum, sampling type, conversion method, and boundaries of applicability."
           }
         },
         {
@@ -658,7 +706,7 @@
         "ru": "Примените знания маршрутизации и точек наблюдения к контролю разрешённых взаимодействий сервисов.",
         "en": "Apply routing and observation-point knowledge to control intended service interactions."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "network-flow-volume"
       ],
@@ -751,6 +799,30 @@
           "text": {
             "ru": "Пусть P1 USERS→APP должен разрешаться, P2 APP→ARCHIVE должен разрешаться при установленной политике, P3 USERS→ARCHIVE должен отклоняться. В готовой ведомости P1 — ALLOW, P2 — DENY, P3 — UNKNOWN. Первый результат соответствует ожиданию, второй показывает дефект доступности, третий не проверен. Не выводите, что сеть защищена, только потому что P2 отказан. Для каждого открытого контроля запишите следующий согласованный тест защитного свойства и владельца документа. После исправления проверяйте все три строки: новое разрешение для P2 не должно случайно менять запрет P3.",
             "en": "Suppose P1 USERS→APP should be allowed, P2 APP→ARCHIVE is required under policy, and P3 USERS→ARCHIVE must be denied. The supplied register records P1 ALLOW, P2 DENY and P3 UNKNOWN. P1 matches expectation; P2 is a legitimate availability failure; P3 lacks verification. Do not declare the network secure merely because P2 was denied. For each open control, write the next authorized protective validation and document owner. After correction, verify all three rows: permission for P2 must not unintentionally alter P3."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Положительное и отрицательное доказательства по одной схеме",
+            "en": "Positive and negative evidence under one policy"
+          },
+          "text": {
+            "ru": "Предположим, учебная политика P8 требует разрешить обмен report→archive с назначением summary и запретить office→archive с тем же назначением. В отчёте V4 предоставлено решение allow для первой записи и unknown для второй: второй контроль не завершил проверку. Можно утверждать, что первая строка удовлетворяет заданной политике. Нельзя утверждать, что весь сегмент соответствует правилам, потому что отрицательный случай не подтверждён. Если другой протокол V5 показывает deny для office→archive, сначала установите, относится ли он к той же версии конфигурации и точке наблюдения. Не объединяйте проверки разных состояний без объяснения. Дополнительно может требоваться подтверждение прикладного результата штатной операции: allow на границе показывает решение политики, но не успешную архивацию. В сводке сохраните точную версию, оба требуемых решения, их фактические состояния и недостающий результат. Так задача следующей проверки будет конкретной, без изменения настоящих сетевых правил на основе одной записи.",
+            "en": "Suppose training policy P8 requires allowing report→archive with purpose summary and denying office→archive with that purpose. Report V4 contains allow for the first and unknown for the second because the check did not complete. The first row meets policy; overall segment compliance is unconfirmed because the negative case lacks evidence. If another report V5 shows deny for office→archive, first establish whether it refers to the same configuration version and observation point. Do not merge different states without explanation. Legitimate application outcomes may require separate confirmation: allow at a boundary establishes a policy decision, not successful archiving. Preserve exact version, both required decisions, their observed states and missing result. This supports a concrete next evidence request without changing real network rules based on a single record."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Версия политики и время события",
+            "en": "Policy version and event time"
+          },
+          "text": {
+            "ru": "Чтобы правильно оценить межсегментный обмен, важно знать, какая редакция политики действовала на момент события. Текущая версия конфигурации может отличаться от версии, действовавшей во время сбора журнала. Аналитик должен иметь доступ к утверждённым снимкам политики, времени вступления изменений в силу и информации о применении настроек на конкретном устройстве. Запись о согласовании изменения не является доказательством его фактического применения.\n\nВ вымышленном журнале правило P1 до 14:00 допускает WEB→REPORT по TCP 443; с 14:00 утверждённая редакция P2 запрещает эту связь. Запись F1 в 13:58 содержит ACCEPT, F2 в 14:03 содержит DROP. Оба наблюдения соответствуют своей редакции, если часы согласованы и настройка действительно применялась. Запись F3 в 14:05 содержит ACCEPT: это расхождение, которое следует передать владельцу для проверки версии конфигурации и источника журнала. Нельзя объявить наблюдение нарушением только по текущему снимку или, наоборот, считать его допустимым на основании предыдущей редакции. При отсутствии точного момента публикации в выводе отмечают неопределённость. Для воспроизводимости сохраните идентификаторы редакций и строк, время, зону и принятое решение.",
+            "en": "Correct assessment of inter-segment exchange depends on which policy revision applied at the event time. The current configuration may differ from the version in force when logs were collected. An analyst needs approved policy snapshots, effective timestamps, and evidence that the settings were applied to the relevant device. Approval of a change is not evidence that implementation actually occurred.\n\nIn a fictional log, rule P1 allows WEB→REPORT over TCP 443 until 14:00; from 14:00 approved revision P2 denies the connection. Record F1 at 13:58 contains ACCEPT, while F2 at 14:03 contains DROP. Both observations match their respective revisions if clocks agree and the setting was applied. Record F3 at 14:05 contains ACCEPT. This discrepancy should be referred to the owner to verify the configuration revision and log source. Do not classify an observation as a violation merely by comparing the current snapshot or dismiss it using a previous revision. If deployment time is not precisely known, state the uncertainty. For reproducibility preserve revision and row IDs, timestamps, zones, and the resulting decision."
           }
         },
         {
@@ -940,7 +1012,7 @@
         "ru": "Сведите наблюдаемую статистику, требования и ограничения источников без непроверенных предположений.",
         "en": "Combine observed statistics, requirements and sensor limitations without unsupported assumptions."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "network-segment-evidence"
       ],
@@ -1033,6 +1105,30 @@
           "text": {
             "ru": "В учебном отчёте за 10:00–10:15 подтверждено десять записей USERS→APP, две записи APP→ARCHIVE, а сбор по ARCHIVE отсутствовал с 10:05 до 10:10. Утверждение «архив недоступен пользователям» не подтверждено этим набором, потому что в части окна наблюдения нет. Корректный итог: требуемые связи наблюдались; один контроль доступа остаётся неизвестным из-за пробела источника. Рекомендации: восстановить полноту сбора и повторно проверить ожидаемый отказ по согласованной матрице. Указание исходных ID позволит коллегам воспроизвести вывод без догадок.",
             "en": "In a fictional 10:00–10:15 report, ten USERS→APP rows and two APP→ARCHIVE rows are confirmed, while ARCHIVE collection was absent from 10:05 to 10:10. These records do not establish that users cannot access the archive because part of observation coverage is missing. Accurate summary: required connections were observed; one access control remains unknown due to a collection gap. Restore collection completeness and revalidate the expected denial using the approved matrix. Include original record IDs so colleagues can reproduce the finding."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "От наблюдения к проверяемому заключению",
+            "en": "From observation to verifiable conclusion"
+          },
+          "text": {
+            "ru": "В кратком учебном отчёте есть запись N10: на границе за пять минут зарегистрировано 8000 байт в согласованном направлении, и N11: объём другой записи неизвестен. Неправильный вывод — утверждать раскрытие ровно 8000 байт данных, потому что счётчик описывает сетевое измерение, а не содержание переданных документов. Корректная формулировка разделяет три части: известный счётчик, ограничения полноты и отношение направления к предоставленной политике. Если совпадение направления подтверждено, запишите это отдельно; состояние операции приложения остаётся неизвестным без её журнала. Для уточнения укажите владельца источника N11 и вопрос о полноте окна, а не общую рекомендацию «проверить всё». Такой отчёт позволяет другой команде повторить рассуждение: она видит идентификаторы, время, измеренное значение и предел утверждения. При повторном измерении сохраните прежнюю сводку и подготовьте новую с датой, иначе дальнейшие сравнения потеряют исходную точку.",
+            "en": "A short training report has N10: 8000 bytes recorded at a boundary in an approved direction over five minutes, and N11: unknown byte volume. Claiming exactly 8000 bytes of disclosed data would be wrong: the counter represents network measurement, not transmitted document contents. Accurate wording separates the known counter, coverage limitations, and the direction’s relationship to supplied policy. Record policy correspondence independently; application success remains unknown without its own evidence. For clarification identify the N11 source owner and ask about completeness of the window, rather than vaguely requesting review of everything. Another team can reproduce the reasoning using IDs, time, measurement and claim boundary. On retest preserve the original summary and prepare a new dated one, or subsequent comparisons will lose their baseline."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Базовый период и сопоставимые показатели",
+            "en": "Baseline period and comparable metrics"
+          },
+          "text": {
+            "ru": "Число событий в отдельной выборке мало говорит о необычности поведения. Для осмысленного сравнения нужен базовый период, сопоставимый по длительности, рабочей нагрузке, охвату сенсоров и способу экспорта. В дневное время объём обмена может быть больше, чем ночью, из-за обычного расписания пользователей. Поэтому простое превышение вчерашней суммы не указывает на неисправность или инцидент.\n\nРассмотрим учебный отчёт: базовый период с 09:00 до 10:00 содержит 600 потоков, а текущее окно с 09:00 до 09:15 — 210 потоков. Нормализованная базовая скорость равна 10 потокам в минуту, текущая — 14. Рост на 40% относительно базового значения требует объяснения, но ещё не указывает на конкретную причину. В журнале работ есть запись об увеличении числа учебных клиентов. Если количество клиентов выросло с 50 до 100, число потоков на клиента может даже снизиться; для этого нужен отдельный точный знаменатель и сведения о составе групп. В отчёте укажите обе исходные величины, вычисленный показатель и допущения. Рекомендуемое действие делайте проверяемым: например, получить данные активности клиентов за обе выборки и повторить сравнение при одинаковом покрытии. Не заменяйте конкретное наблюдение общими словами вроде «сеть стала опасной».",
+            "en": "An isolated event count says little about unusual behavior. Meaningful comparison requires a baseline period comparable in duration, workload, sensor coverage, and export method. Daytime traffic volume may exceed nighttime volume because of ordinary user schedules. Simply exceeding yesterday's total does not establish a fault or incident.\n\nConsider a training report: the baseline period 09:00–10:00 contains 600 flows, while the current 09:00–09:15 window contains 210 flows. The normalized baseline rate is 10 flows per minute and current rate is 14. A 40% increase relative to baseline calls for explanation but does not identify a cause. A maintenance journal notes an increase in training clients. If their number rose from 50 to 100, flows per client might even decrease; a separate accurate denominator and group-composition information are required. State both original quantities, the derived metric, and assumptions in the report. Make the recommended action verifiable, for example obtain client activity data for both windows and repeat the comparison with equivalent coverage. Do not replace specific observations with vague statements such as “the network has become dangerous.”"
           }
         },
         {

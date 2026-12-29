@@ -1,0 +1,2355 @@
+{
+  "id": "security-architecture",
+  "direction": "security-architecture",
+  "requires": [
+    "security-engineering-design"
+  ],
+  "module": "security-architecture",
+  "release": "1.0.0",
+  "title": {
+    "ru": "Security Architecture: проектирование и приёмка",
+    "en": "Security Architecture: design and acceptance"
+  },
+  "track": {
+    "ru": "Проектирование защищённых систем",
+    "en": "Secure systems design"
+  },
+  "summary": {
+    "ru": "Инвентаризация, формальные свойства, устойчивость, ADR и проверяемая приёмка защищённого сервиса.",
+    "en": "Inventory, formal properties, resilience, ADR and verifiable secure service acceptance."
+  },
+  "observations": [
+    [
+      1,
+      75
+    ],
+    [
+      2,
+      75
+    ],
+    [
+      3,
+      75
+    ],
+    [
+      4,
+      75
+    ],
+    [
+      5,
+      75
+    ]
+  ],
+  "sources": [
+    {
+      "id": "nist-sse",
+      "title": {
+        "ru": "NIST SP 800-160 Vol. 1 Rev. 1 — проектирование надёжных защищённых систем",
+        "en": "NIST SP 800-160 Vol. 1 Rev. 1 — Engineering Trustworthy Secure Systems"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/160/v1/r1/final",
+      "usage": "reference"
+    },
+    {
+      "id": "nist-resilience",
+      "title": {
+        "ru": "NIST SP 800-160 Vol. 2 Rev. 1 — киберустойчивость",
+        "en": "NIST SP 800-160 Vol. 2 Rev. 1 — Developing Cyber-Resilient Systems"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/160/v2/r1/final",
+      "usage": "reference"
+    },
+    {
+      "id": "nist-zero-trust",
+      "title": {
+        "ru": "NIST SP 800-207 — Zero Trust Architecture",
+        "en": "NIST SP 800-207 — Zero Trust Architecture"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/207/final",
+      "usage": "reference"
+    },
+    {
+      "id": "mit-threat-model",
+      "title": {
+        "ru": "Лекция MIT: введение и модели угроз",
+        "en": "MIT lecture: Introduction, Threat Models"
+      },
+      "author": "MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html",
+      "usage": "reference"
+    },
+    {
+      "id": "mit-architecture",
+      "title": {
+        "ru": "Лекция MIT 6.858: архитектура безопасности",
+        "en": "MIT 6.858 lecture: Security architecture"
+      },
+      "author": "MIT",
+      "href": "https://css.csail.mit.edu/6.858/2020/",
+      "usage": "reference"
+    },
+    {
+      "id": "aws-recovery",
+      "title": {
+        "ru": "AWS: восстановление гибридной облачной системы",
+        "en": "AWS: Hybrid cloud disaster recovery"
+      },
+      "author": "Amazon Web Services",
+      "href": "https://www.youtube.com/watch?v=rmmf7-BmLHM",
+      "usage": "reference"
+    },
+    {
+      "id": "nist-csf",
+      "title": {
+        "ru": "NIST Cybersecurity Framework 2.0 — обзор",
+        "en": "NIST Cybersecurity Framework 2.0 — overview"
+      },
+      "author": "NIST",
+      "href": "https://www.nist.gov/video/nist-cybersecurity-framework-csf-20-0",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "arch-context",
+      "title": {
+        "ru": "Инвентаризация и контекст системы",
+        "en": "System inventory and context"
+      },
+      "summary": {
+        "ru": "Переведите описание сервиса в карту зависимостей и ответственности.",
+        "en": "Translate a service description into a map of dependencies and accountability."
+      },
+      "minutes": 90,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "lecture",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction, Threat Models",
+            "en": "MIT 6.858 — Introduction, Threat Models"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Лекция дополняет конспект. Сопоставьте с темой: Переведите описание сервиса в карту зависимостей и ответственности. Если видеоплеер недоступен, используйте конспект и материалы курса; все необходимые условия задачи приведены ниже.",
+            "en": "The lecture supplements the original notes. Relate it to this objective: Translate a service description into a map of dependencies and accountability. If the player is unavailable, use the notes and course references; the exercise contains all necessary conditions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Начинаем с цели",
+            "en": "Start with the objective"
+          },
+          "text": {
+            "ru": "Архитектура безопасности начинается не с перечня средств защиты, а с понимания цели системы и последствий ошибочного поведения. Для сервиса записи в лабораторию важны корректные назначения времени, доступность календаря и защита данных участников. Сначала определите владельца процесса и оператора каждого компонента. Компонентом может быть приложение, хранилище, внешний поставщик уведомлений или рабочий процесс человека. Актив — то, потеря или изменение чего имеет последствия. Различайте актив и место его хранения: расписание остаётся активом, даже если представлено в кэше, базе и резервной копии.",
+            "en": "Security architecture begins with the system objective and the consequences of incorrect behavior, not a shopping list of controls. In a lab booking service, accurate time assignments, calendar availability and participant privacy matter. Identify the business owner and operator of each component. A component can be an application, store, external notification provider or human workflow. An asset is something whose loss or alteration has consequences. Distinguish the asset from its storage: a schedule remains an asset when represented in a cache, database and backup."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Границы и ответственность",
+            "en": "Boundaries and accountability"
+          },
+          "text": {
+            "ru": "Постройте схему в двух уровнях. На первом уровне показывайте людей, систему и внешние стороны. На втором разделите API, планировщик, журнал и хранилище. Для каждой связи запишите инициатора, действие, данные и назначение. Граница доверия возникает не из цвета на диаграмме, а при смене ответственности, идентичности или уровня привилегий. Например, очередь задач и рабочий процесс могут принадлежать одной сети, но обрабатывать разные категории данных. Неизвестную зону отмечайте как неизвестную, а не как безопасную. Сначала установите контроль на переходе, затем сформулируйте доказательство того, что контроль работает.",
+            "en": "Draw two levels. At the first, show users, the system and external parties. At the second, distinguish API, scheduler, logging and storage. For each link record initiator, operation, data and purpose. A trust boundary reflects a change in accountability, identity or privilege, not a color on a diagram. A queue and worker can share a network but process different data categories. Mark unknown zones as unknown, not safe. Identify a required control at a transition, then define evidence that it works."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяем карту",
+            "en": "Review a map"
+          },
+          "text": {
+            "ru": "При расширении системы описание должно меняться вместе с кодом. Архитектор проверяет, что в журнале зависимостей нет необъяснённых переходов, а важные потоки имеют владельца. Автоматическая сверка может выделить связи между зонами и отсутствующие сведения, но не заменяет обсуждение контекста. В упражнении границы заданы явно; в живом проекте их согласовывают с владельцами.",
+            "en": "As systems evolve, update their description along with code. The architecture review checks for unexplained transitions and ownerless important flows. Automated reconciliation can highlight cross-zone flows and missing details, but cannot replace contextual review. In the exercise, boundaries are explicitly given; in real projects they are agreed with owners."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Context boundaries and excluded components",
+            "ru": "Границы контекста и исключённые компоненты"
+          },
+          "text": {
+            "en": "A context diagram need not show every internal program class. It explains actors, components, responsibilities, and dependencies at the chosen level. A learning service might include a browser, course application, exercise storage, and external notification system. If an independent team operates the external system, its internals may be unknown, but the data transferred and integration owner should be documented. Record internal and external requirements separately. The learning application prepares an approved message, while the outside service handles it under agreed terms. Do not infer implementation details of a component absent from the diagram. During practice, mark uncertain relationships separately and identify evidence to request from each integration owner.",
+            "ru": "Контекстная схема не обязана показывать все внутренние классы программы: её назначение — объяснить участников, компоненты, ответственность и внешние зависимости на выбранном уровне. Например, у сервиса обучения есть браузер, учебное приложение, хранилище заданий и внешняя система уведомлений. Если внешняя система обслуживается отдельной командой, её внутреннее устройство может быть неизвестно, но передаваемые данные и владелец интеграции должны быть указаны. Внутренние и внешние требования фиксируйте раздельно: учебное приложение отвечает за подготовку допустимого сообщения, а внешняя служба — за его обработку по договорённым условиям. Не делайте выводов о реализации компонента, которого не видно на карте. В практике отметьте неопределённые связи отдельно и сформулируйте запрос материалов владельцу каждой связи."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Уровни представления архитектуры",
+            "en": "Levels of architectural representation"
+          },
+          "text": {
+            "ru": "Схема контекста предназначена для ответа на вопрос, кто использует систему, с какими внешними сторонами она взаимодействует и где заканчивается ответственность команды. Схема компонентов раскрывает внутреннее разделение на сервисы, хранилища и рабочие потоки; диаграмма конкретной операции уточняет, кто инициирует действие и какие состояния меняются. Не следует объединять все подробности на одном рисунке: одна схема может показать связи с поставщиками, а другая — передачу статуса заявки между компонентами. При уточнении сохраняйте непротиворечивость наименований, владельцев и идентификаторов потоков.\n\nПоток данных отличается от простой сетевой связи. Для выбора проверок необходимо указать конкретную операцию, категорию передаваемой информации и условие действия. К примеру, при передаче статуса уведомлению достаточно идентификатора заявки и состояния; передача полного профиля не следует из назначения задачи. В модели ответственности разделите того, кто управляет технической настройкой, кто принимает решение о допустимой обработке, и кому отчитываются результаты. В простой команде это может быть один человек, но в схеме сохраняются разные функции ответственности. Неизвестное назначение помечайте как отдельный вопрос для владельца.",
+            "en": "A context diagram answers who uses the system, which outside parties interact with it and where team accountability ends. A component diagram reveals services, data repositories and internal workflows; an operation diagram clarifies initiator and state transitions. Avoid forcing every detail into one picture: context may describe provider relationships, while a separate view shows a booking status passing among components. Keep component names, owners and flow identifiers consistent across these levels.\n\nA data flow is not simply network connectivity. To choose appropriate checks, specify the operation, category of transmitted information and condition for proceeding. For example, forwarding notification status may need a booking identifier and state; a full profile is not implied by that purpose. In the accountability model distinguish the operator managing configuration, the decision owner approving processing, and recipients of assurance reports. A small team may combine those roles, yet the diagram retains their distinct responsibilities. Unknown purpose remains a concrete clarification item rather than a guessed policy."
+          }
+        },
+        {
+          "id": "advanced-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор границ доверия на трёх контекстах",
+            "en": "Review trust boundaries across three contexts"
+          },
+          "text": {
+            "ru": "Рассмотрим систему выдачи учебных книг. Внешний человек пользуется браузером; API принадлежит продуктовой группе; учёт возвратов выполняет специализированная служба; хранилищем управляет команда данных; почтовое уведомление отправляет подрядчик. Поток F1 браузер→API содержит запрос и требует установления полномочий; F2 API→учёт возвратов относится к заданной операции и требует идентичности вызывающей службы; F3 учёт→хранилище сохраняет принятое изменение; F4 API→подрядчик содержит ограниченный статус. Даже если F2 и F3 идут по одной сети, разные сервисные назначения могут создавать самостоятельную границу доверия. В модели обозначьте, на каком этапе проверяется каждое условие и кто подтверждает наблюдение.\n\nДопустим, новый компонент queue используется в F5, но сведения о его владельце и зоне отсутствуют. В отчёте выделяют F5 и направляют вопрос о назначении, а не включают его в известное число границ. Если для изменения F2 требуется согласование у двух владельцев, оба должны быть перечислены; дополнительная проверка входа не заменяет подтверждение их части. Составьте вывод по точным наблюдениям: открытая неизвестность queue является пробелом документации, она не доказывает ошибочный доступ. Эта структура помогает расширять схему после появления новых данных, не переписывая все прежние допущения.",
+            "en": "Consider a fictional lending service. A person uses a browser; the product team owns the API; a dedicated return-processing service handles records; the data team owns storage; an external contractor sends mail. F1 browser→API carries a request and requires identity and authority; F2 API→returns is a specific operation requiring workload identity; F3 returns→storage records the approved change; F4 API→contractor contains minimized status. Even if F2 and F3 share a network, changing workload purpose may establish a separate trust boundary. Mark which component verifies each condition and who can attest the observation.\n\nSuppose a new queue appears in F5 but its owner and zone remain unrecorded. Highlight F5 and ask for purpose instead of counting it as a verified boundary. If modifying F2 requires two owners, list both; additional input verification does not replace their respective confirmations. Conclude from the precise evidence: unresolved queue metadata is a documentation gap, not proof of unauthorized access. This structure allows the diagram to evolve when more information arrives without rewriting every existing assumption. The exercise’s synthetic map and role inventory represent the same method in a smaller dataset."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Работа архитектора: самостоятельная часть",
+            "en": "Independent professional work"
+          },
+          "text": {
+            "ru": "Нарисуйте браузер, API, планировщик, базу и поставщика уведомлений, придумайте шесть законных потоков. Для каждого запишите актив, владельца, зоны и проверяемый контроль. Отдельно отметьте два пробела в исходных сведениях. Затем реализуйте машинную сверку учебной карты.",
+            "en": "Draw the browser, API, scheduler, database and notification provider; design six legitimate flows. Record asset, owner, zones and a verifiable control for each. Mark two gaps separately, then implement a consistency check for the fictional map."
+          }
+        },
+        {
+          "id": "transfer-preparation",
+          "type": "theory",
+          "heading": {
+            "ru": "Подготовка к самостоятельной задаче",
+            "en": "Transfer preparation"
+          },
+          "text": {
+            "ru": "Матрица ответственности связывает компонент, владельца и действие в процессе. Для составления плана согласования полезно получить список владельцев для выбранных компонентов и список элементов с пробелами. Один владелец может отвечать сразу за два компонента. Например, в учебном каталоге API и обработчик очереди закреплены за одной группой, а для архива владелец ещё не установлен. Не нужно дважды назначать одну и ту же группу на согласование; отсутствие владельца отмечается отдельно.",
+            "en": "An accountability matrix connects components, owners and process actions. A review plan needs owners of selected components and records with gaps. One owner can handle several components. For example, an API and queue worker belong to one team while archival ownership is unknown. Avoid duplicate review assignments; identify missing owners separately."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "arch-context-map",
+        "title": {
+          "ru": "Разбор карты потоков",
+          "en": "Flow map review"
+        },
+        "description": {
+          "ru": "Функция review_flows(flows) получает уникальные (id, from_zone, to_zone). Возвращает (crossings, unknowns): отсортированные списки ID переходов между известными различными зонами и ID, где хотя бы одна зона None. Отсутствующие сведения не считать переходом. Внутренние связи не включать.",
+          "en": "review_flows(flows) receives unique (id, from_zone, to_zone) tuples. Return (crossings, unknowns): sorted lists of IDs crossing known distinct zones and IDs with either zone None. Do not count an unknown as a crossing. Omit internal flows."
+        },
+        "starter": "def review_flows(flows):\n    # TODO\n    return None\n",
+        "solution": "def review_flows(flows):\n    crossings = []\n    unknowns = []\n    for fid, src, dst in flows:\n        if src is None or dst is None:\n            unknowns.append(fid)\n        elif src != dst:\n            crossings.append(fid)\n    return sorted(crossings), sorted(unknowns)\n",
+        "hint": {
+          "ru": "Сначала проверяйте None, затем сравнивайте известные зоны.",
+          "en": "Check for None first, then compare known zones."
+        },
+        "explanation": {
+          "ru": "Выход отделяет известные границы от пробелов в документации; отсутствие записи не считается подтверждением.",
+          "en": "The result distinguishes known boundaries from documentation gaps, not treating missing data as affirmative evidence."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Известные переходы",
+              "en": "Known crossings"
+            },
+            "expression": "review_flows([('f2','app','data'),('f1','public','app'),('f3','app','app')]) == (['f1','f2'],[])"
+          },
+          {
+            "label": {
+              "ru": "Неизвестная зона",
+              "en": "Unknown zone"
+            },
+            "expression": "review_flows([('f1',None,'app'),('f2','app',None)]) == ([],['f1','f2'])"
+          },
+          {
+            "label": {
+              "ru": "Внутренний поток",
+              "en": "Internal flow"
+            },
+            "expression": "review_flows([('f1','app','app')]) == ([],[])"
+          },
+          {
+            "label": {
+              "ru": "Пустая карта",
+              "en": "Empty map"
+            },
+            "expression": "review_flows([]) == ([],[])"
+          },
+          {
+            "label": {
+              "ru": "Смешанные сведения",
+              "en": "Mixed records"
+            },
+            "expression": "review_flows([('x','a','b'),('y',None,None),('z','a','a')]) == (['x'],['y'])"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Поставщик уведомлений подключён к внутренней сети, но имеет отдельного оператора. Следует ли считать связь переходом границы доверия?",
+          "en": "A notification provider is on an internal network but has a separate operator. Is the link a trust-boundary crossing?"
+        },
+        "choices": [
+          {
+            "ru": "Да, различие ответственности и полномочий требует явного решения.",
+            "en": "Yes, different accountability and authority require an explicit decision."
+          },
+          {
+            "ru": "Нет, внутренняя сеть автоматически доверена.",
+            "en": "No, internal networks are automatically trusted."
+          },
+          {
+            "ru": "Нет, если поставщик имеет хорошую репутацию.",
+            "en": "No, if the provider is reputable."
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Сетевое расположение не подтверждает полномочие.",
+          "en": "Network location does not establish authorization."
+        }
+      },
+      "transfer": {
+        "id": "arch-context-owners",
+        "title": {
+          "ru": "Участники согласования изменения",
+          "en": "Review participants for a change"
+        },
+        "description": {
+          "ru": "Функция review_owners(components, affected) получает словарь component -> owner или None и список уникальных ID затронутых компонентов. Для ID вне словаря владелец также неизвестен. Возвратите пару: список уникальных имён владельцев по алфавиту и список ID компонентов без известного владельца по алфавиту. Незатронутые компоненты исключите. Пример: меняются api, worker и archive; api и worker принадлежат Platform, archive=None. Нужны Platform и отдельный пробел archive.",
+          "en": "review_owners(components, affected) receives a component -> owner or None dictionary and unique affected component IDs. IDs absent from the dictionary also have unknown owners. Return two lists: unique known owner names sorted alphabetically and sorted component IDs with unknown owners. Omit unaffected components. Example: api and worker belong to Platform; affected archive has None. Output Platform and the separate gap archive."
+        },
+        "starter": "def review_owners(components, affected):\n    # TODO\n    return None\n",
+        "solution": "def review_owners(components, affected):\n    owners = set()\n    unresolved = []\n    for component in affected:\n        owner = components.get(component)\n        if owner is None:\n            unresolved.append(component)\n        else:\n            owners.add(owner)\n    return sorted(owners), sorted(unresolved)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Один владелец на два компонента",
+              "en": "Shared ownership"
+            },
+            "expression": "review_owners({'api':'Platform','worker':'Platform','archive':None},['api','worker','archive']) == (['Platform'],['archive'])"
+          },
+          {
+            "label": {
+              "ru": "Неучтённый компонент",
+              "en": "Unlisted component"
+            },
+            "expression": "review_owners({'api':'Platform'},['unknown']) == ([],['unknown'])"
+          },
+          {
+            "label": {
+              "ru": "Незатронутые исключены",
+              "en": "Unaffected omitted"
+            },
+            "expression": "review_owners({'api':'Platform','db':'Data'},['api']) == (['Platform'],[])"
+          },
+          {
+            "label": {
+              "ru": "Несколько групп",
+              "en": "Multiple teams"
+            },
+            "expression": "review_owners({'log':'Security','db':'Data'},['log','db']) == (['Data','Security'],[])"
+          },
+          {
+            "label": {
+              "ru": "Пустой объём изменений",
+              "en": "Empty change scope"
+            },
+            "expression": "review_owners({'api':'Platform'},[]) == ([],[])"
+          }
+        ],
+        "hint": {
+          "ru": "Соберите set владельцев, а для неизвестных ID используйте отдельный список.",
+          "en": "Use a set for owners and a separate list for unresolved IDs."
+        },
+        "explanation": {
+          "ru": "Получен перечень согласующих с явно отмеченной недостающей ответственностью.",
+          "en": "The result lists reviewers and explicitly marks missing accountability."
+        }
+      },
+      "casePractice": {
+        "id": "arch-context-case",
+        "title": {
+          "ru": "Ревью схемы портала мастерской",
+          "en": "Workshop portal diagram review"
+        },
+        "brief": {
+          "ru": "Команда меняет обработку заявок. Определите ответственность и пробелы карты.",
+          "en": "A team is changing its booking workflow. Determine accountability and map gaps."
+        },
+        "artifacts": [
+          {
+            "id": "map",
+            "label": {
+              "ru": "Карта потоков",
+              "en": "Flow map"
+            },
+            "content": {
+              "ru": "F1: browser(public)→api(app); F2: api(app)→queue(app); F3: queue(app)→worker(unknown); F4: worker(unknown)→data(storage).",
+              "en": "F1: browser(public)→api(app); F2: api(app)→queue(app); F3: queue(app)→worker(unknown); F4: worker(unknown)→data(storage)."
+            }
+          },
+          {
+            "id": "ownership",
+            "label": {
+              "ru": "Владельцы",
+              "en": "Ownership"
+            },
+            "content": {
+              "ru": "api, queue: группа продукта; data: группа данных; worker: владелец не указан. Изменение затрагивает queue и worker.",
+              "en": "api, queue: product team; data: data team; worker: owner unrecorded. Change affects queue and worker."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какая связь уже подтверждена как пересекающая разные известные зоны?",
+              "en": "Which link is confirmed to cross distinct known zones?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Только F2",
+                  "en": "F2 only"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Только F1",
+                  "en": "F1 only"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Только F3 и F4",
+                  "en": "F3 and F4 only"
+                }
+              }
+            ],
+            "correct": "c1",
+            "explanation": {
+              "ru": "F1 имеет известные public и app; F2 внутри app, а в F3/F4 зона worker неизвестна.",
+              "en": "F1 has known distinct public and app zones; F2 is internal, F3/F4 contain unknown worker zone."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Кого необходимо привлечь к согласованию затронутых компонентов?",
+              "en": "Who should participate in review of affected components?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Только группа данных",
+                  "en": "Data team only"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Поставщик браузера",
+                  "en": "Browser vendor"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Группа продукта и уточнённый владелец worker",
+                  "en": "Product team and resolved worker owner"
+                }
+              }
+            ],
+            "correct": "c2",
+            "explanation": {
+              "ru": "queue закреплена за продуктом, worker лишён сведения об ответственности.",
+              "en": "Queue belongs to product; worker ownership is unrecorded."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Что должно остаться открытым вопросом до обсуждения схемы?",
+              "en": "What remains open until the diagram is reviewed?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Зона worker, его полномочия и владелец",
+                  "en": "Worker zone, authority and owner"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Наличие браузера",
+                  "en": "Existence of browser"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Имя группы данных, которое уже известно",
+                  "en": "Data team identity, already recorded"
+                }
+              }
+            ],
+            "correct": "c0",
+            "explanation": {
+              "ru": "Неполная информация по worker не подтверждает безопасность его переходов.",
+              "en": "Incomplete worker information cannot establish trust at its crossings."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "arch-properties",
+      "title": {
+        "ru": "Свойства безопасности и правила доступа",
+        "en": "Security properties and access rules"
+      },
+      "summary": {
+        "ru": "Формализуйте разрешённые действия и ожидаемые отказы в вымышленной системе.",
+        "en": "Formalize legitimate operations and expected denials in a fictional system."
+      },
+      "minutes": 90,
+      "prerequisites": [
+        "arch-context"
+      ],
+      "blocks": [
+        {
+          "id": "lecture",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 Spring 2020 — Security architecture",
+            "en": "MIT 6.858 Spring 2020 — Security architecture"
+          },
+          "author": "MIT",
+          "language": "en",
+          "source": "https://css.csail.mit.edu/6.858/2020/"
+        },
+        {
+          "id": "lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Лекция дополняет конспект. Сопоставьте с темой: Формализуйте разрешённые действия и ожидаемые отказы в вымышленной системе. Если видеоплеер недоступен, используйте конспект и материалы курса; все необходимые условия задачи приведены ниже.",
+            "en": "The lecture supplements the original notes. Relate it to this objective: Formalize legitimate operations and expected denials in a fictional system. If the player is unavailable, use the notes and course references; the exercise contains all necessary conditions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Свойство вместо общего обещания",
+            "en": "Properties instead of vague promises"
+          },
+          "text": {
+            "ru": "«Сервис безопасен» не является требованием, поскольку невозможно однозначно сказать, что проверять. Сформулируйте субъект, объект, действие, условие и ожидаемый исход. Например: «Оператор расписания может читать записи своего отдела, если его полномочия действуют; для другого отдела результат — отказ; при отсутствии сведений об идентичности решение не разрешает действие». Разделите идентификацию и разрешение. Подтверждённая личность отвечает на вопрос, кто обращается, но не означает право на каждую операцию. Рабочие службы также получают назначенные полномочия вместо предположения о привилегиях из-за нахождения внутри сети.",
+            "en": "“The system is secure” is not a requirement because it does not define what to verify. Specify subject, object, operation, condition and expected outcome. For example: “A scheduler may read records of their department if authority is active; another department must receive a denial; missing identity information never grants access.” Separate identity from permission. Confirmed identity answers who is acting, not whether every operation is permitted. Workloads also receive assigned authority rather than assumed privileges based on network location."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Допустимые и недопустимые исходы",
+            "en": "Allowed and disallowed outcomes"
+          },
+          "text": {
+            "ru": "Проверяйте одновременно сохранение защиты и выполнение работы. Если все операции запрещены, система может сохранять конфиденциальность, но не выполнять бизнес-функцию. Для каждой категории роли составьте ожидаемую матрицу: действие разрешено, запрещено либо сведений недостаточно. Недостающая конфигурация должна вести к безопасному отказу для защищаемой операции, а не к автоматически открытому доступу. Случаи временной недоступности службы решений согласуйте заранее, чтобы приложение точно представляло статус пользователю. При этом журналирование решения не должно включать секретные значения или лишние персональные данные.",
+            "en": "Check security preservation and business functionality together. Denying every operation may preserve confidentiality while failing the business objective. For each role define an expected matrix: allowed, denied or insufficiently documented. Missing configuration should not silently permit a protected operation. Agree on behavior during temporary decision-service failure so that the application accurately communicates status. Decision logging should not include secrets or unnecessary personal data."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Уровень ответственности",
+            "en": "Location of responsibility"
+          },
+          "text": {
+            "ru": "Бизнес-решение проверяет доверенная сторона, а интерфейс может только отобразить результат. Для документирования политики используйте компактную таблицу: роль, операция, отдел, состояние, результат. Затем согласуйте тесты для разрешённых и запрещённых обращений с одинаковой ясностью. Код упражнения проверяет только учебные значения и не обращается ни к каким системам.",
+            "en": "A trusted component enforces business decisions; an interface only displays the outcome. Document the policy as a compact matrix of role, operation, department, state and result. Agree on tests for allowed and denied operations with equal clarity. The exercise evaluates fictional values only without contacting systems."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "From a requirement to a measurable check",
+            "ru": "От требования к измеримой проверке"
+          },
+          "text": {
+            "en": "A security property describes behavior that a system must preserve. A broad statement such as request confidentiality is insufficient for a single check. Specify the subject, operation, object, and conditions: a learner reads only their own request, an assigned reviewer reads requests in their work queue, and other relationships are not permitted. This maps a general property to specific rules. Separately describe the legitimate action: protection must not prevent a person from obtaining their own request. Integrity calls for a different check: an approved status change persists, and a rejected operation leaves the record unchanged. Owner-supplied observations record expected and actual behavior for a particular release. Do not equate a single observed denial with proof that every role behaves correctly. During practice, create several rows, explain which part of the property each supports, and mark unknown results.",
+            "ru": "Свойство безопасности описывает поведение, которое система обязана сохранять. Можно записать «конфиденциальность заявок», но такая формулировка слишком широка для одиночной проверки. Уточните субъекта, действие, объект и условия: учащийся читает только свою заявку, назначенный проверяющий — заявки в своей рабочей очереди, а остальные отношения не разрешены. Это связывает общее свойство с конкретными правилами. Отдельно опишите результат допустимого действия: защита не должна лишать пользователя возможности получить собственную заявку. Для контроля целостности уместна другая проверка: изменение разрешённого статуса сохраняется, отклонённая операция не меняет запись. Наблюдения владельца фиксируют ожидаемое и фактическое поведение для заданного релиза. Не смешивайте наблюдение отказа и доказательство общей корректности всех ролей. В практической работе составьте несколько строк, укажите, какую часть свойства подтверждает каждая, и пометьте неизвестные результаты."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Функциональные требования, инварианты и предусловия",
+            "en": "Functional requirements, invariants and preconditions"
+          },
+          "text": {
+            "ru": "В архитектурном описании различайте функциональный результат и инвариант безопасности. Функция определяет, какое действие должно стать возможным, например зарегистрировать возврат книги. Инвариант — свойство состояния, которое должно сохраняться при всех предусмотренных переходах: запись относится к согласованному отделу, состояние возврата не объявляется завершённым без подтверждения. Предусловие определяет необходимые сведения и права до выполнения операции, а постусловие описывает допустимое состояние и результат после неё. В такой записи хорошо видно, что авторизация не сводится к имени роли; важны объект, операция, состояние и контекст.\n\nЕсли часть правила неизвестна, в проекте фиксируют соответствующее открытое условие, а не упрощают его до произвольного решения. Например, потеря связи с проверяющей службой не подтверждает допустимые полномочия. При определении реакции на отказ отдельно учитывают полезность приложения: отказ защищённой операции может быть правильным, если отсутствует необходимое подтверждение, но интерфейс должен честно отобразить её состояние. Приложение не должно сообщать об успешном изменении при неизвестном результате. Опишите необходимые состояния и наблюдения заранее, чтобы в проверке сравнивать ожидаемое с фактическим, а не интерпретировать результат по желанию команды после теста.",
+            "en": "In architectural requirements distinguish functional outcomes from security invariants. A function defines an action that should be possible, such as registering a library return. An invariant must hold through specified state transitions: the record belongs to the agreed branch and return is not marked complete without acknowledgement. A precondition defines required information and authority before performing the operation; a postcondition defines permitted state and result afterward. Such a rule shows why authorization is more than a role label: object, action, state and context matter.\n\nWhen a condition is unknown, document that open question instead of replacing it with an arbitrary rule. Loss of a decision service’s response does not establish authority. In defining failure handling consider functionality separately: denying a protected operation without required evidence may be correct, but users need an accurate state. The application must not report a successful change when the outcome is unknown. Specify necessary states and observations in advance, so tests reconcile expected and observed outcomes rather than interpreting results afterward to fit the desired conclusion."
+          }
+        },
+        {
+          "id": "advanced-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Таблица положительных, отрицательных и промежуточных результатов",
+            "en": "Positive, negative and incomplete outcome matrix"
+          },
+          "text": {
+            "ru": "Разберём вымышленный сервис приёма учебных документов. Роли clerk и reader имеют разное назначение: clerk может читать и записывать в своём курсе, reader может только читать свой курс. Доступ за рамками курса и неактивные назначения запрещены. T1 clerk читает свой курс — ожидается allow; T2 clerk записывает другой курс — deny; T3 reader читает свой курс — allow; T4 reader меняет свою запись — deny; T5 clerk с неактивной ролью читает свой курс — deny. Если наблюдения T1 allow, T2 deny, T3 deny, T4 allow, T5 UNKNOWN, то T1/T2 совпадают; T3 мешает полезной функции; T4 расходится с защитным требованием; T5 не наблюдалось. Это разные категории результата и последующего действия.\n\nДля корректирующей работы задайте критерий восстановления чтения reader, сохранения запрета изменения и получение результата T5. Не устраняйте ошибочный отказ выдачей всех полномочий: это не соответствует исходному правилу. Рассмотрите конкретное требование и согласованный компонент, который должен его обеспечивать. После исправления повторите положительные и отрицательные случаи, поскольку изменение одного условия может затронуть другие. Документирование статуса T5 отдельно важно: отсутствие наблюдения не означает ни положительного, ни отрицательного результата. Практическая модель в уроке отрабатывает именно такую формализацию на независимых учебных данных.",
+            "en": "Review a fictional course-document service. clerk and reader have distinct purposes: clerk may read and write own-course records, reader may read only within their course. Unrelated courses and inactive grants are denied. T1 clerk reads own course, expected allow; T2 clerk writes another course, deny; T3 reader reads own course, allow; T4 reader modifies own record, deny; T5 inactive clerk reads own course, deny. Observations T1 allow, T2 deny, T3 deny, T4 allow, T5 UNKNOWN establish matches on T1/T2, a functionality problem in T3, a protection mismatch in T4 and no observation in T5. These are different categories requiring different follow-up actions.\n\nDefine remediation criteria for restoring reader access, preserving modification denial and obtaining T5 evidence. Do not correct an unexpected denial by granting every permission: that contradicts the initial rule. Identify the requirement and the agreed enforcing component. Then repeat both positive and negative cases; changing one condition can affect another. Documenting T5 independently matters because missing observation is neither a successful nor failed result. The lesson’s practice models this formalization using controlled artificial data. Results pertain only to specified role, object, action and conditions rather than an assurance about all users."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Работа архитектора: самостоятельная часть",
+            "en": "Independent professional work"
+          },
+          "text": {
+            "ru": "Для учебного портала опишите три роли и четыре действия. Составьте минимум восемь строк матрицы, включая нормальные обращения, иной отдел, неактивную роль и неизвестный объект. Объясните, какие строки подтверждают безопасность, а какие полезность.",
+            "en": "Define three roles and four operations for the portal. Create eight or more matrix rows including legitimate activity, another department, inactive role and an unknown object. Explain which rows demonstrate protection and which demonstrate usefulness."
+          }
+        },
+        {
+          "id": "transfer-preparation",
+          "type": "theory",
+          "heading": {
+            "ru": "Подготовка к самостоятельной задаче",
+            "en": "Transfer preparation"
+          },
+          "text": {
+            "ru": "Для проверки требования полезно различать запланированную проверку и уже наблюдённый результат. Представьте карточки требований с идентификаторами положительной и отрицательной проверки. Если проверили только разрешённый сценарий, отрицательный остаётся непроверенным и наоборот. Цель следующей задачи — определить именно пробелы в плане, а не принимать решение о поведении приложения.",
+            "en": "Distinguish planned verification from observed outcomes. Requirement cards may contain identifiers for positive and negative checks. If only an allowed operation was tested, a denial test remains unverified, and vice versa. The next task identifies gaps in the plan rather than deciding application behavior."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "arch-properties-matrix",
+        "title": {
+          "ru": "Проверка матрицы полномочий",
+          "en": "Authorization matrix check"
+        },
+        "description": {
+          "ru": "Функция allowed(role, action, same_department, active) работает с учебной политикой. Неактивная роль всегда False. operator читает и изменяет записи только своего отдела; reviewer читает только своего отдела; любое другое действие или роль запрещены. same_department — булево значение. Возвращайте bool.",
+          "en": "allowed(role, action, same_department, active) models a fictional policy. Inactive roles always return False. An operator can read and update records in the same department only; a reviewer can only read same-department records; unlisted roles or actions are denied. same_department is Boolean; return bool."
+        },
+        "starter": "def allowed(role, action, same_department, active):\n    # TODO\n    return None\n",
+        "solution": "def allowed(role, action, same_department, active):\n    if not active or not same_department:\n        return False\n    return (role == \"operator\" and action in (\"read\", \"update\")) or (role == \"reviewer\" and action == \"read\")\n",
+        "hint": {
+          "ru": "Отделите обязательные условия от проверки комбинации роль/действие.",
+          "en": "Separate mandatory conditions from the role/action combination."
+        },
+        "explanation": {
+          "ru": "Явно заданное множество допустимых действий предотвращает случайную выдачу неописанных полномочий.",
+          "en": "Explicit allowed operations prevent accidental grants from unspecified policy."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Оператор своего отдела",
+              "en": "Own-department operator"
+            },
+            "expression": "allowed(\"operator\", \"update\", True, True) is True"
+          },
+          {
+            "label": {
+              "ru": "Чужой отдел",
+              "en": "Different department"
+            },
+            "expression": "allowed(\"operator\", \"read\", False, True) is False"
+          },
+          {
+            "label": {
+              "ru": "Неактивная роль",
+              "en": "Inactive role"
+            },
+            "expression": "allowed(\"operator\", \"read\", True, False) is False"
+          },
+          {
+            "label": {
+              "ru": "Ревьюер читает",
+              "en": "Reviewer reads"
+            },
+            "expression": "allowed(\"reviewer\", \"read\", True, True) is True"
+          },
+          {
+            "label": {
+              "ru": "Ревьюер не изменяет",
+              "en": "Reviewer cannot update"
+            },
+            "expression": "allowed(\"reviewer\", \"update\", True, True) is False"
+          },
+          {
+            "label": {
+              "ru": "Неизвестная роль",
+              "en": "Unknown role"
+            },
+            "expression": "allowed(\"other\", \"read\", True, True) is False"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему нужны проверки разрешённых действий, а не только отказов?",
+          "en": "Why test allowed operations as well as denials?"
+        },
+        "choices": [
+          {
+            "ru": "Проверки отказов всегда показывают доступность.",
+            "en": "Denial tests always demonstrate availability."
+          },
+          {
+            "ru": "Достаточно проверить наличие роли.",
+            "en": "Checking role presence is sufficient."
+          },
+          {
+            "ru": "Чтобы убедиться, что защита сохраняет необходимую функцию.",
+            "en": "To ensure protection preserves required functionality."
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "ru": "Требования включают и безопасность, и выполнение задачи.",
+          "en": "Requirements include protection and completion of legitimate work."
+        }
+      },
+      "transfer": {
+        "id": "arch-properties-test-plan",
+        "title": {
+          "ru": "Полнота защитного плана проверок",
+          "en": "Defensive check-plan coverage"
+        },
+        "description": {
+          "ru": "missing_cases(requirements, completed) принимает словарь ID требования -> пара ID разрешённой и запрещённой контрольных проверок. completed — набор ID проверок с уже зафиксированным наблюдением, не означающим автоматически успех. Верните словарь только требований с непройденной частью плана: ID -> отсортированный список ID без наблюдения. Лишние ID из completed игнорируйте. Например, для R1 нужны read-own и read-other, наблюдение есть только read-own; укажите read-other.",
+          "en": "missing_cases(requirements, completed) receives requirement ID -> pair of allowed/denied check IDs. completed is a set of check IDs with recorded observations, not necessarily successful results. Return a dictionary containing only incomplete requirement plans, ID -> sorted missing check IDs. Ignore extra completed IDs. For R1 with read-own and read-other and only read-own observed, report read-other."
+        },
+        "starter": "def missing_cases(requirements, completed):\n    # TODO\n    return None\n",
+        "solution": "def missing_cases(requirements, completed):\n    result = {}\n    for req, checks in requirements.items():\n        absent = sorted(set(checks) - completed)\n        if absent:\n            result[req] = absent\n    return result\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Не проверен отказ",
+              "en": "Denial unobserved"
+            },
+            "expression": "missing_cases({'R1':('read-own','read-other')},{'read-own'}) == {'R1':['read-other']}"
+          },
+          {
+            "label": {
+              "ru": "Обе проверки записаны",
+              "en": "Both observed"
+            },
+            "expression": "missing_cases({'R1':('a','b')},{'a','b'}) == {}"
+          },
+          {
+            "label": {
+              "ru": "Нет наблюдений",
+              "en": "No observations"
+            },
+            "expression": "missing_cases({'R1':('b','a')},set()) == {'R1':['a','b']}"
+          },
+          {
+            "label": {
+              "ru": "Два требования",
+              "en": "Two requirements"
+            },
+            "expression": "missing_cases({'R1':('a','b'),'R2':('c','d')},{'a','b','d','external'}) == {'R2':['c']}"
+          },
+          {
+            "label": {
+              "ru": "Пустой план",
+              "en": "Empty plan"
+            },
+            "expression": "missing_cases({}, {'a'}) == {}"
+          }
+        ],
+        "hint": {
+          "ru": "Разность множеств оставляет только ID без наблюдения; сортируйте для стабильного отчёта.",
+          "en": "Set difference retains unobserved IDs; sort for stable reports."
+        },
+        "explanation": {
+          "ru": "План показывает точные проверки, которые надо завершить; статус наблюдения не считается автоматически успешным.",
+          "en": "The plan identifies missing observations without equating an observation to a pass."
+        }
+      },
+      "casePractice": {
+        "id": "arch-properties-case",
+        "title": {
+          "ru": "Проверка разрешений в учебной библиотеке",
+          "en": "Fictional library permission review"
+        },
+        "brief": {
+          "ru": "Сверьте требования и зафиксированные наблюдения.",
+          "en": "Compare requirements and recorded observations."
+        },
+        "artifacts": [
+          {
+            "id": "policy",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "P1: читатель может читать свои заказы. P2: чужие заказы закрыты. P3: просроченная роль не разрешает операции.",
+              "en": "P1: readers can view own loans. P2: others’ loans are denied. P3: expired role cannot operate."
+            }
+          },
+          {
+            "id": "observed",
+            "label": {
+              "ru": "Наблюдения",
+              "en": "Observations"
+            },
+            "content": {
+              "ru": "T1 P1: expected allow, observed allow. T2 P2: expected deny, observed UNKNOWN. T3 P3: expected deny, observed deny.",
+              "en": "T1 P1: expected allow, observed allow. T2 P2: expected deny, observed UNKNOWN. T3 P3: expected deny, observed deny."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какое свойство полезности подтверждено этой таблицей?",
+              "en": "Which availability-of-function property is confirmed?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Любой читатель может читать всё",
+                  "en": "Readers can view everything"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Чужие записи никогда не раскрываются",
+                  "en": "No unrelated records are ever disclosed"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Проверенный читатель получил собственную запись",
+                  "en": "The tested reader got their own record"
+                }
+              }
+            ],
+            "correct": "c2",
+            "explanation": {
+              "ru": "T1 подтверждает только разрешённый сценарий в данном наблюдении.",
+              "en": "T1 confirms only the tested legitimate operation."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Каков статус P2?",
+              "en": "What is the status of P2?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Неизвестно: T2 не выполнена",
+                  "en": "Unknown: T2 unobserved"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Пройдено из-за T1",
+                  "en": "Pass due to T1"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Доказанный отказ контроля",
+                  "en": "Verified failure"
+                }
+              }
+            ],
+            "correct": "c0",
+            "explanation": {
+              "ru": "Ожидаемый deny не равен наблюдавшемуся deny.",
+              "en": "An expected denial is not an observed denial."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Какая повторная проверка необходима для полноты этого плана?",
+              "en": "Which check is needed to complete this plan?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Повторить только T1",
+                  "en": "Repeat only T1"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Выполнить предусмотренную T2 на учебных данных",
+                  "en": "Complete planned T2 using fictional data"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Выдать всем роли для упрощения",
+                  "en": "Grant roles to everyone for simplicity"
+                }
+              }
+            ],
+            "correct": "c1",
+            "explanation": {
+              "ru": "Именно T2 не имеет результата.",
+              "en": "T2 is specifically lacking evidence."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "arch-reliability",
+      "title": {
+        "ru": "Устойчивость и отказ зависимостей",
+        "en": "Resilience and dependency failure"
+      },
+      "summary": {
+        "ru": "Различайте цели восстановления, наблюдения и ещё не проверенные предположения.",
+        "en": "Distinguish recovery objectives, measurements and unverified assumptions."
+      },
+      "minutes": 90,
+      "prerequisites": [
+        "arch-properties"
+      ],
+      "blocks": [
+        {
+          "id": "lecture",
+          "type": "youtube-lecture",
+          "videoId": "rmmf7-BmLHM",
+          "title": {
+            "ru": "Hybrid Cloud Disaster Recovery in AWS",
+            "en": "Hybrid Cloud Disaster Recovery in AWS"
+          },
+          "author": "Amazon Web Services",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=rmmf7-BmLHM"
+        },
+        {
+          "id": "lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Лекция дополняет конспект. Сопоставьте с темой: Различайте цели восстановления, наблюдения и ещё не проверенные предположения. Если видеоплеер недоступен, используйте конспект и материалы курса; все необходимые условия задачи приведены ниже.",
+            "en": "The lecture supplements the original notes. Relate it to this objective: Distinguish recovery objectives, measurements and unverified assumptions. If the player is unavailable, use the notes and course references; the exercise contains all necessary conditions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Восстановление как свойство",
+            "en": "Recovery as a property"
+          },
+          "text": {
+            "ru": "Отказ базы, очереди или внешней службы не должен превращать защищённый сервис в систему с неконтролируемым состоянием. До выбора резервных компонентов договоритесь о последствиях. RTO — максимально допустимое по требованиям время восстановления функции после нарушения работы, RPO — допустимая потеря данных, выраженная временем. Например, если решение требует RTO 30 минут и RPO 5 минут, восстановление за 24 минуты с потерей 8 минут не соответствует требованиям. Цели не заменяют измерения: запись о существовании копии ещё не показывает, можно ли восстановить сведения именно в требуемом состоянии.",
+            "en": "Database, queue or external service failure should not turn a protected service into an uncontrolled system. Agree on consequences before choosing redundant components. RTO is the maximum acceptable time to restore a function; RPO is acceptable data loss expressed in time. If requirements specify a 30-minute RTO and 5-minute RPO, restoration in 24 minutes with 8 minutes of lost data does not satisfy them. Objectives are not measurements: evidence of a backup does not show that it restores the required state."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сохраняем смысл операций",
+            "en": "Preserve operation semantics"
+          },
+          "text": {
+            "ru": "При отказе планировщика сервис записи не должен выдавать подтверждение, пока состояние не установлено. Очередь может принять запрос, но статус «ожидает обработки» отличается от «подтверждено». Определите поведение для повторной доставки, невыполненной операции и сбоя передачи уведомления. Отдельно разберите зависимость от общего источника идентичности: проверка полномочий и восстановление бизнес-функции не обязательно завершаются одновременно. Для резервирования оцените общие точки отказа: два экземпляра с общим секретным хранилищем или общей управляющей службой не представляют два полностью независимых пути.",
+            "en": "When a scheduler fails, a booking service must not issue a confirmation until the state is established. A queue may accept a request, but “pending” differs from “confirmed.” Specify behavior for redelivery, incomplete operations and notification failures. Review the shared identity dependency separately: restoring authorization and business functions may take different durations. Consider shared failure points in redundancy: two instances with one secret store or control plane are not completely independent paths."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Упражнение на восстановление",
+            "en": "Recovery exercise"
+          },
+          "text": {
+            "ru": "В учебном разборе участники получают отчёт о восстановлении, где часть измерений отсутствует. Сверьте результат со всеми целями, не отмечайте непроверенные части как пройденные и назначьте следующий эксперимент. Реальное восстановление планируют вместе с владельцами данных и процессов. В отчёте указывают метод измерения, исходную точку времени, ограничения и версию конфигурации.",
+            "en": "In this exercise participants receive a restore report with missing measurements. Compare results against all objectives, avoid marking untested parts as passed and assign the next experiment. Real restoration is coordinated with system and data owners. Report measurement method, time reference, limitations and configuration version."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Failure, degradation, and recovery",
+            "ru": "Отказ, деградация и восстановление"
+          },
+          "text": {
+            "en": "A designed degraded mode preserves some useful service functions when a dependency is unavailable. A training consultation service may retain a booking request as pending if its calendar is unavailable, but must not confirm the timeslot before the calendar responds. It continues receiving requests without misleading the learner. Form availability and confirmed booking are distinct functions and need separate criteria. During recovery, measure when failure was identified and useful service was confirmed, including the processing of accumulated requests. Separately measure the time between the latest recoverable data and the outage; that interval is not a count of lost records. In practice, record which functions must continue, which operation can be deferred, who decides on recovery, and observations that establish completion.",
+            "ru": "Спроектированный режим деградации позволяет сохранить часть полезных функций при недоступности зависимости. В учебном сервисе запись на консультацию может сохраняться как «ожидает подтверждения», если календарь недоступен, но подтверждать свободное время до ответа календаря нельзя. Система продолжает принимать заявки, не вводя человека в заблуждение. Доступность формы и успешное подтверждение бронирования — разные функции, поэтому им нужны отдельные критерии. При восстановлении измерьте, когда установлен отказ и когда подтверждена полезная работа, включая обработку накопленных заявок. Отдельно измерьте временной интервал между последними восстанавливаемыми данными и моментом сбоя; это не число потерянных записей. В практике отметьте, какие функции должны продолжать работу, какую операцию допустимо отложить, кто принимает решение о восстановлении и какие наблюдения подтвердят завершение."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Функциональная готовность и согласованность состояния",
+            "en": "Functional readiness and state consistency"
+          },
+          "text": {
+            "ru": "Устойчивость означает способность системы сохранять требуемые свойства во время нарушения нормальной работы и восстанавливаться по согласованной процедуре. В архитектурном проекте рассматривают не только простои оборудования, но и недоступность внешнего поставщика, ошибочное изменение данных, потерю связи между службами и неопределённое состояние операции. Для каждой ситуации определите допустимое поведение: можно ли продолжать работу, нужно ли временно ограничить функцию, какие действия требуют ожидания подтверждения. Статус интерфейса должен соответствовать фактической готовности; не присваивайте работе завершённый результат, если он ещё не установлен.\n\nОтдельно анализируют состояние данных нескольких компонентов. Резервная точка базы и момент выгрузки файлов могут различаться. Для функции, где ссылки на файлы являются частью записи, их совместимость требует отдельного наблюдения. Проверка одной копии не автоматически подтверждает согласованность всего набора. До восстановления согласуйте с владельцем, что будет считаться корректным состоянием после возврата: например, открываются разрешённые записи, неподходящие роли получают отказ, а статус операции отражает согласованный результат. RPO измеряет допустимое окно потерь, RTO — допустимую длительность недоступности; функциональная и защитная приёмка проверяют иные свойства. Эти элементы входят в один план, но не заменяют друг друга.",
+            "en": "Resilience is the ability to preserve required properties during disruption and restore functionality through an agreed procedure. Architecture considers not only equipment downtime, but provider unavailability, erroneous data changes, lost interservice communication and uncertain operation state. For each situation define acceptable behavior: whether work can continue, which function must be restricted, and which action needs acknowledgement. The interface state should match established readiness; do not assign success to operations with unknown outcome.\n\nEvaluate consistency across components separately. A database recovery point and file export may represent different times. For a service whose records reference attachments, compatibility requires dedicated observation. Verifying one backup does not establish consistency of the combined dataset. Before restoration, agree with owners what correct returned state means: legitimate records open, unrelated roles are denied, and an operation status represents the acknowledged result. RPO measures tolerated loss window, RTO tolerated unavailable duration, and functional/protective tests verify different properties. These belong in one recovery plan but are not substitutes for each other."
+          }
+        },
+        {
+          "id": "advanced-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение критических ветвей на восстановлении библиотечного сервиса",
+            "en": "Critical branches in a library recovery exercise"
+          },
+          "text": {
+            "ru": "Допустим, для учебной библиотеки после события необходимо подтвердить согласованную точку данных (четыре минуты), затем восстановить историю возвратов (девять минут) и конфигурацию ролей (двенадцать минут). Эти два этапа могут идти параллельно при наличии отдельных специалистов. Проверка целостности и прав занимает пять минут после обеих ветвей, а функциональная проверка выдачи книги — ещё семь минут. Минимальное время при указанных допущениях: 4 + max(9,12) + 5 + 7 = 28 минут. Если обе ветви выполняет один специалист последовательно, получаем 37 минут. Для цели RTO 30 первая модель допустима, вторая превышает цель на семь минут. Разница показывает ценность независимости исполнительных ресурсов, а не факт уже успешного восстановления.\n\nСобытие произошло в 15:00; общая подтверждённая точка 14:53 даёт семь минут потери. При RPO пять минут этот критерий не выполняется независимо от расчётного времени. Кроме того, если проверка прав неизвестна, приёмка функции не завершена. В отчёте сохраните четыре отдельных вывода: оценку по RTO, факт по RPO, функциональное наблюдение и защитную проверку. Для неизвестного результата назначьте испытание, а известное превышение требует анализа пригодных точек восстановления. При исправлении повторите все затронутые контрольные случаи, чтобы увеличение доступности не сопровождалось потерей защиты.",
+            "en": "Suppose a fictional library recovery first verifies a consistent data point in four minutes, then restores loan history in nine minutes and role configuration in twelve minutes. These branches may run in parallel if separate trained operators are available. Integrity and permission review takes five minutes after both, followed by seven minutes to verify lending functionality. Under these assumptions, minimum duration is 4 + max(9,12) + 5 + 7 = 28 minutes. If one operator performs the branches sequentially, total is thirty-seven minutes. Against RTO 30 the first model fits; the second exceeds by seven minutes. This demonstrates independent resource value, not actual successful recovery.\n\nIncident is at 15:00 and the latest consistent verified point is 14:53: seven minutes loss. With RPO five, the data-loss objective is missed independently of calculated recovery time. If permission verification lacks evidence, functional acceptance remains incomplete. Report four separate findings: RTO estimate, measured RPO, function observation and protective check. Unknown results need validation; a known excess calls for review of suitable recovery points. After changes repeat affected controls so improved availability does not degrade security. Keep timing assumptions, version and evidence sources in the recovery document."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Работа архитектора: самостоятельная часть",
+            "en": "Independent professional work"
+          },
+          "text": {
+            "ru": "Составьте таблицу для отказа базы, очереди и почты: наблюдаемое событие, пользовательский статус, допустимое состояние данных, план возврата к работе и проверяемый критерий. Укажите, что останется неизвестно без тестового восстановления.",
+            "en": "Create a table for database, queue and notification failures: observed event, user-visible status, acceptable data state, recovery plan and acceptance criterion. Identify what remains unknown without a restoration exercise."
+          }
+        },
+        {
+          "id": "transfer-preparation",
+          "type": "theory",
+          "heading": {
+            "ru": "Подготовка к самостоятельной задаче",
+            "en": "Transfer preparation"
+          },
+          "text": {
+            "ru": "Испытания восстановления по компонентам позволяют выявить медленные этапы, даже если общий хронометраж ещё не завершён. Чтобы определить, какие прогоны требуют повторения, составьте список попыток с известным превышением хотя бы одного порога и попыток с неполными измерениями без известного превышения. Дополнительно сравните максимальное известное время среди наблюдений: это описание выборки, а не гарантированная верхняя граница.",
+            "en": "Restore trials help identify slow phases even when overall measurement is unfinished. Distinguish trials with known breaches from incomplete measurements without known breaches. Additionally record the longest observed recovery duration: this describes the sample, not a guaranteed upper bound."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "arch-recovery-check",
+        "title": {
+          "ru": "Оценка целей восстановления",
+          "en": "Recovery objective assessment"
+        },
+        "description": {
+          "ru": "Функция recovery(rto, rpo, restore_time, lost_time) возвращает \"fail\", если хотя бы одно известное измерение превышает соответствующий порог, иначе \"unknown\", если измерение None, иначе \"pass\". Все известные числа неотрицательны и заданы в минутах. Равенство порогу допустимо.",
+          "en": "recovery(rto, rpo, restore_time, lost_time) returns \"fail\" when any known measurement exceeds its limit, otherwise \"unknown\" when a measurement is None, otherwise \"pass\". Known values are nonnegative minutes. Equality is acceptable."
+        },
+        "starter": "def recovery(rto, rpo, restore_time, lost_time):\n    # TODO\n    return None\n",
+        "solution": "def recovery(rto, rpo, restore_time, lost_time):\n    if (restore_time is not None and restore_time > rto) or (lost_time is not None and lost_time > rpo):\n        return \"fail\"\n    if restore_time is None or lost_time is None:\n        return \"unknown\"\n    return \"pass\"\n",
+        "hint": {
+          "ru": "Известное превышение имеет приоритет над пропуском измерения.",
+          "en": "A known breach takes precedence over a missing measurement."
+        },
+        "explanation": {
+          "ru": "Достаточное доказательство включает обе метрики; неизвестное не становится успехом.",
+          "en": "Sufficient evidence covers both metrics; an unknown is not success."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Обе цели выполнены",
+              "en": "Both objectives met"
+            },
+            "expression": "recovery(30,5,24,4) == \"pass\""
+          },
+          {
+            "label": {
+              "ru": "Ровно на пороге",
+              "en": "At threshold"
+            },
+            "expression": "recovery(30,5,30,5) == \"pass\""
+          },
+          {
+            "label": {
+              "ru": "Потеря больше нормы",
+              "en": "Excess data loss"
+            },
+            "expression": "recovery(30,5,24,8) == \"fail\""
+          },
+          {
+            "label": {
+              "ru": "Не хватает измерения",
+              "en": "Missing observation"
+            },
+            "expression": "recovery(30,5,None,4) == \"unknown\""
+          },
+          {
+            "label": {
+              "ru": "Известный отказ важнее неизвестного",
+              "en": "Failure overrides unknown"
+            },
+            "expression": "recovery(30,5,45,None) == \"fail\""
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "RTO 20 мин, RPO 3 мин, восстановление 18 мин, потеря 7 мин. Каков вывод?",
+          "en": "RTO 20 min, RPO 3 min, restore 18 min, loss 7 min. What is the result?"
+        },
+        "choices": [
+          {
+            "ru": "Проверка пройдена, время восстановления мало.",
+            "en": "Passed because restoration was fast."
+          },
+          {
+            "ru": "Одна цель не достигнута, проверка не пройдена.",
+            "en": "One objective is unmet: the review fails."
+          },
+          {
+            "ru": "Результат неизвестен, обе метрики измерены.",
+            "en": "Unknown despite both metrics being measured."
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Удовлетворить нужно обе цели, а не одну.",
+          "en": "Both objectives must be met."
+        }
+      },
+      "transfer": {
+        "id": "arch-reliability-rolling-trials",
+        "title": {
+          "ru": "Анализ серии испытаний восстановления",
+          "en": "Review a series of recovery trials"
+        },
+        "description": {
+          "ru": "summarize_trials(rows, rto, rpo) получает уникальные (id, restore_minutes, loss_minutes); измерения — неотрицательные целые или None. Возвратите словарь failed (отсортированные ID с хотя бы одним известным превышением порога), missing (остальные ID с отсутствующим измерением), slowest (максимальное известное restore_minutes или None). Равенство порогу допустимо. Пример rto=12,rpo=3: T1=14/2 – fail; T2=8/None – missing; T3=10/3 – подтверждён; slowest=14.",
+          "en": "summarize_trials(rows, rto, rpo) receives unique (id, restore_minutes, loss_minutes) with nonnegative integers or None. Return dictionary failed (sorted IDs breaching either known limit), missing (remaining IDs with a missing measurement), slowest (maximum known restore_minutes or None). Equality is allowed. Example rto=12,rpo=3: T1=14/2 fails, T2=8/None missing, T3=10/3 meets limits, slowest=14."
+        },
+        "starter": "def summarize_trials(rows, rto, rpo):\n    # TODO\n    return None\n",
+        "solution": "def summarize_trials(rows, rto, rpo):\n    failed, missing, observed = [], [], []\n    for ident, duration, loss in rows:\n        if duration is not None:\n            observed.append(duration)\n        if (duration is not None and duration > rto) or (loss is not None and loss > rpo):\n            failed.append(ident)\n        elif duration is None or loss is None:\n            missing.append(ident)\n    return {\"failed\":sorted(failed),\"missing\":sorted(missing),\"slowest\":max(observed) if observed else None}\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Серия испытаний",
+              "en": "Trial series"
+            },
+            "expression": "summarize_trials([('T1',14,2),('T2',8,None),('T3',10,3)],12,3) == {'failed':['T1'],'missing':['T2'],'slowest':14}"
+          },
+          {
+            "label": {
+              "ru": "Известное превышение с пропуском",
+              "en": "Known breach with missing measure"
+            },
+            "expression": "summarize_trials([('A',None,4)],12,3) == {'failed':['A'],'missing':[],'slowest':None}"
+          },
+          {
+            "label": {
+              "ru": "Ровно предел",
+              "en": "Exact limit"
+            },
+            "expression": "summarize_trials([('A',12,3)],12,3) == {'failed':[],'missing':[],'slowest':12}"
+          },
+          {
+            "label": {
+              "ru": "Одно измерение отсутствует",
+              "en": "Missing one"
+            },
+            "expression": "summarize_trials([('Z',None,2),('A',4,None)],12,3) == {'failed':[],'missing':['A','Z'],'slowest':4}"
+          },
+          {
+            "label": {
+              "ru": "Нет прогонов",
+              "en": "Empty series"
+            },
+            "expression": "summarize_trials([],12,3) == {'failed':[],'missing':[],'slowest':None}"
+          }
+        ],
+        "hint": {
+          "ru": "Собирайте restore для максимума независимо от того, прошёл ли прогон.",
+          "en": "Collect known restore values independently of whether the trial passed."
+        },
+        "explanation": {
+          "ru": "Отчёт выделяет повторные проверки и известные несоответствия и не принимает пропуски за нулевые измерения.",
+          "en": "The summary separates retests from observed failures without treating missing observations as zero."
+        }
+      },
+      "casePractice": {
+        "id": "arch-reliability-case",
+        "title": {
+          "ru": "Восстановление журнала записей",
+          "en": "Restoring a booking journal"
+        },
+        "brief": {
+          "ru": "Проверьте два учебных прогона и отдельное наблюдение статуса.",
+          "en": "Review two simulated trials and a separate status observation."
+        },
+        "artifacts": [
+          {
+            "id": "targets",
+            "label": {
+              "ru": "Условия приёмки",
+              "en": "Acceptance targets"
+            },
+            "content": {
+              "ru": "RTO 25 минут; RPO 4 минуты; без подтверждения обработки пользователь видит pending.",
+              "en": "RTO 25 minutes; RPO 4 minutes; pending shown until processing confirmation."
+            }
+          },
+          {
+            "id": "trials",
+            "label": {
+              "ru": "Прогоны",
+              "en": "Trials"
+            },
+            "content": {
+              "ru": "A: restore 20 min, data loss 5 min. B: restore 25 min, data loss 4 min. B: scheduler status observed pending.",
+              "en": "A: restore 20 min, data loss 5 min. B: restore 25 min, data loss 4 min. B: scheduler status observed pending."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какой прогон удовлетворяет обеим числовым целям?",
+              "en": "Which trial meets both numeric targets?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Оба",
+                  "en": "Both"
+                }
+              }
+            ],
+            "correct": "c1",
+            "explanation": {
+              "ru": "B соответствует обеим целям, граница включена.",
+              "en": "B meets both targets; equality is permitted."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Какое свойство не выполнено в A?",
+              "en": "Which property is unmet in A?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "RPO",
+                  "en": "RPO"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "RTO",
+                  "en": "RTO"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Обе метрики",
+                  "en": "Both metrics"
+                }
+              }
+            ],
+            "correct": "c0",
+            "explanation": {
+              "ru": "5 минут потери превышают 4.",
+              "en": "Five minutes loss exceeds four."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Можно ли по B заключить, что любые отказы всех зависимостей обработаны?",
+              "en": "Does B establish handling of every dependency failure?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Да, RTO и RPO достаточны",
+                  "en": "Yes, RTO and RPO suffice"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Да, pending гарантирует всё",
+                  "en": "Yes, pending guarantees everything"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Нет, B подтверждает лишь указанные наблюдения",
+                  "en": "No, B confirms only reported observations"
+                }
+              }
+            ],
+            "correct": "c2",
+            "explanation": {
+              "ru": "Один сценарий не охватывает остальные зависимости и состояния.",
+              "en": "One scenario does not cover other dependencies or states."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "arch-decisions",
+      "title": {
+        "ru": "Архитектурные решения и компромиссы",
+        "en": "Architectural decisions and trade-offs"
+      },
+      "summary": {
+        "ru": "Сравнивайте варианты, выделяя нерушимые требования и документируя причины решения.",
+        "en": "Compare options with non-negotiable requirements and record the rationale."
+      },
+      "minutes": 90,
+      "prerequisites": [
+        "arch-reliability"
+      ],
+      "blocks": [
+        {
+          "id": "lecture",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 Spring 2020 — Security architecture",
+            "en": "MIT 6.858 Spring 2020 — Security architecture"
+          },
+          "author": "MIT",
+          "language": "en",
+          "source": "https://css.csail.mit.edu/6.858/2020/"
+        },
+        {
+          "id": "lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Лекция дополняет конспект. Сопоставьте с темой: Сравнивайте варианты, выделяя нерушимые требования и документируя причины решения. Если видеоплеер недоступен, используйте конспект и материалы курса; все необходимые условия задачи приведены ниже.",
+            "en": "The lecture supplements the original notes. Relate it to this objective: Compare options with non-negotiable requirements and record the rationale. If the player is unavailable, use the notes and course references; the exercise contains all necessary conditions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что такое ADR",
+            "en": "What is an ADR"
+          },
+          "text": {
+            "ru": "ADR (Architecture Decision Record) — короткая запись о важном решении. Она включает контекст, обязательные требования, рассмотренные варианты, выбранное решение, причины, последствия и условие пересмотра. Запись не является доказательством корректной реализации сама по себе, но помогает следующему специалисту понять, почему выбран этот вариант. Например, для передачи документов можно сравнить отдельное хранилище с состояниями доступа и общее хранилище с проверкой разрешений. Оба варианта могут быть приемлемы, если сохраняются свойства системы; сравнивать нужно реальные ограничения, а не названия технологий.",
+            "en": "An ADR (Architecture Decision Record) documents context, mandatory requirements, alternatives, the decision, rationale, consequences and a trigger for reconsideration. It is not implementation evidence by itself, but helps future specialists understand the choice. For document handling, compare dedicated storage with assigned states and shared storage enforcing permissions. Either may be valid if required properties are preserved; compare actual constraints rather than technology names."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Обязательные свойства и стоимость",
+            "en": "Mandatory properties and costs"
+          },
+          "text": {
+            "ru": "Сначала исключите варианты, нарушающие обязательные требования или имеющие недостаточно доказательств для их соблюдения. Низкая стоимость не компенсирует несоблюдение правила отделения данных. После этого допустимые варианты можно сравнить по стоимости обслуживания, времени восстановления, сложности эксплуатации или удобству разработки. Условные баллы полезны для прозрачной дискуссии, но веса должны быть согласованы, а ограничения явно заданы. Не завышайте точность: если два варианта имеют близкую оценку, проверьте изменение результата при разумном изменении веса и зафиксируйте допущения.",
+            "en": "First exclude options that violate mandatory requirements or lack supporting evidence. Low cost does not compensate for violating data separation. Then compare eligible options by maintenance costs, recovery time, operational complexity or developer convenience. Scores support transparent discussion, but weights should be agreed and constraints explicit. Avoid false precision: if options are close, check sensitivity to reasonable weight changes and record assumptions."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Отслеживаем последствия",
+            "en": "Track consequences"
+          },
+          "text": {
+            "ru": "Хорошая запись говорит и о недостатках выбранного варианта. Отдельное хранилище может упростить разделение прав, но потребовать дополнительного обслуживания и резервирования. Назначьте владельца каждого недостатка, срок оценки и признак, по которому решение пересматривают. Если обязательное требование не доказано ни одним вариантом, корректная запись — «решение отложено», а не победа варианта с наименьшим бюджетом.",
+            "en": "A good record explains the downside of the chosen option. Dedicated storage may simplify separation but require extra maintenance and redundancy. Assign an owner, review date and trigger for each drawback. If no alternative demonstrates mandatory compliance, the correct record is “decision deferred,” not a victory for the cheapest option."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Architecture decision record",
+            "ru": "Архитектурная запись решения"
+          },
+          "text": {
+            "en": "An Architecture Decision Record (ADR) preserves selection context, alternatives, rationale, and consequences. A publishing service, for example, depends on notifications. Option A waits for notification delivery inside the operation; option B confirms the saved request independently and sends the message later. The choice depends on whether the business process requires immediate delivery or only persistence. For each alternative, describe mandatory behavior and expected drawbacks. If B is chosen, the record should explain how delivery status is displayed and who owns unresolved notifications. Do not promise availability from a diagram alone. Define reconsideration triggers, such as changed delivery expectations or measured results. In your record, separate verified outcomes, cost assumptions, and unassessed consequences.",
+            "ru": "Архитектурная запись решения (ADR, Architecture Decision Record) сохраняет контекст выбора, варианты, основания и последствия. Например, сервис публикации использует зависимость уведомлений. Вариант A ожидает ответа этой службы внутри операции, вариант B подтверждает сохранение заявки независимо, а сообщение доставляется позже. Выбор зависит от того, требует ли бизнес-процесс немедленной доставки или только сохранения заявки. Для каждого варианта укажите обязательное поведение и ожидаемые недостатки. Если выбран B, решение должно описать, как показывается статус доставки и кто отвечает за невыполненные уведомления. Не обещайте доступность лишь на основании рисунка архитектуры. Добавьте условие пересмотра: изменение согласованного времени доставки или результатов измерения. В вашей записи отделите подтверждённые результаты, предположения о стоимости и неоценённые последствия."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение альтернатив и согласованная модель предпочтений",
+            "en": "Comparing alternatives and agreed preference models"
+          },
+          "text": {
+            "ru": "Архитектурное решение может начинаться с постановки вопроса: какую задачу необходимо выполнить и какие свойства остаются обязательными независимо от стоимости. Условия допустимости представляют пороги или наблюдаемые состояния, которые нельзя компенсировать другими преимуществами. Например, ограничение доступа к документам по подразделению должно быть подтверждено для любого рассматриваемого варианта. Среди допустимых альтернатив команда сравнивает предпочтения: сопровождение, время восстановления, зависимость от поставщика, понятность для разработчиков. Прежде чем присваивать вес этим критериям, согласуйте их смысл и единицы измерения. Не смешивайте часы обслуживания с денежной стоимостью без явной модели, а отсутствие измерения не заменяйте нулём.\n\nИногда варианты выигрывают по разным критериям. Если вариант A требует меньше времени сопровождения, но B быстрее восстанавливается, универсального победителя без согласованных приоритетов может не быть. Модель недоминируемых вариантов помогает оставить для обсуждения те, для которых нет другого допустимого решения не хуже по каждому показателю и лучше хотя бы по одному. Это не подменяет выбор владельца. При изменении веса критерия или требований проверьте, сохраняется ли предпочтение, и зафиксируйте, какое наблюдение стало основанием. Матрица решения становится полезной, когда следующий архитектор способен воспроизвести аргументацию.",
+            "en": "Architecture decisions start by asking which function is needed and which properties remain nonnegotiable regardless of cost. Eligibility conditions are thresholds or observable states that other strengths cannot compensate for. For example, departmental document access restrictions require verification for each candidate. Among eligible alternatives compare preferences: maintenance effort, recovery time, provider dependency and developer comprehension. Before applying weights, agree on criteria meanings and measurement units. Do not mix maintenance hours with monetary cost without an explicit model, and never replace a missing measurement with zero.\n\nSometimes options win on different criteria. If A consumes less maintenance time while B restores faster, there may be no universal winner without an agreed priority. A nondominated-option review keeps candidates for which no other eligible option is as good in every metric and better in at least one. It does not replace the owner’s choice. If criteria weights or requirements change, test whether the preference holds and record which observation supports it. A decision matrix is most useful when another architect can reproduce the rationale, understand outstanding evidence and reconsider tradeoffs when operating conditions change."
+          }
+        },
+        {
+          "id": "advanced-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Пример архитектуры хранилища и условие остановки выбора",
+            "en": "Storage alternative example and decision deferment"
+          },
+          "text": {
+            "ru": "Учебный проект планирует хранить документы двух разных групп. Требования: подтверждённое разделение доступа и восстановимость записи по согласованному сценарию. Вариант A — общая область с проверкой прав, стоимость 3 условные единицы, время обслуживания 6 часов, разделение подтверждено, восстановление неизвестно. Вариант B — раздельные области, стоимость 5, обслуживание 9 часов, подтверждены оба обязательных свойства. Вариант C — управляемый сервис, стоимость 6, обслуживание 4 часа, оба свойства подтверждены. Вариант D — прежняя инфраструктура, стоимость 2, обслуживание 3 часа, проверка разделения не пройдена. Сначала исключаются A и D: никакая низкая стоимость не делает неподтверждённое или нарушенное обязательное условие допустимым. B и C остаются: B дешевле, C требует меньше сопровождения.\n\nЕсли команда выбирает преимущество меньшей стоимости, ожидаемо решение B. В ADR фиксируется недостаток — больший объём сопровождения — и ответственный за его наблюдение. Если проект позднее ограничит трудозатраты пятью часами, выбор следует пересмотреть, а не объявлять прежний вариант «лучшим всегда». Неизвестная восстановимость A остаётся отдельной задачей, после уточнения он может войти в набор кандидатов, но не автоматически. В приёмочной части решение относится к подтверждённому проекту и заданным версиям; будущая реализация должна пройти необходимые испытания. Таким образом ADR документирует не только выигрыш, но и ограничение выбора.",
+            "en": "A fictional project stores documents for two groups. Requirements: verified access separation and recoverability under the agreed test. Option A shared scope with access controls costs 3 units, needs 6 maintenance hours, isolation verified, recoverability unknown. B separated scopes costs 5, maintenance 9, both mandatory properties verified. C managed service costs 6, maintenance 4, both verified. D former infrastructure costs 2, maintenance 3, separation fails. Exclude A and D before preferences: low cost cannot compensate for unverified or failed mandatory conditions. B and C remain: B is cheaper; C takes less maintenance.\n\nIf the team prioritizes lower cost, B is the expected choice. The ADR records its downside, greater operating burden, and an owner to monitor that tradeoff. If future maintenance is constrained to five hours, reconsider the decision instead of asserting the earlier choice was universally best. A’s unknown restoration remains an explicit task; once verified, it may re-enter evaluation but does not automatically win. Acceptance applies to the documented design and versions; future implementation requires its own verification. An ADR thus captures the reason for choosing, decision scope, known downsides, conditions for another review and evidence that would justify changing course."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Работа архитектора: самостоятельная часть",
+            "en": "Independent professional work"
+          },
+          "text": {
+            "ru": "Подготовьте ADR об уведомлениях: сравните варианты A и B по двум обязательным требованиям, стоимости и времени обслуживания. Соберите матрицу, отметьте неизвестные значения, укажите последствия решения и условия пересмотра.",
+            "en": "Draft an ADR for notifications: compare options A and B on two mandatory requirements, cost and maintenance time. Build a matrix, mark unknown values, and document consequences and review triggers."
+          }
+        },
+        {
+          "id": "transfer-preparation",
+          "type": "theory",
+          "heading": {
+            "ru": "Подготовка к самостоятельной задаче",
+            "en": "Transfer preparation"
+          },
+          "text": {
+            "ru": "У архитектурного решения часто есть несколько альтернатив, ни одна из которых не выигрывает по всем предпочтениям одновременно. При выборе двух известных критериев полезно оставить варианты, которые не хуже конкурентов сразу по обоим и лучше хотя бы по одному при сравнении. Такой вариант называют недоминируемым: он остаётся предметом обсуждения, но не автоматически выбран. Сначала всё равно необходимо исключить те альтернативы, у которых обязательные свойства не подтверждены.",
+            "en": "Architectural alternatives may not win on all preferences simultaneously. For two known criteria, keep options not dominated by another option that is no worse in both and better in at least one. Such options remain for deliberation rather than automatic selection. Exclude alternatives with unverified mandatory properties first."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "arch-decisions-compare",
+        "title": {
+          "ru": "Отбор архитектурных вариантов",
+          "en": "Architecture option selection"
+        },
+        "description": {
+          "ru": "select_option(options) получает уникальные кортежи (id, mandatory_ok, cost, recovery_minutes). Допустимы только mandatory_ok is True, остальные (False и None) исключаются. Среди допустимых выберите минимальные (cost, recovery_minutes, id) по лексикографическому порядку. Если допустимых нет, верните None. Все числовые значения известны.",
+          "en": "select_option(options) receives unique (id, mandatory_ok, cost, recovery_minutes) tuples. Only mandatory_ok is True is eligible; False and None are excluded. Choose the minimum lexicographic (cost, recovery_minutes, id) among eligible options. Return None if none are eligible. Numeric values are known."
+        },
+        "starter": "def select_option(options):\n    # TODO\n    return None\n",
+        "solution": "def select_option(options):\n    eligible = [(cost, minutes, ident) for ident, ok, cost, minutes in options if ok is True]\n    return min(eligible)[2] if eligible else None\n",
+        "hint": {
+          "ru": "Фильтруйте до сортировки. В Python кортежи сравниваются слева направо.",
+          "en": "Filter before sorting. Python compares tuples from left to right."
+        },
+        "explanation": {
+          "ru": "Сначала выполняются обязательные условия, только затем применяются согласованные предпочтения.",
+          "en": "Mandatory constraints precede agreed preferences."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Дешёвый вариант нарушает условие",
+              "en": "Cheap option violates requirement"
+            },
+            "expression": "select_option([('a',False,1,1),('b',True,9,6)]) == 'b'"
+          },
+          {
+            "label": {
+              "ru": "Неизвестный исключается",
+              "en": "Unknown is excluded"
+            },
+            "expression": "select_option([('a',None,1,0),('b',False,2,1)]) is None"
+          },
+          {
+            "label": {
+              "ru": "Цена приоритетна",
+              "en": "Cost first"
+            },
+            "expression": "select_option([('a',True,5,20),('b',True,7,1)]) == 'a'"
+          },
+          {
+            "label": {
+              "ru": "При равной цене учитываем время",
+              "en": "Recovery time breaks ties"
+            },
+            "expression": "select_option([('a',True,5,20),('b',True,5,1)]) == 'b'"
+          },
+          {
+            "label": {
+              "ru": "Детерминированное равенство",
+              "en": "Deterministic tie"
+            },
+            "expression": "select_option([('b',True,5,1),('a',True,5,1)]) == 'a'"
+          },
+          {
+            "label": {
+              "ru": "Нет вариантов",
+              "en": "No alternatives"
+            },
+            "expression": "select_option([]) is None"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Вариант дешевле, но обязательное свойство доступа не проверено. Что делать?",
+          "en": "An option is cheaper, but a mandatory access property is unverified. What should you do?"
+        },
+        "choices": [
+          {
+            "ru": "Не считать вариант допустимым до получения доказательства.",
+            "en": "Do not consider it eligible until evidence is obtained."
+          },
+          {
+            "ru": "Считать допустимым из-за меньшей цены.",
+            "en": "Accept it because it is cheaper."
+          },
+          {
+            "ru": "Считать пригодным, если он популярнее.",
+            "en": "Accept it if it is more popular."
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Предпочтения не заменяют выполнение обязательных требований.",
+          "en": "Preferences do not replace mandatory requirements."
+        }
+      },
+      "transfer": {
+        "id": "arch-decisions-frontier",
+        "title": {
+          "ru": "Допустимые архитектурные альтернативы",
+          "en": "Review nondominated alternatives"
+        },
+        "description": {
+          "ru": "frontier(options) получает уникальные (id, verified, support_hours, restore_minutes), где verified — True/False/None, числа неотрицательные. Оставьте только варианты с verified is True. Вариант X доминируется Y, если Y не больше X по обоим показателям и строго меньше хотя бы по одному. Верните отсортированные ID недоминируемых допустимых вариантов. Равные показатели не доминируют друг друга. Пример A=(6,10), B=(3,20), C=(8,15): A и B остаются; C доминирован A.",
+          "en": "frontier(options) receives unique (id, verified, support_hours, restore_minutes), where verified is True/False/None and numbers are nonnegative. Keep only verified is True. X is dominated by Y when Y is no greater in either metric and strictly smaller in at least one. Return sorted nondominated eligible IDs. Equal metrics do not dominate each other. Example A=(6,10), B=(3,20), C=(8,15): A and B remain; C is dominated by A."
+        },
+        "starter": "def frontier(options):\n    # TODO\n    return None\n",
+        "solution": "def frontier(options):\n    eligible = [(ident,hours,minutes) for ident,ok,hours,minutes in options if ok is True]\n    return sorted(ident for ident,hours,minutes in eligible if not any(other_hours <= hours and other_minutes <= minutes and (other_hours < hours or other_minutes < minutes) for _,other_hours,other_minutes in eligible))\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Оба компромисса",
+              "en": "Both tradeoffs"
+            },
+            "expression": "frontier([('A',True,6,10),('B',True,3,20),('C',True,8,15)]) == ['A','B']"
+          },
+          {
+            "label": {
+              "ru": "Неподтверждённый не влияет",
+              "en": "Unverified excluded"
+            },
+            "expression": "frontier([('A',True,8,8),('B',None,1,1)]) == ['A']"
+          },
+          {
+            "label": {
+              "ru": "Равные показатели",
+              "en": "Equal metrics"
+            },
+            "expression": "frontier([('A',True,5,5),('B',True,5,5)]) == ['A','B']"
+          },
+          {
+            "label": {
+              "ru": "Превосходство по одному",
+              "en": "Strict improvement in one"
+            },
+            "expression": "frontier([('A',True,5,5),('B',True,5,4)]) == ['B']"
+          },
+          {
+            "label": {
+              "ru": "Нет допустимых",
+              "en": "No eligible alternatives"
+            },
+            "expression": "frontier([('A',False,1,1)]) == []"
+          }
+        ],
+        "hint": {
+          "ru": "Сравните каждый допустимый вариант с другими и ищите строгое улучшение хотя бы по одному критерию.",
+          "en": "Compare each eligible option against all others, requiring strict improvement in at least one metric."
+        },
+        "explanation": {
+          "ru": "Функция не назначает победителя; она сохраняет проверенные компромиссы для обоснованного ADR.",
+          "en": "The function does not choose a winner; it retains eligible tradeoffs for a reasoned ADR."
+        }
+      },
+      "casePractice": {
+        "id": "arch-decisions-case",
+        "title": {
+          "ru": "ADR для резервного расписания",
+          "en": "ADR for schedule recovery"
+        },
+        "brief": {
+          "ru": "Сравните три варианта с обязательным условием и двумя preference-метриками.",
+          "en": "Compare three alternatives under a mandatory condition and two preference metrics."
+        },
+        "artifacts": [
+          {
+            "id": "criteria",
+            "label": {
+              "ru": "Критерии",
+              "en": "Criteria"
+            },
+            "content": {
+              "ru": "Обязательное условие: доказано разделение доступа. Среди допустимых рассматриваются трудозатраты и длительность восстановления; меньше лучше.",
+              "en": "Mandatory: access separation verified. Among eligible options, lower effort and restore time are preferred."
+            }
+          },
+          {
+            "id": "variants",
+            "label": {
+              "ru": "Варианты",
+              "en": "Alternatives"
+            },
+            "content": {
+              "ru": "A: separation unknown, 1 h, 3 min. B: verified, 4 h, 12 min. C: verified, 7 h, 8 min.",
+              "en": "A: separation unknown, 1 h, 3 min. B: verified, 4 h, 12 min. C: verified, 7 h, 8 min."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Кого исключить из сравнения предпочтений?",
+              "en": "Which option must be excluded from comparing preferences?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "C",
+                  "en": "C"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              }
+            ],
+            "correct": "c2",
+            "explanation": {
+              "ru": "Обязательное свойство A не подтверждено.",
+              "en": "A lacks proof of a mandatory property."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Как сравниваются оставшиеся B и C?",
+              "en": "How do B and C compare?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "B лучше сразу по двум метрикам",
+                  "en": "B is superior on both metrics"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "B требует меньше труда, C восстанавливается быстрее",
+                  "en": "B requires less effort, C restores faster"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "C лучше сразу по двум метрикам",
+                  "en": "C is superior on both metrics"
+                }
+              }
+            ],
+            "correct": "c1",
+            "explanation": {
+              "ru": "Из 4<7 и 8<12 следуют два разных преимущества.",
+              "en": "4<7 and 8<12 indicate distinct advantages."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Что следует добавить в ADR после выбора приоритета?",
+              "en": "What belongs in the ADR after prioritization?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Причину выбора, последствия и условия пересмотра",
+                  "en": "Rationale, consequences and revisit triggers"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Только название победителя",
+                  "en": "Only the winner name"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Обещание отсутствия рисков",
+                  "en": "An assurance of no risk"
+                }
+              }
+            ],
+            "correct": "c0",
+            "explanation": {
+              "ru": "ADR сохраняет аргументацию и ограничения.",
+              "en": "An ADR preserves reasoning and limitations."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "arch-evidence",
+      "title": {
+        "ru": "Трассируемость требований и приёмка",
+        "en": "Requirements traceability and acceptance"
+      },
+      "summary": {
+        "ru": "Сверяйте требования с проверками и не выдавайте незавершённые проверки за успех.",
+        "en": "Map requirements to checks and avoid claiming unverified results."
+      },
+      "minutes": 90,
+      "prerequisites": [
+        "arch-decisions"
+      ],
+      "blocks": [
+        {
+          "id": "lecture",
+          "type": "youtube-lecture",
+          "videoId": "pPPiaGU12Og",
+          "title": {
+            "ru": "NIST — The Cybersecurity Framework (CSF) 2.0",
+            "en": "NIST — The Cybersecurity Framework (CSF) 2.0"
+          },
+          "author": "NIST",
+          "language": "en",
+          "source": "https://www.nist.gov/video/nist-cybersecurity-framework-csf-20-0"
+        },
+        {
+          "id": "lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Лекция дополняет конспект. Сопоставьте с темой: Сверяйте требования с проверками и не выдавайте незавершённые проверки за успех. Если видеоплеер недоступен, используйте конспект и материалы курса; все необходимые условия задачи приведены ниже.",
+            "en": "The lecture supplements the original notes. Relate it to this objective: Map requirements to checks and avoid claiming unverified results. If the player is unavailable, use the notes and course references; the exercise contains all necessary conditions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Цепочка доказательств",
+            "en": "Evidence chain"
+          },
+          "text": {
+            "ru": "После проектирования необходимо подтвердить поведение системы на согласованном наборе условий. Цепочка трассируемости связывает требование с компонентом, проверкой, исходными данными, ожидаемым результатом и наблюдением. Например, для правила «участник видит только свои записи» нужны проверки как разрешённого просмотра, так и запрета просмотра чужой записи. Для отчёта укажите версию проверяемого компонента и дату, поскольку старый результат может не относиться к изменённой конфигурации. Не путайте контроль наличия настройки с проверкой результата: настройка может существовать, а нужное свойство оставаться неподтверждённым.",
+            "en": "After design, confirm behavior under agreed conditions. Traceability connects a requirement to a component, check, input, expected result and observation. “A participant sees only their records” requires both legitimate read and denial of unrelated records. Record component version and date because an old result may not cover changed configuration. Do not confuse presence of a setting with verification of the outcome: a setting may exist while the property remains unproven."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Решение о приёмке",
+            "en": "Acceptance decision"
+          },
+          "text": {
+            "ru": "Матрица может иметь несколько проверок одного требования. Для обязательных требований результат «пройдено» возможен, когда все связанные проверки имеют подтверждённый успех. Неизвестный результат сообщает, что проверка отсутствует либо не завершена. Если хотя бы одна проверка не пройдена, итог по требованию не следует повышать до успеха даже при наличии других положительных наблюдений. В отчёте полезны отдельные поля «обнаружено», «исправлено», «повторно проверено»: релиз после изменения требует новой проверки затронутых свойств.",
+            "en": "A requirement can have multiple checks. A mandatory requirement passes only when all related checks show verified success. Unknown means a check is absent or unfinished. A failed check cannot be upgraded with other passing observations. Separate “found,” “fixed” and “reverified”: changes require renewed checks for affected properties."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Объём заключения",
+            "en": "Scope of a conclusion"
+          },
+          "text": {
+            "ru": "Покрытие по матрице не означает отсутствия всех неизвестных рисков. Итоговое заключение содержит перечень требований, версию и исключения; оно описывает, что действительно проверено. Для незавершённых проверок назначают ответственного, способ получения результата и момент следующего решения. Упражнение агрегирует статусы, предоставленные участниками группы, не проверяя реальные системы.",
+            "en": "Matrix coverage does not establish absence of all unknown risk. An acceptance statement contains requirements, version and exclusions; it describes what was actually verified. For incomplete checks, assign an owner, method and next decision time. The exercise aggregates statuses supplied by a fictional team, not the behavior of external systems."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Connecting multiple checks to one requirement",
+            "ru": "Связь нескольких проверок с одним требованием"
+          },
+          "text": {
+            "en": "One architecture requirement can have several checks, while one check may support several requirements. Suppose R1 specifies request-reading permissions and R2 requires responses to exclude unnecessary personal fields. T1 validates a legitimate read and the owner's response fields; T2 validates denial for an unrelated recipient. A passing T1 supports both requirements but cannot replace T2 for R1. If T2 has not been performed, R1 remains partially checked; assess R2 against its own required observations. A traceability matrix lists all linked checks and their states, rather than placing one unexplained mark against a requirement. Record the version and scope of each result. When a shared component changes, identify affected requirements and assign owners for collecting new evidence. Do not replace a missing observation with the release date during practice.",
+            "ru": "Одно архитектурное требование может иметь несколько проверок, и наоборот, одна проверка может предоставлять сведения для нескольких требований. Допустим, R1 определяет правила чтения заявки, а R2 требует отсутствия лишних персональных полей в ответе. Проверка T1 подтверждает законное чтение и состав полей владельца, T2 подтверждает отказ для постороннего получателя. Положительный T1 помогает подтвердить оба требования, но не заменяет T2 для R1. Если T2 не выполнена, R1 остаётся частично проверенным; R2 оценивают по собственному набору необходимых наблюдений. В матрице трассируемости вместо одной отметки у требования перечисляют все связанные проверки и их состояния. Зафиксируйте версию и границы каждого результата. При изменении общей части системы выделите требования, которые будут затронуты, и назначьте владельцев для получения новых доказательств. В практикуме не заменяйте отсутствующий результат датой выпуска."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Объект требования, наблюдение и версия доказательства",
+            "en": "Requirement, observation and evidence version"
+          },
+          "text": {
+            "ru": "Трассируемость позволяет ответить, почему сделан вывод по конкретному свойству и какая часть системы обеспечивала это свойство. Требование может состоять из нескольких условий, каждое из которых имеет отдельную проверку. Например, правило доступа к своей записи предусматривает штатное чтение, отказ по другой записи и поведение при отсутствии подтверждённой идентичности. Для выбранной версии следует зафиксировать входное состояние, наблюдаемый результат и область, которую охватывает испытание. Если меняется логика одной службы или её зависимость, выясните, какие требования могли быть затронуты. Не считайте всякое старое положительное наблюдение автоматически актуальным; сначала подтвердите применимость.\n\nДля разных типов доказательств существуют свои пределы. Снимок конфигурации способен объяснить назначенный параметр, но не всегда проверяет его поведение при отказе. Наблюдение конкретной прикладной операции подтверждает исход при заданных условиях, но не описывает весь перечень участников и ресурсов. Документ выполнения может указывать задуманную процедуру, а не её фактическое завершение. Хорошая матрица содержит не только ID требования и статус, но и тип доказательства, источник, дату и версию, ограничения охвата и владельца следующего шага. Тогда другой участник сможет повторить вывод, а неизвестное значение останется видимым в отчёте.",
+            "en": "Traceability explains why a particular property conclusion was made and which system portion enforces it. One requirement may have multiple conditions, each with an independent check. A self-record access rule may cover legitimate reading, denial of another record and behavior when identity is unconfirmed. For the chosen version record input state, observed result and coverage scope. When workload logic or dependency changes, identify impacted requirements. Do not automatically accept an old passing observation; establish whether it applies.\n\nDifferent evidence types have different limits. Configuration snapshots may demonstrate a selected setting but not outage behavior. An application observation supports one operation under particular conditions but does not establish the entire population of subjects and resources. Procedure documentation may describe intended work rather than its completion. A useful matrix records requirement ID and status alongside evidence type, origin, date, version, coverage limits and next accountable owner. Another reviewer can then reproduce the conclusion while unverified states remain visible. This separates confidence in a scoped result from assumptions about all untested conditions."
+          }
+        },
+        {
+          "id": "advanced-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Смена версии и план повторной проверки",
+            "en": "Revision changes and retest planning"
+          },
+          "text": {
+            "ru": "Рассмотрим проект диспетчеризации заказов. В версии 4.1 для Q1 «оператор читает свой отдел» предусмотрены T1 штатное чтение и T2 отказ чтения чужого отдела; оба наблюдения PASS. Для Q2 «после отказа внешней службы запрос остаётся ожидающим» T3 PASS. Для Q3 «контакт не включается в служебный журнал» T4 UNKNOWN. В версии 4.2 меняется API и формат журнала, а логика статуса внешней службы сохраняется по утверждённой карте компонентов. Владелец определяет необходимость перепроверить T1/T2, поскольку API зависит от новой реализации, и получить результат T4 для изменённого формата. T3 необходимо оценить на применимость новой версии отдельно, не утверждая, что старый PASS гарантированно сохраняется.\n\nПредставим новый отчёт: T1 PASS, T2 FAIL, T4 PASS, применимость T3 неизвестна. Q1 не выполнено, Q3 подтверждено в заданном кейсе, Q2 остаётся открытым до уточнения или нового испытания. Нельзя усреднять эти статусы и закрывать обязательное Q1 за счёт успеха Q3. Следующая задача по Q1 содержит коррекцию и повтор обеих проверок; по Q2 — подтверждение применимости либо повторный контроль. В итоговом решении указывают версию 4.2, фактически проверенные требования и причины дальнейших действий. Такой порядок помогает избегать ситуации, когда отметка «исправлено» ошибочно заменяет доказательство результата.",
+            "en": "Consider a dispatch service. In v4.1 Q1 “operator reads own department” has T1 normal read and T2 unrelated-department denial, both PASS. Q2 “request stays pending when provider fails” has T3 PASS. Q3 “contact excluded from service logging” has T4 UNKNOWN. Version 4.2 changes the API and logging format; provider-failure state logic is listed as unchanged in the component map. Owners identify T1/T2 retests because the API changed, and obtain T4 evidence for new format. Applicability of T3 evidence to the new version needs separate confirmation; do not promote old PASS automatically.\n\nSuppose the new report states T1 PASS, T2 FAIL, T4 PASS, and T3 applicability unknown. Q1 fails, Q3 passes in the stated case, Q2 remains unverified pending clarification or new test. Do not average these statuses or offset a mandatory Q1 failure using Q3 success. Q1 needs correction and retesting of both observations. Q2 needs applicability evidence or renewed verification. The final decision names v4.2, actually supported requirements and reasons for follow-up. This prevents “fixed” change records from substituting for evidence of outcomes and helps owner decisions to remain version-specific and auditable."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Работа архитектора: самостоятельная часть",
+            "en": "Independent professional work"
+          },
+          "text": {
+            "ru": "Составьте матрицу для четырёх требований к сервису записи: идентичность, изоляция записей, состояние при отказе и восстановление. Для каждого требования придумайте не менее двух проверок и наблюдений. Сформулируйте заключение с перечислением непроверенного.",
+            "en": "Build a matrix of four booking-system requirements: identity, record isolation, failure state and recovery. For each create two or more checks and observations. Write an acceptance statement listing untested areas."
+          }
+        },
+        {
+          "id": "transfer-preparation",
+          "type": "theory",
+          "heading": {
+            "ru": "Подготовка к самостоятельной задаче",
+            "en": "Transfer preparation"
+          },
+          "text": {
+            "ru": "Матрица приёмки зависит от версии системы и области изменения. Например, в версии 2.0 поменялась очередь и потребовалась повторная проверка состояний, а старый отчёт о версии 1.9 не подтверждает её поведение. Для планирования повторной проверки отдельных компонентов можно получить требования, связанные с ними в матрице. Если связь отсутствует, это пробел трассируемости, который нельзя скрывать.",
+            "en": "Acceptance evidence depends on system version and change scope. In version 2.0 a queue change may require new state checks; a 1.9 report does not verify it. To plan retesting after component changes, identify requirements linked to the changed components. Missing links are traceability gaps that should remain visible."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "arch-evidence-gate",
+        "title": {
+          "ru": "Агрегация приёмочных проверок",
+          "en": "Acceptance check aggregation"
+        },
+        "description": {
+          "ru": "gate(required, observations) получает список уникальных ID требований и словарь ID -> список статусов \"pass\", \"fail\" или \"unknown\". Возвращает словарь ID -> \"fail\", если имеется хотя бы один fail; \"pass\", если список непустой и все pass; иначе \"unknown\". Отсутствующее требование в observations трактуется как пустой список. Лишние ID игнорируются.",
+          "en": "gate(required, observations) receives unique requirement IDs and a mapping ID -> list of statuses \"pass\", \"fail\" or \"unknown\". Return requirement -> \"fail\" if any fail; \"pass\" if the list is nonempty and all pass; otherwise \"unknown\". Missing requirements have empty observations. Ignore extra IDs."
+        },
+        "starter": "def gate(required, observations):\n    # TODO\n    return None\n",
+        "solution": "def gate(required, observations):\n    result = {}\n    for req in required:\n        statuses = observations.get(req, [])\n        if \"fail\" in statuses:\n            result[req] = \"fail\"\n        elif statuses and all(s == \"pass\" for s in statuses):\n            result[req] = \"pass\"\n        else:\n            result[req] = \"unknown\"\n    return result\n",
+        "hint": {
+          "ru": "Проверьте fail раньше, чем all; all([]) в Python равно True, поэтому нужен непустой список.",
+          "en": "Check fail before all; all([]) is True in Python, so require a nonempty list."
+        },
+        "explanation": {
+          "ru": "Отделение fail, unknown и pass делает статус приёмки воспроизводимым.",
+          "en": "Separating fail, unknown and pass makes acceptance status reproducible."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Все проверки пройдены",
+              "en": "All checks pass"
+            },
+            "expression": "gate(['R1'],{'R1':['pass','pass']}) == {'R1':'pass'}"
+          },
+          {
+            "label": {
+              "ru": "Отказ доминирует",
+              "en": "Failure dominates"
+            },
+            "expression": "gate(['R1'],{'R1':['pass','fail','unknown']}) == {'R1':'fail'}"
+          },
+          {
+            "label": {
+              "ru": "Отсутствует доказательство",
+              "en": "Missing evidence"
+            },
+            "expression": "gate(['R1','R2'],{'R1':[]}) == {'R1':'unknown','R2':'unknown'}"
+          },
+          {
+            "label": {
+              "ru": "Есть неизвестная проверка",
+              "en": "Unknown check"
+            },
+            "expression": "gate(['R1'],{'R1':['pass','unknown']}) == {'R1':'unknown'}"
+          },
+          {
+            "label": {
+              "ru": "Лишний ID не включается",
+              "en": "Extra IDs ignored"
+            },
+            "expression": "gate(['R1'],{'R1':['pass'],'X':['fail']}) == {'R1':'pass'}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Три проверки обязательного требования: pass, pass, unknown. Можно ли считать требование подтверждённым?",
+          "en": "Three checks for a mandatory requirement: pass, pass, unknown. Is the requirement verified?"
+        },
+        "choices": [
+          {
+            "ru": "Да, большинство проверок прошло.",
+            "en": "Yes, the majority passed."
+          },
+          {
+            "ru": "Да, отсутствие ошибки равно успеху.",
+            "en": "Yes, absence of error means success."
+          },
+          {
+            "ru": "Нет, отсутствует подтверждение одной проверки.",
+            "en": "No, one check lacks evidence."
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "ru": "Неизвестное не превращается в успех путём голосования.",
+          "en": "Unknown does not become pass via majority vote."
+        }
+      },
+      "transfer": {
+        "id": "arch-evidence-retest-scope",
+        "title": {
+          "ru": "Объём повторной архитектурной проверки",
+          "en": "Architecture retest scope"
+        },
+        "description": {
+          "ru": "retest_scope(mapping, changed) получает словарь component -> список ID связанных требований и список уникальных изменённых компонентов. Возвратите пару: отсортированные уникальные требования, затронутые изменением, и отсортированные ID изменённых компонентов без связей (нет ключа или список пуст). Незатронутые компоненты игнорируйте. Пример api связан с R1/R2, queue с R2/R3, новый cache не записан: результат R1,R2,R3 и cache.",
+          "en": "retest_scope(mapping, changed) takes a component -> list of linked requirements dictionary and unique changed component IDs. Return sorted unique impacted requirements and sorted changed IDs with no recorded links (missing key or empty list). Omit unchanged components. Example: api links R1/R2, queue links R2/R3, cache unlisted; return R1,R2,R3 and cache."
+        },
+        "starter": "def retest_scope(mapping, changed):\n    # TODO\n    return None\n",
+        "solution": "def retest_scope(mapping, changed):\n    requirements = set()\n    gaps = []\n    for component in changed:\n        links = mapping.get(component, [])\n        if links:\n            requirements.update(links)\n        else:\n            gaps.append(component)\n    return sorted(requirements), sorted(gaps)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Объединение связей",
+              "en": "Union of links"
+            },
+            "expression": "retest_scope({'api':['R1','R2'],'queue':['R2','R3']},['api','queue','cache']) == (['R1','R2','R3'],['cache'])"
+          },
+          {
+            "label": {
+              "ru": "Пустые связи",
+              "en": "Empty links"
+            },
+            "expression": "retest_scope({'api':[]},['api']) == ([],['api'])"
+          },
+          {
+            "label": {
+              "ru": "Незатронутые исключены",
+              "en": "Unchanged omitted"
+            },
+            "expression": "retest_scope({'api':['R1'],'db':['R2']},['api']) == (['R1'],[])"
+          },
+          {
+            "label": {
+              "ru": "Дубликаты требования",
+              "en": "Repeated requirement"
+            },
+            "expression": "retest_scope({'a':['R2','R2'],'b':['R1','R2']},['a','b']) == (['R1','R2'],[])"
+          },
+          {
+            "label": {
+              "ru": "Нет изменений",
+              "en": "No changes"
+            },
+            "expression": "retest_scope({'a':['R1']},[]) == ([],[])"
+          }
+        ],
+        "hint": {
+          "ru": "Список требований объединяйте в множество, а отсутствующие связи выделяйте отдельно.",
+          "en": "Use a set for the union of requirements and separate the missing links."
+        },
+        "explanation": {
+          "ru": "Область перепроверки теперь связана с реальным изменением и сохраняет пробелы документации.",
+          "en": "Retest scope is linked to the change while preserving documentation gaps."
+        }
+      },
+      "casePractice": {
+        "id": "arch-evidence-case",
+        "title": {
+          "ru": "Приёмка версии диспетчера",
+          "en": "Release acceptance for a scheduler"
+        },
+        "brief": {
+          "ru": "Оцените новый отчёт и область повторных проверок.",
+          "en": "Evaluate a new evidence report and retest scope."
+        },
+        "artifacts": [
+          {
+            "id": "requirements",
+            "label": {
+              "ru": "Матрица компонентов",
+              "en": "Component matrix"
+            },
+            "content": {
+              "ru": "R1 (mandatory) — api access; R2 (mandatory) — queue state; R3 (optional) — notification wording. Изменены api, queue.",
+              "en": "R1 (mandatory) — API access; R2 (mandatory) — queue state; R3 (optional) — notification wording. Changed API and queue."
+            }
+          },
+          {
+            "id": "report",
+            "label": {
+              "ru": "Отчёты",
+              "en": "Reports"
+            },
+            "content": {
+              "ru": "Версия v2: R1 pass, R2 unknown. Версия v1: R2 pass, R3 fail.",
+              "en": "v2: R1 pass, R2 unknown. v1: R2 pass, R3 fail."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s1",
+            "question": {
+              "ru": "Какие требования должны быть рассмотрены после изменения?",
+              "en": "Which requirements should be reviewed after the change?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "R1 и R2",
+                  "en": "R1 and R2"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Только R3",
+                  "en": "R3 only"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Ни одного",
+                  "en": "None"
+                }
+              }
+            ],
+            "correct": "c0",
+            "explanation": {
+              "ru": "API и очередь связаны с R1/R2.",
+              "en": "API and queue map to R1/R2."
+            }
+          },
+          {
+            "id": "s2",
+            "question": {
+              "ru": "Можно ли использовать старый pass как подтверждение R2 для v2?",
+              "en": "Does old R2 pass verify v2?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Да, ID совпадает",
+                  "en": "Yes, the ID matches"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Да, если R1 пройдено",
+                  "en": "Yes, if R1 passes"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "Нет, затронутые связи требуют проверки v2",
+                  "en": "No, the changed relationships require v2 evidence"
+                }
+              }
+            ],
+            "correct": "c2",
+            "explanation": {
+              "ru": "Старое наблюдение относится к иной конфигурации.",
+              "en": "The older observation concerns a different configuration."
+            }
+          },
+          {
+            "id": "s3",
+            "question": {
+              "ru": "Каков вывод по всем обязательным требованиям v2?",
+              "en": "What is the decision on mandatory v2 requirements?"
+            },
+            "choices": [
+              {
+                "id": "c0",
+                "label": {
+                  "ru": "Готово",
+                  "en": "Ready"
+                }
+              },
+              {
+                "id": "c1",
+                "label": {
+                  "ru": "Не полностью подтверждено: R2 неизвестно",
+                  "en": "Not fully verified: R2 unknown"
+                }
+              },
+              {
+                "id": "c2",
+                "label": {
+                  "ru": "R2 доказанно не выполнено",
+                  "en": "R2 definitely failed"
+                }
+              }
+            ],
+            "correct": "c1",
+            "explanation": {
+              "ru": "R2 не проверено; это не доказанный fail и не pass.",
+              "en": "R2 remains unknown, neither failed nor passed."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "modules": [
+    {
+      "id": "security-architecture-foundations",
+      "title": {
+        "ru": "Модель и требования",
+        "en": "Model and requirements"
+      },
+      "lessons": [
+        "arch-context",
+        "arch-properties",
+        "arch-reliability"
+      ]
+    },
+    {
+      "id": "security-architecture-implementation",
+      "title": {
+        "ru": "Решения и проверка",
+        "en": "Decisions and verification"
+      },
+      "lessons": [
+        "arch-decisions",
+        "arch-evidence"
+      ]
+    }
+  ],
+  "project": {
+    "id": "security-architecture-project",
+    "title": {
+      "ru": "Архитектурное ревью сервиса бронирования",
+      "en": "Booking service architecture review"
+    },
+    "summary": {
+      "ru": "Проведите полное ревью новой версии учебной системы и оформите обоснованное решение о готовности.",
+      "en": "Review a new version of a fictional system and document an evidence-backed readiness decision."
+    },
+    "steps": [
+      {
+        "ru": "Составьте схему и перечислите активы, владельцев и границы.",
+        "en": "Prepare a diagram with assets, owners and boundaries."
+      },
+      {
+        "ru": "Сформулируйте пять обязательных требований, ожидаемые исходы при отказе и цели восстановления.",
+        "en": "Define five mandatory requirements, failure behavior and recovery objectives."
+      },
+      {
+        "ru": "Сравните две архитектуры и заполните ADR; обоснуйте исключение непроверенного варианта.",
+        "en": "Compare two architectures and write an ADR; explain exclusion of an unverified option."
+      },
+      {
+        "ru": "Сопоставьте наблюдения с обязательными свойствами, составьте вывод и дальнейший план.",
+        "en": "Match observations to required properties and produce a decision and follow-up plan."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Учебная система: клиент, API, служба расписания, база, отдельный журнал и служба уведомлений. Потоки: клиент передаёт заявку API; API проверяет роль и запрашивает расписание; расписание сохраняет состояние записи; API передаёт статус уведомлению; журнал получает события без контактов. Владелец API — группа продукта, базы — группа данных, уведомлений — внешний оператор. Изоляция записей R1: pass/pass. Проверка статуса отказа R2: pass/unknown. R3: RTO 30 и RPO 5; измерены 26 и 6 минут. R4: минимальное представление уведомления: pass. R5: доступ к журналу: fail. Вариант A имеет стоимость 3, измерения восстановления 26/6, критерий обязательных свойств не выполнен. Вариант B стоимость 5, восстановление 29/4, изоляция и представление подтверждены; журнал и состояние отказа ещё не проверены. Ни один вариант пока нельзя считать принятым.",
+        "en": "Synthetic system: client, API, scheduler, database, separate log, and notifications. Flows: client sends request to API; API checks role and queries schedule; scheduler stores state; API forwards status to notifications; log receives events without contacts. Owners: product team for API, data team for database, external operator for notifications. Record isolation R1: pass/pass. Failure status R2: pass/unknown. R3: RTO 30, RPO 5; actual 26 and 6 minutes. R4: minimal notification view: pass. R5: log access: fail. Option A costs 3, restoration 26/6, mandatory control unmet. B costs 5, restoration 29/4, isolation and field view verified; logging and failure state remain unverified. Neither option has adequate acceptance evidence."
+      },
+      "deliverables": {
+        "ru": "Сдайте схему, таблицу минимум шести потоков с владельцами, перечень пяти требований и матрицу проверок, ADR из пяти частей, два плана восстановления и решение о готовности с указанием следующих проверок. Приложите результат расчёта из программного задания.",
+        "en": "Deliver a diagram, at least six flows with owners, five requirements and a test matrix, ADR with five sections, two recovery plans, a readiness decision and next checks. Attach the computational assessment."
+      },
+      "criteria": {
+        "ru": "Схема отделяет ответственности и отражает обработку при сбое; требования измеримы (по 25% каждый из двух блоков). ADR не допускает вариант до проверки обязательных условий (20%). Сводка включает все пять требований, различает fail/unknown/pass, содержит проверяемое обоснование и план устранения (30%). Нельзя считать решение готовым при неизвестном обязательном результате.",
+        "en": "Diagram separates accountability and represents failure handling; requirements are verifiable (25% each). ADR excludes options without mandatory evidence (20%). Summary includes all five requirements, separates pass/fail/unknown, supplies evidence-based rationale and actions (30%). A mandatory unknown cannot establish readiness."
+      },
+      "lessons": [
+        "arch-context",
+        "arch-properties",
+        "arch-reliability",
+        "arch-evidence"
+      ]
+    },
+    "exercise": {
+      "id": "arch-project-summary",
+      "title": {
+        "ru": "Расчёт решения о готовности",
+        "en": "Compute an acceptance decision"
+      },
+      "description": {
+        "ru": "assess(rows) принимает уникальные (requirement, mandatory, status) со статусом \"pass\", \"fail\" или \"unknown\". Возвращает словарь {\"passed\": [ID], \"failed\": [ID], \"unknown\": [ID], \"ready\": bool}, списки отсортированы; ready=True только если хотя бы одно mandatory=True и все обязательные имеют pass. Необязательные сохраняются в списках, но не блокируют.",
+        "en": "assess(rows) accepts unique (requirement, mandatory, status) with status \"pass\", \"fail\" or \"unknown\". Return {\"passed\": [ID], \"failed\": [ID], \"unknown\": [ID], \"ready\": bool}, with sorted lists. ready=True only if at least one mandatory exists and all mandatory rows pass. Optional rows are listed but do not block."
+      },
+      "starter": "def assess(rows):\n    # TODO\n    return None\n",
+      "solution": "def assess(rows):\n    mandatory = [status for ident, required, status in rows if required]\n    return {\"passed\":sorted(ident for ident,_,status in rows if status==\"pass\"),\"failed\":sorted(ident for ident,_,status in rows if status==\"fail\"),\"unknown\":sorted(ident for ident,_,status in rows if status==\"unknown\"),\"ready\":bool(mandatory) and all(status==\"pass\" for status in mandatory)}\n",
+      "hint": {
+        "ru": "Оцените списки результатов отдельно от решения по обязательным строкам.",
+        "en": "Evaluate result lists separately from readiness of mandatory rows."
+      },
+      "explanation": {
+        "ru": "Отчёт сохраняет все статусы; готовность зависит от обязательных требований.",
+        "en": "The report preserves all statuses; mandatory requirements determine readiness."
+      },
+      "checks": [
+        {
+          "label": {
+            "ru": "Полная матрица",
+            "en": "Complete matrix"
+          },
+          "expression": "assess([('R1',True,'pass'),('R2',True,'unknown'),('R3',True,'fail'),('R4',True,'pass'),('R5',True,'fail')]) == {'passed':['R1','R4'],'failed':['R3','R5'],'unknown':['R2'],'ready':False}"
+        },
+        {
+          "label": {
+            "ru": "Дополнительная ошибка не блокирует",
+            "en": "Optional failure does not block"
+          },
+          "expression": "assess([('R1',True,'pass'),('R2',False,'fail')])['ready'] is True"
+        },
+        {
+          "label": {
+            "ru": "Обязательный пробел",
+            "en": "Mandatory gap"
+          },
+          "expression": "assess([('R1',True,'unknown')])['ready'] is False"
+        },
+        {
+          "label": {
+            "ru": "Нет обязательных",
+            "en": "No required checks"
+          },
+          "expression": "assess([('R1',False,'pass')])['ready'] is False"
+        },
+        {
+          "label": {
+            "ru": "Пустой набор",
+            "en": "Empty set"
+          },
+          "expression": "assess([]) == {'passed':[],'failed':[],'unknown':[],'ready':False}"
+        },
+        {
+          "label": {
+            "ru": "Сортировка",
+            "en": "Sort outputs"
+          },
+          "expression": "assess([('B',True,'pass'),('A',True,'pass')])['passed']==['A','B']"
+        },
+        {
+          "label": {
+            "ru": "Обязательный отказ",
+            "en": "Mandatory failure"
+          },
+          "expression": "assess([('R1',True,'fail'),('R2',False,'pass')])['ready'] is False"
+        }
+      ]
+    }
+  }
+}

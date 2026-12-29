@@ -165,7 +165,15 @@ export const directions = [
       "ru": "AI Sec",
       "en": "AI Sec"
     }
-  }
+  },
+  {"id": "threat-intelligence", "title": {"ru": "Threat Intelligence и Threat Hunting", "en": "Threat Intelligence & Hunting"}, "short": {"ru": "TI", "en": "TI"}},
+  {"id": "iam", "title": {"ru": "Управление доступом (IAM)", "en": "Identity & Access Management"}, "short": {"ru": "IAM", "en": "IAM"}},
+  {"id": "malware-analysis", "title": {"ru": "Анализ вредоносного ПО", "en": "Malware Analysis"}, "short": {"ru": "Анализ ПО", "en": "Malware"}},
+  {"id": "mobile-security", "title": {"ru": "Мобильная безопасность", "en": "Mobile Security"}, "short": {"ru": "Mobile", "en": "Mobile"}},
+  {"id": "ot-ics", "title": {"ru": "Безопасность промышленных систем", "en": "OT/ICS Security"}, "short": {"ru": "OT/ICS", "en": "OT/ICS"}},
+  {"id": "vulnerability-management", "title": {"ru": "Управление уязвимостями", "en": "Vulnerability Management"}, "short": {"ru": "Уязвимости", "en": "Vuln Mgmt"}},
+  {"id": "security-architecture", "title": {"ru": "Архитектура безопасности", "en": "Security Architecture"}, "short": {"ru": "Архитектура", "en": "Architecture"}},
+  {"id": "privacy", "title": {"ru": "Приватность и защита данных", "en": "Digital Privacy"}, "short": {"ru": "Privacy", "en": "Privacy"}}
 ] as const;
 export type DirectionId=(typeof directions)[number]["id"];
 export function directionIdForCourse(id:string):DirectionId|undefined{return directions.find(d=>d.id===id)?.id;}

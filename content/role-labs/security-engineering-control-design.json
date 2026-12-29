@@ -1,0 +1,198 @@
+{
+  "id": "security-engineering-control-design",
+  "role": "security-engineer",
+  "title": {
+    "ru": "Защитные требования к новому сервису",
+    "en": "Security requirements for a new service"
+  },
+  "brief": {
+    "ru": "Команда планирует выпуск сервиса заявок. Разберите границы доверия, выделите требования, которые проект пока не выполняет, и предложите принимаемые защитные изменения.",
+    "en": "A team plans to launch a request service. Review trust boundaries, identify unmet requirements and propose acceptable security changes."
+  },
+  "minutes": 55,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "diagram",
+      "label": {
+        "ru": "Архитектура",
+        "en": "Architecture"
+      },
+      "content": "BROWSER → API → STORAGE\nAPI → AUDIT\nSERVICE → BACKUP"
+    },
+    {
+      "id": "E02",
+      "kind": "data",
+      "label": {
+        "ru": "Категории данных",
+        "en": "Data classes"
+      },
+      "content": "D1 request public summary\nD2 request private details\nD3 audit metadata"
+    },
+    {
+      "id": "E03",
+      "kind": "requirements",
+      "label": {
+        "ru": "Требования",
+        "en": "Requirements"
+      },
+      "content": "S1 authenticate subject\nS2 authorize D2 by owner\nS3 audit security decisions\nS4 verify daily backups"
+    },
+    {
+      "id": "E04",
+      "kind": "review",
+      "label": {
+        "ru": "Ревью архитектуры",
+        "en": "Architecture review"
+      },
+      "content": "S1 planned\nS2 absent in design\nS3 present for allowed, absent for denied\nS4 verified test"
+    },
+    {
+      "id": "E05",
+      "kind": "options",
+      "label": {
+        "ru": "Проектные варианты",
+        "en": "Design proposals"
+      },
+      "content": "P1 own-record check at API + log allowed/denied\nP2 hide details in UI only\nP3 remove logging"
+    },
+    {
+      "id": "E06",
+      "kind": "owner",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "API=BE-4; AUDIT=OPS-7; STORAGE=DATA-1"
+    },
+    {
+      "id": "E07",
+      "kind": "acceptance",
+      "label": {
+        "ru": "Граничные проверки",
+        "en": "Boundary tests"
+      },
+      "content": "own/other record; authenticated/expired; allowed/denied log; restore sample with verified integrity"
+    },
+    {
+      "id": "E08",
+      "kind": "decision",
+      "label": {
+        "ru": "Критерии релиза",
+        "en": "Release criteria"
+      },
+      "content": "All S1-S4 evidence verified before release; incomplete design not sufficient"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Требования",
+        "en": "Requirements"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID категории данных, для которой необходимо ограничение владельцем.",
+            "en": "Enter the data category ID requiring owner-level authorization."
+          },
+          "expected": "D2",
+          "feedback": {
+            "ru": "Приватная часть заявки защищается отдельно от публичного описания.",
+            "en": "Private request details are distinct from public summary."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько требований ревью отмечает отсутствующими полностью или частично?",
+            "en": "How many requirements are fully or partially missing in review?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "S2 и S3; S1 пока запланирован, не входит в формулировку «отсутствует».",
+            "en": "S2 and S3; S1 is planned, not marked absent."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Архитектура",
+        "en": "Architecture"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите схему, требования и результаты ревью архитектуры. Укажите ровно 3 ID.",
+            "en": "Identify diagram, requirements and architecture review results. Enter exactly 3 IDs."
+          },
+          "expected": "E01,E03,E04",
+          "feedback": {
+            "ru": "Проверяйте поток, требование и фактическое состояние.",
+            "en": "Check flow, requirement and current state."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID проектного решения, выполняющего оба отсутствующих требования.",
+            "en": "Enter the design proposal ID addressing both missing requirements."
+          },
+          "expected": "P1",
+          "feedback": {
+            "ru": "Скрытие интерфейса не заменяет серверный контроль.",
+            "en": "UI hiding is not server-side authorization."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Приёмка",
+        "en": "Acceptance"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите владельца компонента API.",
+            "en": "Enter the API component owner."
+          },
+          "expected": "BE-4",
+          "feedback": {
+            "ru": "Проверки авторизации выполняются на границе API.",
+            "en": "Authorization belongs at the API boundary."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код требования, для которого необходимо проверять успешные и отказанные операции в журнале.",
+            "en": "Enter the requirement code needing audit of allowed and denied actions."
+          },
+          "expected": "S3",
+          "feedback": {
+            "ru": "Оба исхода важны для наблюдаемости.",
+            "en": "Both outcomes matter for observability."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Добавьте в архитектурное решение требования, владельцев, ограничения и проверку положительных и отрицательных случаев; отделите план от выполненной проверки.",
+    "en": "Document constraints, security requirements, owners and positive/negative validation; distinguish plans from verified results."
+  }
+}

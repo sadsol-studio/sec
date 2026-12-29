@@ -112,8 +112,17 @@ export function useLearningState(accountId: string | null = null) {
     return update((current) => mergeProgress(current, value));
   }
 
-  function clearProgress() {
-    return update(() => emptyProgress);
+  async function clearProgress() {
+    await update(() => emptyProgress);
+    // Clear local-only assessment workspaces for this identity, preserving other
+    // identities, the independent ML platform, and theme preferences.
+    const identity=encodeURIComponent(accountId??"guest");
+    try {
+      const exact=["sadsol.sec.professional.v1:"+identity,"sadsol.sec.lab.v1:"+identity];
+      const prefixes=["sadsol.sec.soc.v1:"+identity+":","sadsol.sec.gate.v1:"+identity+":","sadsol.sec.applied.v1:"+identity+":"];
+      const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((key):key is string=>key!==null);
+      for(const key of keys)if(exact.includes(key)||prefixes.some(p=>key.startsWith(p)))localStorage.removeItem(key);
+    } catch {}
   }
 
   async function exportProgress() {

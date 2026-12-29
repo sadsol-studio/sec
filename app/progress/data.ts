@@ -13,7 +13,7 @@ const note = z.strictObject({
 });
 
 export const goalSchema = z.enum(["foundations", "evaluation", "implementation"]);
-export const careerGoalIds = ["pentest-auditor", "red-team", "soc-analyst", "blue-team", "purple-team", "devsecops-engineer", "appsec-engineer", "network-security", "dfir-analyst", "cloud-security", "grc-analyst", "security-engineer", "ai-security"] as const;
+export const careerGoalIds = ["pentest-auditor", "red-team", "soc-analyst", "blue-team", "purple-team", "devsecops-engineer", "appsec-engineer", "network-security", "dfir-analyst", "cloud-security", "grc-analyst", "security-engineer", "ai-security", "threat-intelligence", "iam", "malware-analysis", "mobile-security", "ot-ics", "vulnerability-management", "security-architecture", "privacy"] as const;
 export const careerGoalSchema = z.discriminatedUnion("id", [
   z.strictObject({ id: z.enum(careerGoalIds) }),
   z.strictObject({ id: z.literal("custom"), title: z.string().trim().min(1).max(140) }),

@@ -43,4 +43,12 @@ import manifest40 from "../../content/courses/grc-risk-management.json" with { t
 import manifest41 from "../../content/courses/security-engineering-design.json" with { type: "json" };
 import manifest42 from "../../content/courses/security-capstone.json" with { type: "json" };
 import manifest43 from "../../content/courses/ai-security-foundations.json" with { type: "json" };
-export const manifests = [manifest0, manifest1, manifest2, manifest3, manifest4, manifest5, manifest6, manifest7, manifest8, manifest9, manifest10, manifest11, manifest12, manifest13, manifest14, manifest15, manifest16, manifest17, manifest18, manifest19, manifest20, manifest21, manifest22, manifest23, manifest24, manifest25, manifest26, manifest27, manifest28, manifest29, manifest30, manifest31, manifest32, manifest33, manifest34, manifest35, manifest36, manifest37, manifest38, manifest39, manifest40, manifest41, manifest42, manifest43];
+import manifest44 from "../../content/courses/threat-intelligence-hunting.json" with { type: "json" };
+import manifest45 from "../../content/courses/iam-engineering.json" with { type: "json" };
+import manifest46 from "../../content/courses/malware-analysis.json" with { type: "json" };
+import manifest47 from "../../content/courses/mobile-security.json" with { type: "json" };
+import manifest48 from "../../content/courses/ot-ics-security.json" with { type: "json" };
+import manifest49 from "../../content/courses/vulnerability-management.json" with { type: "json" };
+import manifest50 from "../../content/courses/security-architecture.json" with { type: "json" };
+import manifest51 from "../../content/courses/digital-privacy.json" with { type: "json" };
+export const manifests = [manifest0, manifest1, manifest2, manifest3, manifest4, manifest5, manifest6, manifest7, manifest8, manifest9, manifest10, manifest11, manifest12, manifest13, manifest14, manifest15, manifest16, manifest17, manifest18, manifest19, manifest20, manifest21, manifest22, manifest23, manifest24, manifest25, manifest26, manifest27, manifest28, manifest29, manifest30, manifest31, manifest32, manifest33, manifest34, manifest35, manifest36, manifest37, manifest38, manifest39, manifest40, manifest41, manifest42, manifest43, manifest44, manifest45, manifest46, manifest47, manifest48, manifest49, manifest50, manifest51];

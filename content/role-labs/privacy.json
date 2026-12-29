@@ -1,0 +1,255 @@
+{
+  "id": "privacy",
+  "role": "privacy",
+  "title": {
+    "ru": "Ревью приватности учебного портала",
+    "en": "Learning portal privacy review"
+  },
+  "brief": {
+    "ru": "Вы privacy engineer вымышленного портала Learn-Lab. Перед выпуском новой функции уведомлений проанализируйте карту полей, предоставленные журналы, список разрешённых представлений, риски и сроки. Сопоставьте исходные требования и результаты проверок, классифицируйте синтетические записи и сформируйте рекомендации ответственным. Не используются персональные данные или внешние системы.",
+    "en": "You are a privacy engineer for fictional Learn-Lab. Before releasing a notification feature, review the field inventory, supplied logs, permitted views, risks and retention rules. Compare requirements and review outcomes, classify synthetic records and recommend changes to owners. No actual personal data or external systems are involved."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "P01",
+      "kind": "inventory",
+      "label": {
+        "ru": "Реестр полей",
+        "en": "Field inventory"
+      },
+      "content": "field | purpose | recipient | owner\nuser_id | learning | portal | product\ncontact | enrollment notification | notification service | operations\ncourse_id | learning | portal | product\nprogress | learning | portal | product\nlocation | UNKNOWN | UNKNOWN | product\ntrace_id | troubleshooting | support | infrastructure\ncreated_at | event order | support | infrastructure\nmessage_note | ticket resolution | support | UNKNOWN"
+    },
+    {
+      "id": "P02",
+      "kind": "policy",
+      "label": {
+        "ru": "Ограничения по представлению",
+        "en": "Permitted views"
+      },
+      "content": "notification output: contact, course_id, user_id\nanalytics output: course_id, enrollment_count\nsupport output: ticket_id, assigned_message_note\nNew fields require explicit purpose and authorization review."
+    },
+    {
+      "id": "P03",
+      "kind": "observed",
+      "label": {
+        "ru": "Фактические поля уведомления",
+        "en": "Observed notification fields"
+      },
+      "content": "version=3.0\nnotification fixture fields: user_id, course_id, contact, location\nNo payload values collected in this inspection."
+    },
+    {
+      "id": "P04",
+      "kind": "observed",
+      "label": {
+        "ru": "Фактические поля аналитики",
+        "en": "Observed analytics fields"
+      },
+      "content": "version=3.0\naggregate fixture fields: course_id, enrollment_count\nCheck signed PASS by reviewers."
+    },
+    {
+      "id": "P05",
+      "kind": "observed",
+      "label": {
+        "ru": "Выдача данных поддержки",
+        "en": "Observed support outcomes"
+      },
+      "content": "version=3.0\nassigned_ticket: expected allow / observed allow\nunassigned_ticket: expected deny / observed UNKNOWN (check pending)"
+    },
+    {
+      "id": "P06",
+      "kind": "retention",
+      "label": {
+        "ru": "Учебное правило хранения",
+        "en": "Fictional retention policy"
+      },
+      "content": "All overdue decisions are review candidates, not proof of deletion.\nTicket age from closing: 30 days. Age>=30 => due.\nA hold overrides age; missing age => unknown; otherwise retain.\nEvery hold must have owner and next review date."
+    },
+    {
+      "id": "P07",
+      "kind": "retention",
+      "label": {
+        "ru": "Таблица учебных заявок",
+        "en": "Fictional ticket records"
+      },
+      "content": "ticket,age_days,hold\nT01,29,false\nT02,30,false\nT03,41,false\nT04,55,true\nT05,unknown,false\nT06,8,false\nT07,40,true\nT08,0,false"
+    },
+    {
+      "id": "P08",
+      "kind": "risk",
+      "label": {
+        "ru": "Описание наблюдаемого риска",
+        "en": "Privacy risk description"
+      },
+      "content": "PR-1: notification layout contains a location field; the actual precision and visibility are unverified. It may expose location on a shared display.\nPR-2: incomplete review of support scope; evidence pending.\nPR-3: expired ticket candidates not yet confirmed deleted.\nRecommendations require owner and verification; distinguish observed findings from possibilities."
+    },
+    {
+      "id": "P09",
+      "kind": "requirements",
+      "label": {
+        "ru": "Матрица требований выпуска",
+        "en": "Release requirements"
+      },
+      "content": "Q1 mandatory: notification view equals P02 allowlist.\nQ2 mandatory: analytics excludes individual records.\nQ3 mandatory: assigned support read allowed, unassigned denied.\nAll mandatory checks must pass; an unknown cannot establish readiness. Decision codes: APPROVE, DEFER."
+    },
+    {
+      "id": "P10",
+      "kind": "note",
+      "label": {
+        "ru": "Ответственные за действия",
+        "en": "Action ownership"
+      },
+      "content": "notification fields=pipeline owner\nunknown collection purpose=product owner\nsupport scope=access owner\nretention review=data owner\nFor expired candidates, document primary deletion, replicas, archives and backups before marking complete."
+    }
+  ],
+  "stages": [
+    {
+      "id": "inventory",
+      "title": {
+        "ru": "Проверьте полноту карты",
+        "en": "Review inventory completeness"
+      },
+      "tasks": [
+        {
+          "id": "map-policy",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие два артефакта задают реестр полей и разрешённые наборы для операций? Укажите ровно 2 ID.",
+            "en": "Which two records supply the field inventory and allowed operation views? Enter exactly 2 IDs."
+          },
+          "expected": "P01,P02",
+          "feedback": {
+            "ru": "P01 содержит назначение, получателя, владельца; P02 — согласованные представления.",
+            "en": "P01 contains purpose, recipient and owner; P02 defines agreed views."
+          }
+        },
+        {
+          "id": "incomplete-count",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько разных полей в P01 имеют хотя бы один UNKNOWN? Считайте поле один раз.",
+            "en": "How many distinct fields in P01 have at least one UNKNOWN? Count each field once."
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "У location нет цели и получателя, у message_note нет владельца.",
+            "en": "location has missing purpose and recipient; message_note lacks owner."
+          }
+        }
+      ]
+    },
+    {
+      "id": "control",
+      "title": {
+        "ru": "Сверьте представления и права",
+        "en": "Reconcile views and permissions"
+      },
+      "tasks": [
+        {
+          "id": "unexpected",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите точное имя одного лишнего поля в наблюдаемом уведомлении относительно P02.",
+            "en": "Enter the exact name of the extra field in the observed notification versus P02."
+          },
+          "expected": "location",
+          "feedback": {
+            "ru": "P02 разрешает contact, course_id, user_id; location лишнее.",
+            "en": "P02 permits contact, course_id, user_id only."
+          }
+        },
+        {
+          "id": "confirmed-fail",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите артефакт текущей версии, показывающий несоответствие обязательному набору полей уведомления. Укажите ровно 1 ID.",
+            "en": "Identify current-version evidence showing mismatch with required notification fields. Enter exactly 1 IDs."
+          },
+          "expected": "P03",
+          "feedback": {
+            "ru": "В P03 присутствует лишнее поле location.",
+            "en": "P03 contains the extra field location."
+          }
+        },
+        {
+          "id": "unconfirmed",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какой артефакт содержит неизвестный результат проверки прав поддержки? Укажите ровно 1 ID.",
+            "en": "Which artifact contains an unknown support-access test result? Enter exactly 1 IDs."
+          },
+          "expected": "P05",
+          "feedback": {
+            "ru": "Не подтверждён ожидаемый отказ по неназначенному обращению.",
+            "en": "Expected denial for an unassigned ticket is unverified."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "title": {
+        "ru": "Срок хранения и решение о выпуске",
+        "en": "Retention and release decision"
+      },
+      "tasks": [
+        {
+          "id": "due",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей из P07 получат статус due по P06? Не включайте hold.",
+            "en": "How many P07 records receive due status under P06? Exclude holds."
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "T02 и T03 достигли срока, T04 и T07 находятся на hold.",
+            "en": "T02 and T03 have reached duration; T04 and T07 are held."
+          }
+        },
+        {
+          "id": "hold",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей в таблице P07 находятся на hold?",
+            "en": "How many records in the P07 table are on hold?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "T04 и T07 имеют hold=true.",
+            "en": "T04 and T07 have hold=true."
+          }
+        },
+        {
+          "id": "unknown-age",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID записи с неизвестным возрастом.",
+            "en": "Enter the ID of the record with unknown age."
+          },
+          "expected": "T05",
+          "feedback": {
+            "ru": "Возраст T05 не установлен.",
+            "en": "T05 age is unknown."
+          }
+        },
+        {
+          "id": "release-decision",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой код решения из P09 соответствует текущим наблюдениям?",
+            "en": "Which decision code in P09 matches current evidence?"
+          },
+          "expected": "DEFER",
+          "feedback": {
+            "ru": "Q1 не выполнено, Q3 неподтверждено. Успех Q2 не заменяет эти свойства.",
+            "en": "Q1 fails and Q3 is unverified. Passing Q2 does not replace those requirements."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Оформите ревью: пробелы реестра и владельцы; сравнение представлений с доказательствами; статусы хранения и ограничения, приоритеты улучшений, проверки и решение по выпуску. Объясните, можно ли считать запланированное удаление выполненным. Предложите минимальный набор полей уведомления. Для записей с hold проверьте наличие ответственного и даты пересмотра; если сведения отсутствуют, зафиксируйте пробел.",
+    "en": "Write a review: inventory gaps and owners, views compared with evidence, retention statuses and constraints, improvement priorities, checks and release decision. Explain whether scheduled deletion is completed. Propose minimum notification fields. For held records, check whether a responsible owner and review date are documented; record unavailable evidence."
+  }
+}

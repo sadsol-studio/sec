@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {r
 const roots=new URL('../content/courses/',import.meta.url);const courses=readdirSync(roots).filter(x=>x.endsWith('.json')).map(x=>courseSchema.parse(JSON.parse(readFileSync(new URL(x,roots),'utf8'))));
 const inherited=new Set(['python-foundations','developer-tools','algorithms-data-structures','sql-data']);
 test('active catalog contains security-specific content and only explicitly retained general courses',()=>{
- const allowed=['foundations','programming','network','security-audit','red-team','soc','purple-team','devsecops','appsec','crypto','dfir','cloud','grc','security-engineering','ai-security'];
+ const allowed=['foundations','programming','network','security-audit','red-team','soc','purple-team','devsecops','appsec','crypto','dfir','cloud','grc','security-engineering','ai-security','threat-intelligence','iam','malware-analysis','mobile-security','ot-ics','vulnerability-management','security-architecture','privacy'];
  assert.ok(courses.length>=11);assert.ok(courses.some(c=>c.id==='security-foundations'));assert.ok(courses.every(c=>allowed.includes(c.direction)));assert.ok(courses.every(c=>!c.id.startsWith('ml-')&&c.id!=='linear-regression'));
  const ids=new Set(courses.map(c=>c.id));assert.ok(courses.every(c=>c.requires.every(id=>ids.has(id))));
 });

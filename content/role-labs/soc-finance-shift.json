@@ -1,0 +1,198 @@
+{
+  "id": "soc-finance-shift",
+  "role": "soc-analyst",
+  "title": {
+    "ru": "Смена финансового сервиса",
+    "en": "Finance service shift"
+  },
+  "brief": {
+    "ru": "В 09:00 UTC вы принимаете смену. У вас выгрузка из SIEM, реестр устройств и правила эскалации. Разберите сессии, отделите плановые операции от событий, требующих расследования, и передайте карточку следующей смене.",
+    "en": "You take over at 09:00 UTC with a SIEM export, device register and escalation policy. Distinguish authorized work from events warranting investigation and hand off a case."
+  },
+  "minutes": 55,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "auth",
+      "label": {
+        "ru": "Входы",
+        "en": "Sign-ins"
+      },
+      "content": "08:12Z user=fin-04 session=S21 device=D09 denied\n08:15Z user=fin-04 session=S21 device=D09 allowed\n08:37Z user=fin-07 session=S38 device=D77 allowed"
+    },
+    {
+      "id": "E02",
+      "kind": "inventory",
+      "label": {
+        "ru": "Устройства",
+        "en": "Devices"
+      },
+      "content": "D09 managed fin-04\nD30 managed fin-07\nD77 not registered"
+    },
+    {
+      "id": "E03",
+      "kind": "changes",
+      "label": {
+        "ru": "Заявки helpdesk",
+        "en": "Helpdesk tickets"
+      },
+      "content": "CH-118 reset fin-04 approved 08:00–08:30Z\nCH-119 backup svc-archive approved 08:40–09:00Z"
+    },
+    {
+      "id": "E04",
+      "kind": "files",
+      "label": {
+        "ru": "Доступ к записям",
+        "en": "Record access"
+      },
+      "content": "08:39Z session=S38 asset=ledger rows=12 result=allowed\n08:45Z session=B11 asset=archive rows=40 result=allowed"
+    },
+    {
+      "id": "E05",
+      "kind": "session",
+      "label": {
+        "ru": "Сессии",
+        "en": "Sessions"
+      },
+      "content": "S21 fin-04 D09 closed 08:22Z\nS38 fin-07 D77 active at 09:00Z\nB11 svc-archive approved backup"
+    },
+    {
+      "id": "E06",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила SOC",
+        "en": "SOC policy"
+      },
+      "content": "PR-1 successful access from unknown device: urgent\nPR-2 approved reset or backup: routine\nPR-3 missing evidence: review"
+    },
+    {
+      "id": "E07",
+      "kind": "collector",
+      "label": {
+        "ru": "Состояние коллектора",
+        "en": "Collector health"
+      },
+      "content": "08:30 heartbeat\n08:35 heartbeat\n08:40 heartbeat\n08:45 gap starts\n09:00 no subsequent heartbeats"
+    },
+    {
+      "id": "E08",
+      "kind": "ownership",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "ledger owner=Finance; IR lead=IR-2\narchive owner=Ops; collector owner=Telemetry"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Корреляция",
+        "en": "Correlation"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите артефакты, связывающие вход, неизвестное устройство и чтение записей. Укажите ровно 3 ID.",
+            "en": "Identify artifacts connecting the sign-in, unknown device and record read. Enter exactly 3 IDs."
+          },
+          "expected": "E01,E02,E04",
+          "feedback": {
+            "ru": "Сопоставьте один и тот же идентификатор сессии и устройство.",
+            "en": "Correlate the same session ID and device."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите идентификатор активной сессии, которую следует эскалировать.",
+            "en": "Enter the ID of the active session to escalate."
+          },
+          "expected": "S38",
+          "feedback": {
+            "ru": "Нужна активная сессия с незарегистрированного устройства.",
+            "en": "Look for the active session from an unregistered device."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Оценка масштаба",
+        "en": "Impact assessment"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько строк реестра прочитано в этой сессии по наблюдаемым данным?",
+            "en": "How many ledger rows were read in that session, based on available evidence?"
+          },
+          "expected": "12",
+          "feedback": {
+            "ru": "Не складывайте резервирование и подозрительное чтение.",
+            "en": "Do not combine backup with suspicious read."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут между последней контрольной записью и моментом приёма смены?",
+            "en": "How many minutes elapsed from the last heartbeat to shift handoff?"
+          },
+          "expected": "20",
+          "feedback": {
+            "ru": "Последняя полученная запись в 08:40, смена в 09:00.",
+            "en": "Last heartbeat was at 08:40; handoff at 09:00."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Решение и передача",
+        "en": "Decision and handoff"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код правила для эскалации успешного входа с неизвестного устройства.",
+            "en": "Enter the policy code for escalation of a successful unknown-device sign-in."
+          },
+          "expected": "PR-1",
+          "feedback": {
+            "ru": "Проверяем правило, а не предполагаем компрометацию.",
+            "en": "Use the rule rather than assuming compromise."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Кому по реестру необходимо передать расследование? Введите ID руководителя IR.",
+            "en": "Who receives the investigation under the ownership register? Enter IR lead ID."
+          },
+          "expected": "IR-2",
+          "feedback": {
+            "ru": "Используйте реестр владельцев.",
+            "en": "Use the ownership register."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Опишите наблюдаемый факт, возможный риск, что пока неизвестно из-за пропуска журналов, ответственного и проверку после согласованной меры.",
+    "en": "Explain observed facts, possible impact, uncertainty from log gaps, owner and verification after an approved action."
+  }
+}

@@ -107,7 +107,7 @@
         "ru": "Проследите, как имя учебного сервиса превращается в адрес.",
         "en": "Trace how a fictional service name resolves to an address."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [],
       "blocks": [
         {
@@ -202,6 +202,30 @@
           "text": {
             "ru": "Учебное имя portal.example имеет запись A со значением 192.0.2.15 и AAAA со значением 2001:db8::15. Клиент может выбрать доступное семейство адресов, поэтому ответы следует различать. Если в журнале резолвера зафиксирована старая запись A, а в журнале авторитетной зоны — новая, это не всегда ошибка: резолвер мог ещё использовать корректно сохранённую копию. Для анализа сравните тип записи, источник ответа, время получения и срок хранения. Отдельно проверяйте доступность самого приложения по его согласованному сценарию.",
             "en": "Fictional portal.example has an A record of 192.0.2.15 and an AAAA record of 2001:db8::15. A client may choose an available address family, so distinguish those record types. An older A result in a resolver log and a newer authoritative record are not necessarily inconsistent; the resolver may retain a valid cached answer. Compare record type, answer source, acquisition time and caching duration. Evaluate application availability separately under its agreed scenario."
+          }
+        },
+        {
+          "id": "dns-resolver-worked-concepts",
+          "type": "theory",
+          "heading": {
+            "ru": "Проследите путь разрешения имени",
+            "en": "Trace the name resolution path"
+          },
+          "text": {
+            "ru": "Чтобы понять отдельную DNS-запись, проследим весь путь имени. Приложению нужно связаться с учебным ресурсом portal.example.test. Оно передаёт запрос системному клиенту, который может использовать локальный кеш или обратиться к настроенному рекурсивному резолверу. Если действительного ответа нет в кеше, резолвер получает необходимую информацию из иерархии DNS, начиная с известных точек делегирования. Он возвращает клиенту адрес и сведения о записи, но приложение затем отдельно устанавливает соединение с сервисом. Поэтому успешное разрешение имени само по себе не означает, что HTTP-сервис отвечает, сертификат действителен или пользователь имеет права. Если авторитетный источник публикует один адрес, а клиент ещё использует другой, сравните время получения ответа, TTL и область кеширования. Запись A связывает имя с IPv4, AAAA — с IPv6, CNAME указывает другое каноническое имя; это разные типы, и отсутствие A не обязательно означает отсутствие AAAA. В документе проверки сохраняйте запрос, тип, ответ, время и источник. На схеме отделите пользователя, рекурсивный резолвер и авторитетную службу. Такое разделение помогает определить, какой владелец может подтвердить изменение записи и какой — только наблюдать ответ у клиента.",
+            "en": "To understand a DNS record, trace the complete resolution path. An application needs portal.example.test. It passes the request to the system client, which may use a local cache or a configured recursive resolver. With no valid cached answer, the resolver obtains information via DNS delegation hierarchy. It returns the address and record information; the application then independently establishes a service connection. Successful resolution does not prove HTTP availability, certificate validity or user authorization. If the authoritative source publishes one address while the client still uses another, compare answer time, TTL and cache scope. A maps to IPv4, AAAA to IPv6, and CNAME to another canonical name. They are distinct record types: absence of A does not imply absence of AAAA. Preserve query, type, response, timestamp and source in a validation record. Diagram the client, recursive resolver and authoritative service separately to identify which owner can confirm a record change and which can merely observe a client-side response."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Тип записи определяет смысл ответа",
+            "en": "Record type determines answer semantics"
+          },
+          "text": {
+            "ru": "Имя в DNS не является просто указателем на один IP-адрес. Запись A содержит IPv4, AAAA содержит IPv6, CNAME указывает на каноническое имя, MX задаёт почтовые серверы и их приоритеты. Имя может иметь несколько записей одного типа: это не обязательно дубль ошибки. Почтовый сервер с меньшим числовым приоритетом MX предпочтительнее сервера с большим приоритетом. Значение MX не является адресом: получателю потребуется отдельное разрешение имени почтового узла.\n\nРассмотрим предоставленную учебную зону: office.example.test имеет MX 10 mail1.example.test и MX 20 mail2.example.test; mail1 имеет A 192.0.2.11, mail2 — A 192.0.2.12. Если приложение ищет почтовое назначение для office.example.test, список MX отражает оба варианта, предпочтительным по заявленной политике является mail1. Этот результат не подтверждает, что узел отвечает или принимает почту. При получении A для office вместо MX нельзя автоматически сделать вывод о почтовом сервере: такой запрос имеет другое назначение. В отчёте сохраняйте имя запроса, тип, значения и время получения, чтобы человек мог проверить смысл каждой записи.",
+            "en": "A DNS name is not merely a pointer to one IP address. An A record contains IPv4, AAAA contains IPv6, CNAME points to a canonical name, and MX identifies mail servers and their preferences. A name can have multiple records of the same type; this does not necessarily indicate an erroneous duplicate. A mail server with a lower numerical MX preference is preferred over a server with a higher preference. MX values are names, not IP addresses: the recipient will need separate resolution of the mail host.\n\nConsider a supplied training zone: office.example.test has MX 10 mail1.example.test and MX 20 mail2.example.test; mail1 has A 192.0.2.11 and mail2 has A 192.0.2.12. If an application looks up a mail destination for office.example.test, the MX list describes both options, with mail1 preferred under the declared policy. This result does not confirm that the host is responding or accepting mail. Retrieving A for office rather than MX does not automatically identify its mail server: that query has a different purpose. In a report preserve the queried name, record type, values, and reception time so another person can verify the meaning of each result."
           }
         },
         {
@@ -395,7 +419,7 @@
         "ru": "Вычислите срок действия записи при согласованном изменении адреса.",
         "en": "Calculate cached record expiry during an authorized address change."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "dns-resolver"
       ],
@@ -478,6 +502,30 @@
           "text": {
             "ru": "Пусть R1 получил запись в 10:00 с TTL 600 секунд, а R2 — в 10:04 с тем же TTL. Авторитетный ответ меняется в 10:05. В упрощённой модели R1 хранит прежнее значение до 10:10, R2 — до 10:14. В 10:12 ответы могут различаться, хотя оба резолвера соблюдают свои сроки. Если владельцу необходимо прекратить использование старого адреса строго к определённому времени, уменьшение TTL планируют заранее с учётом предыдущего значения. В отчёте фиксируйте фактическое время ответа; «DNS уже обновлён везде» не выводится из одной проверки.",
             "en": "Suppose R1 retrieves a record at 10:00 with TTL 600 seconds and R2 retrieves it at 10:04 with the same TTL. The authoritative answer changes at 10:05. In the simplified model, R1 retains the old value until 10:10 and R2 until 10:14. At 10:12 their answers may differ while both honor their cache lifetimes. If the owner must stop use of an old address by a specific time, TTL changes should be planned in advance accounting for previous values. Report observation time; a single check cannot establish worldwide DNS updates."
+          }
+        },
+        {
+          "id": "dns-ttl-worked-concepts",
+          "type": "theory",
+          "heading": {
+            "ru": "Временная модель: каждый наблюдатель имеет свой кеш",
+            "en": "Time model: independent observer caches"
+          },
+          "text": {
+            "ru": "Пусть резолвер R1 получил запись в 10:00:00 UTC с TTL=120 секунд, а R2 получил ту же запись через одну минуту, в 10:01:00. Даже если значение адреса одинаковое, кеши истекают в разные моменты: у R1 в 10:02:00, у R2 в 10:03:00. В 10:01:30 владелец меняет авторитетную запись. При обычном отсутствии иных механизмов обновления R1 может продолжить использовать старый ответ ещё 30 секунд, R2 — ещё 90 секунд. Из этого следует, что увидеть прежнее значение после согласованной правки не обязательно означает ошибку. Проверка становится убедительнее, если известны момент получения, остаток TTL, состояние авторитетной записи и новый ответ после истечения срока. Если TTL уменьшили одновременно с изменением адреса, старые кеши не обязаны узнать о новом TTL до обновления. Для безопасной миграции владельцы заранее согласуют окно и учитывают старый TTL, затем собирают наблюдения от нескольких независимых резолверов. В практикуме рисуйте интервалы отдельно для каждого источника; граница истечения относится к моменту получения, а не моменту правки записи. Не смешивайте DNS с кешем браузера или приложения: они могут иметь собственное поведение, которое требует отдельной проверки.",
+            "en": "Suppose resolver R1 receives a record at 10:00:00 UTC with TTL=120 seconds and R2 receives the same record at 10:01:00. Even with identical addresses, caches expire at different times: R1 at 10:02, R2 at 10:03. The owner changes the authoritative record at 10:01:30. Absent other refresh mechanisms, R1 may use the old answer for another 30 seconds and R2 for 90 seconds. An old value immediately after an approved change is not necessarily a failure. Stronger evidence includes answer time, remaining TTL, authoritative state and the response after expiration. Lowering TTL simultaneously with an address change does not notify already cached clients before they refresh. For a planned migration, owners account for the old TTL and collect observations from multiple independent resolvers. In practice draw intervals separately; expiry depends on answer receipt time, not the record change time. DNS caching is distinct from browser or application caching, which may need separate checks."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Отрицательное кеширование",
+            "en": "Negative caching"
+          },
+          "text": {
+            "ru": "Кеш может хранить не только существующие адресные записи. Отрицательные результаты DNS тоже могут кешироваться согласно параметрам зоны, например когда имя отсутствует. Для авторитетного отрицательного ответа важны сведения SOA (Start of Authority): применимый срок отрицательного кеширования определяется соответствующими параметрами этой записи и правилами протокола. Поэтому появление новой записи на авторитетном сервере не обязательно немедленно делает её видимой через все рекурсивные резолверы.\n\nПусть resolver A получил подтверждённый отрицательный ответ в 12:00, а срок его кеширования в журнале указан как 300 секунд. В 12:02 администратор создал новое имя; в 12:03 наблюдатель A всё ещё может получить кешированное отсутствие имени, тогда как наблюдатель B без старого кеша уже получает новый адрес. Согласно простой модели отрицательная запись у A истечёт в 12:05. Оба наблюдения могут быть корректны для своего источника и времени. Перед тем как назвать это ошибкой публикации, нужно сверить авторитетные данные и историю получения отрицательного ответа. Не смешивайте срок адресной записи с отрицательным сроком: положительного A в первоначальном ответе вообще не было.",
+            "en": "A cache may retain more than existing address records. Negative DNS results can also be cached according to zone parameters, for example when a name does not exist. Authoritative negative responses involve Start of Authority (SOA) information: the applicable negative-caching lifetime depends on relevant SOA parameters and protocol rules. Adding a new authoritative record therefore need not make it visible immediately through every recursive resolver.\n\nSuppose resolver A obtained a confirmed negative response at 12:00 and the log records a cache lifetime of 300 seconds. At 12:02 an administrator created the new name; at 12:03 observer A may still receive a cached nonexistent-name result, while observer B without that older cache already receives the new address. Under the simple model A's negative entry expires at 12:05. Both observations can be correct for their respective sources and times. Before classifying this as a publication failure, compare authoritative data and the history of the negative response. Do not confuse an address record's lifetime with the negative lifetime: the initial response did not contain a positive A record at all."
           }
         },
         {
@@ -672,7 +720,7 @@
         "ru": "Разберите подготовленные DNS-записи и отделите отсутствие имени от ошибки разрешения.",
         "en": "Distinguish missing names from resolution failure in prepared records."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "dns-ttl"
       ],
@@ -769,6 +817,30 @@
           "text": {
             "ru": "Для portal.example запрос A даёт NOERROR с адресом, а запрос AAAA — NOERROR без адреса. Это допускает рабочее IPv4-направление и отсутствие IPv6-записи; оно не является NXDOMAIN. Если другой запрос возвращает SERVFAIL, это отдельный сбой обработки. Четвёртый запрос завершился без наблюдаемого ответа: сохраняйте неизвестный результат. Сравните записи с утверждённым списком ожидаемых типов и адресов. Если сервис должен поддерживать IPv6, отсутствие AAAA становится предметом проверки именно этого требования, а не доказательством нарушения всей сети.",
             "en": "For portal.example, an A query returns NOERROR with an address and AAAA returns NOERROR without an address. This permits a working IPv4 path while an IPv6 record is absent; it is not NXDOMAIN. A separate SERVFAIL result indicates a processing failure, and a fourth query with no observed response remains unknown. Compare these records against approved expected types and addresses. If the service is supposed to support IPv6, missing AAAA becomes a finding about that requirement rather than proof that the entire network is broken."
+          }
+        },
+        {
+          "id": "dns-status-worked-concepts",
+          "type": "theory",
+          "heading": {
+            "ru": "Интерпретируйте ответ по наблюдению, а не по догадке",
+            "en": "Interpret response from evidence, not assumptions"
+          },
+          "text": {
+            "ru": "В учебном журнале для одного и того же имени могут появиться разные результаты. NOERROR означает, что обработка DNS-запроса завершилась без ошибки протокола, но раздел ответа может быть пустым для конкретного типа записи. NXDOMAIN означает, что имя не существует по полученному ответу; это не равно ситуации, когда имя есть, но запрошенный тип не найден. SERVFAIL отражает невозможность резолвера завершить обработку, например из-за ошибки источника или проверки, но по одному коду нельзя установить конкретную причину. REFUSED означает отказ обслужить запрос по существующей политике или иной причине; это не доказательство взлома. Тайм-аут вообще может означать, что ответа не получено, а не получен определённый DNS-код. Сравните два наблюдения: R1 возвращает SERVFAIL, R2 — NOERROR с действительной записью. Пока мы знаем, что результаты отличаются между источниками; возможно различие в доступности, настройках, кеше или времени. Для дальнейшего вывода нужен контекст: запрошенное имя и тип, время, источник, состояние авторитетной информации. Перед оформлением карточки группируйте события по результатам и сохраняйте исходный код. Не переименовывайте все неуспешные результаты в «домен недоступен» — такой ярлык уничтожает различие между отсутствием имени, проблемой разрешения и отказом по политике. Именно эти различия проверяются в практической работе.",
+            "en": "A training log may show several outcomes for the same name. NOERROR means DNS protocol processing completed without an error, but the answer section may be empty for the requested type. NXDOMAIN is a received indication the name does not exist; it differs from an existing name without that record type. SERVFAIL indicates a resolver could not complete processing, for example due to upstream or validation trouble; the code alone cannot establish a specific cause. REFUSED indicates a refusal under policy or another reason, not proof of compromise. A timeout may mean no reply at all rather than any received DNS code. Compare R1 returning SERVFAIL and R2 returning NOERROR with a record. We know observations disagree; availability, configuration, caching or timing may differ. Obtain query name/type, time, source and authoritative state before making a stronger claim. Group by outcomes and preserve original codes. Calling every unsuccessful result \"domain down\" loses the distinction between missing name, resolution failure and policy refusal. These distinctions are the subject of practice."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "NOERROR без записи нужного типа",
+            "en": "NOERROR with no requested record"
+          },
+          "text": {
+            "ru": "Код NOERROR означает, что сервер не сообщил об ошибке обработки DNS-запроса. Однако он не гарантирует наличие ответа нужного типа. Например, имя office.example.test существует и имеет A, но не имеет AAAA. Авторитетный результат на запрос AAAA может содержать NOERROR и пустой раздел ответов; такой случай обычно называют NODATA. Он отличается от NXDOMAIN, где сообщается об отсутствии самого имени. При этом одного пустого раздела ответов в произвольном сообщении недостаточно: нужно учитывать контекст, флаги и сведения в других секциях.\n\nУчебный журнал содержит Q1: A, NOERROR, 192.0.2.44; Q2: AAAA, NOERROR, пустой ответ, авторитетное подтверждение отсутствия этого типа; Q3: AAAA, SERVFAIL, ошибка обработки. Для Q2 корректный вывод — имя существует, но запись IPv6 отсутствует по данным источника. Q3 не подтверждает отсутствие записи, поскольку сервер не завершил разрешение успешно. В отчёте полезно разделять долю корректных DNS-ответов и долю запросов, вернувших нужные данные.",
+            "en": "The NOERROR code means that the server reported no DNS processing error. However, it does not guarantee presence of a record of the requested type. For example, office.example.test exists with A but has no AAAA record. An authoritative response to AAAA may contain NOERROR and an empty answer section; this case is commonly called NODATA. It differs from NXDOMAIN, which reports that the name itself does not exist. An arbitrary message's empty answer section alone is insufficient: context, flags, and information in other sections matter.\n\nA training log contains Q1: A, NOERROR, 192.0.2.44; Q2: AAAA, NOERROR, empty answer, authoritative confirmation of the missing type; Q3: AAAA, SERVFAIL, processing failure. The appropriate conclusion for Q2 is that the name exists but the IPv6 record is absent according to the source. Q3 does not demonstrate a missing record because the server did not complete resolution successfully. A report should distinguish the share of valid DNS responses from the share of queries that returned the requested data."
           }
         },
         {
@@ -958,7 +1030,7 @@
         "ru": "Сопоставьте источники записи, разрешения и показатели доступности.",
         "en": "Reconcile record sources, authorization and availability indicators."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "dns-status"
       ],
@@ -1055,6 +1127,30 @@
           "text": {
             "ru": "У владельца есть утверждённые данные: portal.example → 192.0.2.15, версия Z7; переход на 192.0.2.25 согласован в Z8 с определённым временем. Журнал авторитетной зоны показывает Z8, а кешированный ответ клиента ещё содержит .15. Прежде чем классифицировать расхождение, сопоставьте TTL, время наблюдения и версию записи. Если позднее нет совпадения с ожидаемым Z8, сформулируйте конкретное отклонение и ответственного за проверку. Не объявляйте недобросовестное изменение доказанным только из-за различающихся ответов: корректный кеш — возможное объяснение.",
             "en": "The owner’s approved record is portal.example → 192.0.2.15 at Z7, with a scheduled change to .25 at Z8. The authoritative zone log shows Z8 while a cached client result still contains .15. Compare TTL, observation time and record version before classifying the difference. If later evidence does not match expected Z8, document the precise discrepancy and responsible reviewer. Different responses alone do not prove unauthorized modification; ordinary caching may explain them."
+          }
+        },
+        {
+          "id": "dns-observability-worked-concepts",
+          "type": "theory",
+          "heading": {
+            "ru": "От контроля изменений к проверяемой приёмке",
+            "en": "From change control to verifiable acceptance"
+          },
+          "text": {
+            "ru": "Организация может определить требования к управлению доменными записями: известный владелец зоны, утверждение изменений, журнал действий и проверка результата. Представим, что в заявке CH-7 согласована смена адреса учебного portal.example.test с тестового значения A на B в 09:30 UTC. В 09:31 авторитетная служба указывает B, R1 ещё возвращает A с остаточным TTL 45 секунд, а R2 уже видит B. В 09:33 R1 и R2 показывают B. Только после сравнения с заявкой, типом записи, временем и источником можно подтвердить выполнение ожидаемого изменения в наблюдаемой области. Если один рекурсивный источник не обновился, не нужно автоматически объявлять заявку ошибочной или повреждённой. Сначала запишите расхождение и выясните ожидаемое кеширование. Для проверки защитного свойства целостности используйте доступные сведения об авторитетном источнике и, если применима DNSSEC, наблюдаемый статус валидации в конкретном резолвере. Подписанные данные сами по себе не говорят, соответствует ли выбранный адрес бизнес-согласованию: это отдельное требование владельца. Приёмочный отчёт должен содержать исходную заявку, наблюдения до и после, критерий успеха и неохваченные источники. В учебном задании отделяйте подтверждённое наблюдение от причины, которую пока только предполагаете.",
+            "en": "An organization can define DNS change-control requirements: accountable zone owner, approval, action log and verified result. Suppose CH-7 approves changing the training portal.example.test address from fixture A to B at 09:30 UTC. At 09:31 the authoritative source shows B, R1 still returns A with 45 seconds remaining, and R2 shows B. By 09:33 both R1 and R2 show B. Compare request, record type, time and source before confirming the expected change within observed coverage. If a resolver has not refreshed, do not automatically declare a failed or compromised change. Record the discrepancy and investigate expected caching. For integrity, use evidence about the authoritative source and, when DNSSEC applies, observed validation status at the particular resolver. Signed data alone does not prove the address matches business authorization, a separate owner requirement. Acceptance reports need request ID, before/after observations, success criterion and uncovered sources. Distinguish confirmed observations from suspected causes."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Раздельное наблюдение за временем, доступностью и корректностью",
+            "en": "Separate latency, availability and correctness"
+          },
+          "text": {
+            "ru": "Доступность резолвера и правильность его ответов измеряются отдельно. Если учебный монитор выполняет 100 заранее определённых запросов за пять минут, 98 DNS-ответов зафиксированы, а два запроса завершились тайм-аутом, наблюдаемая доля полученных ответов составляет 98%. Но это не означает, что все 98 ответов содержат ожидаемое значение: часть запросов может завершиться ошибкой или вернуть устаревшие данные. Для оценки корректности нужен эталон, соответствующий времени измерения и утверждённым изменениям зоны.\n\nДопустим, из 98 полученных ответов 95 соответствуют эталону, два содержат SERVFAIL, один содержит старый адрес, ещё два запроса не дали ответа. Тогда доля корректных результатов от всех попыток равна 95%, а доля правильных среди ответивших — 95/98, примерно 96,9%. Это разные знаменатели. Если в следующем периоде запускалась плановая миграция, сравнивать результаты можно только с ожидаемым состоянием на соответствующий момент. При измерении задержки учитывайте отдельно кешированные и некешированные ответы: работа резолвера различается. В системах наблюдения достаточно фиксировать результат от утверждённых учебных имён; полная история имён пользователей может содержать чувствительные сведения и требует отдельного обоснования, сроков хранения и ограниченного доступа.",
+            "en": "Resolver availability and correctness are separate metrics. If a training monitor runs 100 predefined queries over five minutes, receives 98 DNS responses, and sees two timeouts, the observed response fraction is 98%. This does not mean that all 98 responses contain the expected value: some queries may report errors or return stale data. Correctness requires a reference corresponding to the measurement time and approved zone changes.\n\nSuppose 95 of the 98 received responses match that reference, two report SERVFAIL, one contains an old address, and two queries received no response. The share of correct results across all attempts is 95%, while correctness among received responses is 95/98, approximately 96.9%. They use different denominators. If a scheduled migration takes place in the next period, compare results against the state expected at that time. When measuring delay, distinguish cached from uncached answers: the resolver's work differs. Monitoring approved training names can be sufficient for resolving service questions. Full histories of user queries may contain sensitive information and need separate justification, retention limits, and restricted access."
           }
         },
         {

@@ -82,7 +82,7 @@
   "lessons": [
     {
       "id": "sql-data-schema",
-      "minutes": 75,
+      "minutes": 90,
       "title": {
         "en": "Relational schema and keys",
         "ru": "Реляционная схема и ключи"
@@ -127,6 +127,30 @@
           "text": {
             "en": "INSERT INTO table (columns) VALUES (values) adds a record. Use explicit column names to avoid relying on physical order. String literals use single quotes and numeric values can be unquoted. SELECT id,name FROM customers ORDER BY id reads specified columns and sets deterministic ordering. In this first lesson SELECT is used only to inspect the rows you created; the next lesson explains filtering in detail. Each statement ends with a semicolon. If a real database rejects an insert because of a constraint, fix the input, not the constraint.",
             "ru": "INSERT INTO table (columns) VALUES (values) добавляет запись. Явно пишите столбцы, чтобы не полагаться на физический порядок. Строковые литералы в одинарных кавычках, числа можно без кавычек. SELECT id,name FROM customers ORDER BY id читает указанные столбцы и задаёт детерминированный порядок. В первом уроке SELECT нужен лишь для проверки созданных строк; следующий подробно объяснит фильтрацию. Инструкция заканчивается точкой с запятой. Если реальная база отклоняет вставку из-за ограничения, исправьте ввод, а не ограничение."
+          }
+        },
+        {
+          "id": "sql-data-schema-worked-concepts",
+          "type": "theory",
+          "heading": {
+            "ru": "Спроектируйте простую связанную структуру",
+            "en": "Design a simple relational structure"
+          },
+          "text": {
+            "ru": "Начнём с двух сущностей: управляемый ресурс и наблюдаемое событие. В таблице assets храним asset_id и owner. В events храним event_id, asset_id, timestamp и outcome. Одному ресурсу может соответствовать несколько событий, но каждое событие имеет один идентификатор. PRIMARY KEY позволяет отличать строки: два события с одинаковым event_id не должны одновременно существовать как разные исходные записи. FOREIGN KEY описывает связь с другой таблицей: events.asset_id должен ссылаться на ресурс из assets. Такая связь полезна, если входные данные должны быть согласованы; при импорте неполного журнала можно сначала хранить неизвестный ресурс в отдельной staging-таблице и разобрать пробелы, а не придумывать владельца. NOT NULL указывает обязательное поле, UNIQUE запрещает повтор, CHECK ограничивает допустимые значения, например outcome IN ('allowed','denied'). Эти правила действуют при записи данных, однако не проверяют бизнес-смысл всех операций: корректный идентификатор не доказывает истинность времени события. Для наблюдаемого журнала обычно сохраняют исходный event_id и источник, чтобы исправления не стирали доказательства. Прежде чем выполнять CREATE TABLE, нарисуйте структуру: какие поля обязательны, какой тип нужен, какие строки допустимы и как связаны таблицы. Затем добавьте несколько корректных строк, попробуйте повторный ключ и неизвестную ссылку на учебной базе, и проверьте, что ранее существующие строки не изменились. В SQLite включение внешних ключей необходимо контролировать для используемого соединения: декларация связи и фактическая проверка ограничения — разные вещи. В практикуме используйте заданные имена и типы и возвращайте нужные столбцы в установленном порядке.",
+            "en": "Start with two entities: an inventoried asset and an observed event. assets stores asset_id and owner. events stores event_id, asset_id, timestamp and outcome. One asset can have multiple events, but each event has its own identifier. PRIMARY KEY distinguishes rows: repeated event_id cannot represent separate originals simultaneously. FOREIGN KEY references another table: events.asset_id should identify an asset in assets. That constraint is useful for consistent data; incomplete imports may first use a staging table and review unknown assets rather than invent owners. NOT NULL requires a field, UNIQUE prevents duplicate values, CHECK limits permitted values, e.g. outcome IN ('allowed','denied'). Constraints apply on writes but cannot prove every business fact: a valid ID does not establish timestamp truth. Keep original event ID and source in observable logs so corrections do not erase evidence. Before CREATE TABLE sketch required fields, types, allowed rows and relationships. Insert valid rows, try duplicate key and unknown reference on a training database, then check previous records remain intact. SQLite foreign-key enforcement must be controlled for the connection: declaring a relationship and actually checking it differ. In practice use the given column names/types and output order."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Целостность, транзакции и единица наблюдения",
+            "en": "Integrity, transactions and the unit of observation"
+          },
+          "text": {
+            "ru": "Ограничения схемы полезны, когда отражают конкретное правило предметной области. В учебной таблице ресурсов assets одна строка соответствует одному ресурсу, а в events одна строка соответствует одному наблюдению. Поэтому уникальность asset_id нужна в assets, но в events идентификатор ресурса закономерно может повторяться. Для событий уникален собственный event_id. Чтобы изменение группы связанных записей либо завершилось целиком, либо не оставило частичный результат, используют транзакцию. Транзакция начинается с BEGIN, подтверждается COMMIT или отменяется ROLLBACK. Это относится к конкретным изменениям базы данных, а не к содержимому других внешних систем.\n\nРассмотрим локальную синтетическую схему: CREATE TABLE sessions(session_id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE); CREATE TABLE observations(obs_id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES sessions(session_id), duration_ms INTEGER CHECK(duration_ms >= 0)). Ограничение UNIQUE не позволяет повторить название учебной сессии. CHECK запрещает отрицательную известную длительность; NULL проходит это условие, поэтому при обязательной длительности необходимо также NOT NULL. В SQLite проверка внешних ключей должна быть включена для соединения, например PRAGMA foreign_keys = ON; в учебной базе это делают до начала транзакции. Если требуется добавить новую сессию и три её наблюдения как единое изменение, при ошибке одной вставки следует отменить транзакцию, а не считать все записи сохранёнными. При документировании схемы указывайте значение одной строки, допустимость неизвестных значений и зависимости между таблицами.",
+            "en": "Schema constraints are useful when they reflect specific rules in the problem domain. In the training assets table, one row corresponds to one resource, while in events each row corresponds to an observation. Therefore asset_id must be unique in assets but may legitimately recur in events. Each event has its own unique event_id. A transaction groups related database changes so that the operation can complete as one unit rather than leave a partial result. A transaction starts with BEGIN, is confirmed with COMMIT, or is cancelled with ROLLBACK. This applies to database changes, not the contents of other external systems.\n\nConsider a local synthetic schema: CREATE TABLE sessions(session_id INTEGER PRIMARY KEY, label TEXT NOT NULL UNIQUE); CREATE TABLE observations(obs_id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES sessions(session_id), duration_ms INTEGER CHECK(duration_ms >= 0)). UNIQUE prevents duplicate training session labels. CHECK rejects a known negative duration; NULL passes this condition, so a mandatory duration also needs NOT NULL. SQLite foreign-key validation must be enabled for the connection, for example PRAGMA foreign_keys = ON; do this before starting a transaction in the training database. If a new session and three corresponding observations must be added atomically, roll back the transaction upon insertion failure rather than reporting that everything was saved. In schema documentation specify the meaning of one row, whether unknown values are permitted, and dependencies between tables."
           }
         },
         {
@@ -447,7 +471,7 @@
     },
     {
       "id": "sql-data-select",
-      "minutes": 75,
+      "minutes": 90,
       "title": {
         "en": "Selection and filtering",
         "ru": "Выборка и фильтрация"
@@ -494,6 +518,42 @@
           "text": {
             "en": "ORDER BY total DESC sorts largest first, ASC smallest first. If several rows have equal totals, add a unique tie-breaker such as id ASC to get stable expected results. LIMIT 2 retains two rows from the ordered result. For data exports, order and aliases matter because later programs expect a consistent schema. Test values exactly at threshold, missing values and ties.",
             "ru": "ORDER BY total DESC сортирует от больших к меньшим, ASC наоборот. При равных суммах добавьте уникальную границу равенств вроде id ASC для стабильного результата. LIMIT 2 сохраняет две строки уже упорядоченного результата. Для выгрузок данных важны порядок и псевдонимы: следующие программы ожидают стабильную схему. Проверяйте значения ровно на пороге, пропуски и равенства."
+          }
+        },
+        {
+          "id": "sql-data-select-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Порядок действий и отсутствие значения",
+            "en": "Order of operations and missing values"
+          },
+          "text": {
+            "ru": "Работа аналитика начинается не с SELECT *, а с формулировки вопроса. Предположим, необходимо найти завершённые операции за день, для которых объём переданных данных превышает 1000 байт. В таблице logs есть timestamp, outcome, bytes и event_id. Вначале выделите требуемый день включительно по началу и исключительно по концу; затем outcome = 'allowed' и bytes > 1000. Строка с 1000 не подходит. Строка с NULL в bytes не означает ноль: сравнение вернёт неизвестное значение, поэтому WHERE её тоже исключит. Если нужно исследовать неизвестные объёмы отдельно, используйте условие bytes IS NULL вместо bytes = NULL. Последним шагом выберите столбцы, которые нужны для проверки: event_id, timestamp, bytes; отсортируйте по timestamp и ID. LIMIT полезен при первом знакомстве с объёмом данных, но нельзя выдавать первые десять строк за полный отчёт. Различайте AND и OR: условие outcome = 'allowed' AND (bytes > 1000 OR bytes IS NULL) оставляет только разрешённые операции, в том числе неизвестные. Без скобок SQL может сгруппировать выражения иначе, чем вы прочитали словами. Проверьте граничные значения, пустые поля и все сочетания условий на нескольких строках вручную.",
+            "en": "Start from the question, not SELECT *. Suppose you need allowed operations in a day whose transferred volume exceeds 1,000 bytes. The logs table has timestamp, outcome, bytes, event_id. First bound the day inclusively at its start and exclusively at its end; then use outcome = 'allowed' and bytes > 1000. A row at 1000 does not qualify. NULL bytes are not zero: comparison is unknown, so WHERE excludes it. For a separate review of missing volumes, use bytes IS NULL rather than bytes = NULL. Finally choose only useful evidence columns: event_id, timestamp, bytes; sort by timestamp and ID. LIMIT helps initial exploration, but ten rows do not constitute a complete report. Distinguish AND and OR: outcome = 'allowed' AND (bytes > 1000 OR bytes IS NULL) keeps only allowed operations, including ones of unknown size. Without parentheses SQL may group clauses differently from your reading. Test boundaries, missing values and condition combinations on a few rows by hand."
+          }
+        },
+        {
+          "id": "sql-data-select-application-boundary",
+          "type": "theory",
+          "heading": {
+            "ru": "Не превратите пробел данных в отрицательный ответ",
+            "en": "Do not turn a data gap into negative evidence"
+          },
+          "text": {
+            "ru": "Предположим, таблица содержит результаты трёх проверок: A=pass, B=fail, C=NULL. Запрос WHERE result <> 'pass' возвращает B, но не C: сравнение с NULL даёт неизвестно. Если отчёт должен включать неподтверждённые проверки, нужен отдельный критерий IS NULL либо отдельная сводка. Называть C проваленной проверкой неверно, если результат просто отсутствует. Разделение важно при оценке качества данных. Отдельно задайте порядок сортировки: если показать первые записи по времени, запись с тем же timestamp должна иметь устойчивый вторичный ключ, например ID. SELECT * удобен для знакомства со схемой, но итоговый отчёт должен выбирать только необходимые столбцы. Перед запуском большого запроса создайте маленькую таблицу с pass, fail и NULL; запишите, какие строки должны остаться для каждого условия. Только после сравнения с ожидаемым результатом переходите к более крупному учебному набору.",
+            "en": "Suppose three check results are A=pass, B=fail, C=NULL. WHERE result <> 'pass' returns B but not C because comparison with NULL is unknown. If a report needs unverified checks, use IS NULL or a separate summary. Calling C failed is wrong if evidence is absent. Define final sorting, using a stable secondary ID for equal timestamps. SELECT * helps explore a schema, but a report should select required columns only. Before a large query, create a tiny pass/fail/NULL table and write which rows should survive each condition. Compare outcomes with expectations before larger training data."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Границы диапазонов и вычисляемые столбцы",
+            "en": "Range boundaries and derived columns"
+          },
+          "text": {
+            "ru": "При выборке событий за период удобно использовать полуоткрытый интервал: начальная граница включается, конечная исключается. Это позволяет соединять соседние периоды без повторного подсчёта события на границе. В локальной учебной таблице measurements(sample_id, captured_at, duration_ms) время хранится единообразными строками UTC формата YYYY-MM-DD HH:MM:SS. Запрос SELECT sample_id, duration_ms FROM measurements WHERE captured_at >= '2026-01-01 00:00:00' AND captured_at < '2026-01-02 00:00:00' ORDER BY captured_at, sample_id показывает первый день года. Запись точно в полночь второго января попадёт только в следующую выборку. BETWEEN включает обе границы, поэтому без специального замысла создаёт пересечение соседних интервалов.\n\nВыходной столбец также может быть вычисляемым: SELECT sample_id, duration_ms / 1000.0 AS duration_s FROM measurements. Деление на 1000.0 сохраняет дробную часть в SQLite. Например, 1500 мс преобразуются в 1,5 секунды, а при целочисленном делении на 1000 результат может оказаться 1. Неизвестная длительность NULL останется неизвестной. Псевдоним AS помогает обозначить единицы измерения, а не меняет исходные данные таблицы. В отчёте указывайте часовой пояс, границы и единицы.",
+            "en": "For time-bounded event selection a half-open interval is useful: include the beginning and exclude the end. Adjacent periods can then be combined without double-counting an event on the boundary. In a local training table measurements(sample_id, captured_at, duration_ms), time values are stored consistently as UTC strings in YYYY-MM-DD HH:MM:SS format. SELECT sample_id, duration_ms FROM measurements WHERE captured_at >= '2026-01-01 00:00:00' AND captured_at < '2026-01-02 00:00:00' ORDER BY captured_at, sample_id selects the first day of the year. A record at midnight on January 2 belongs only in the subsequent selection. BETWEEN includes both endpoints, so without a specific intention it creates overlap between neighboring intervals.\n\nAn output column can also be derived: SELECT sample_id, duration_ms / 1000.0 AS duration_s FROM measurements. Dividing by 1000.0 preserves fractional values in SQLite. For example, 1500 milliseconds becomes 1.5 seconds; integer division by 1000 may produce 1. An unknown NULL duration stays unknown. The AS alias can identify the unit of measurement and does not change stored table contents. Record the time zone, boundaries, and units in your report."
           }
         },
         {
@@ -733,7 +793,7 @@
     },
     {
       "id": "sql-data-group",
-      "minutes": 75,
+      "minutes": 115,
       "title": {
         "en": "Grouping and aggregation",
         "ru": "Группировка и агрегация"
@@ -780,6 +840,42 @@
           "text": {
             "en": "For a readings group [2,NULL,4], COUNT(*)=3, COUNT(value)=2, SUM(value)=6, AVG(value)=3. A group with one valid point may have the same mean as a larger group but greater uncertainty; report count beside mean. Grouped SQL summaries often become features; restrict rows to an appropriate historical cutoff in prediction tasks rather than using future information.",
             "ru": "Для группы [2,NULL,4] COUNT(*)=3, COUNT(value)=2, SUM(value)=6, AVG(value)=3. Группа с одной валидной точкой может иметь то же среднее, что большая, но большую неопределённость; выводите count рядом с mean. SQL-сводки часто становятся признаками; ограничивайте строки исторической границей при прогнозировании, не используйте будущее."
+          }
+        },
+        {
+          "id": "sql-data-group-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Разобранный пример: от строк к сводке",
+            "en": "Worked example: rows to summary"
+          },
+          "text": {
+            "ru": "Представьте таблицу events с полями user_id, outcome и duration. В строках находятся (u1, ok, 4), (u1, denied, 2), (u2, ok, 6), (u2, ok, NULL), (u2, denied, 8). Цель — узнать, сколько успешных операций выполнил каждый пользователь и какова средняя длительность именно успешных операций. Сначала WHERE outcome = 'ok' оставляет три строки: u1 с 4 и u2 с 6 и NULL. Затем GROUP BY user_id образует две группы. Для u1 COUNT(*) равен 1, AVG(duration) равен 4. Для u2 COUNT(*) равен 2, COUNT(duration) равен 1, AVG(duration) равен 6. Если добавить HAVING COUNT(*) >= 2, останется только u2. Обратите внимание: среднее 6 не означает, что известно время обеих операций. Поэтому рядом со средним выводите количество непустых измерений. Перед запуском запроса отдельно выпишите единицу учёта: строка, операция или пользователь. Если журнал содержит повторные записи одного события, простой COUNT(*) не считает уникальные операции; для них нужен отдельный идентификатор. Проверьте результат вручную на маленьком наборе прежде, чем строить отчёт на тысячах строк. В практикуме отдельно проверьте группы, в которых есть один элемент, несколько элементов и NULL.",
+            "en": "Imagine an events table with user_id, outcome, duration: (u1, ok, 4), (u1, denied, 2), (u2, ok, 6), (u2, ok, NULL), (u2, denied, 8). We need each user's successful-operation count and average duration of successful operations only. WHERE outcome = 'ok' keeps three rows: u1 with 4, u2 with 6 and NULL. GROUP BY user_id creates two groups. For u1 COUNT(*) is 1 and AVG(duration) is 4. For u2 COUNT(*) is 2, COUNT(duration) is 1 and AVG(duration) is 6. Adding HAVING COUNT(*) >= 2 keeps u2 only. Average 6 does not mean both durations are known, so report the count of measured values alongside the mean. Before running a query, write down the unit of analysis: row, operation, or user. Logs may contain repeated copies of one event; COUNT(*) does not count distinct operations in that case. Use a separate event identifier. Verify a small dataset by hand before producing a report from thousands of rows. In practice, test one-row groups, multi-row groups and groups containing NULL."
+          }
+        },
+        {
+          "id": "sql-data-group-application-boundary",
+          "type": "theory",
+          "heading": {
+            "ru": "Выбирайте знаменатель для доли",
+            "en": "Choose the denominator for a rate"
+          },
+          "text": {
+            "ru": "Сводка по успешности требует сначала определения единицы учёта. В группе auth пять строк, одна с NULL в результате, три success, одна denied. COUNT(*)=5, COUNT(result)=4. Доля success среди всех наблюдаемых строк — 3/5=60%; среди записей с известным результатом — 3/4=75%. Ни одна из долей не «правильнее» без сформулированного вопроса. В отчёте лучше указать обе величины и число отсутствующих результатов. Если нужно посчитать успешность по каждому ресурсу, не следует сначала отфильтровывать все success, а затем делить на COUNT(*) оставшихся строк — в таком наборе доля всегда будет 100%. Нужно сохранить знаменатель всего интересующего окна и условно учитывать числитель. Пример с NULL полезен для проверки собственной агрегации; группа без известных результатов требует отдельного статуса, а не деления на ноль. В практикуме определите, какой знаменатель требуется, прежде чем писать агрегат.",
+            "en": "An outcome summary first needs a unit of analysis. Group auth has five rows: one NULL outcome, three success, one denied. COUNT(*)=5 and COUNT(result)=4. Success among all observed rows is 3/5=60%; among known outcomes it is 3/4=75%. Neither is inherently correct without defining the question. Report both denominators and missing results where appropriate. To compute success per resource, do not filter all success first and then divide by remaining COUNT(*) — that gives 100% by construction. Preserve the full relevant window for the denominator and conditionally count numerator. Test aggregation with NULL; a group without known outcomes needs a separate status instead of division by zero. Define the denominator before coding."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Условная агрегация и разные знаменатели",
+            "en": "Conditional aggregation and distinct denominators"
+          },
+          "text": {
+            "ru": "Один запрос может вычислять показатели нескольких категорий без разбиения набора на несколько независимых выборок. Условие CASE WHEN преобразует значение строки в подходящее число, которое затем можно суммировать. Это особенно полезно для отчёта о качестве защитных проверок, где важно явно разделять успешные, неуспешные и неизвестные результаты. Рассмотрим локальную таблицу checks(service, result), в которой для A записаны значения pass, fail, NULL и pass, а для B — fail и NULL. Запрос SELECT service, COUNT(*) AS total, COUNT(result) AS known, SUM(CASE WHEN result = 'fail' THEN 1 ELSE 0 END) AS failed FROM checks GROUP BY service формирует по одной строке на службу. Для A получаются total=4, known=3, failed=1, для B — total=2, known=1, failed=1.\n\nДоля отказов среди известных результатов для A составляет 1/3, для B — 1/1. Доля зарегистрированных отказов от числа всех строк составляет 1/4 и 1/2 соответственно. Неизвестный результат нельзя автоматически считать успешным, поэтому обе доли отвечают на разные вопросы. Когда в группе только NULL, знаменатель COUNT(result) равен нулю. Выражение NULLIF(COUNT(result), 0) позволяет вернуть неизвестную долю вместо деления на ноль; числитель следует умножить на 1.0 для дробного расчёта. В итоговом отчёте сохраняйте числитель и знаменатель вместе с показателем, чтобы читатель понимал полноту наблюдений.",
+            "en": "A single query can calculate metrics for multiple categories without splitting the dataset into independent selections. A CASE WHEN expression converts each row's condition into a quantity that can be summed. This is particularly useful in reports on defensive checks, where successful, unsuccessful, and unknown outcomes should be explicit. Consider a local checks(service, result) table where A has pass, fail, NULL, and pass; B has fail and NULL. SELECT service, COUNT(*) AS total, COUNT(result) AS known, SUM(CASE WHEN result = 'fail' THEN 1 ELSE 0 END) AS failed FROM checks GROUP BY service produces one row per service. A has total=4, known=3, failed=1, while B has total=2, known=1, failed=1.\n\nFailure rates among known outcomes are 1/3 for A and 1/1 for B. Recorded failures as a share of all rows are 1/4 and 1/2 respectively. Unknown outcomes cannot automatically count as successes, so these shares answer different questions. When every result in a group is NULL, COUNT(result) is zero. NULLIF(COUNT(result), 0) allows the ratio to become unknown rather than dividing by zero; multiply the numerator by 1.0 for a fractional calculation. Preserve numerator and denominator alongside the metric in the final report so readers understand observation completeness."
           }
         },
         {
@@ -1019,7 +1115,7 @@
     },
     {
       "id": "sql-data-joins",
-      "minutes": 75,
+      "minutes": 90,
       "title": {
         "en": "Joins and cardinality",
         "ru": "Соединения и кардинальность"
@@ -1066,6 +1162,42 @@
           "text": {
             "en": "Cardinality describes how many rows can match each key: one-to-one, one-to-many or many-to-many. A many-to-many join multiplies rows and can inflate sums accidentally. Inspect counts and uniqueness before aggregation. Keep a right-side condition in ON when preserving unmatched customers is needed; putting it in WHERE can remove those null-extended rows. For modeling user history, zero-event users may still be valid examples.",
             "ru": "Кардинальность описывает число совпавших строк по ключу: один-к-одному, один-ко-многим, многие-ко-многим. Многие-ко-многим умножает строки и может раздуть суммы. Проверяйте количество и уникальность до агрегации. При сохранении клиентов без совпадений правое условие оставляйте в ON; WHERE может удалить расширенные NULL-строки. Для моделирования истории пользователи без событий могут быть валидными объектами."
+          }
+        },
+        {
+          "id": "sql-data-joins-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Разобранный пример: почему строки размножаются",
+            "en": "Worked example: why rows multiply"
+          },
+          "text": {
+            "ru": "Пусть таблица employees содержит сотрудников A, B, C, а таблица events — события A1 и A2 для A, B1 для B и событие X1 с неизвестным сотрудником X. Связь employees.id = events.employee_id означает, что одна строка сотрудника может соответствовать нескольким событиям. INNER JOIN вернёт три совпадения: A–A1, A–A2, B–B1. Сотрудник C исчезнет, а X1 не попадёт в результат, поскольку его нет в справочнике. LEFT JOIN от employees вернёт дополнительно C с NULL в столбцах события. Чтобы посчитать число событий каждого сотрудника, используйте COUNT(events.id), а не COUNT(*): у C первая функция даст 0, вторая — 1, поскольку строка с NULL всё равно существует. Если присоединить справочник, содержащий два одинаковых ключа A, обе записи A размножатся; это ошибка качества данных, а не ошибка движка. Перед составлением отчёта проверьте уникальность ключей и число строк до и после соединения. Не скрывайте несопоставимые записи: возможно, потеря контекста сама важна для расследования. Практика начинается с определения левой таблицы: какие сущности должны остаться, даже когда сведений о них пока нет?",
+            "en": "Suppose employees contains A, B, C, and events contains A1 and A2 for A, B1 for B, and X1 for unknown employee X. The condition employees.id = events.employee_id means one employee can match multiple events. INNER JOIN returns A–A1, A–A2 and B–B1. C disappears and X1 has no directory match. LEFT JOIN starting from employees also returns C with NULL event fields. To count each employee's events, use COUNT(events.id), not COUNT(*): for C the first is 0, the second is 1 because the placeholder row exists. If a directory contains two copies of key A, both A events multiply; this is a data quality problem, not a database engine error. Check key uniqueness and row counts before and after joining. Do not conceal unmatched records: missing context can matter during an investigation. Start the exercise by deciding which table goes on the left: which entities must survive even when no complementary record exists?"
+          }
+        },
+        {
+          "id": "sql-data-joins-application-boundary",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка кардинальности соединения",
+            "en": "Check join cardinality"
+          },
+          "text": {
+            "ru": "В таблице records четыре события и уникальный ключ event_id. Таблица owners должна содержать один текущий ряд на resource_id, но при импорте в справочник попали две строки для A. Два события A после соединения дадут четыре строки, хотя сами события не дублировались. Это ошибка кардинальности: связь ожидалась многие-к-одному, но справочник нарушил ограничение уникальности. Перед JOIN проверьте количество повторяющихся ключей справочника, количество строк и уникальных ID до/после. Если таблица специально хранит историю владельцев, нельзя выбирать случайную строку через DISTINCT: нужно определить, какой период соответствует времени исходного события. Если записи несовпадающих ресурсов важны, LEFT JOIN сохраняет их, но не решает проблему нескольких совпадений. Объясните разницу между отсутствием соответствия и множественным соответствием. Для теста создайте четыре исходные строки и два повторяющихся ключа; проверьте, что выбранный контракт исправляет причину, а не просто уменьшает количество строк в отчёте.",
+            "en": "records has four events with unique event_id. owners should contain one current row per resource_id, but an import created two rows for A. Two A events then give four joined rows even though originals were not duplicated. This is a cardinality violation: expected many-to-one lookup has lost unique keys. Before JOIN check repeated lookup keys and total/distinct IDs before and after. When a table intentionally holds ownership history, random DISTINCT is not a correct solution; match the validity period to event time. LEFT JOIN preserves unmatched resources but does not fix multiple matches. Distinguish missing match from multiple matches. Test four source rows and two duplicate lookup keys; ensure your contract addresses cause instead of hiding row inflation."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Где применять условие правой таблицы",
+            "en": "Where to apply a right-table condition"
+          },
+          "text": {
+            "ru": "При левом соединении важно различать условие совпадения строк и фильтр готового результата. Пусть локальная таблица assets(id, label) содержит ресурсы A и B, а tests(asset_id, result) хранит две строки для A: pass и fail. Для B наблюдений нет. Требуется показать все ресурсы и число неуспешных проверок для каждого, даже когда проверок вообще не было. Запрос SELECT a.id, COUNT(t.asset_id) AS failures FROM assets a LEFT JOIN tests t ON a.id = t.asset_id AND t.result = 'fail' GROUP BY a.id сохранит обе строки ресурсов. Для A счётчик равен 1, для B — 0. Условие result = 'fail' внутри ON задаёт, какие правые строки считаются совпадающими.\n\nЕсли переместить условие t.result = 'fail' в WHERE после соединения, строка B исчезнет, поскольку сравнение NULL с 'fail' не истинно. Это уже другой отчёт: вместо всех ресурсов он описывает только ресурсы с отказами. В первом запросе нельзя заменить COUNT(t.asset_id) на COUNT(*), поскольку даже ресурс без совпадений представлен одной строкой с NULL справа. Нулевое число отказов также не подтверждает успешность проверок. Если требуется отдельный вывод об охвате, сформируйте показатель всех тестов независимо от отбора отказов и сохраните связь с каталогом ресурсов.",
+            "en": "In a left join distinguish the row-matching condition from a filter of the completed result. Suppose a local assets(id, label) table contains resources A and B, while tests(asset_id, result) has two rows for A: pass and fail. B has no observations. The goal is to report all resources and their failed-check counts, even if no checks were performed. SELECT a.id, COUNT(t.asset_id) AS failures FROM assets a LEFT JOIN tests t ON a.id = t.asset_id AND t.result = 'fail' GROUP BY a.id retains both resource rows. A has count 1 and B count 0. The result = 'fail' condition inside ON determines which right-hand rows qualify as matches.\n\nMoving t.result = 'fail' into WHERE after the join makes B disappear because comparing NULL to 'fail' is not true. It now describes only resources with failures instead of all resources. In the first query COUNT(t.asset_id) cannot be replaced by COUNT(*), because even a resource without matches is represented by a row with NULL fields on the right. A zero failure count does not demonstrate successful tests either. If the report needs coverage information, calculate the number of all checks independently of the failure filter and retain the association with the resource inventory."
           }
         },
         {
@@ -1317,7 +1449,7 @@
     },
     {
       "id": "sql-data-subqueries",
-      "minutes": 75,
+      "minutes": 90,
       "title": {
         "en": "Subqueries and CTEs",
         "ru": "Подзапросы и CTE"
@@ -1364,6 +1496,42 @@
           "text": {
             "en": "EXISTS returns true when its nested query returns at least one row. A correlated subquery refers to the outer row, as in EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id=c.id). It answers whether customer c has any matching order without multiplying customer rows. NOT EXISTS selects customers with no match. With NULL values, ordinary equality may be unknown; use explicit null policy when required.",
             "ru": "EXISTS истинно, если вложенный запрос возвращает хотя бы одну строку. Коррелированный подзапрос ссылается на внешнюю строку, например EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id=c.id). Он проверяет наличие заказа клиента c без умножения строк клиентов. NOT EXISTS выбирает клиентов без совпадения. При NULL обычное равенство может давать неизвестность; при необходимости задавайте политику пропусков."
+          }
+        },
+        {
+          "id": "sql-data-subqueries-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Разложение запроса на проверяемые части",
+            "en": "Decomposing a query into inspectable parts"
+          },
+          "text": {
+            "ru": "В журнале service_log есть поля service, latency_ms и status. Требуется показать сервисы, у которых средняя задержка успешных запросов выше 150 мс. Можно написать длинный запрос в одной строке, но новичку проще начать с внутреннего выражения: SELECT service, AVG(latency_ms) AS avg_ms FROM service_log WHERE status = 'ok' GROUP BY service. Выполните только эту часть и убедитесь, что у каждого сервиса одна строка. Если результат содержит API=180, DB=120, WEB=150, внешняя часть SELECT service FROM summary WHERE avg_ms > 150 должна вернуть API. Строгое условие > не включает WEB, у которого ровно 150. CTE, определяемое через WITH summary AS (...), даёт промежуточному результату имя; оно существует в рамках одного выражения и не является постоянной таблицей. Подзапрос в WHERE может сравнивать значение со сводкой, но следите за числом возвращаемых строк: скалярному сравнению должно соответствовать одно значение. В экзамене и отчёте полезно сохранить проверяемые результаты промежуточных шагов. Отдельно проверьте пустую группу, точное пороговое значение и сервис с отсутствующими измерениями.",
+            "en": "A service_log table has service, latency_ms and status. We need services whose average successful-request latency exceeds 150 ms. Start with the inner query: SELECT service, AVG(latency_ms) AS avg_ms FROM service_log WHERE status = 'ok' GROUP BY service. Run that part alone and verify it contains exactly one row per service. Suppose it yields API=180, DB=120, WEB=150. The outer SELECT service FROM summary WHERE avg_ms > 150 returns API only. Strict > excludes WEB at exactly 150. A CTE defined by WITH summary AS (...) names the intermediate result for one statement; it is not a permanent table. A WHERE subquery can compare a value with an aggregate, but ensure a scalar comparison returns a single value. Save inspectable intermediate results for reports and examinations. Separately test empty input, the exact threshold and services with missing measurements."
+          }
+        },
+        {
+          "id": "sql-data-subqueries-application-boundary",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяйте смысл промежуточного результата",
+            "en": "Validate intermediate semantics"
+          },
+          "text": {
+            "ru": "Пусть требуется найти ресурсы, у которых число отказов больше средних отказов по всем ресурсам. Сначала построим сводку с одним числом на ресурс, затем вычислим среднее именно по этим числам. Если A имеет 2 отказа, B — 4, C — 6, среднее равно 4. Ресурс C превышает среднее, B равен ему и не подходит под строгое условие. Ошибка возможна, если среднее считать по исходным строкам, а не агрегированным группам: тогда единица анализа изменится. Также ресурс без отказов может исчезнуть из промежуточного результата, если до группировки отфильтровать denied и не сохранить справочник ресурсов. Определите, включает ли задача нулевые группы, и при необходимости используйте отдельную таблицу инвентаря. Сохраните две диагностические таблицы: групповые суммы и итоговый порог. В SQL-практикуме это упрощает отладку: если финальный набор неверен, можно определить, на какой стадии изменился смысл запроса.",
+            "en": "Suppose we need resources with more denials than the average denial count per resource. First build one count per resource, then average the grouped counts. A=2, B=4, C=6 yields mean 4. C exceeds it; B ties and is excluded by strict comparison. Averaging raw rows rather than grouped counts changes the analysis unit. A resource with zero denials may disappear if denied rows are filtered before grouping without preserving the resource directory. Decide whether zero groups are included; use a separate inventory where needed. Preserve grouped counts and final threshold as inspectable intermediate tables. This helps identify the stage where query semantics diverge."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Отсутствие совпадений и неизвестные значения",
+            "en": "Missing matches and unknown values"
+          },
+          "text": {
+            "ru": "Когда требуется найти ресурсы, для которых отсутствует связанное наблюдение, важен выбор конструкции исключения. В локальной синтетической схеме assets(id) содержит 1, 2 и 3; observations(asset_id) содержит 1 и NULL. NULL в этом наборе означает наблюдение, которое не получилось привязать к ресурсу. Запрос SELECT a.id FROM assets a WHERE NOT EXISTS (SELECT 1 FROM observations o WHERE o.asset_id = a.id) ORDER BY a.id возвращает 2 и 3, потому что для этих идентификаторов нет истинного совпадения. Обратите внимание на ссылку a.id внутри подзапроса: это связь с текущей строкой внешней таблицы. Конструкция описывает результат существования совпадения, не подсчитывая все соответствующие наблюдения.\n\nАльтернативное условие a.id NOT IN (SELECT asset_id FROM observations) при наличии NULL может не вернуть ни строки: сравнение с неизвестным элементом делает отрицательную проверку неопределённой для тех значений, которые не совпали с известными элементами. Поэтому механическая замена NOT EXISTS на NOT IN опасна для отчётов о полноте. Если набор исключений гарантированно не содержит NULL, эти конструкции здесь могут дать одинаковый результат, но предположение следует подтвердить ограничением схемы или явной проверкой качества данных. Отсутствующее совпадение в журнале характеризует наблюдаемый набор данных, а не доказывает отсутствие события в действительности.",
+            "en": "When finding resources without a related observation, choosing the exclusion construction matters. A local synthetic assets(id) table contains 1, 2, and 3; observations(asset_id) contains 1 and NULL. NULL means an observation that could not be associated with a resource. SELECT a.id FROM assets a WHERE NOT EXISTS (SELECT 1 FROM observations o WHERE o.asset_id = a.id) ORDER BY a.id returns 2 and 3, because neither identifier has a true match. Note the a.id reference inside the subquery: it connects the condition with the current outer-table row. The construction expresses whether a match exists, without counting all matching observations.\n\nThe alternative a.id NOT IN (SELECT asset_id FROM observations) may return no rows when the subquery includes NULL: comparison with an unknown element makes the negative test undetermined for values not matching known members. Mechanically replacing NOT EXISTS with NOT IN is therefore risky in coverage reports. If the exclusion set is guaranteed not to include NULL, these constructions may produce identical results here, but the assumption should be supported by a schema constraint or explicit data-quality verification. A missing match in a log characterizes the observed dataset; it does not establish the absence of an event in reality."
           }
         },
         {
@@ -1595,7 +1763,7 @@
     },
     {
       "id": "sql-data-windows",
-      "minutes": 75,
+      "minutes": 115,
       "title": {
         "en": "Window functions",
         "ru": "Оконные функции"
@@ -1642,6 +1810,42 @@
           "text": {
             "en": "ROW_NUMBER() OVER (PARTITION BY category ORDER BY score DESC,id ASC) assigns consecutive positions starting at 1 within each category. Tied scores get distinct consecutive positions according to the tie-breaker. Other ranking functions handle ties differently, so choose one matching the task. When using windows to build predictive features, frame choices must respect observation time; using following rows can leak the future.",
             "ru": "ROW_NUMBER() OVER (PARTITION BY category ORDER BY score DESC,id ASC) присваивает последовательные позиции с 1 внутри категории. Равные оценки получают разные последовательные позиции по дополнительному ключу. Другие функции ранга иначе обрабатывают равенства; выбирайте подходящую задаче. При оконных признаках рамка должна уважать время наблюдения; последующие строки могут раскрывать будущее."
+          }
+        },
+        {
+          "id": "sql-data-windows-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Разница между сводкой и оконным расчётом",
+            "en": "Aggregation versus window calculation"
+          },
+          "text": {
+            "ru": "Представьте четыре измерения одного сервиса: в момент 1 задержка 10, в момент 2 — 20, в момент 3 — 30, в момент 4 — 40. AVG(value) с GROUP BY service вернёт единственную строку со средним 25, и отдельные моменты времени исчезнут. Оконная функция AVG(value) OVER (PARTITION BY service ORDER BY ts ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) сохраняет все четыре строки, но к каждой добавляет среднее текущего и предыдущего наблюдений: 10, 15, 25, 35. В первом окне только одна строка. PARTITION BY разделяет ряды сервисов, чтобы значение из базы данных не стало предыдущим измерением веб-сервера. ORDER BY внутри окна определяет порядок расчёта, но не гарантирует итоговый порядок выдачи; для этого нужно внешнее ORDER BY. Если несколько измерений имеют одинаковый ts, добавьте стабильный вторичный ключ event_id, иначе «предыдущая строка» неоднозначна. В практикуме сначала нарисуйте окно для каждой исходной строки, затем проверьте результат SQL. Для LAG(value) первая строка раздела не имеет предшественника и обычно получает NULL. Не заменяйте этот NULL нулём без смысла: отсутствие предыдущего измерения не равно нулевой задержке.",
+            "en": "Consider four readings for one service: times 1–4 with latency 10, 20, 30, 40. AVG(value) with GROUP BY service returns one row, 25; the individual timestamps disappear. AVG(value) OVER (PARTITION BY service ORDER BY ts ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) retains all four rows and attaches each current-plus-previous average: 10, 15, 25, 35. The first window has one row. PARTITION BY separates services so a database reading cannot become the previous web server reading. ORDER BY within the window controls calculation order, not final display order; use an outer ORDER BY for that. If timestamps tie, add a stable event_id secondary key; otherwise the previous row is ambiguous. Draw the window for each source row before running SQL. LAG(value) normally returns NULL for the first row of each partition. Do not substitute zero without justification: missing previous measurement does not mean zero latency."
+          }
+        },
+        {
+          "id": "sql-data-windows-application-boundary",
+          "type": "theory",
+          "heading": {
+            "ru": "Что означает «предыдущий» при одинаковом времени",
+            "en": "What previous means at tied timestamps"
+          },
+          "text": {
+            "ru": "В журнал поступили записи E1 и E2 с временем 09:00 и E3 с 09:01. Если оконное выражение LAG(value) упорядочено только по времени, предыдущая строка для E2 зависит от порядка равных отметок и может быть неоднозначной. Добавьте второй ключ ORDER BY timestamp,event_id внутри окна, тогда результат будет воспроизводимым: E1 первая, E2 вторая, E3 третья. При этом нельзя утверждать, что одна из одновременных записей вызвала другую: дополнительный ключ — техническое соглашение. PARTITION BY session_id отделяет независимые сессии; даже соседние во времени записи из разных сессий не должны становиться друг для друга предшественниками. Когда нужно вычислить длительность между событиями, разность времени для одинаковых отметок равна нулю, однако это может отражать недостаточную точность часов, а не истинный нулевой интервал. В практическом разборе включите одинаковые отметки, смену раздела и первую запись раздела с NULL предшественником.",
+            "en": "Events E1 and E2 share 09:00, E3 has 09:01. If LAG(value) orders only by time, the preceding row for E2 may be ambiguous. Add ORDER BY timestamp,event_id within the window for repeatability: E1 first, E2 second, E3 third. The tie-break does not prove causal order. PARTITION BY session_id separates independent sessions: neighboring timestamps from different sessions cannot become predecessors. For durations, equal timestamps give zero difference, which may reflect clock resolution rather than a truly zero interval. Test ties, partition changes and the first row with a NULL predecessor. Explain display order and causal uncertainty separately."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Рамка окна и скользящее среднее",
+            "en": "Window frames and moving averages"
+          },
+          "text": {
+            "ru": "Для оконной функции рамка определяет, какие строки участвуют в вычислении для текущей строки. PARTITION BY задаёт независимые группы, ORDER BY упорядочивает значения, а ROWS BETWEEN задаёт границы по числу строк относительно текущей позиции. Например, в синтетической таблице metrics(service, event_id, latency_ms) для одной службы есть четыре строки в порядке идентификаторов со значениями задержки 10, 20, 90, 30. Запрос SELECT event_id, AVG(latency_ms) OVER (PARTITION BY service ORDER BY event_id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS avg3 FROM metrics ORDER BY event_id вычисляет среднее по текущей и двум предыдущим строкам. Значения последовательно равны 10, 15, 40 и примерно 46,67 мс.\n\nВ начале раздела рамка содержит меньше трёх элементов, и среднее рассчитывается лишь по доступным. При наличии NULL AVG игнорирует неизвестные значения, поэтому количество фактических измерений в соседних рамках может различаться. Полезно одновременно вывести COUNT(latency_ms) с точно такой же рамкой, чтобы отличать среднее по одной точке от среднего по трём. ROWS измеряет позиции строк, а не календарное время: три строки могут поступить за три секунды или за три часа. Если нужно именно среднее за фиксированное время, требуется отдельно определить границы времени и способ учёта пропущенных интервалов. Не называйте среднее по трём строкам средним за три минуты без доказательства равномерного сбора.",
+            "en": "An analytic window frame determines which rows contribute to the calculation for each current row. PARTITION BY defines independent groups, ORDER BY orders values, and ROWS BETWEEN sets boundaries by row positions relative to the current position. For example, a synthetic metrics(service, event_id, latency_ms) table has four rows for one service ordered by ID, with latencies 10, 20, 90, and 30. SELECT event_id, AVG(latency_ms) OVER (PARTITION BY service ORDER BY event_id ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS avg3 FROM metrics ORDER BY event_id calculates an average over the current and two preceding rows. The values are 10, 15, 40, and approximately 46.67 milliseconds.\n\nNear the start of a partition the frame contains fewer than three rows, and the average is calculated from available values. If NULL occurs, AVG ignores unknown values, so the number of actual measurements in adjacent frames can differ. Display COUNT(latency_ms) using precisely the same frame to distinguish an average based on one measurement from an average based on three. ROWS counts row positions, not elapsed time: three records might arrive within three seconds or three hours. If a fixed-time average is needed, define time boundaries and missing interval handling separately. Do not describe a three-row average as a three-minute average without evidence of uniform collection."
           }
         },
         {
@@ -1919,7 +2123,7 @@
     },
     {
       "id": "sql-data-indexes",
-      "minutes": 75,
+      "minutes": 90,
       "title": {
         "en": "Indexes and reproducible datasets",
         "ru": "Индексы и воспроизводимые данные"
@@ -1966,6 +2170,42 @@
           "text": {
             "en": "For incident analysis, record table/version, chosen columns, filtering time cutoff, NULL policy, group definitions and ordering. In timestamps written as fixed ISO dates YYYY-MM-DD, lexicographic order matches chronological order; other formats require explicit parsing. Keep the original time interval and explicitly record any additional transformations. A composite index (site,day) can serve a query selecting one site and a day range; document the actual cutoff rather than dynamically querying future rows.",
             "ru": "Для анализа событий запрос фиксирует таблицу и версию, выбранные столбцы, временную границу, политику NULL, группировки и сортировку. Фиксированные даты ISO YYYY-MM-DD сортируются лексикографически в хронологическом порядке; другие форматы требуют явного разбора. Сохраняйте исходный временной интервал и явно описывайте дополнительные преобразования. Составной индекс (site,day) помогает запросу по одному site и диапазону дат; документируйте границу вместо динамического включения будущего."
+          }
+        },
+        {
+          "id": "sql-data-indexes-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравните план выполнения до и после индекса",
+            "en": "Compare execution plans before and after an index"
+          },
+          "text": {
+            "ru": "Представьте таблицу audit_events со ста тысячами событий и запрос WHERE session_id = 'S-12' ORDER BY timestamp. Без подходящего индекса движок может прочитать множество строк и отсортировать найденные записи. Индекс по session_id позволяет быстрее находить записи с нужным значением; составной индекс по (session_id, timestamp) также соответствует требуемому порядку внутри одной сессии. Это не означает, что он всегда полезен: вставки и изменения должны обновлять индекс, а сам индекс занимает место. SQLite позволяет изучить EXPLAIN QUERY PLAN для конкретного запроса. План с SEARCH USING INDEX указывает на поиск по индексу, но время зависит от объёма, кеша, распределения значений и других факторов. Сравнивайте один и тот же набор данных и одинаковые условия запроса. Не делайте вывод «в два раза быстрее» из единственного замера на маленькой таблице. В учебном проекте полезно сохранить схему, исходный запрос, план до и после, количество строк в обоих результатах и описание нагрузки. Если результаты различаются, сначала исправьте условие запроса; оптимизация не должна менять смысл. Индексы выбирают под запросы, которые действительно часто выполняются, а не добавляют на каждый столбец подряд.",
+            "en": "Consider audit_events with 100,000 events and a WHERE session_id = 'S-12' ORDER BY timestamp query. Without a suitable index, the engine may read many rows and sort matches. An index on session_id helps locate matching rows; a composite (session_id, timestamp) index also matches ordering within one session. Indexes are not universally beneficial: inserts and updates maintain them, and indexes consume storage. SQLite exposes EXPLAIN QUERY PLAN for a specific query. SEARCH USING INDEX indicates an index lookup, but time depends on data size, caching, value distribution and other factors. Compare identical datasets and conditions. Do not claim a twofold speedup from one tiny-table measurement. Preserve the schema, query, plans before and after, result counts and workload description in your project. If results change, fix the query semantics first; optimization must preserve meaning. Choose indexes for frequent real query patterns, not for every column."
+          }
+        },
+        {
+          "id": "sql-data-indexes-application-boundary",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение плана и полноты результата",
+            "en": "Compare plans and full result integrity"
+          },
+          "text": {
+            "ru": "План выполнения следует читать в контексте конкретной таблицы и запроса. Например, после создания индекса по (site,day) запрос по одному site и диапазону day может использовать ограниченный поиск. Запрос только по day не использует первый столбец составного индекса так же эффективно, поэтому польза этого индекса для него не гарантирована. Оптимизатор может выбрать другой план, особенно когда таблица маленькая или запрос возвращает большую часть строк. Не считайте сам факт существования индекса доказательством ускорения. В отчёте сохраните исходную схему, размер учебной таблицы, точный запрос, результаты EXPLAIN QUERY PLAN и полные строки результата до/после. В безопасной учебной базе допускается создавать индекс без изменения содержимого таблицы; в рабочем проекте такие изменения требуют отдельного согласования, оценки нагрузки и возможности отката. При замерах выполняйте несколько повторов на одинаковой среде, не сравнивайте случайно горячий и холодный кеш как свойство алгоритма. Это позволяет сделать проверяемое, ограниченное утверждение о результате.",
+            "en": "Read a plan for a specific table and query. A (site,day) index may support lookup with site equality and a day range. A day-only query does not benefit from the first composite-key column in the same way, so benefit is uncertain. The optimizer may use another plan for small tables or queries returning many rows. Index existence does not prove a speedup. Record schema, dataset size, exact query, EXPLAIN QUERY PLAN and complete results before/after. A training database may create an index without changing contents; production changes require owner approval, workload review and rollback planning. For measurements repeat under comparable conditions; do not compare unrelated warm and cold cache runs. Make limited, verifiable claims."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Издержки индекса и повторяемое сравнение",
+            "en": "Index costs and reproducible comparison"
+          },
+          "text": {
+            "ru": "Индекс создаёт дополнительную структуру данных, которая занимает место и должна обновляться при изменении индексируемых записей. Поэтому ускорение чтения сопровождается расходами на хранение и запись. Выбор индекса зависит от конкретной нагрузки. Для таблицы локального учебного журнала readings(service, captured_at, duration_ms) может быть полезен составной индекс CREATE INDEX idx_service_time ON readings(service, captured_at), если типичный отчёт выбирает конкретную службу и ограничивает время. Запрос только по duration_ms не использует тот же ключ поиска напрямую. Даже наличие подходящего индекса не заставляет оптимизатор выбрать его во всех случаях.\n\nДля воспроизводимого сравнения зафиксируйте одну синтетическую копию данных, одинаковый запрос, выбранные столбцы и порядок сортировки. Сначала сохраните план и измерение на исходной схеме, затем повторите на копии с индексом. Сравните набор результатов по идентификаторам и значениям, а время исполнения оценивайте по нескольким повторам при одинаковых условиях. Первый запуск может отличаться из-за состояния кеша. Если запрос и данные неизменны, индекс не должен менять логический результат; отсутствие определённого ORDER BY, однако, не гарантирует прежний порядок вывода строк.",
+            "en": "An index adds a data structure that consumes storage and must be updated when indexed records change. Faster reads can therefore carry storage and write costs. Index choice depends on the concrete workload. For a local training log table readings(service, captured_at, duration_ms), a composite index CREATE INDEX idx_service_time ON readings(service, captured_at) may be useful when a typical report selects one service and restricts the time range. A query only on duration_ms cannot directly use that same lookup key. Even a suitable index does not force the optimizer to choose it in all cases.\n\nFor a reproducible comparison preserve one synthetic dataset copy, the same query, selected columns, and sort order. First retain the plan and measurement for the original schema, then repeat on a copy with the index. Compare result IDs and values, and assess execution time across several repetitions under consistent conditions. The first run may differ because of cache state. If the query and data remain unchanged, the index should not change the logical result; without a defined ORDER BY, however, the former row output order is not guaranteed."
           }
         },
         {
@@ -2086,8 +2326,8 @@
             "ru": "Индексируйте поиск клиента"
           },
           "description": {
-            "en": "Create an index named orders_customer on orders(customer_id). Then select id,total where customer_id=1, ordered by id. Checks verify both exact index column and unchanged query rows.",
-            "ru": "Создайте индекс orders_customer на orders(customer_id). Затем выберите id,total при customer_id=1, по id. Проверки отдельно проверяют точный столбец индекса и строки."
+            "en": "Create an index named orders_customer on orders(customer_id). Then select id,total where customer_id=1, ordered by id. Checks verify both exact index column and unchanged query rows. In a separate exploration run EXPLAIN QUERY PLAN SELECT id,total FROM orders WHERE customer_id=1 ORDER BY id before and after creating the index. Record whether the plan changes; the final query must still return id and total.",
+            "ru": "Создайте индекс orders_customer на orders(customer_id). Затем выберите id,total при customer_id=1, по id. Проверки отдельно проверяют точный столбец индекса и строки. В самостоятельном разборе отдельно выполните EXPLAIN QUERY PLAN SELECT id,total FROM orders WHERE customer_id=1 ORDER BY id до создания индекса, затем после. Запишите, изменился ли план; итоговый запрос должен по-прежнему возвращать id и total."
           },
           "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
           "starter": "-- Create the index and query customer 1\n",
@@ -2152,6 +2392,40 @@
                 ]
               ],
               "query": "SELECT tbl_name FROM sqlite_master WHERE type='index' AND name='orders_customer'"
+            },
+            {
+              "label": {
+                "ru": "Исходные заказы сохранены",
+                "en": "Original orders preserved"
+              },
+              "query": "SELECT id,customer_id,total FROM orders ORDER BY id",
+              "columns": [
+                "id",
+                "customer_id",
+                "total"
+              ],
+              "rows": [
+                [
+                  10,
+                  1,
+                  20
+                ],
+                [
+                  11,
+                  1,
+                  10
+                ],
+                [
+                  12,
+                  2,
+                  30
+                ],
+                [
+                  13,
+                  2,
+                  40
+                ]
+              ]
             }
           ]
         },
@@ -2223,18 +2497,42 @@
             },
             {
               "label": {
-                "en": "Source unchanged",
-                "ru": "Источник сохранён"
+                "ru": "Исходные измерения сохранены",
+                "en": "Original readings preserved"
               },
+              "query": "SELECT id,site,day,value FROM readings ORDER BY id",
               "columns": [
-                "n"
+                "id",
+                "site",
+                "day",
+                "value"
               ],
               "rows": [
                 [
+                  1,
+                  "A",
+                  "2026-01-15",
+                  5
+                ],
+                [
+                  2,
+                  "A",
+                  "2026-02-01",
+                  6
+                ],
+                [
+                  3,
+                  "B",
+                  "2026-01-10",
+                  8
+                ],
+                [
+                  4,
+                  "A",
+                  "2026-01-02",
                   4
                 ]
-              ],
-              "query": "SELECT COUNT(*) AS n FROM readings"
+              ]
             }
           ]
         }

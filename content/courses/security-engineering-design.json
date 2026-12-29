@@ -79,7 +79,7 @@
         "ru": "На примере учебного сервиса определите активы, потоки и места проверки доверия.",
         "en": "Identify assets, flows and trust checks in a fictional service."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [],
       "blocks": [
         {
@@ -160,6 +160,30 @@
           "text": {
             "ru": "В учебном сервисе браузер передаёт запрос записи, приложение проверяет роль, сервис расписания подтверждает наличие места, база хранит итог. Если проверка наличия места находится только на странице браузера, серверная архитектура не подтверждает требование целостности записи. Составьте схему с четырьмя узлами и обозначьте, какой компонент принимает каждое решение. Добавьте реакцию на недоступность расписания: запись не получает ложного подтверждения, пользователь видит корректный статус. Ведомость доказательств включает проверку разрешённых операций, отказов и неизвестного состояния зависимости.",
             "en": "In a fictional enrollment service, the browser submits a request, the application checks authority, the timetable service confirms capacity, and storage preserves the result. If capacity checking exists only in the browser, the server architecture does not demonstrate enrollment integrity. Diagram four components and label which component makes each decision. Define unavailable-timetable behavior: no false success acknowledgment and an accurate user status. Evidence includes legitimate operations, expected denials and an uncertain dependency state."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Responsibility at a boundary",
+            "ru": "Ответственность за решение на границе"
+          },
+          "text": {
+            "en": "An architecture map should distinguish data-flow direction from the component responsible for a decision. For example, in a training request service, the web interface passes data to an application component, which returns creation confirmation and invokes a notification queue. The application determines whether request creation is permitted, while the queue receives only the information needed for delivery. Do not assign creation authorization to a component lacking the user's context. A boundary arrow does not prove the intended control is implemented; the map establishes a requirement for an owner. In practice, label each flow's purpose, source of data ownership, and component that confirms the requirement. Distinguish an unknown control from a control whose absence was established.",
+            "ru": "На карте архитектуры полезно указывать отдельно направление передачи данных и компонент, отвечающий за решение. Например, в учебном сервисе приёма заявок веб-интерфейс передаёт данные прикладному модулю, тот возвращает подтверждение создания и обращается к очереди уведомлений. Прикладной модуль определяет право создания заявки, а очередь получает только сведения, необходимые для доставки уведомления. Решение о праве создать заявку нельзя перенести на компонент, который не располагает сведениями о пользователе. При этом стрелка перехода сама по себе не означает, что контроль реализован: карта показывает требование к владельцу. В практической схеме подпишите назначение каждого потока, источник владения данными и компонент, подтверждающий выполнение требования. Различайте неизвестный контроль и установленное отсутствие контроля."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Граница данных и граница принятия решения",
+            "en": "Data boundaries and decision boundaries"
+          },
+          "text": {
+            "ru": "Граница архитектуры описывает не только переход между сетями или программами, но и изменение ответственности за данные. При передаче заказа на учебное питание из портала в службу уведомлений получатель должен получить сведения, необходимые для сообщения, но ему необязательно знать историю учёбы или результаты оценки ученика. У прикладной системы остаётся ответственность за формирование согласованного представления. Получателю требуется собственное правило обработки и надлежащая работа интерфейса. Схема должна объяснять, что происходит с информацией на каждом участке, даже если внутренняя реализация внешнего компонента ещё неизвестна.\n\nДля анализа рассмотрим схему с четырьмя ролями. Компонент APP отвечает за создание заявки, DATA хранит её, MAIL доставляет сообщение, AUDIT фиксирует принятое решение. Владелец предоставляет отчёт, где APP подтверждает создание, DATA подтверждает наличие согласованной записи, MAIL имеет неизвестный результат доставки, AUDIT подтверждает только идентификатор операции. Успешное создание заявки не доказывает успешную доставку сообщения. Положительное наблюдение журнала также не заменяет результат хранения. Для каждой связи в карте укажите ожидаемые данные и то свойство, которое должно подтверждаться. Если схема содержит недокументированную зависимость, укажите владельца уточнения, а не придумывайте её характеристики.\n\nВ практической работе выделите связи, учитывая разные виды потребителей информации. Для каждого потребителя напишите краткое правило допустимого объёма, его назначение и условие доступности. Отдельно установите критерий завершения пользовательского процесса, если часть функций зависит от внешних компонентов. В учебном примере принятие заявки и отправка уведомления являются двумя различными состояниями. При неизвестном результате доставки система должна отображать установленный статус заявки без ложного подтверждения отправки. Предложите таблицу наблюдений на каждом этапе, включая одну неизвестную связь, чтобы разработчик мог получить необходимый материал для верификации. Такая декомпозиция помогает принимать решения об исправлениях на конкретной границе, а не переносить ответственность на соседние компоненты.",
+            "en": "Architecture boundaries describe changes in data responsibility, not merely transitions between networks or programs. When a training meal request passes from the portal to notification delivery, the recipient needs message information but not the learner's history or grades. The application remains responsible for forming an approved representation. The recipient has its own processing policy and interface requirements. A diagram should explain what happens at each segment even where an external component's internals are unknown.\n\nConsider four components. APP creates a request, DATA stores it, MAIL delivers a message, and AUDIT records the decision. In the owner's report, APP confirms creation, DATA confirms the approved record, MAIL has unknown delivery result, and AUDIT confirms only the operation identifier. Request creation does not establish notification delivery. A positive log observation likewise does not replace storage evidence. For every map relationship, identify expected data and the property requiring confirmation. If the diagram contains an undocumented dependency, name the clarification owner rather than inventing its characteristics.\n\nDuring practice, identify flows for different recipients. For each, define approved data scope, purpose, and availability condition. Separately define user-workflow completion when some functions depend on outside components. In the training example, request acceptance and notification delivery are distinct states. If delivery remains unknown, the system should show the established request status without falsely confirming that a message was sent. Propose an evidence table for each phase, including one unknown relationship, so developers can obtain material needed for verification. Decomposing responsibilities helps locate corrections at the appropriate boundary rather than transferring responsibility to neighboring components."
           }
         },
         {
@@ -349,7 +373,7 @@
         "ru": "Переведите цель защиты в проверяемые свойства системы.",
         "en": "Translate security goals into testable system properties."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "engineering-boundaries"
       ],
@@ -432,6 +456,30 @@
           "text": {
             "ru": "Пример: инвариант I1 разрешает только владельцу читать личную заметку; I2 требует журналировать изменение; I3 позволяет сохранять заметку при доступном хранилище. После релиза V2 изменения в компоненте учётных записей затрагивают I1 и I2. Составьте матрицу: действие, ожидаемый результат, версия, фактическое наблюдение и ID источника. Один случай PASS для I1 не подтверждает все переходы. Потребуются положительное чтение владельцем, отказ другому пользователю и проверка нового состояния после отзыва доступа. Результаты I3 тоже защищают от регрессии доступности.",
             "en": "Example: invariant I1 permits only the owner to read a private note; I2 requires recording changes; I3 permits saving when storage is available. Release V2 changes the account component, affecting I1 and I2. Build a matrix with operation, expected result, version, observation and source ID. One I1 PASS does not establish all transitions. Verify owner reading, denial to another user and state after authority is revoked. I3 results also protect legitimate availability against regression."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Invariants across state changes",
+            "ru": "Инвариант при изменении состояния"
+          },
+          "text": {
+            "en": "An invariant does not mean every data value remains unchanged. It is a relationship that must stay true during intended changes. For example, a training request has exactly one accountable owner. Transferring the request changes the owner value but preserves uniqueness. If the transfer is incomplete, its status should show the intermediate state rather than represent two owners as a final outcome. Connect the design rule to several stages: initial state, valid transition, expected final state, and a failed operation. A common mistake is to check only an empty dataset, where the invariant may be trivially true. Include an ordinary record, a boundary case, and a supplied post-change validation result in your matrix.",
+            "ru": "Инвариант не обязательно означает, что все данные неизменны. Он описывает связь, которая должна оставаться истинной, пока данные меняются предусмотренным образом. Например, у учебной записи есть ровно один ответственный владелец. При передаче заявки меняется значение владельца, но правило единственности сохраняется. Если операция передачи ещё не завершена, статус должен честно показывать промежуточное состояние, а система не должна представлять двух владельцев как окончательный результат. Проектное правило связывают с несколькими этапами: исходное состояние, допустимое изменение, ожидаемое итоговое состояние и отказавшая операция. Ошибка — проверять инвариант только на пустом наборе, где условие формально истинно. В вашей матрице добавьте обычную запись, предельный случай и предоставленный владельцем результат проверки после изменения."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Инварианты нескольких связанных записей",
+            "en": "Invariants across related records"
+          },
+          "text": {
+            "ru": "В проекте инвариант может связывать не только одно поле с допустимым диапазоном, но и несколько записей, которые описывают один процесс. Например, учебная система содержит заявки и сводные показатели по курсам. Сводное число подтверждённых заявок должно совпадать с числом записей, которым действительно присвоено согласованное состояние confirmed. Если промежуточная заявка ожидает решения, она не входит в этот показатель. Такой смысл нельзя проверить только ограничением типа числового поля: значение может быть числом и одновременно нарушать согласованное отношение к другим данным. Нужно четко определить, какие записи и состояния участвуют в подсчёте.\n\nРассмотрим учебный набор J1 confirmed, J2 pending, J3 confirmed, J4 cancelled. В отчёте count=3, но согласно правилу число подтверждённых заявок равно двум. Несоответствие можно выявить, не выполняя никаких реальных операций. Однако причина неправильной сводки пока неизвестна: она может относиться к версии правила или моменту получения разных наблюдений. Для дальнейшего расследования укажите источник и время обеих ведомостей. Дополнительно важно понимать, что изменение состояния J2 на confirmed в дальнейшем законно увеличит итог до трёх. Старая величина не является неизменным требованием; неизменно именно соответствие сводки текущему согласованному набору записей.\n\nВ практической матрице заранее определите исходный набор, допустимый переход, ожидаемые значения обеих частей, а затем сравните их с результатом владельца. Если один из отчётов получен раньше другого, отметьте необходимость синхронизации наблюдений по версии или моменту. Проверьте также случай, когда набор подтверждённых заявок пуст: нулевой результат уместен только при подтверждённом составе записей. При отсутствии самой ведомости значение неизвестно, а не равно нулю. В итоговом выводе укажите формулировку инварианта, конкретное наблюдаемое несоответствие и способ повторной проверки после согласованного исправления. Это делает требование проверяемым при изменении данных и помогает не путать ожидаемое состояние с уже наблюдаемым.",
+            "en": "A design invariant may link several records describing one process rather than a single value and its bounds. A training system may contain requests and course summaries. The summary of confirmed requests should equal the number of records actually assigned confirmed status. A pending request is excluded. A numerical type check cannot establish this property: a value can be numeric yet inconsistent with related data. Define exactly which states and records contribute to the calculation.\n\nConsider J1 confirmed, J2 pending, J3 confirmed, and J4 cancelled. A report says count=3, while the approved count is two. The discrepancy is observable from supplied records without performing any live operation. But its cause remains unknown: reports might use different policy versions or different snapshot times. Ask for source and timestamp for both reports. If J2 later moves legitimately to confirmed, the summary should become three. The invariant is not an immutable number but consistent correspondence with the current approved records.\n\nFor practice, define the original dataset, allowed transition, and expected values in both parts, then compare with supplied observations. If one report precedes another, identify the need to reconcile snapshots by time or version. Consider an empty confirmed-request set; zero is meaningful only when the underlying set is confirmed. With no record sheet, the value is unknown rather than zero. In the conclusion, state the invariant, observed deviation, and retest criterion after agreed correction. This makes requirements verifiable as data changes and prevents confusion between expected and observed state."
           }
         },
         {
@@ -625,7 +673,7 @@
         "ru": "Сравните решения по границам полномочий, доступности и доказательствам.",
         "en": "Compare design options for authority boundaries, availability and evidence."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "engineering-invariants"
       ],
@@ -708,6 +756,30 @@
           "text": {
             "ru": "Учебная организация выбирает между одним общим хранилищем и двумя отдельными для документов и статистики. Общий вариант проще резервировать, но восстановление статистики может задержать доступ к документам. Раздельный вариант позволяет восстановить документы раньше, если зависимости и права доступа подтверждены. Укажите цели RPO/RTO для обоих наборов, критерии восстановления и стоимость обслуживания. Решение должно описывать не только выбранный подход, но и условия, при которых его пересматривают: например, изменение объёма данных или превышение времени приёмки. Не объявляйте разделение автоматически более безопасным.",
             "en": "A fictional organization chooses between one shared store and separate stores for documents and analytics. The shared option simplifies backup operations, but restoring analytics may delay documents. Separate stores can allow earlier document recovery if dependencies and permissions are verified. State both datasets’ RPO/RTO objectives, restore criteria and maintenance costs. Describe the selected approach and conditions for revisiting it, such as data growth or acceptance-time overruns. Do not assume separation is automatically more secure."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Constraints and verifiable trade-offs",
+            "ru": "Ограничения и проверяемый компромисс"
+          },
+          "text": {
+            "en": "Build a table of mandatory constraints and ordinary preferences when selecting a design. For example, a training service must preserve confirmed requests and recover within 30 minutes, while maintenance cost is a preference. Design A costs four fictional units and recovers in 35 minutes; B costs seven and recovers in 25. With all other mandatory checks equally evidenced, only B meets the established limit. But if B's recovery time is a forecast instead of an observed test result, readiness is still unknown. Do not treat projected cost and measured time as equivalent kinds of evidence. In your decision record, include rejected alternatives, selection rationale, how assumptions will be verified, and what event warrants reconsidering the architecture.",
+            "ru": "Для выбора решения составьте таблицу обязательных ограничений и обычных предпочтений. Например, в учебной службе обязательны сохранность подтверждённых заявок и восстановление не дольше 30 минут, а стоимость поддержки считается предпочтением. Решение A стоит 4 условные единицы и восстанавливается за 35 минут; B стоит 7 и восстанавливается за 25. Если остальные обязательные результаты подтверждены одинаково, только B проходит установленный предел. Но если результат B основан на прогнозе, а не на проведённой проверке, готовность остаётся неизвестной. Не сравнивайте прогнозную стоимость с уже измеренным временем как равнозначные доказательства. В карточке решения запишите отклонённые варианты, причину выбора, способ подтвердить допущения и событие, которое приведёт к пересмотру архитектуры."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Отношение обязательных целей к затратам и неопределённости",
+            "en": "Mandatory objectives, cost, and uncertainty"
+          },
+          "text": {
+            "ru": "При сравнении архитектурных решений полезно отличать условия допуска от преимуществ. Условие допуска нельзя компенсировать хорошим результатом по другому показателю. Например, сервис расписания должен восстановить работу в течение 30 минут и сохранить допустимый объём данных. Простая экономия средств не является причиной выбирать решение, которое заведомо нарушает одну из этих целей. После отсева неприемлемых вариантов можно сравнивать стоимость эксплуатации, трудозатраты на внедрение, сложность поддержки и удобство использования. Такой порядок помогает избегать решений, основанных на произвольном среднем балле.\n\nВ учебной таблице A стоит 5 условных единиц, реальное восстановление заняло 24 минуты, но результат проверки сохранности данных неизвестен. Вариант B стоит 7 единиц, восстановление заняло 28 минут, сохранность подтверждена. Вариант C стоит 4 единицы, время восстановления 35 минут, сохранность подтверждена. Сейчас только B имеет все обязательные положительные результаты. A требует нового наблюдения, а C показал несоответствие цели. Если A впоследствии подтвердит сохранность, его можно снова включить в сравнение. Не записывайте неизвестный результат A как отрицательный технический факт: различайте невозможность принять решение и установленное нарушение.\n\nКарточка проектного решения должна также перечислять ограничения самого сравнения. Возможно, результаты измерены на разных объёмах данных, стоимость относится к разным периодам или один вариант ещё не имеет ответственного за сопровождение. Такие сведения не нужно автоматически приводить к одному числу. Опишите основания сравнения и необходимость уточнения. Для самостоятельной работы определите список обязательных требований, перечислите источники доказательств, затем объясните выбор среди допустимых вариантов. Добавьте одно условие пересмотра решения: изменившаяся нагрузка, новый срок восстановления или подтверждение ранее неизвестного свойства. Результат этой документации полезен будущему владельцу, который сможет оценить, какие предположения были приняты и почему выбранный вариант считался обоснованным.",
+            "en": "When comparing architectures, distinguish eligibility conditions from advantages. A mandatory condition cannot be offset by strong performance on an unrelated metric. A timetable service may need to restore work within thirty minutes and preserve an approved amount of data. Cost savings cannot justify selecting a design known to violate one of those targets. After filtering ineligible options, compare operating cost, implementation effort, maintainability, and usability. This prevents arbitrary average scores from overriding mandatory requirements.\n\nIn a training table, A costs five units, actual recovery takes twenty-four minutes, but data-preservation evidence is unknown. B costs seven, recovers in twenty-eight minutes, and has verified preservation. C costs four, recovers in thirty-five minutes, and preservation is verified. Only B currently has all mandatory affirmative results. A needs a new observation and C violates the time goal. If A later establishes preservation, it can reenter consideration. Do not represent an unknown A result as a confirmed technical failure: distinguish blocked acceptance from an observed deviation.\n\nAn architecture decision record should also explain limitations of the comparison. Measurements might come from different data volumes, costs from different periods, or an option might lack a maintenance owner. Do not force these observations into a single score. Document comparison assumptions and needed clarification. For independent practice, define mandatory requirements, identify evidence sources, and justify the choice among eligible alternatives. Add a reconsideration trigger, such as changed load, recovery goal, or newly verified property. Future owners can then assess which assumptions were made and why the design choice was defensible."
           }
         },
         {
@@ -901,7 +973,7 @@
         "ru": "Соберите трассировку требований до реализации, тестов и наблюдения.",
         "en": "Trace requirements to implementation, testing and observation."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "engineering-design-decisions"
       ],
@@ -984,6 +1056,30 @@
           "text": {
             "ru": "Владелец учебной платформы требует, чтобы ученик входил, открывал только свои результаты и мог закончить урок. В матрице верификации проверяются сессия, права на объект и сохранение ответа. Валидация проверяет полный сценарий с новым аккаунтом и существующими результатами: не потерялся ли прогресс при переключении языка. Если отдельные серверные тесты зелёные, но ученик не может продолжить урок, пользовательская задача не пройдена. Зафиксируйте обе группы доказательств и условия воспроизводимости. Если внешнее видео недоступно, теория и практика должны оставаться доступными, а ограничение просмотра следует отметить отдельно. Успех повторной проверки документируйте вместе с исходным негативным результатом и изменившимся требованием.",
             "en": "A platform owner requires a learner to sign in, access only their own results and complete a lesson. Verification checks session state, object authority and answer preservation. Validation tests an end-to-end journey with a new account and existing progress: does switching languages preserve work? Green server tests do not prove the learner task if the student cannot continue the lesson. Record both evidence groups and reproducible conditions. When an external video is unavailable, theory and practice should remain usable and playback limitations should be recorded separately. Record revalidation success alongside the original negative result and the changed requirement."
+          }
+        },
+        {
+          "id": "extended-explanation",
+          "type": "theory",
+          "heading": {
+            "en": "Requirements coverage and incomplete results",
+            "ru": "Покрытие требований и неполные результаты"
+          },
+          "text": {
+            "en": "Verification asks whether observed implementation meets a stated requirement. Acceptance adds the decision of whether the collected evidence is sufficient for the next stage. Suppose three of five mandatory properties pass, one fails, and one remains unchecked. Executed-check coverage is four out of five, or 80%, while the verified-property rate is three out of five, or 60%. Do not count an unchecked property as successful or compute averages only across convenient results. If a requirement result belongs to another release, do not transfer it without justifying applicability. In practice, give each requirement a row with its expected result, observation, version, accountable owner, and state. Identify missing materials needed to reach a decision.",
+            "ru": "Верификация отвечает на вопрос, соответствует ли наблюдаемая реализация заявленному требованию. Приёмка добавляет решение о том, достаточно ли полученных доказательств для следующего этапа. Например, из пяти обязательных свойств три пройдены, одно не пройдено и одно не проверено. Охват выполненными проверками составляет четыре из пяти, или 80%, а доля подтверждённых свойств — три из пяти, или 60%. Нельзя считать непроверенное свойство успешным и выводить среднее только из удобных результатов. Если одно из требований относится к другому релизу, его результат нельзя переносить без обоснования применимости. В практике сделайте отдельную строку на требование с ожидаемым результатом, фактическим наблюдением, версией, ответственным и состоянием. Укажите, какие недостающие материалы нужны для решения."
+          }
+        },
+        {
+          "id": "applied-reasoning",
+          "type": "theory",
+          "heading": {
+            "ru": "Трассировка изменений и воспроизводимость приёмки",
+            "en": "Change traceability and reproducible acceptance"
+          },
+          "text": {
+            "ru": "Трассировка требований помогает поддерживать связь между проектной документацией и результатами конкретной версии системы. При изменении компонента владелец определяет, какие требования он обслуживает. Например, общий механизм обработки заявок обеспечивает допустимое создание записи, сохранение её статуса и формирование ответа интерфейса. Если разрабатывается изменение состояния, следует проверить все связанные требования, а не только новую строку кода или внешнее отображение. Карта зависимостей требований позволяет выбрать обоснованный набор контрольных наблюдений до выпуска.\n\nВ учебном наборе R1 определяет состав сохраняемой записи, R2 — допустимость изменения статуса, R3 — корректность отображения. Изменение обработчика связано со всеми тремя требованиями. В версии V2 предоставлен положительный результат R1, а R2 подтверждён только на V1. Для R3 существует таблица ожидаемого состояния, но наблюдение ещё не проведено. При составлении ведомости не закрывайте R2 на V2 исключительно по старой проверке, если применимость не установлена. Не принимайте таблицу ожидаемых значений как фактическую работу R3. Из трёх требований текущая версия подтверждает одно, а для двух нужны уточнения. Различие между отрицательным и неизвестным статусом особенно важно для планирования следующего действия: исправление установленного несоответствия и получение пропущенного результата — разные задачи.\n\nПри выполнении самостоятельной проверки добавьте для каждой строки идентификатор требования, связанный компонент, версию наблюдения и условие успешной приёмки. Если одна контрольная запись относится сразу к нескольким требованиям, объясните, какую часть каждого свойства она подтверждает. Укажите сроки и владельцев будущих результатов, если это необходимо для решения. В итоговом отчёте покажите долю подтверждённых обязательных свойств и отдельно перечислите те, которые блокируют готовность. Такая ведомость даёт возможность другому участнику воспроизвести логику вашего решения, не доверяя общей отметке и не предполагая, что проверки одной версии автоматически справедливы для всех следующих выпусков.",
+            "en": "Requirement traceability connects design documentation to results for a particular system release. When a component changes, its owner identifies requirements it supports. A shared request processor may handle valid record creation, status persistence, and interface responses. If a status transition changes, review every related requirement rather than only the changed implementation or visible display. A requirement dependency map helps select a defensible set of observations before acceptance.\n\nIn a training dataset, R1 defines the stored-record fields, R2 governs permissible status changes, and R3 covers correct display. A processor change affects all three. V2 has a positive R1 result, while R2 is evidenced only in V1. R3 has an expected-state table but no actual observation. Do not close R2 for V2 on prior evidence without establishing applicability. Do not treat R3 expected values as observed behavior. Of three requirements, one is confirmed for the current release and two need clarification. Distinguishing negative from unknown outcomes matters for planning: correcting an established deviation and collecting missing evidence are different tasks.\n\nIn independent practice, record requirement identifier, component, observation version, and acceptance criterion on each row. If one observation supports multiple requirements, explain which part of each property it establishes. Add owners and due dates for missing results when relevant to the decision. In your final report, show the confirmed mandatory-requirement rate and separately list acceptance blockers. This allows another participant to reproduce the reasoning without relying on a single aggregate mark or assuming evidence for one release automatically applies to subsequent releases."
           }
         },
         {

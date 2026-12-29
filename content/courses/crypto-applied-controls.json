@@ -89,7 +89,7 @@
         "ru": "В лекции Christof Paar различите хеш и код аутентификации сообщения.",
         "en": "In Christof Paar’s lecture distinguish hashes and message authentication codes."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [],
       "blocks": [
         {
@@ -146,6 +146,54 @@
           "text": {
             "ru": "MAC не шифрует содержание сообщения: оно может оставаться читаемым. Результат проверки свидетельствует о корректности метки относительно сообщения и ключа, но не заменяет проверку прав на бизнес-операцию и её актуальность. Участники с общим секретом не получают независимое подтверждение, кто именно сформировал метку, если ключ доступен нескольким сторонам. Выбор между MAC, подписью и шифрованием зависит от нужных свойств и модели доступа.",
             "en": "A MAC does not encrypt message contents; they can remain readable. Successful verification establishes tag consistency relative to the message and key, but does not replace authorization or freshness rules. Parties using a shared secret cannot independently attribute tag creation to one specific holder when several share it. The choice among MAC, signature and encryption depends on required properties and access model."
+          }
+        },
+        {
+          "id": "expanded-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Модель общего секрета",
+            "en": "Shared-secret model"
+          },
+          "text": {
+            "ru": "В симметричной модели участники, которым разрешено формировать и проверять MAC, используют согласованный секрет. Это означает, что одинаково настроенные участники не обладают независимыми доказательствами того, кто из них создал сообщение. HMAC представляет стандартизованную криптографическую конструкцию, основанную на хеш-функции и специальном использовании ключа. Её не следует заменять самодельным соединением секрета и текста с последующим вычислением хеша: наличие хеша в названии механизма не делает произвольную композицию равноценной. При применении готовой библиотеки документируют алгоритм, требования к ключу, представлению сообщения, размеру ожидаемой метки и обработке ошибок. Проверку метки доверяют предусмотренному интерфейсу сравнения, не строя собственный код, который раскрывает детали сравнения.",
+            "en": "In a symmetric model, parties authorized to generate and verify a MAC use an agreed secret. They cannot independently establish which of the equally equipped parties generated a message. HMAC is a standardized cryptographic construction using a hash function and a particular treatment of the key. Do not replace it with a homemade combination of secret and text followed by hashing: sharing a hash primitive does not make arbitrary compositions equivalent. When using a supported library, document algorithm, key requirements, message representation, expected tag size and error behavior. Rely on the provided verification interface rather than building a comparison that discloses details."
+          }
+        },
+        {
+          "id": "expanded-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Контекст сообщения и полномочия",
+            "en": "Message context and authority"
+          },
+          "text": {
+            "ru": "Представьте два внутренних сервиса учебного портала: календарь формирует сообщение о состоянии занятия, а планировщик проверяет метку при получении. Совпавшая метка означает соответствие принятой последовательности байтов согласованному ключу, но не объясняет, относится ли сообщение к текущему занятию и можно ли применять изменение сейчас. В протоколе заранее устанавливают назначение сообщения, идентификатор операции, версию и условия допустимого повторного использования. Проверка актуальности и состояния выполняется отдельным правилом, потому что правильная метка не гарантирует свежесть. Не смешивайте выводы «метка проверена», «контекст соответствует» и «право на изменение подтверждено». В случае ошибки предусмотрите безопасный отказ, сохраните только нужные технические сведения и не раскрывайте содержание ключа или подробный диагностический ответ получателю.",
+            "en": "Imagine two fictional portal services: a calendar sends booking-state messages and the scheduler verifies their MAC. A matching tag means the accepted byte sequence matches the agreed key, but does not establish that the message is for the current booking or can be applied now. The protocol defines message purpose, operation identifier, version and allowed reuse conditions. Freshness and state checks are separate because a valid MAC is not proof of freshness. Keep “tag verified,” “context matches” and “operation authorized” distinct. On errors use the designed refusal, keep minimal technical evidence and avoid exposing key bytes or detailed diagnostics to the recipient."
+          }
+        },
+        {
+          "id": "expanded-lecture-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Подготовка результата лаборатории",
+            "en": "Preparing the lab result"
+          },
+          "text": {
+            "ru": "В учебной лаборатории сначала зафиксируйте исходные байты сообщения и идентификатор ключа, затем сравните метку с эталоном для вымышленного сообщения. Для M2 регистр отличается от M1, поэтому эталон M1 к нему неприменим. У M3 изменено содержание; если при этом используется прежняя метка, наблюдение должно быть отказом проверки. У M4 задана метка соответствующей версии, однако дополнительно требуется право на действие по политике приложения. Когда версия ключа неизвестна, оставьте статус UNKNOWN и укажите причину отсутствия проверки. Такой способ записи позволяет отдельно оценить работающий механизм, согласованность представления данных и бизнес-контроль, не превращая учебное упражнение в проверку внешних сервисов.",
+            "en": "In the lab record source message bytes and key identifier, then compare the tag for fictional content against the prepared reference. M2 differs from M1 in case, so M1’s reference does not apply. M3 changes content while using the old tag and should fail verification. M4 has the corresponding tag, but application policy still needs to authorize the operation. When the key version is unknown, retain UNKNOWN and the reason for missing verification. This recording method separates working mechanism, data representation and business control without testing external services."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Представление сообщения в документированной схеме",
+            "en": "Message representation in a documented scheme"
+          },
+          "text": {
+            "ru": "При проектировании обмена между компонентами недостаточно назвать MAC. Нужно определить стабильное представление данных, над которым обе стороны выполняют проверку. Например, сообщение может быть записью с версией, идентификатором операции и состоянием; порядок полей, разделители и кодировка устанавливаются форматом. Участники могут видеть одинаковый смысл, но получать отличающиеся байты, если используют разные способы сериализации. Исправлять двусмысленность следует до вычисления защитной метки, согласовывая формат; нельзя считать совпадение содержания по смыслу достаточным для проверяемого соответствия. Владелец протокола выбирает библиотеку и документированную процедуру.\n\nВ учебном примере две группы передают записи о завершении отчёта. В первой строке формат фиксирует id, status и schema-version; вторая добавляет пробел ради читаемости. Обработчик может воспринимать обе как одинаковые сведения, но эталон соответствует только исходной последовательности. Наблюдение несовпадения второй записи подтверждает отсутствие ожидаемого байтового соответствия; причина различия требует проверки формата, а не замены ключа или отказа от защитного условия. Дополнительная проверка полномочий использует идентификатор операции и согласованную роль, независимо от успешности криптографического результата. В журнале достаточно статуса, версии формата и корреляционного ID. Не сохраняйте защищаемое сообщение или секрет без отдельного обоснования необходимости.",
+            "en": "Interservice exchange needs more than selecting a MAC. Define stable data representation used by both parties during verification. A record may contain version, operation identifier and state; field order, separators and encoding belong to the format. Parties can interpret equivalent meaning while producing different bytes because serialization differs. Resolve ambiguities before tag generation through an agreed format; semantic equivalence is not sufficient for byte-level verification. The protocol owner selects a supported library and documented procedure.\n\nIn a fictional example, teams send report-completion records. A fixed format specifies id, status and schema-version; an alternate adds whitespace for readability. A parser may interpret both equivalently, but the reference applies only to the original byte sequence. Mismatch of the alternate indicates unexpected byte correspondence; review representation rather than changing key or removing verification. Application authorization separately checks operation ID and agreed role regardless of cryptographic success. Logging needs status, format version and correlation ID. Do not retain protected message bodies or the secret without separate justification. State exact scope and record known or unknown verification outcomes independently."
           }
         },
         {
@@ -336,7 +384,7 @@
         "ru": "В лекции о цифровых подписях выделите отличие проверки открытым ключом от общего секрета.",
         "en": "In the digital signatures lecture distinguish public-key verification from a shared secret."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "crypto-message-mac"
       ],
@@ -395,6 +443,54 @@
           "text": {
             "ru": "Подпись не доказывает, что содержание безопасно или соответствует бизнес-требованиям. Она подтверждает связь данных с ключом в пределах криптографической проверки. Отдельно оцените разрешение на выпуск, результаты тестов и успешность контрольных мер. Если подпись совпадает, но ключ отозван или его происхождение неизвестно, решение должно учитывать эту политику. Если проверка недоступна, укажите неизвестный результат и не выдавайте артефакт за подтверждённый.",
             "en": "A signature does not prove that content is safe or meets business requirements. It establishes a relationship between data and key within cryptographic verification. Separately check release authorization, test results and protective controls. If the signature matches but the key is revoked or its provenance unknown, the decision must account for this policy. If verification is unavailable, report an unknown result rather than claiming verified provenance."
+          }
+        },
+        {
+          "id": "expanded-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Привязка ключа и цепочка доверия",
+            "en": "Key binding and trust chain"
+          },
+          "text": {
+            "ru": "Открытый ключ предназначен для распространения, но его происхождение всегда является частью модели проверки. В одних системах ключ выпуска закреплён в контролируемой конфигурации, в других проверяющая сторона использует согласованный доверенный якорь и цепочку документов, связывающих публичный ключ с назначением. Выбирайте способ в соответствии с продуктом, а не по внешнему виду файла. Метаданные ключа включают его идентификатор, область доверия, назначение и условия изменения. Успешный результат проверки относительно произвольного публичного ключа не позволяет делать заключение о доверенности владельца. Проверяющий должен использовать именно источник, предусмотренный политикой, а не выбирать ключ из вложения по принципу совпадения подписи.",
+            "en": "A public key is meant to be distributed, but provenance is always part of the verification model. Some systems pin an approved release key in controlled configuration; others use an agreed trust anchor and chain of records linking a public key to its purpose. Select the model for the product rather than by file appearance. Key metadata identifies the key, trust scope, purpose and change conditions. Successful verification against an arbitrary key does not establish a trusted owner. The verifier uses the source required by policy rather than picking an attached key because it happens to match the signature."
+          }
+        },
+        {
+          "id": "expanded-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка назначения отличается от проверки математического свойства",
+            "en": "Purpose is separate from mathematical verification"
+          },
+          "text": {
+            "ru": "Представьте, что у организации два ключа: один применяется для утверждённых выпусков, второй подписывает внутренние отчёты. Оба могут быть настоящими и принадлежать той же организации, но могут иметь разные допустимые операции. Задача проверяющего выпуск — сверить не только принадлежность ключа, но и его назначение, срок и состояние в реестре. При смене версии старые подписи могут требовать исторической проверки, поэтому заранее согласуйте правила учёта времени и сохранения доказательств. Не путайте дату создания файла с доказанным временем формирования подписи. Если политика требует установленную дату, а подтверждение отсутствует, укажите это ограничение и передайте вопрос владельцу процесса.",
+            "en": "Imagine an organization with two keys: one for approved releases and another for internal reports. Both may genuinely belong to the organization yet have different permitted operations. A release verifier checks not only ownership, but purpose, validity period and registry status. Key rotation may require historical verification of older signatures; agree beforehand on time handling and evidence preservation. A file creation timestamp is not necessarily proven signing time. If policy requires established time evidence and it is missing, document the limitation and consult the process owner."
+          }
+        },
+        {
+          "id": "expanded-lecture-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Сверка трёх пакетов",
+            "en": "Compare three packages"
+          },
+          "text": {
+            "ru": "В кейсе release-v2 имеет проверенную подпись, не отозван и утверждён для поставки. Отдельно отмечены проектные тесты; совокупность указанных условий позволяет продолжить согласованный процесс. Второй пакет имеет валидную подпись, но ключ неизвестен: формальная корректность подписи подтверждена, а происхождение и полномочие на выпуск нет. Третий ключ release-v1 отозван. Даже при математически корректной подписи нельзя автоматически выдавать его за допустимый новый выпуск. В матрице самостоятельной работы укажите все колонки и заполните наблюдения независимо. Если результат библиотеки технически недоступен или доверенное значение отсутствует, это отдельный статус неизвестности, не доказанная порча и не успешная проверка.",
+            "en": "In the case, release-v2 has a verified signature, is unrevoked and authorized for delivery. Project tests are separately recorded; together these stated conditions allow the agreed process to continue. The second package has a valid signature but unknown key: signature validity is established, while provenance and release authority are not. The third key, release-v1, is revoked. Mathematical validity cannot automatically authorize a new release. Fill all independent columns in the practice matrix. Unavailable library verification or missing trusted material is a separate unknown state, not proven damage or successful verification."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Пара действительных ключей и ограничения назначения",
+            "en": "Two valid keys with different authorized purposes"
+          },
+          "text": {
+            "ru": "Важное свойство инфраструктуры доверия состоит в ограничении места, где подтверждённый ключ считается основанием решения. Например, подтверждённый открытый ключ учебной организации может относиться к подписи отчёта или публикации обновления. Если обе роли используют одну технологию подписи, это не означает, что обе обладают одинаковыми полномочиями в каждом процессе. Реестр допустимых ключей включает идентификатор, назначение, срок использования, источник привязки и ответственного за изменение. При получении нового ключа следует устанавливать соответствие этому реестру по утверждённой процедуре, а не только наличие математически корректной подписи.\n\nВ новом наборе K1 закреплён за выпуском приложения v5, K2 — за публикацией учебных отчётов, K3 — архивный ключ предыдущего выпуска. Получены A — новый пакет v5 с K1 и проверкой PASS; B — новый пакет с K2 и проверкой PASS; C — старый пакет с K3, но отсутствуют сведения исторической политики. Для A соблюдён заданный криптографический критерий, но проектная приёмка проверяется отдельно. B имеет правильное подтверждение относительно ключа, неподходящего по назначению. C не может быть оценён без исторического контекста. Зафиксируйте эти статусы независимо в матрице; если из утверждённой схемы неизвестна допустимая область ключа, задайте вопрос ответственному. Не расширяйте доверие ключу ради успешной проверки конкретной подписи.",
+            "en": "Trust infrastructure constrains where an approved key can support a decision. For example, an educational organization’s public key may be trusted for reports or application updates. Sharing the same signature technology does not grant both roles equivalent operational authority. An accepted-key inventory records identifier, purpose, period, binding provenance and change owner. New key acceptance follows the approved provenance process, not merely mathematical signature verification.\n\nIn a new fictional set K1 is dedicated to app v5 releases, K2 to educational reports, and K3 to earlier historical artifacts. A is a new v5 package with K1 PASS; B a new package with K2 PASS; C an old package with K3 but no historical policy evidence. A meets the specified cryptographic criterion, while project acceptance remains separate. B verifies against a key outside its intended release purpose. C cannot be evaluated without historical context. Keep these outcomes separate in the review matrix; if scope remains unknown ask the accountable owner. Do not expand trust simply to obtain successful verification for a particular signature. State product, version and policy limits in the final review."
           }
         },
         {
@@ -595,7 +691,7 @@
         "ru": "Посмотрите пример управления ротацией в AWS KMS; детали сервиса не являются универсальным правилом.",
         "en": "View an AWS KMS key rotation example; provider-specific options are not universal rules."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "crypto-signature-trust"
       ],
@@ -654,6 +750,54 @@
           "text": {
             "ru": "План перехода содержит ответственного, дату, совместимость данных, изменение ссылки версии и проверки до и после. Для учебного сервиса проверяют, что новая запись использует K2, старые согласованно сохранённые данные обрабатываются в допустимом режиме, а отозванная версия не допускается к новым операциям. Результаты должны быть привязаны к версии. Если старая запись требует восстановления, проверьте наличие нужного ключевого материала и допустимую процедуру восстановления до удаления.",
             "en": "A transition plan lists owner, date, data compatibility, version-reference changes and before/after checks. In a fictional service verify that new records use K2, historical retained records use the permitted path, and revoked versions cannot perform new operations. Tie results to version. Where old data require restoration, verify necessary key material and an approved recovery procedure before deletion."
+          }
+        },
+        {
+          "id": "expanded-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Состояния ключа и допустимые операции",
+            "en": "Key states and permitted operations"
+          },
+          "text": {
+            "ru": "Жизненный цикл можно представить как последовательность состояний, но конкретный набор разрешённых операций зависит от назначения ключа. До активации проверяют наличие документированной процедуры генерации, владельца и области использования. Активная версия используется только для указанных операций. После плановой смены политика может разрешать прежней версии читать или проверять исторические сведения, но запретить новые операции. Архивная версия остаётся доступной строго по согласованному регламенту. Отзыв — не просто очередной переход по календарю: это решение прекратить доверие в определённой области; дополнительные действия зависят от предполагаемых последствий и должны быть согласованы. Идентификатор версии — метаданные, не ключевой материал. С ним можно записывать необходимую историю, не помещая секрет в отчёте или названии задачи.",
+            "en": "A key life cycle can be represented as states, but permitted operations depend on key purpose. Before activation, verify a documented generation process, owner and scope. An active version is used only for assigned operations. After planned rotation, policy may retain historical reading or verification while prohibiting new operations. An archival version remains available only through an approved process. Revocation is not ordinary calendar rotation: it terminates trust in a defined scope, and subsequent actions depend on expected impacts and owner decisions. A version identifier is metadata, not key material, enabling history without recording secrets."
+          }
+        },
+        {
+          "id": "expanded-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Как избежать потери исторических данных",
+            "en": "Preserving historical data availability"
+          },
+          "text": {
+            "ru": "Если архив защищён ключом шифрования K1, простое обновление конфигурации на K2 не означает, что архив автоматически перестал требовать K1. Прежде чем завершать переход, инвентаризуйте защищённые версии данных, правила чтения и резервирования, а также внешние зависимости от проверяемых артефактов. Для подписи прошлых выпусков проверяющим может потребоваться прежняя открытая часть ключа и сведения о его статусе; закладывать постоянное использование прежней секретной части для новых операций не нужно. Для шифрования вопрос восстановления может быть принципиально другим, поэтому нельзя переносить правила хранения подписи на ключи шифрования. Предусмотрите раздельные права на изменение реестра, пользование ключом в приложении и управление восстановлением. Владелец процесса принимает решение о завершении хранения только после проверки предусмотренных условий.",
+            "en": "If an archive is encrypted under K1, changing configuration to K2 does not automatically make old archives independent of K1. Before declaring rotation complete, inventory protected data versions, reading and backup rules, and external dependencies on verifiable artifacts. Historic release signatures may require an old public key and status information; that does not justify continuing to use the old private key for new signatures. Encryption recovery has different requirements, so do not apply signature-key retention rules blindly. Separate rights to change inventory, use keys in applications and govern restoration. Owners decide end of retention only after prescribed conditions have been verified."
+          }
+        },
+        {
+          "id": "expanded-lecture-3",
+          "type": "theory",
+          "heading": {
+            "ru": "План испытаний перехода",
+            "en": "Rotation verification plan"
+          },
+          "text": {
+            "ru": "В вымышленном сервисе K1 по политике используется только для согласованной проверки прежних записей, K2 активна, K3 отозвана. Зафиксируйте наблюдения о новой записи с K2, старой записи с K1 и отрицательный результат новой операции с K1. Если в кейсе последняя проверка UNKNOWN, переход нельзя назвать полностью проверенным. Отдельно подтвердите, что прежняя запись остаётся доступной допустимому процессу и необходимые операции не затронуты отзывом лишней роли. Сохраните версию конфигурации, момент изменения и идентификаторы ключей без секретных значений. Если восстановление старой копии не проверено, назначьте владельца этой проверки и дату возврата к вопросу: наличие активного K2 не подтверждает пригодность предыдущих данных.",
+            "en": "In a fictional service, K1 is allowed only for agreed verification of earlier records, K2 is active, and K3 revoked. Record a new K2 operation, historical K1 operation, and negative result for a new K1 operation. If the last check is UNKNOWN in the case, transition has not been completely verified. Separately confirm historical data remains available to permitted processes and legitimate functionality survives removal of obsolete rights. Record configuration version, time and key identifiers without secrets. If older backup restoration is unverified, assign the owner and revisit date: an active K2 does not prove old data usable."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Инвентарь зависимостей до окончания хранения ключа",
+            "en": "Dependency inventory before key retention ends"
+          },
+          "text": {
+            "ru": "Ротацию следует планировать не только по перечню идентификаторов, но и по конкретным данным и процессам, которые зависят от каждого ключа. Служба может иметь активную версию для новых операций, а ранее сохранённая копия — ссылаться на прошлый ключ. При этом разрешения на чтение старых материалов не обязательно совпадают с разрешением создавать новые. Для защиты важно отделить ключевой материал, способ доступа к нему, метаданные версии и права управления жизненным циклом. В реестре хранится связь между компонентом, версией ключа и допустимыми действиями, а не сам секрет.\n\nНапример, учебные копии A и B ещё необходимы владельцу процесса и связаны с K1. Копия C новой версии связана с K2. Для A проверено восстановление, для B известен лишь факт наличия снимка, для C проверка прошла. План завершения хранения K1 нельзя считать безопасным только потому, что K2 работает: A и B имеют активную зависимость от старой версии при заданных условиях. Владелец должен согласовать архивную процедуру, способ подтверждения восстановимости и срок допустимого применения K1. Если предполагается отзыв по иной причине, действуют отдельные согласованные решения об остаточном доверии. Запишите результат в карточке перехода и проверьте, что новый ключ используется по назначению, а старые операции ограничены условиями.",
+            "en": "Rotation planning depends on actual data and processes associated with each key, not only listed identifiers. A service may use an active version for new operations while older backups retain references to previous keys. Historical reading authority need not permit new writes. Separate key material, means of access, version metadata and lifecycle-management privileges. The inventory links component, key version and permitted operations, not secret bytes.\n\nFor example, training backups A and B remain required by the process owner and linked to K1; newer C uses K2. A has verified recovery, B only evidence of snapshot existence, C passed its checks. Ending K1 retention cannot be accepted just because K2 works: A/B still depend on it under the described conditions. The owner must agree on the archival procedure, evidence of recovery and allowable period for K1. Revocation for another reason requires a separate approved assessment of residual trust. Record results in the transition document and verify use of the current key and restrictions on earlier versions. Distinguish actual decisions and observations from future plans; key existence alone does not establish access, integrity or successful restoration."
           }
         },
         {
@@ -854,7 +998,7 @@
         "ru": "Примените различие между MAC, подписью, конфиденциальностью и управлением ключами к проектированию.",
         "en": "Apply the distinctions among MAC, signature, confidentiality and key management to design."
       },
-      "minutes": 65,
+      "minutes": 110,
       "prerequisites": [
         "crypto-key-lifecycle"
       ],
@@ -913,6 +1057,54 @@
           "text": {
             "ru": "Проверка дизайна должна включать нормальный сценарий, изменённые учебные данные, отсутствующую или неизвестную версию, завершённый период использования и допустимое чтение прежней записи. Результат криптографической проверки и решение приложения фиксируются отдельно. Если метка правильная, но бизнес-операция запрещена, отказ должен сохраняться. Если библиотечная проверка недоступна, статус не считается успешным; необходимо обработать ошибку и зафиксировать нужные метаданные без секретов.",
             "en": "Design review should include normal operation, changed training data, absent or unknown version, expired usage permission and allowed historical reads. Record cryptographic verification and application decision separately. A correct tag with prohibited business operation must still be denied. If the library verification is unavailable, do not count it as success; handle failure and log relevant nonsecret metadata."
+          }
+        },
+        {
+          "id": "expanded-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Карта механизмов по требуемым свойствам",
+            "en": "Map mechanisms to required properties"
+          },
+          "text": {
+            "ru": "Выбор механизма начинается с явного вопроса, какой результат должен сохраняться при каждом взаимодействии. Для архива необходима конфиденциальность против сторон без разрешения, но также целостность, доступность согласованному владельцу и возможность восстановления. Для программного выпуска нужны проверяемое происхождение и неизменность определённого артефакта, а для сообщения между двумя службами — соответствие согласованному секрету и контексту. Хеш полезен для контроля байтов относительно доверенного эталона, MAC — в модели общего секрета, цифровая подпись — при разделении права формирования и возможности проверки, шифрование — для скрытия содержимого. Аутентифицированное шифрование может объединить часть свойств, но не подтверждает бизнес-права. Не пытайтесь обязательно использовать все механизмы для каждого поля: состав определяется моделью защиты и проверяемыми требованиями.",
+            "en": "Mechanism selection begins by asking which result must hold in each interaction. An archive needs confidentiality from unauthorized parties, plus integrity, authorized availability and recoverability. Release artifacts need verifiable origin and integrity, and interservice messages need consistency with an agreed secret and context. Hashes compare bytes against a trusted reference; MACs serve shared-secret models; signatures separate signing authority from verification capability; encryption hides content. Authenticated encryption can combine some properties, but does not establish business rights. Do not force all mechanisms onto every field: select them according to security model and verifiable requirements."
+          }
+        },
+        {
+          "id": "expanded-lecture-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор архитектуры учебного каталога",
+            "en": "Review of fictional report catalog architecture"
+          },
+          "text": {
+            "ru": "Каталог отчётов имеет открытую витрину, защищённый архив и внутреннюю службу обмена статусами. Для открытых метаданных нет требования скрывать сам каталог, но важно ограничить изменение утверждённой версии. Архив доступен определённой роли, а ключ шифрования используется отдельно от идентификатора записи; в схеме отметьте доверенный компонент, который получает открытое содержимое. Для статусов внутреннего сервиса опишите согласованный механизм проверки сообщения и отдельное правило, кто может применять состояние к отчёту. Если поставщик публикует пакет обновления, получатели могут проверять его подпись, не получая права подписывать другие пакеты. В реестре для каждой операции сохраните актив, защитное свойство, библиотечный механизм, владельца, версию и роль доступа. Один общий ключ для разных назначений усложняет независимое управление полномочиями и восстановлением, поэтому необходимость такого решения должна быть отдельно обоснована.",
+            "en": "The sample report catalog has a public surface, protected archive and an internal status exchange service. Public metadata need not be concealed, but modification of the approved version must be limited. Archive access is role-bound; an encryption key differs from a record identifier. Mark the trusted component handling plaintext. For service status updates specify the agreed verification mechanism plus a separate rule controlling who may apply state changes. Release recipients can verify a package signature without authority to sign packages themselves. Record asset, property, library mechanism, owner, version and permitted role for each operation. Sharing one key across unrelated purposes complicates independent authorization changes and recovery, requiring explicit justification."
+          }
+        },
+        {
+          "id": "expanded-lecture-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Почему итоговое заключение не бывает универсальным",
+            "en": "Why an acceptance statement is scoped"
+          },
+          "text": {
+            "ru": "Для нормальной проверки используйте вымышленную запись, предназначенную законному читателю, и согласованный статус службы. Для отрицательных условий разделите изменённые байты, неизвестную версию ключа и запрещённое бизнес-действие при корректном криптографическом результате. По каждому случаю напишите ожидаемый статус до выполнения проверки, затем укажите фактическое наблюдение. Если система успешно расшифровывает запись, но позволяет её лишней роли, выполнено одно свойство и не выполнено другое. Если срок использования ключа известен, но результат восстановления отсутствует, это неизвестное состояние восстановления, а не доказанная возможность. В самостоятельной таблице по каждому механизму должен быть свой критерий и статус; не выводите общий процент из несопоставимых контрольных случаев.",
+            "en": "For positive verification use a fictional record intended for an authorized reader and an agreed service status. For negative conditions distinguish changed bytes, unknown key version, and denied business action despite successful cryptographic verification. Predict outcomes before inspecting observations. If the system decrypts a record but gives it to an unrelated role, one property holds and another fails. A known key validity period does not establish recovery when no restoration result exists. Each mechanism in the independent table needs its own criterion and status; do not derive a single security percentage from incomparable checks."
+          }
+        },
+        {
+          "id": "advanced-lecture-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Отдельные свойства, наблюдения и решение владельца",
+            "en": "Separate properties, observations and owner decision"
+          },
+          "text": {
+            "ru": "Не каждый защитный механизм стоит применять к каждому элементу данных. Выбор зависит от цели продукта, границ доверия и существенных последствий. Для публичной инструкции главным требованием может быть проверяемая неизменность утверждённой версии, тогда как скрытие её текста не нужно. Для закрытого отчёта важны конфиденциальность и допустимая выдача, для внутреннего статуса — соответствие согласованному механизму подтверждения. Публичное описание алгоритма не раскрывает ключ, а отсутствие секретности алгоритма само по себе не устанавливает нарушение. Используйте поддерживаемый интерфейс в рамках документированных параметров, не пытаясь расширить криптографическую проверку до общей гарантии безопасности.\n\nНовая таблица: D1 публичный документ, хеш относительно доверенного эталона PASS; D2 архив, аутентифицированное шифрование PASS, проверка разрешённого восстановления UNKNOWN; D3 сообщение службы, MAC PASS, бизнес-полномочие FAIL; D4 пакет выпуска, подпись PASS, доверенный ключ PASS, функциональные испытания UNKNOWN. Для D1 можно подтвердить заданное свойство байтовой целостности, у D2 открыт вопрос восстановления, D3 не допускается к применению по модели прав, D4 не подтверждён как полностью готовый выпуск. Один положительный криптографический результат не устраняет пробелов в авторизации, доступности и происхождении. В практическом отчёте связывайте каждое наблюдение с требованием и владельцем решения, сохраняя неохваченные области отдельно.",
+            "en": "Not every protective mechanism belongs on every data item. Choice depends on product purpose, trust boundaries and material consequences. A public instruction may require integrity against an approved version without needing confidentiality. A private report needs confidentiality and controlled disclosure, and an internal status requires correspondence to an agreed authenticity mechanism. Publication of an algorithm description does not disclose a key, and non-secret algorithms do not alone establish a violation. Use a supported interface with documented parameters rather than interpreting cryptographic verification as universal security.\n\nNew review rows: D1 public document, trusted-reference hash PASS; D2 archive, authenticated encryption PASS, authorized restore UNKNOWN; D3 service message, MAC PASS, business permission FAIL; D4 package, signature PASS, trusted key PASS, functional tests UNKNOWN. D1 supports the stated integrity requirement; D2 remains unverified for recovery; D3 cannot be applied under the authorization model; D4 lacks full release acceptance. One passing cryptographic observation does not resolve access, availability or provenance gaps. In the practical assessment link each observation to a requirement and accountable decision owner, separating unverified scope from supported conclusions."
           }
         },
         {

@@ -1,0 +1,198 @@
+{
+  "id": "dfir-unified-timeline",
+  "role": "dfir-analyst",
+  "title": {
+    "ru": "Расследование по цифровым артефактам",
+    "en": "Digital artifact investigation"
+  },
+  "brief": {
+    "ru": "Команда передала копии материалов инцидента с разных систем. Приведите время к UTC, установите целостность артефактов и отделите гипотезу от подтверждённого факта.",
+    "en": "The team hands you copied incident materials from different systems. Normalize timestamps to UTC, verify artifact integrity, and distinguish hypotheses from facts."
+  },
+  "minutes": 55,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "endpoint",
+      "label": {
+        "ru": "Журнал хоста",
+        "en": "Host log"
+      },
+      "content": "ART-1 copied endpoint.log\n2026-12-28T12:06:00+03:00 host=WK4 event=login session=X04\n2026-12-28T12:08:00+03:00 host=WK4 event=file-read session=X04"
+    },
+    {
+      "id": "E02",
+      "kind": "storage",
+      "label": {
+        "ru": "Хранилище",
+        "en": "Storage"
+      },
+      "content": "ART-2 copied storage.log (checksum mismatch; provisional only)\n09:07Z session=X04 file=report.csv action=read\n09:11Z session=Y09 file=backup.tar action=read"
+    },
+    {
+      "id": "E03",
+      "kind": "inventory",
+      "label": {
+        "ru": "Реестр копий",
+        "en": "Copy register"
+      },
+      "content": "ART-1 endpoint.log expected=aa11 actual=aa11 bytes=800\nART-2 storage.log expected=bb22 actual=bb23 bytes=1200"
+    },
+    {
+      "id": "E04",
+      "kind": "custody",
+      "label": {
+        "ru": "Цепочка хранения",
+        "en": "Chain of custody"
+      },
+      "content": "ART-1 09:18Z collected by DF-2; 09:22Z write-protected\nART-2 copy date unknown; 09:25Z received by DF-2"
+    },
+    {
+      "id": "E05",
+      "kind": "ticket",
+      "label": {
+        "ru": "Согласованные операции",
+        "en": "Approved operations"
+      },
+      "content": "Y09 backup window 09:00–09:30Z; approved by OPS-1\nX04 no matching ticket"
+    },
+    {
+      "id": "E06",
+      "kind": "clock",
+      "label": {
+        "ru": "Сверка времени",
+        "en": "Clock check"
+      },
+      "content": "WK4 UTC offset +03:00, drift 0; storage UTC; collector UTC"
+    },
+    {
+      "id": "E07",
+      "kind": "coverage",
+      "label": {
+        "ru": "Покрытие",
+        "en": "Coverage"
+      },
+      "content": "Endpoint 09:00–09:30 UTC\nStorage 09:00–09:15 UTC\nNetwork export absent"
+    },
+    {
+      "id": "E08",
+      "kind": "handoff",
+      "label": {
+        "ru": "Правила хранения",
+        "en": "Evidence rules"
+      },
+      "content": "Originals remain read-only; mismatched copy quarantined; record unknown source; request matching hash from collector"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Время",
+        "en": "Timeline"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Введите минуту UTC события входа на WK4 (час уже известен: 09).",
+            "en": "Enter the UTC minute of the WK4 login (hour 09)."
+          },
+          "expected": "6",
+          "feedback": {
+            "ru": "12:06+03:00 соответствует 09:06Z.",
+            "en": "12:06+03:00 equals 09:06Z."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID сессии предварительно совпадает в журнале хоста и неподтверждённой копии хранилища, не являясь резервированием?",
+            "en": "Which session ID provisionally matches between the host log and the unverified storage copy, and is not a backup?"
+          },
+          "expected": "X04",
+          "feedback": {
+            "ru": "У утверждённого резервирования другой ID.",
+            "en": "The approved backup has another ID."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Целостность",
+        "en": "Integrity"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID копии имеет несовпадающий контрольный хеш?",
+            "en": "Which copy ID has a checksum mismatch?"
+          },
+          "expected": "ART-2",
+          "feedback": {
+            "ru": "Сравните expected и actual.",
+            "en": "Compare expected and actual."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите источники, содержащие сведения о целостности и цепочке хранения. Укажите ровно 2 ID.",
+            "en": "Identify sources documenting integrity and custody. Enter exactly 2 IDs."
+          },
+          "expected": "E03,E04",
+          "feedback": {
+            "ru": "Одна запись фиксирует хеш, другая происхождение копии.",
+            "en": "One documents the hash; the other tracks provenance."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Границы вывода",
+        "en": "Limits of conclusion"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут охватывает журнал хранилища по реестру покрытия?",
+            "en": "How many minutes does storage coverage span?"
+          },
+          "expected": "15",
+          "feedback": {
+            "ru": "Вычтите начало окна из его конца.",
+            "en": "Subtract its start from its end."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID согласованной резервной сессии, которую не следует смешивать с исследуемой.",
+            "en": "Enter the approved backup session ID to exclude from the investigation."
+          },
+          "expected": "Y09",
+          "feedback": {
+            "ru": "Сверьте документ согласования, не только совпадение времени.",
+            "en": "Check authorization, not timing alone."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Укажите проверенную хронологию, статус ART-2, отсутствующие данные и план получения достоверных копий.",
+    "en": "Document the verified timeline, status of ART-2, missing evidence and plan to obtain trustworthy copies."
+  }
+}

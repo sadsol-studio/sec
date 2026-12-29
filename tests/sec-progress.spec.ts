@@ -110,6 +110,7 @@ test("clearing guest data requires confirmation and preserves preferences", asyn
   await page.goto(lesson);
   await page.getByRole("button", { name: "Mark lesson complete" }).click();
   await expect(page.getByRole("button", { name: "Mark as incomplete" })).toBeVisible();
+  await page.evaluate(()=>{localStorage.setItem("sadsol.sec.professional.v1:guest","{}");localStorage.setItem("sadsol.sec.professional.v1:another-account","{}")});
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
   await page.getByRole("button", { name: "Clear learning data", exact: true }).click();
@@ -123,6 +124,8 @@ test("clearing guest data requires confirmation and preserves preferences", asyn
   await page.getByRole("button", { name: "Clear learning data", exact: true }).click();
   await confirmation.getByRole("button", { name: "Clear data", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Learning data cleared.");
+  expect(await page.evaluate(()=>localStorage.getItem("sadsol.sec.professional.v1:guest"))).toBeNull();
+  expect(await page.evaluate(()=>localStorage.getItem("sadsol.sec.professional.v1:another-account"))).toBe("{}");
   await page.goto(lesson);
   await expect(page.getByRole("button", { name: "Mark lesson complete" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

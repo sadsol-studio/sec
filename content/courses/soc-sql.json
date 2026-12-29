@@ -88,9 +88,21 @@
         "ru": "Выбирайте доказательства по явным критериям, а не по догадкам.",
         "en": "Select evidence by explicit criteria rather than guesses."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [],
       "blocks": [
+        {
+          "id": "soc-sql-filter-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Сначала вопрос, затем фильтр",
+            "en": "Start with the investigation question"
+          },
+          "text": {
+            "ru": "Вы заступаете на смену и получаете журнал с полями time_utc, source, outcome, actor, event_id. Руководитель просит выделить отказанные входы пользователей за интервал между 09:00 и 09:15 UTC. Это не запрос на все события со словом denied: источники file и auth могут оба возвращать такой результат. Условия source = 'auth', outcome = 'denied', time_utc >= начало и time_utc < конец должны применяться совместно. Последняя граница исключается, чтобы следующий пятнадцатиминутный интервал не посчитал это же событие дважды. Если результат пуст, перепроверьте формат времени, полноту и наличие источника в журнале. При отсутствующем значении source не приписывайте запись категории auth; считайте её отдельно как неполную. Для передачи результата используйте исходные event_id и actor, а не только число совпадений. ORDER BY time_utc, event_id делает представление повторяемым. Сверьте на маленьком наборе: отказ auth в 09:00 включается, разрешённый auth в 09:05 исключается, отказ file в 09:10 исключается, отказ auth в 09:15 перейдёт в следующее окно. При изменении вопроса — например оценке всех отказов доступа к файлам — меняются критерии, а не просто название отчёта.",
+            "en": "You start a shift with log fields time_utc, source, outcome, actor, event_id. The lead requests denied user sign-ins between 09:00 and 09:15 UTC. This is not every event containing denied: file and auth can both report it. Apply source = 'auth', outcome = 'denied', time_utc >= start and time_utc < end together. The exclusive end prevents adjacent windows from double-counting a boundary event. If results are empty, verify timestamp format, coverage and source presence. A missing source does not imply auth; record incomplete values separately. For handoff, preserve original event_id and actor, not merely a count. ORDER BY time_utc, event_id yields repeatable display. Check small data: auth denial at 09:00 is included, allowed auth at 09:05 excluded, file denial at 09:10 excluded, auth denial at 09:15 belongs to next window. A different question, such as all file-access denials, requires different criteria, not just a different report title."
+          }
+        },
         {
           "id": "video",
           "type": "youtube-lecture",
@@ -145,6 +157,18 @@
           "text": {
             "ru": "ORDER BY minute, id сортирует записи по минуте, затем по идентификатору. Без сортировки база не обещает определённого порядка. Если условие включает границу времени, укажите её точно: minute >= 10 AND minute < 20 означает от 10 включительно до 20 исключительно. Это позволяет разделить смену на непересекающиеся окна. Для двух записей на одной минуте сортировка по id создаёт стабильный порядок вывода, но не доказывает реальный порядок выполнения.",
             "en": "ORDER BY minute, id sorts by minute and then by identifier. Without ordering the database does not promise a particular sequence. State time boundaries precisely: minute >= 10 AND minute < 20 includes 10 and excludes 20. This allows splitting a shift into non-overlapping intervals. Sorting two records at the same minute by ID produces stable display order, but does not establish the actual execution order."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Три логических состояния SQL и проверка границ фильтра",
+            "en": "Three-valued SQL logic and boundary testing"
+          },
+          "text": {
+            "ru": "\nУсловие WHERE сохраняет строки, для которых выражение истинно. SQL различает истинное, ложное и неизвестное значение; последний случай появляется, если сравниваемое поле равно NULL. Выражение outcome='denied' не считает пустое значение отказом; но и выражение outcome<>'denied' не включает NULL автоматически. Если цель состоит в построении отдельных списков разрешённых, отказанных и неизвестных результатов, сформулируйте каждую область явно. Проверка IS NULL относится к отсутствующему значению и не равна проверке строки 'NULL'. Такой подход избавляет от молчаливого исчезновения неполных событий из отчёта.\n\nРассмотрим безопасную учебную таблицу событий. E1=(minute=10, source='auth', outcome='denied'), E2=(11,'auth','allowed'), E3=(12,'auth',NULL), E4=(20,'auth','denied'), E5=(15,'api','denied'). Критерий: отказанные события auth в полуинтервале [10,20). Условие WHERE source='auth' AND outcome='denied' AND minute>=10 AND minute<20 вернёт только E1. E4 исключена правой границей окна; E3 не удовлетворяет требованию denied, но представляет отдельный пробел атрибута; E5 относится к другому источнику. Если запрос для разрешённых событий использует outcome='allowed', найденной будет E2. Для отдельной проверки качества в том же интервале замените проверку outcome на IS NULL — E3. Условия AND связывают ограничения, а OR объединяют альтернативные значения; когда они встречаются вместе, добавьте скобки, чтобы явно задать группировку.\n\nПеред тем как считать итог, полезно составить несколько граничных тестов: событие ровно на старте, ровно в конце, неполное поле, другой источник и совпадающая строка. В практической задаче сравните ID результата и число строк с заранее рассчитанной таблицей, а не только внешний вид итогового списка. Отдельно сохраните критерий отбора и временную область, чтобы другой аналитик повторил вывод на той же учебной схеме. Не используйте такой запрос для неразрешённого доступа или поиска данных вне поставленного защитного задания.\n\nЕсли один event_id передан дважды, SELECT без DISTINCT вернёт обе строки при выполнении условия. Это корректно для подсчёта доставок, но для подсчёта самостоятельных наблюдений сначала согласуйте правило исключения повторов. Не добавляйте DISTINCT автоматически, пока не определена единица измерения.",
+            "en": "WHERE retains rows whose expression is true. SQL distinguishes true, false and unknown, the latter arising with NULL values. outcome='denied' does not treat missing outcomes as denied; outcome<>'denied' does not automatically include NULL either. To build separate lists of allows, denials and unavailable outcomes, state each domain explicitly. IS NULL checks missing values rather than the literal string 'NULL'. This prevents incomplete events silently disappearing from reports.\n\nConsider a safe toy event table. E1=(minute=10, source='auth', outcome='denied'), E2=(11,'auth','allowed'), E3=(12,'auth',NULL), E4=(20,'auth','denied'), E5=(15,'api','denied'). The criterion is denied auth events in [10,20). WHERE source='auth' AND outcome='denied' AND minute>=10 AND minute<20 returns only E1. E4 is excluded by the right boundary; E3 fails denied selection but is an attribute-quality gap; E5 is a different source. Selecting outcome='allowed' would return E2. For a separate quality check in the same interval use IS NULL to select E3. AND joins constraints while OR joins alternatives; when combining them, use parentheses to express the intended grouping.\n\nBefore calculating totals, construct boundary controls: events at the starting minute, exactly at the ending minute, missing field, different source and a fully matching row. In practice compare result IDs and row count against a manually calculated table rather than merely inspecting presentation. Preserve the filter criterion and time window so another analyst reproduces the result on the same training schema. These queries are only for supplied defensive datasets, not unauthorized record access or acquisition outside the assigned task.\n\nA retransmitted event ID may produce two qualifying rows: a SELECT without DISTINCT retains both, as intended when counting deliveries. To count distinct observations instead, first establish a deduplication criterion based on the documented event identifier. Do not add DISTINCT without defining the measurement unit, and keep the unmodified input available for later quality review."
           }
         }
       ],
@@ -694,11 +718,23 @@
         "ru": "Различайте число записей, уникальных участников и групп.",
         "en": "Distinguish record counts, unique actors and groups."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "soc-sql-filter"
       ],
       "blocks": [
+        {
+          "id": "soc-sql-counts-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Какие счётчики нужны в отчёте SOC",
+            "en": "Which counts belong in a SOC report"
+          },
+          "text": {
+            "ru": "Рассмотрим выборку из событий с идентификатором, источником и результатом. Для источника auth есть A1 denied, A2 allowed, A3 denied; A3 поступило повторно как та же исходная запись. Для источника file есть F1 allowed и F2 denied. Если считать все строки, auth имеет 4 события и 3 отказа, хотя уникальных исходных событий только 3, из них 2 отказа. Сначала определите, является ли повтор A3 отдельным действием или повторной доставкой: в условии это одна запись, поэтому по идентификатору её учитываем один раз. Сводка по источнику может содержать total, denied и долю denied/total. Для auth доля равна 2/3, для file — 1/2; это не доказательство компрометации, а наблюдаемая характеристика выбранного окна. Не складывайте проценты: общая доля вычисляется из суммарных числителя и знаменателя, 3/5. Сервис без событий в окне должен быть отдельно обозначен как не наблюдавшийся или без записей по условиям источника; долю для знаменателя 0 нельзя интерпретировать как 0%. При составлении SQL сначала проверьте строки после удаления повторов, затем агрегируйте. Явно укажите временное окно и как обработаны дубликаты, иначе сравнение смен теряет смысл. Примените правила к практическим задачам и сверяйте группировку с ручным подсчётом.",
+            "en": "Consider event ID, source and outcome. auth has A1 denied, A2 allowed, A3 denied; A3 was retransmitted as the same event. file has F1 allowed and F2 denied. Counting every row gives auth four events and three denials, while there are only three distinct originals and two denials. First determine whether A3 is a separate action or retransmission; here it is one original event, so count its ID once. A source summary may include total, denied and denied/total. auth gives 2/3, file 1/2; these are observed characteristics of the window, not proof of compromise. Do not add percentages: combined rate is summed numerator over denominator, 3/5. An asset with no events must be marked as unobserved or no records under the source's conditions; denominator zero does not mean a zero percent rate. Inspect deduplicated rows before grouping. State time window and duplicate handling or shifts cannot be meaningfully compared. Apply these rules to the practice data and cross-check counts manually."
+          }
+        },
         {
           "id": "video",
           "type": "youtube-lecture",
@@ -753,6 +789,30 @@
           "text": {
             "ru": "Сумма числа записей по взаимоисключающим источникам должна совпасть с общим количеством записей. Если расходится, проверьте фильтры, дублирование при объединении таблиц и пропущенные источники. Набор только из одной смены не позволяет утверждать, что обнаружена долгосрочная тенденция. Воспроизводимый отчёт фиксирует временной интервал, условие отбора, единицу измерения и объём входных данных.",
             "en": "Counts across mutually exclusive sources should sum to the total input record count. If they disagree, check filters, duplicate rows produced by joins and missing sources. One shift’s dataset cannot establish a long-term trend. A reproducible report records the time interval, selection logic, measurement unit and input volume."
+          }
+        },
+        {
+          "id": "professional-deepening",
+          "type": "theory",
+          "heading": {
+            "ru": "Различие между количеством строк и полнотой атрибутов",
+            "en": "Row counts versus attribute completeness"
+          },
+          "text": {
+            "ru": "Для проверки качества полезно сравнить COUNT(*) и COUNT(column). Первое выражение считает все строки после отбора, второе — только строки, для которых выбранное поле не равно NULL. Например, учебная таблица signals имеет четыре строки источника directory, но две не содержат session_id. SELECT source, COUNT(*), COUNT(session_id) FROM signals GROUP BY source вернёт для directory числа 4 и 2. Разность позволяет отметить отсутствие идентификаторов у двух записей. COUNT(DISTINCT session_id) отвечает на другой вопрос: сколько различных ненулевых сеансов встретилось. Если две заполненные строки содержат один и тот же сеанс, результат будет 1, а не 2. В отчёте важно назвать все три счётчика явно, чтобы число уникальных сеансов не приняли за число операций и не скрыли пробелы. Если источник вообще отсутствует в журнале, GROUP BY не создаст для него нулевой строки автоматически; полноту источников нужно проверять по отдельному согласованному инвентарю. Применяйте примеры только к предоставленной учебной таблице.",
+            "en": "Compare COUNT(*) and COUNT(column) when checking data quality. The first counts all selected rows; the second counts rows with a non-NULL value in the chosen field. Suppose toy table signals has four directory-source rows and two lack session_id. SELECT source, COUNT(*), COUNT(session_id) FROM signals GROUP BY source returns directory counts 4 and 2. The difference exposes two records with missing IDs. COUNT(DISTINCT session_id) answers another question: how many distinct non-NULL sessions occurred? If the two populated rows have the same session, the result is 1 rather than 2. Name all counters in the report so a unique-session count is not mistaken for operations and missing fields remain visible. A completely nonreporting source does not automatically receive a zero row from GROUP BY; coverage requires a separate approved inventory. Use these examples solely on supplied toy tables."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Счётчики до и после группового отбора",
+            "en": "Counters before and after group filtering"
+          },
+          "text": {
+            "ru": "\nАгрегирование изменяет единицу результата: после GROUP BY вместо строк событий появляются строки групп. WHERE применяется к исходным событиям, а HAVING отбирает группы по вычисленному условию. Если анализировать только итоговый результат с HAVING, сумма group count закономерно может быть меньше исходного числа строк; это не обязательно ошибка. Чтобы сверить отчёт, сохраните число записей до отбора, после WHERE, после формирования групп и число, представленное оставленными группами. Так можно определить, где именно часть данных исключена согласно критерию.\n\nПредставьте предоставленную учебную выборку: у auth 4 события denied и 2 allowed, у api 2 denied и 1 allowed, у file 1 denied. После WHERE outcome='denied' остаются семь записей. GROUP BY source даёт три группы со значениями 4,2,1. HAVING COUNT(*)>=2 сохраняет две группы, представляющие шесть событий. Число групп 2 и количество входящих в них событий 6 имеют разные смыслы. Если нужно сообщить долю событий из оставшихся групп, знаменатель семь, а не исходные десять без объяснения. Для более общего отчёта можно сохранить оба знаменателя и явно назвать область каждого. В практическом задании прежде чем писать запрос, выполните расчёт вручную, затем сравните полученные группы и их суммы. Не подставляйте пропущенные источники как нулевые без подтверждённого перечня ожидаемых источников: отсутствие группы не доказывает отсутствие событий.",
+            "en": "Aggregation changes the output unit: GROUP BY produces groups rather than event rows. WHERE filters source events, while HAVING filters groups under a computed condition. The sum of group counts after HAVING may legitimately be smaller than the source-row count. For reconciliation record counts before filtering, after WHERE, after grouping and represented by retained groups. This identifies which stage excluded data under the stated criterion.\n\nSuppose the supplied toy dataset has four denied and two allowed auth events, two denied and one allowed api events, and one denied file event. WHERE outcome='denied' leaves seven records. GROUP BY source creates three groups with 4,2,1. HAVING COUNT(*)>=2 retains two groups representing six events. Two groups and six represented events are different measurements. To calculate the retained share of denied events, use denominator seven, not the original ten without clarification. A broader report may retain both denominators while labeling their scopes. In the practical task calculate expected groups by hand and compare both returned groups and sums. Do not invent zero-event groups without an approved inventory of expected sources: a missing group does not prove absence of activity."
           }
         }
       ],
@@ -1290,11 +1350,23 @@
         "ru": "Обогащайте записи инвентарём и не теряйте неизвестные значения.",
         "en": "Enrich events with inventory context without discarding unknowns."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "soc-sql-counts"
       ],
       "blocks": [
+        {
+          "id": "soc-sql-context-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Не потеряйте неизвестный актив при обогащении",
+            "en": "Preserve unknown assets during enrichment"
+          },
+          "text": {
+            "ru": "Аналитик получает три события, связанные с ресурсами R1, R2 и R3. Реестр содержит только R1 (владелец Finance) и R2 (владелец Operations). Если соединить журналы INNER JOIN registry, событие R3 исчезнет, хотя оно поступило в систему. LEFT JOIN от событий сохраняет R3 и добавляет NULL в поле owner. В отчёте это можно обозначить как неизвестный владелец, а не приписывать действие другой команде. Используйте ID ресурса, если он установлен договором данных; имя может измениться, а похожие имена могут принадлежать разным объектам. Перед соединением проверьте, что реестр не содержит нескольких активных строк с одинаковым ID. Иначе одно событие размножится, а количество срабатываний будет завышено. Если реестр хранит историю, нужно учитывать время действия записи; владелец сегодня может отличаться от владельца в момент события. Для простого учебного набора реестр представляет единственный снимок, поэтому сопоставление по ID достаточно. Сохраните исходный event_id в результате, чтобы вернуться к первичной записи. После соединения проверьте количество событий, процент без найденного контекста и список несопоставленных записей. Данная проверка не должна изменять сами журналы или скрывать неудобные данные.",
+            "en": "An analyst receives three events linked to R1, R2 and R3. The registry includes only R1 (Finance owner) and R2 (Operations owner). INNER JOIN registry would drop R3 even though the event arrived. LEFT JOIN from events preserves R3 and attaches NULL owner. Report it as unknown ownership, not as another team's action. Use resource ID if required by the data contract; names can change and lookalikes can refer to different assets. Check for multiple active rows of the same ID before joining, or events will multiply and alert counts inflate. Historical directories need record validity at event time: today's owner may differ. For a simple training snapshot, ID matching is enough. Preserve event_id so the raw record remains traceable. After joining, verify event count, proportion with unknown context, and unmatched records. This check should not modify logs or conceal inconvenient data."
+          }
+        },
         {
           "id": "video",
           "type": "youtube-lecture",
@@ -1349,6 +1421,30 @@
           "text": {
             "ru": "Если поле asset в инвентаре не уникально, одно событие может сопоставиться нескольким записям, увеличив количество строк. До интерпретации проверьте ожидаемую кардинальность: в учебной таблице assets первичный ключ гарантирует единственный ресурс на имя. Если JOIN производится по некачественному ключу, выводы об объёме и приоритетах искажаются. Сравните количество строк до и после обогащения, сохраните исходные идентификаторы.",
             "en": "If asset is not unique in inventory, one event may match multiple records and inflate row counts. Before interpretation, check expected cardinality: the training assets table uses a primary key, establishing one asset per name. Joining on a poor key distorts volume and priorities. Compare record counts before and after enrichment and preserve original IDs."
+          }
+        },
+        {
+          "id": "professional-deepening",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка кардинальности и неполных связей",
+            "en": "Validate join cardinality and missing relationships"
+          },
+          "text": {
+            "ru": "До обогащения журнала полезно сравнить количество уникальных событий и строк после соединения. Представим events с E1 на asset A, E2 на B и E3 на C. В assets есть по одной записи A и C, а для B существуют две версии без правила выбора действующей. LEFT JOIN по asset даст четыре строки вместо трёх: событие E2 связано с двумя записями. Обе строки сохранили наблюдаемый event_id, но такой результат нельзя считать четырьмя независимыми событиями. В учебном запросе поиска качества инвентаря можно выполнить SELECT asset, COUNT(*) AS n FROM assets GROUP BY asset HAVING COUNT(*) > 1 и получить B. Следующий шаг — запросить у владельца подтверждённое правило выбора актуальной записи, не выбирать случайно первую. Если для E3 вообще нет владельца, сохраняйте исходное событие и отдельно учитывайте неизвестный контекст. В практическом отчёте фиксируйте ожидаемую кардинальность, число исходных ID и найденные недостающие либо неоднозначные связи.",
+            "en": "Before enriching a log, check unique event IDs and row counts after a join. Suppose events has E1 for asset A, E2 for B and E3 for C. assets contains one row each for A and C, but two versions for B without an authoritative selection rule. LEFT JOIN on asset yields four rows rather than three because E2 matches twice. Both carry the same original event ID, so four rows do not represent four independent events. Inventory quality can be assessed in the toy table using SELECT asset, COUNT(*) AS n FROM assets GROUP BY asset HAVING COUNT(*) > 1 to identify B. Ask the owner for an approved current-record selection criterion rather than selecting the first row arbitrarily. If E3 has no owner record, preserve the event and account for unknown context separately. Document expected cardinality, original ID count and ambiguous or missing links."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Свежесть инвентаря и область пригодности контекста",
+            "en": "Inventory freshness and applicable context"
+          },
+          "text": {
+            "ru": "\nПри обогащении событий инвентарь не всегда описывает состояние именно в момент наблюдения. Владелец ресурса, критичность или назначение могли измениться между событием и выгрузкой реестра. Если у инвентаря есть только текущая версия, временная применимость старого события остаётся ограниченной, даже когда ключ совпадает. Укажите дату снимка и согласованный критерий использования. В сложной модели могут храниться интервалы версий, но для учебного разбора достаточно заранее предоставить подходящий снимок или явно обозначить неизвестность. Не выбирайте произвольный owner из нескольких строк с одинаковым ID.\n\nРассмотрим безопасные таблицы events с E7: asset=R1, minute=12 и E8: asset=R2, minute=13. Inventory version V1 содержит R1 owner=Ops, valid through minute 10; version V2 — R1 owner=Finance, valid from minute 11. R2 не представлен. Прямой JOIN E7 с обоими R1 породит две строки при том, что только V2 относится к предоставленному интервалу. При наличии согласованной истории фильтруйте по подходящей версии; E8 сохраняйте как строку с неизвестным контекстом. Если версия V2 отсутствует, нельзя уверенно подставить Ops для E7. В отчёте контролируйте исходное количество ID, соответствие временной области и отсутствие неожиданного размножения. В практической работе используйте только предоставленный согласованный инвентарь; при недостающих сведениях запросите владельца, указав asset ID и момент события.",
+            "en": "An enrichment catalogue does not always describe the state at observation time. Resource ownership, criticality or purpose may change between the event and register export. If only the current inventory snapshot exists, historical relevance remains limited despite an ID match. Record snapshot date and approved applicability. Richer schemas may preserve validity intervals, but the exercise can provide an agreed snapshot or explicitly mark uncertainty. Do not select an arbitrary owner from duplicate IDs.\n\nConsider safe tables with event E7 asset R1 minute 12 and E8 asset R2 minute 13. Inventory V1 has R1 owner Ops, valid through minute 10; V2 lists Finance, valid from minute 11. R2 is absent. Directly joining E7 to both R1 entries yields two rows when only V2 applies. With approved history choose the applicable revision; retain E8 with missing context. If V2 were absent, Ops cannot be confidently applied to E7. Reconcile original event IDs, time applicability and unexpected row multiplication. In practical work use the agreed supplied inventory only; request missing owner information using asset ID and event time."
           }
         }
       ],
@@ -1702,20 +1798,20 @@
             "en": "Inventory completeness"
           },
           "description": {
-            "ru": "Для всех событий LEFT JOIN с assets. Верните COUNT(*) AS total и COUNT(a.asset) AS matched.",
-            "en": "LEFT JOIN all events with assets. Return COUNT(*) AS total and COUNT(a.asset) AS matched."
+            "ru": "Объедините events с assets по имени ресурса, сохранив все исходные события, в том числе неизвестные реестру ресурсы. Верните три столбца: total (все события), matched (события с найденным ресурсом) и unmatched (разность total и matched). Не изменяйте таблицы.",
+            "en": "Join events with assets by resource name, preserving every event including unknown resources. Return total (all events), matched (events with an inventoried asset) and unmatched (total minus matched). Keep tables unchanged."
           },
-          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5'),\n('E10',28,'file','u04','unlisted','denied','s6');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
           "starter": "SELECT COUNT(*) AS total FROM events;",
           "hint": {
             "ru": "COUNT(a.asset) не считает NULL.",
             "en": "COUNT(a.asset) ignores NULL."
           },
           "explanation": {
-            "ru": "Все 9 событий имеют ресурс в учебном инвентаре.",
-            "en": "All 9 events have a matching training asset."
+            "ru": "LEFT JOIN сохраняет все 10 событий; у E10 ресурс unlisted отсутствует в реестре, поэтому matched=9, unmatched=1. INNER JOIN потерял бы E10.",
+            "en": "LEFT JOIN preserves all ten events; E10 references unlisted, so matched=9 and unmatched=1. INNER JOIN would omit E10."
           },
-          "solution": "SELECT COUNT(*) AS total,COUNT(a.asset) AS matched FROM events e LEFT JOIN assets a ON e.asset=a.asset;",
+          "solution": "SELECT COUNT(*) AS total, COUNT(a.asset) AS matched, COUNT(*)-COUNT(a.asset) AS unmatched FROM events e LEFT JOIN assets a ON e.asset=a.asset;",
           "checks": [
             {
               "label": {
@@ -1724,12 +1820,14 @@
               },
               "columns": [
                 "total",
-                "matched"
+                "matched",
+                "unmatched"
               ],
               "rows": [
                 [
+                  10,
                   9,
-                  9
+                  1
                 ]
               ]
             },
@@ -1829,6 +1927,15 @@
                   "docs",
                   "allowed",
                   "s5"
+                ],
+                [
+                  "E10",
+                  28,
+                  "file",
+                  "u04",
+                  "unlisted",
+                  "denied",
+                  "s6"
                 ]
               ]
             },
@@ -1865,6 +1972,25 @@
                   "web"
                 ]
               ]
+            },
+            {
+              "label": {
+                "ru": "Неизвестный ресурс сохранён",
+                "en": "Unknown resource preserved"
+              },
+              "query": "SELECT e.id,e.asset,a.owner FROM events e LEFT JOIN assets a ON e.asset=a.asset WHERE a.asset IS NULL ORDER BY e.id",
+              "columns": [
+                "id",
+                "asset",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "E10",
+                  "unlisted",
+                  null
+                ]
+              ]
             }
           ]
         }
@@ -1880,11 +2006,23 @@
         "ru": "Соберите хронологию, отличайте контекст сеанса от доказательства поведения.",
         "en": "Build a timeline and distinguish session context from proof of behavior."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "soc-sql-context"
       ],
       "blocks": [
+        {
+          "id": "soc-sql-timeline-guided-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Как построить хронологию, не путая события",
+            "en": "Building a timeline without confusing events"
+          },
+          "text": {
+            "ru": "Предположим, в журнале зафиксированы три записи: 08:10Z сеанс X — вход разрешён, 08:12Z сеанс Y — отказ, 11:13+03:00 сеанс X — чтение записи. Если упорядочить исходные строки как текст, различие часовых поясов может исказить порядок. Приведите отметки к единому времени UTC при подготовке данных: третья запись соответствует 08:13Z. Для исследования X отберите строки с session_id = 'X'; тогда останутся вход в 08:10 и чтение в 08:13. Между ними три минуты. Отказ сеанса Y не следует добавлять к хронологии X лишь потому, что он произошёл между ними. Если строка не содержит идентификатора сеанса, не приписывайте её автоматически ближайшему входу: выделите такие сведения отдельно и обозначьте необходимость дополнительного источника. При одинаковых временных отметках используйте стабильный идентификатор события, но помните: сортировка не доказывает причинность. В отчёте полезно указывать исходную запись, нормализованное время, действие и степень уверенности. Проверьте SQL на известных строках вручную, затем попробуйте другой сеанс и убедитесь, что независимые результаты не смешиваются. При отсутствии записей за период отметьте пробел телеметрии, а не утверждайте, что действий не было.",
+            "en": "Imagine three log rows: 08:10Z session X allowed sign-in, 08:12Z session Y denial, 11:13+03:00 session X record read. Sorting the original strings may misorder different offsets. Normalize timestamps to UTC during data preparation: the third is 08:13Z. Filter session_id = 'X', leaving 08:10 sign-in and 08:13 read, three minutes apart. Do not include Y's denial in X merely because it sits between them. When no session ID is present, avoid assigning the record to the nearest sign-in automatically; keep it separate and request corroboration. For tied timestamps use a stable event ID, but ordering does not establish causation. Record original timestamp, normalized time, action and confidence in the report. Verify known rows manually, then try another session to ensure results do not mix. Missing logs indicate a visibility gap, not proof of inactivity."
+          }
+        },
         {
           "id": "video",
           "type": "youtube-lecture",
@@ -1939,6 +2077,30 @@
           "text": {
             "ru": "Запишите идентификаторы фактических событий в порядке времени, укажите значение каждого исхода, а рядом — отдельно интерпретацию. Если в журнале s4 есть два отказа в разных источниках, это повод проверить контекст и состояние контроля. Нельзя утверждать, что доступ был получен, когда все записи denied. В отчёте также укажите происхождение данных, ограничения набора и следующую обоснованную проверку.",
             "en": "Record actual event IDs in chronological order, state each outcome, and keep interpretation separate. If s4 includes denials from different sources, investigate control context. Do not claim access was obtained when all observed records show denied. The report should also state data provenance, dataset limitations and a justified next check."
+          }
+        },
+        {
+          "id": "professional-deepening",
+          "type": "theory",
+          "heading": {
+            "ru": "Детерминированная сортировка и временная неопределённость",
+            "en": "Deterministic sorting and time uncertainty"
+          },
+          "text": {
+            "ru": "Хронология учебного сеанса может содержать события с одинаковой минутой, но разными идентификаторами. Например, E1 и E2 зафиксированы в минуту 8, E3 — в минуту 10; все имеют session=S7. Запрос ORDER BY minute, id даёт воспроизводимый вид, например E1, E2, E3. Второй ключ id обеспечивает стабильное отображение, но не доказывает, что E1 по фактическому времени произошло раньше E2. Когда точность источника составляет одну минуту, их строгий порядок остаётся неизвестным. Отдельно фиксируйте общий идентификатор и назначение каждого события: запрос, наблюдение результата, запись аудита. Если поле session отсутствует (NULL), не присваивайте строке автоматически S7 из-за одинакового actor или соседнего времени. Создайте отдельную таблицу исключений с ID и причиной неопределённой связи. При подготовке отчёта полезно указать сортировочные поля, версию исходной временной шкалы и случаи неустановленного порядка; это позволяет воспроизвести представление без ложного причинного вывода.",
+            "en": "A toy session timeline may contain events with equal minutes but different IDs. For example E1 and E2 occur at minute 8, E3 at minute 10, all with session=S7. ORDER BY minute, id yields a deterministic display such as E1, E2, E3. The second key id stabilizes display but does not prove that E1 physically preceded E2. With one-minute source resolution, their strict ordering remains unknown. Record shared identifiers and each event’s purpose separately: request, observed outcome or audit record. A NULL session field must not become S7 just because actor or time is nearby. Build an exception table with event IDs and reasons for uncertain linkage. In the report identify sorting fields, source time-scale version and unresolved ordering. Another reviewer can reproduce that presentation without being misled into a fabricated causal sequence."
+          }
+        },
+        {
+          "id": "professional-extended",
+          "type": "theory",
+          "heading": {
+            "ru": "Разные классы записей и воспроизводимая последовательность",
+            "en": "Distinct record classes and reproducible sequences"
+          },
+          "text": {
+            "ru": "\nВременная линия одного сеанса может включать несколько типов событий, представляющих различные стадии операции. Если вы хотите измерить время между началом запроса и результатом, важны не только два ближайших timestamp, но и точные роли событий. Наличие записи аудита спустя минуту после операции не означает, что операция длилась целую минуту: аудит мог формироваться асинхронно. SQL-запрос помогает отфильтровать типы события и выбрать предоставленные записи, но их семантика определяется схемой источника. Поэтому перед использованием вычисления укажите, что именно считается началом, окончанием и моментом записи.\n\nВ учебной таблице S10 есть E1=minute 14 action=start, E2=minute 15 action=control-result, E3=minute 18 action=audit-export. Другой сеанс S11 содержит E4 minute 15 action=start. Для S10 наблюдаемая разница start/control-result ровно одна минута; разница start/audit-export четыре минуты описывает другой интервал. Не подменяйте одну метрику другой. Если control-result отсутствует, длительность операции по выбранным определениям не установлена, даже если audit-export присутствует. В запросе сначала ограничьте session, затем типы нужных событий; для отчёта сохраняйте исходные ID. При двух возможных control-result одной операции необходимо уточнить правило выбора, например подтверждённый номер версии, вместо произвольного использования ближайшего. Во время самостоятельной проверки сопоставьте ожидаемые типы с фактическими строками и отметьте отдельно неизвестные связи. Стабильная сортировка помогает воспроизвести представление, но не доказывает семантическую последовательность причин.",
+            "en": "A session timeline can contain event classes representing different workflow stages. Measuring request start to outcome requires more than nearby timestamps: the records’ meaning matters. Auditing one minute after an operation does not establish that the operation lasted a minute, because audit export may be asynchronous. SQL selects event types and provided rows, but meaning comes from source schema. Define what counts as start, completion and recording time before computing intervals.\n\nA toy S10 table contains E1 minute 14 action=start, E2 minute 15 action=control-result and E3 minute 18 action=audit-export. S11 contains E4 minute 15 action=start. For S10 the observed start-to-control-result gap is one minute, while start-to-audit-export is four minutes and measures a different stage. If control-result is absent, the defined operation duration is unknown despite audit export. Query the session first and then the relevant event types; preserve source IDs in reports. When two candidate results exist, clarify selection by an approved version rule rather than taking the nearest row automatically. In practice match expected event classes to observations and separate unresolved links. Deterministic sorting makes presentation reproducible, not causal sequencing."
           }
         }
       ],

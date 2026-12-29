@@ -107,7 +107,7 @@
         "ru": "Разберите структуру подготовленного обмена и значение ответа.",
         "en": "Inspect the structure of a prepared exchange and interpret its response."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [],
       "blocks": [
         {
@@ -202,6 +202,30 @@
           "text": {
             "ru": "Учебные записи H1: GET /lessons/1 → 200; H2: GET /lessons/unknown → 404; H3: запрос сохранения ответа → 503. H1 подтверждает успешный HTTP-результат получения страницы, H2 может быть нормальным отсутствием ресурса, а H3 требует уточнения готовности приложения и зависимости. Нельзя складывать 404 и 503 в одну причину. Для исследования фиксируйте метод, нормализованный путь, статус, длительность и идентификатор запроса. Важен также ожидаемый результат: законный отказ на защищённом ресурсе и ошибка на публичной странице различаются по смыслу, хотя оба могут быть 4xx.",
             "en": "Fictional H1 is GET /lessons/1 → 200; H2 is GET /lessons/unknown → 404; H3 submits an answer and receives 503. H1 establishes a successful HTTP result for retrieving the lesson, H2 may correctly indicate an absent resource, and H3 requires checking application or dependency readiness. Do not combine 404 and 503 into one cause. Record method, normalized path, status, duration and request ID. Consider expected behavior: legitimate denial for a protected record and an error on a public page mean different things even if both are 4xx."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Ответ, тело и результат операции",
+            "en": "Response, body and operation outcome"
+          },
+          "text": {
+            "ru": "Учебный журнал содержит три предоставленных ответа для разных обращений к ресурсу справочника. Запрос R1 получил статус 200 и тело с найденной записью; R2 — статус 404, означающий, что ресурс не найден в данном контексте; R3 — статус 204 без тела. Не трактуйте отсутствие тела R3 как обязательный сбой передачи: спецификация ответа 204 подразумевает отсутствие содержимого. При этом успешная обработка HTTP не подтверждает все бизнес-требования, например сохранение конкретной записи, если контракт приложения требует отдельного идентификатора результата. Сравните метод, ожидаемый код, формат и наличие содержимого согласно контракту ресурса. Если статус неизвестен из-за неполного журнала, не приписывайте запросу 500 или 200: результат не предоставлен. При оформлении отчёта используйте условный ID R1–R3 и категорию исхода, а не полные URL с потенциально чувствительными значениями. Это позволяет проверить прикладное правило отдельно от сетевого соединения.",
+            "en": "A training ledger gives three supplied responses for different directory resource requests. R1 received 200 and a body containing a found record; R2 received 404, meaning the resource was not found in that context; R3 received 204 without a body. Do not treat the missing R3 body as a mandatory transmission failure: a 204 response specifies no content. Successful HTTP processing does not establish every business requirement, such as saving a particular record when the app contract requires a separate result ID. Compare method, expected status, content type and body presence against the resource contract. If status is unknown from incomplete logs, do not assign 500 or 200: no outcome was supplied. Use fictional R1–R3 IDs and result categories rather than full potentially sensitive URLs in the report. This allows reviewing application requirements independently of network connectivity."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Представление и условный запрос",
+            "en": "Representations and conditional requests"
+          },
+          "text": {
+            "ru": "HTTP передаёт не абстрактный ресурс целиком, а его представление: например, одну версию документа в HTML или JSON. Заголовок Content-Type описывает формат тела сообщения. Заголовок Content-Length указывает длину в байтах, когда используется такое представление длины; это не количество символов текста и не размер всех сетевых заголовков. Строка из кириллицы в UTF-8 может занимать больше байтов, чем число видимых букв. Не вычисляйте длину текста исключительно по числу букв.\n\nПри кешировании сервер может использовать ETag — метку версии представления. Допустим, в учебном обмене сервер вернул HTTP 200, ETag «v2» и документ длиной 310 байт. При последующем условном запросе клиент сообщил ранее сохранённую метку; сервер сравнил её с текущей и ответил HTTP 304 Not Modified. Это означает, что кешированное представление можно использовать согласно правилам HTTP, а не что сервер вернул пустой документ вместо содержимого. Для сравнения размеров и результата анализируйте статус, заголовки и контекст запроса вместе. В журнале приложения отдельно фиксируйте, был ли ресурс получен из кеша или сформирован заново.",
+            "en": "HTTP transfers a representation rather than an abstract resource in its entirety, for example a document version in HTML or JSON. The Content-Type header describes the body format. Content-Length expresses length in bytes when this form of length indication applies; it is neither a text character count nor the total size of network headers. A Cyrillic string in UTF-8 may require more bytes than visible letters. Do not determine text length solely by character count.\n\nFor caching, a server may use an ETag, a representation version label. Suppose in a training exchange the server returned HTTP 200, ETag “v2,” and a document of 310 bytes. On the subsequent conditional request the client supplied its saved label; the server compared it with the current value and returned HTTP 304 Not Modified. This means the cached representation can be reused under HTTP rules, not that the server returned an empty document instead of content. For meaningful size and result comparison analyze status, headers, and request context together. Application logging may separately indicate whether the resource was retrieved from a cache or generated anew."
           }
         },
         {
@@ -395,7 +419,7 @@
         "ru": "Научитесь отличать защищённый канал от неподтверждённой идентичности.",
         "en": "Distinguish a secured channel from unverified identity."
       },
-      "minutes": 65,
+      "minutes": 95,
       "prerequisites": [
         "http-exchange"
       ],
@@ -492,6 +516,30 @@
           "text": {
             "ru": "В учебной ведомости C1 имя portal.example совпадает, срок действителен, цепочка доверена — требование проверки выполнено. C2 имя api.example используется для portal.example при нормальном сроке и цепочке — несовпадение имени. C3 имеет правильное имя, но истёкший срок — ошибка срока, даже если цепочка известна. Результаты не нужно сводить к фразе «нет SSL»: причина может различаться. Для каждого случая укажите точное наблюдение и корректирующую задачу владельца. Не отключайте проверку сертификата ради успешного соединения; задача заключается в устранении причины и повторном подтверждении свойств.",
             "en": "In a fictional register, C1 matches portal.example, has a valid period and trusted chain: verification passes. C2 presents api.example for portal.example while validity and trust are otherwise good: name mismatch. C3 has a correct name but expired validity: expiration failure even if the chain is known. Do not collapse distinct causes into “no SSL.” For each case, record the precise observation and owner’s corrective task. Do not disable certificate verification to make the connection succeed; resolve the cause and verify the properties again."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Срок, имя и доверие проверяются независимо",
+            "en": "Validity, name and trust are independent"
+          },
+          "text": {
+            "ru": "В предоставленной ведомости учебной проверки C1 сертификат действителен с первого по тридцатое июня, имя service.example соответствует запрошенному имени и цепочка отмечена проверенной. Измерение проведено десятого июня: все три заданных свойства подтверждены. В C2 имя совпадает, цепочка проверена, но измерение датировано первым июля; срок уже завершился, поэтому прохождение двух других проверок не компенсирует этот результат. В C3 срок и имя подтверждены, а результат проверки цепочки отсутствует: это неизвестность, а не подтверждённое прохождение. Сравнение даты требует точного времени и часового пояса, если проверка близка к моменту начала или окончания действия сертификата. В учебной задаче используйте указанные даты и статусы, избегайте догадок о состоянии настоящего соединения. В таблице укажите независимое решение для срока, имени и цепочки, а отдельно результат связи. Успешное подтверждение TLS не заменяет прикладную авторизацию, потому что эти правила относятся к разным свойствам.",
+            "en": "In a supplied C1 training certificate record, the certificate is valid June 1–30, service.example matches the requested name, and the chain is recorded as verified. The measurement is June 10: all three supplied properties pass. In C2 the name and chain match, but measurement is July 1, outside validity; two passing properties cannot compensate for expiry. C3 confirms validity and name, but has no chain outcome: unknown, not a confirmed pass. Date comparison needs exact time and timezone near validity boundaries. Use stated dates and results rather than guessing actual connection state. In your ledger provide independent decisions for validity, name and chain, then the connection outcome separately. A successful TLS evaluation does not substitute for application authorization because the requirements concern different properties."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Цепочка и назначение доверия",
+            "en": "Trust chain and certificate purpose"
+          },
+          "text": {
+            "ru": "Сертификат связывает открытый ключ с указанными именами и набором свойств. Проверка доверия опирается на криптографические подписи и локально настроенные доверенные корни. Обычно конечный серверный сертификат подписан промежуточным центром сертификации, а тот — вышестоящим центром. Клиент строит допустимую цепочку до доверенного корня и проверяет ограничения сертификатов, включая допустимое назначение. Недостаточно того, что сертификат представлен сервером: клиент должен самостоятельно проверить критерии доверия.\n\nВ лабораторной карточке серверный сертификат L выдан центром I; I выдан корнем R, который есть в доверенном хранилище клиента. Имя L соответствует учебному сайту, сроки действуют. Однако в предоставленной трассе отсутствует I, и клиент не имеет промежуточного сертификата в локальном кеше. В этой модели построение цепочки не подтверждается. Исправление на стороне службы состоит в предоставлении корректной цепочки согласно её конфигурации, а не в отключении проверки доверия. Если часы клиента существенно неверны, даже правильно выданный сертификат может выглядеть ещё не действующим или просроченным. При диагностике сопоставляйте отдельно время клиента, имя, назначение и результат проверки цепочки. Не объявляйте сертификат исправным лишь на основании даты окончания.",
+            "en": "A certificate binds a public key to named identities and a set of properties. Trust validation relies on cryptographic signatures and locally configured trust anchors. Typically an end-entity server certificate is issued by an intermediate certification authority, which in turn is issued by a higher authority. The client builds an acceptable chain to a trusted root and verifies certificate constraints, including permitted purpose. Presentation of a certificate by the server is insufficient: the client independently checks the trust criteria.\n\nIn a laboratory card, server certificate L is issued by authority I; I is issued by root R, which appears in the client's trust store. L matches the training site name and is within its validity period. However, the supplied trace omits I, and the client lacks that intermediate certificate in its local cache. Under this model chain construction is not established. The server-side remediation is to supply the appropriate certificate chain according to service configuration, not to disable trust validation. If the client clock is substantially wrong, even a properly issued certificate may appear not yet valid or expired. Diagnose client time, name, intended purpose, and chain validation separately. Do not declare a certificate correct based solely on its expiry date."
           }
         },
         {
@@ -686,7 +734,7 @@
         "ru": "Разберите ответственность прокси, приложения и базы данных.",
         "en": "Distinguish proxy, application and database responsibilities."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "tls-certificate"
       ],
@@ -769,6 +817,30 @@
           "text": {
             "ru": "Прокси учебного сервиса зафиксировал request P7 и статус 504, а приложение — тот же ID и начало обработки. Это означает, что запрос добрался до приложения, но результат не подтверждён до истечения допустимого времени ожидания. Если приложение не содержит записи P8, возможны отказ на раннем этапе или неполнота его журналирования. Сопоставьте отметки времени, условие тайм-аута и оба источника. При исправлении сохраняйте ожидаемые ограничения: увеличение времени ожидания может временно изменить симптом, но не доказывает устранение причины задержки.",
             "en": "A fictional proxy records P7 and status 504, while the application records P7 and a processing start. This shows the request reached the application, but completion was not confirmed within the allowed wait. If the application lacks P8, an earlier rejection or missing application logs are possible. Compare timestamps, timeout condition and both sources. Preserve stated constraints during remediation: a longer timeout can change a symptom without proving that the cause of slow processing was resolved."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Границы доверия и сквозной идентификатор запроса",
+            "en": "Trust boundaries and request correlation ID"
+          },
+          "text": {
+            "ru": "Представим учебную архитектуру: внешний клиент обращается к входному прокси, тот передаёт запрос приложению, а приложение при необходимости получает сведения из базы. Клиентская запись K8 сообщает «ответ получен», прокси сообщает P8 с кодом 502, приложение не предоставляет соответствующей записи. В этих условиях известно, что прокси сформировал неудовлетворительный ответ; отсутствие прикладного протокола не доказывает, что приложение упало, потому что источник наблюдения может быть неполным. Для сквозного сопоставления команда назначает проверяемый идентификатор запроса на доверенной границе и сохраняет его либо согласованную связь идентификаторов между компонентами. Если клиент предоставил произвольное значение, его нельзя считать доказанной идентичностью пользователя. Поля журналов должны быть минимальными: внутренний ID, время, компонент и категория результата. Сравните путь и участок, на котором наблюдение установлено, а затем определите, какой следующий источник нужен для уточнения. Такая сводка не требует расширять сетевые разрешения для удобства диагностики.",
+            "en": "Imagine a training architecture: an external client contacts an ingress proxy, which forwards to an application, which may consult a database. Client record K8 says “response received,” proxy P8 records status 502, and no corresponding application record is provided. The proxy’s unsatisfactory response is known; missing application telemetry does not prove the application crashed because collection may be incomplete. For end-to-end correlation the team establishes a verifiable request identifier at a trusted boundary and retains it or an agreed mapping between component identifiers. An arbitrary client-supplied value is not proof of user identity. Keep log fields minimal: internal ID, time, component and outcome category. Compare the path and confirmed observation point, then identify the next evidence source needed. This report does not require expanding network permissions for diagnostic convenience."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Тайм-ауты и повторная обработка",
+            "en": "Timeouts and repeated processing"
+          },
+          "text": {
+            "ru": "Обратный прокси может ожидать три разные вещи: установление соединения с приложением, получение определённого ответа и передачу результата клиенту. Настройки ограничения ожидания относятся к отдельным участкам обмена. Истечение тайм-аута на прокси не доказывает, что приложение прекратило обработку: оно может закончить операцию уже после того, как клиент получил ошибку. Особенно важно учитывать это для запросов, изменяющих данные.\n\nВ синтетическом журнале прокси получил запрос R8 на создание заказа в 10:00:00 и вернул ошибку ожидания в 10:00:05. В журнале приложения тот же R8 завершился сохранением заказа в 10:00:07. Вывод: клиент получил ошибку, но серверное изменение всё же произошло. Повторение пользователем операции может вызвать второе изменение, если приложение не предусмотрело соответствующую обработку повторов. Диагностический отчёт должен отдельно фиксировать результат со стороны клиента и подтверждённое изменение состояния приложения. При проектировании разрешённых рабочих процессов полезно предусматривать идентификатор операции и контролируемую проверку её результата; это позволяет устранить неоднозначность без потери данных. Увеличение тайм-аута без анализа журнала может лишь скрыть проблему длительной обработки.",
+            "en": "A reverse proxy may wait for several different events: connection to the application, receipt of a particular response, and transmission of the result to the client. Timeout settings correspond to separate portions of an exchange. A proxy timeout does not prove that application processing stopped; the application may finish after the client already received an error. This is particularly important for requests that change data.\n\nIn a synthetic log the proxy receives order creation request R8 at 10:00:00 and returns a timeout error at 10:00:05. In the application's log, that same R8 completes order storage at 10:00:07. The conclusion is that the client received an error but the server-side state change took place. Repeating the operation may cause a second change if the application does not provide appropriate duplicate handling. A diagnostic report should separate client-side outcomes from confirmed application state changes. When designing approved business workflows, an operation identifier and a controlled outcome check can resolve ambiguity without losing data. Increasing the timeout without analyzing the logs may merely conceal slow application processing."
           }
         },
         {
@@ -962,7 +1034,7 @@
         "ru": "Сформируйте безопасный набор диагностических записей.",
         "en": "Design a safe set of diagnostic records."
       },
-      "minutes": 65,
+      "minutes": 105,
       "prerequisites": [
         "http-proxy"
       ],
@@ -1045,6 +1117,30 @@
           "text": {
             "ru": "Схема A сохраняет весь текст запроса; B сохраняет время, request_id, маршрут, статус, длительность и тип операции. Для отчёта о медленных ответах B позволяет вычислить задержку и связать её с маршрутом без сохранения текста личной заметки. Если нужен анализ законности доступа, добавьте согласованный идентификатор субъекта или результат контроля, а не полные сессионные данные. Критерий приёмки должен проверять две стороны: нужные технические поля присутствуют, чувствительные поля не сохраняются. Если запись не содержит идентификатора, её нельзя надёжно связать с другим источником без дополнительного доказательства.",
             "en": "Schema A retains whole request contents; B stores time, request ID, route, status, latency and operation type. For slow-response reporting, B supports latency calculations and route attribution without storing personal note text. If authorization review is needed, include an agreed subject identifier or control outcome, not complete session data. Acceptance should examine both sides: necessary technical fields remain and sensitive fields are excluded. Missing request IDs prevent reliable correlation with other sources unless further evidence is available."
+          }
+        },
+        {
+          "id": "extended-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Сохранение диагностической пользы без личных данных",
+            "en": "Preserving diagnostic value without personal data"
+          },
+          "text": {
+            "ru": "Для учебного сервиса команда расследует, на каком этапе отказывается сохранение заявки. Стандартная запись может содержать внутренний ID операции Q17, время, компонент records, категорию ответа и длительность. Полное тело заявки и исходный секрет входа для такого вопроса не нужны. Если запрос завершился отказом, запись категории доступа и ID позволит сопоставить его с отдельным защищённым журналом соответствующего сервиса при наличии разрешения. Не заменяйте ID операции именем пользователя или адресом электронной почты без необходимости. Во второй записи Q18 указано только «ошибка», но не компонент: это диагностический пробел, хотя персональных сведений тоже нет. Минимизация данных требует найти баланс между доказательностью и ограниченным составом. Для каждого предлагаемого поля отдельно сформулируйте цель, доступ, срок хранения и условия удаления. При передаче учебного отчёта сохраняйте только необходимые неидентифицирующие значения. Отсутствие исходного секрета в самой сводке не означает отсутствия его копий в других источниках — для них нужны отдельные подтверждения.",
+            "en": "A fictional service team investigates where a booking-save operation is denied. A standard record can include operation ID Q17, time, component records, outcome category and elapsed time. The full booking body and sign-in secret are not needed for this question. A denial category and ID allow authorized correlation with a separate restricted service log. Do not replace an operation ID with a user name or email unless needed. Record Q18 says only “error” and omits component: that is a diagnostic gap even though private contents are also absent. Minimization balances evidentiary value and limited content. For every proposed field state purpose, access, retention and deletion rules. A training report should retain necessary non-identifying values only. Absence of secret material in the summary does not establish absence of copies in other sources: those need independent evidence."
+          }
+        },
+        {
+          "id": "mechanism-and-boundaries",
+          "type": "theory",
+          "heading": {
+            "ru": "Жизненный цикл диагностических записей",
+            "en": "Diagnostic record lifecycle"
+          },
+          "text": {
+            "ru": "Минимизация охватывает не только состав события, но и весь его жизненный цикл: сбор, передачу, хранение, чтение и удаление. Если приложение собирает идентификатор запроса, код ответа, длительность и шаблон маршрута, этого часто достаточно для технического анализа. Сохранять полный URL с параметрами может быть избыточно: в параметрах иногда содержатся пользовательские данные. Для отчёта полезен именно шаблон категории ресурса, например /orders/{id}, а не список конкретных идентификаторов заказов.\n\nДопустим, учебная политика требует хранить оперативный журнал семь дней, после чего оставлять только агрегаты по суткам. В 12:00 20 июня записан идентификатор R22, а через неделю наступает срок удаления исходной строки по заданной модели. Агрегат содержит лишь дату, количество ответов и распределение длительности. Однако даже здесь следует проверить, насколько редкие события или сочетания полей могут раскрывать сведения. Доступ сотрудников к исходным строкам должен определяться служебной ролью; резервные копии и выгрузки также подчиняются утверждённым срокам хранения. При проверке политики документируйте не только отсутствие лишних полей в одном примере, но и срок хранения, доступ и процедуру очистки.",
+            "en": "Minimization covers not only event fields but the full lifecycle: collection, transmission, storage, access, and deletion. If an application records request ID, status, duration, and route template, this is often enough for technical analysis. Storing the complete URL with query parameters can be unnecessary because those parameters sometimes contain user information. The resource category template, for example /orders/{id}, may support reporting better than a list of specific order identifiers.\n\nSuppose a training policy requires retaining operational logs for seven days and only daily aggregates afterward. At 12:00 June 20 identifier R22 is recorded, and one week later the raw row reaches its deletion time under the stated model. An aggregate holds only the date, response count, and duration distribution. Even there, assess whether rare events or combinations of fields could reveal information. Employee access to raw rows should depend on job responsibilities; backups and exports are also subject to approved retention rules. When validating policy, document not only the absence of unnecessary fields in one example but retention time, access scope, and the deletion process."
           }
         },
         {

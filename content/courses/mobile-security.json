@@ -1,0 +1,2219 @@
+{
+  "id": "mobile-security",
+  "direction": "mobile-security",
+  "module": "mobile-security-module",
+  "requires": [
+    "appsec-web-foundations",
+    "identity-access",
+    "network-http-tls"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Безопасность мобильных приложений (Android/iOS)",
+    "en": "Mobile Application Security (Android/iOS)"
+  },
+  "track": {
+    "ru": "Профессиональное направление",
+    "en": "Professional track"
+  },
+  "summary": {
+    "ru": "Защитная архитектура, разрешения, хранение, защищённый транспорт и независимая приёмка релиза.",
+    "en": "Defensive architecture, permissions, storage, protected transport and independent release acceptance."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "mobile-security-foundation",
+      "title": {
+        "ru": "Основы и архитектура",
+        "en": "Foundations and architecture"
+      },
+      "lessons": [
+        "mobile-platform-boundaries",
+        "mobile-permission-review"
+      ]
+    },
+    {
+      "id": "mobile-security-practice",
+      "title": {
+        "ru": "Контроли и практическая оценка",
+        "en": "Controls and practical assessment"
+      },
+      "lessons": [
+        "mobile-protected-storage",
+        "mobile-secure-transport",
+        "mobile-release-assurance"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "android-checklist",
+      "title": {
+        "ru": "Контрольный список безопасности Android",
+        "en": "Android security checklist"
+      },
+      "author": "Android Developers",
+      "href": "https://developer.android.com/privacy-and-security/security-tips",
+      "usage": "reference"
+    },
+    {
+      "id": "android-permissions",
+      "title": {
+        "ru": "Разрешения Android",
+        "en": "Android permissions"
+      },
+      "author": "Android Developers",
+      "href": "https://developer.android.com/guide/topics/permissions/overview",
+      "usage": "reference"
+    },
+    {
+      "id": "android-keystore",
+      "title": {
+        "ru": "Система Android Keystore",
+        "en": "Android Keystore system"
+      },
+      "author": "Android Developers",
+      "href": "https://developer.android.com/privacy-and-security/keystore",
+      "usage": "reference"
+    },
+    {
+      "id": "android-storage",
+      "title": {
+        "ru": "Хранение данных и файлов Android",
+        "en": "Android data and file storage"
+      },
+      "author": "Android Developers",
+      "href": "https://developer.android.com/training/data-storage",
+      "usage": "reference"
+    },
+    {
+      "id": "android-network",
+      "title": {
+        "ru": "Политика сетевой безопасности Android",
+        "en": "Android Network Security Configuration"
+      },
+      "author": "Android Developers",
+      "href": "https://developer.android.com/privacy-and-security/security-config",
+      "usage": "reference"
+    },
+    {
+      "id": "apple-keychain",
+      "title": {
+        "ru": "Служба Keychain",
+        "en": "Keychain services"
+      },
+      "author": "Apple Developer",
+      "href": "https://developer.apple.com/documentation/security/keychain-services",
+      "usage": "reference"
+    },
+    {
+      "id": "apple-ats",
+      "title": {
+        "ru": "Предотвращение незащищённых соединений",
+        "en": "Preventing insecure network connections"
+      },
+      "author": "Apple Developer",
+      "href": "https://developer.apple.com/documentation/security/preventing-insecure-network-connections",
+      "usage": "reference"
+    },
+    {
+      "id": "apple-privacy",
+      "title": {
+        "ru": "Приватность на всём цикле разработки, видео",
+        "en": "Integrate privacy into your development process, video"
+      },
+      "author": "Apple Developer",
+      "href": "https://developer.apple.com/videos/play/wwdc2025/246/",
+      "usage": "reference"
+    },
+    {
+      "id": "android-storage-video",
+      "title": {
+        "ru": "Видео: защита данных и Android Keystore",
+        "en": "Video: Secure your data — Deep dive into encryption and security"
+      },
+      "author": "Android Developers",
+      "href": "https://www.youtube.com/watch?v=W3mwSnF1n50",
+      "usage": "reference"
+    },
+    {
+      "id": "apple-network-video",
+      "title": {
+        "ru": "Видео: Network framework и TLS",
+        "en": "Video: Use structured concurrency with Network framework"
+      },
+      "author": "Apple Developer",
+      "href": "https://developer.apple.com/videos/play/wwdc2025/250/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "mobile-platform-boundaries",
+      "title": {
+        "ru": "Архитектура защиты мобильных приложений",
+        "en": "Mobile application security architecture"
+      },
+      "summary": {
+        "ru": "Определите активы, границы доверия и требования защиты в Android и iOS.",
+        "en": "Identify assets, trust boundaries and security requirements in Android and iOS."
+      },
+      "minutes": 85,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "От приложения к системе",
+            "en": "From application to operating system"
+          },
+          "text": {
+            "ru": "Мобильное приложение работает как ограниченный участник операционной системы. Android изолирует приложения с помощью отдельных идентификаторов приложений и механизмов контроля доступа; iOS также применяет песочницу приложений и проверяет установленный код. Песочница предотвращает произвольное обращение к файлам других приложений, но не решает все задачи безопасности. Приложение само может передать данные во внешний сервис, включить их в журнал или сохранить их дольше необходимого. Поэтому модель безопасности строится из нескольких уровней: идентификация кода, изоляция ресурсов, управление полномочиями, защита хранения, транспорт и проверка прав на сервере. Ни один слой не следует считать заменой остальным.",
+            "en": "A mobile app is a constrained operating-system participant. Android separates apps using app identities and access controls; iOS also applies an app sandbox and verifies installed code. The sandbox prevents arbitrary access to other apps’ files, but it does not solve all security problems. An app may voluntarily send data to an external service, put it in a log, or store it longer than necessary. The security model therefore combines multiple layers: code identity, resource isolation, permissions, protected storage, transport and server-side authorization. Do not treat any one layer as a substitute for the others."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Карта потоков и доверие",
+            "en": "Data-flow map and trust"
+          },
+          "text": {
+            "ru": "Начните с актива, а не с списка технологий. В приложении записи на занятие активами будут расписание, идентификатор пользователя и данные о визите. Нарисуйте путь: пользователь вводит информацию, приложение передаёт её серверу, сервер проверяет сессию и хранит разрешённую запись. Отдельно покажите библиотеки аналитики и службу уведомлений. Граница доверия возникает в месте, где меняется ответственность за данные или правила доступа. Содержимое полученной ссылки, файла или сообщения от другого приложения не становится доверенным только потому, что приложение установлено из официального магазина. Валидируйте входные данные, ограничивайте объём передачи и не рассчитывайте на состояние экранов как на серверный контроль доступа.",
+            "en": "Begin with an asset rather than a list of technologies. In a class-booking app, assets might include the schedule, user identity and attendance information. Draw the path: the user enters information, the app sends it to the service, the service checks the session and stores an authorized record. Show analytics libraries and the notification service separately. A trust boundary is crossed when responsibility for data or access rules changes. Content supplied by a link, file or another app is not automatically trusted merely because the app came from an official store. Validate input, minimize transfers and do not rely on UI state for server-side authorization."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Разобранный пример",
+            "en": "Worked example"
+          },
+          "text": {
+            "ru": "В учебной карте из четырёх записей поток «экран → локальная база» остаётся внутри приложения. Поток «приложение → сервер» пересекает границу, если системой владеет отдельная серверная команда; запрос требует защищённого транспорта, а сервис обязан проверять полномочия. Поток «сервер → сервис уведомлений» пересекает ещё одну границу: уведомлению достаточно обезличенного идентификатора, не медицинской или финансовой информации. Поток «библиотека → диагностический отчёт» тоже учитывается, даже если он работает асинхронно. Назначение описывают в каждой строке: что, откуда, куда, зачем и какой контроль применяется. Если сведений о получателе нет, строка остаётся неизвестной, а не получает статус «безопасно». Такая карта пригодится для следующего урока, посвящённого разрешениям.",
+            "en": "In a four-record training map, screen-to-local-database remains within the app. App-to-service crosses a boundary when a separate server team owns the system; the request needs protected transport, and the service must authorize it. Service-to-notification-provider crosses another boundary: a notification needs only a non-sensitive identifier, not medical or financial details. Library-to-diagnostic-report also counts, even when asynchronous. Describe every row by asset, source, destination, purpose and control. If the recipient is unknown, mark the record unknown rather than safe. This data-flow map will support the next lesson on permissions."
+          }
+        },
+        {
+          "id": "video-source",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Android: защита безопасности пользователей, I/O 2024 (англ.)",
+            "en": "Safeguarding user security on Android, I/O 2024"
+          },
+          "author": "Android Developers",
+          "language": "en",
+          "videoId": "RccJYep2v5I",
+          "source": "https://www.youtube.com/watch?v=RccJYep2v5I"
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Новый набор данных: перенос приёма",
+            "en": "New dataset: transferring the technique"
+          },
+          "text": {
+            "ru": "Карта потоков помогает проверить минимизацию на уровне всего получателя. Для аналитики полезно посчитать, сколько отдельных чувствительных записей получает каждая сторонняя служба, причём учитывать только состояния, в которых передача действительно предусмотрена. В искусственном наборе для приложения расписания получатель analytics получает два чувствительных объекта и один обычный, получатель notification — один обычный. Учебная сводка содержит только analytics: 2; отсутствие notification в ней не говорит, что служба ничего не получает. Она означает отсутствие нужной категории в данном наборе. В программной задаче каждая строка представляет отдельный объект; повторяющийся получатель требует суммирования, но повторов одного объекта нет. Результат — словарь счётчиков, по которому можно назначить владельца проверки и уточнить обоснованность передачи.",
+            "en": "A flow map helps review minimization across an entire recipient. To support analysis, count distinct sensitive records assigned to each third-party service and include only planned transfers. In a fictional schedule-app inventory, analytics receives two sensitive and one ordinary object; notification receives one ordinary object. The training summary contains only analytics: 2; absence of notification does not imply that service receives nothing. It means the relevant category is absent in this dataset. In the programming task, each row is a distinct object; repeated recipient names require aggregation but no object appears twice. The result is a counter dictionary supporting assignment of a review owner and discussion of transfer necessity."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Граница доверия при открытии документа",
+            "en": "Trust boundaries when opening a document"
+          },
+          "text": {
+            "ru": "Рассмотрим приложение для просмотра учебных документов. Пользователь выбирает файл через системный интерфейс, приложение получает ограниченный доступ к выбранным данным, создаёт уменьшенное изображение и показывает его в своём окне. Сервер нужен только для синхронизации заметок. С точки зрения архитектуры это три разных вида данных: исходный документ, локальная производная копия и заметки пользователя. Они отличаются не только форматом, но и сроком жизни, допустимыми получателями и последствиями раскрытия. Например, создание изображения не даёт приложениям других разработчиков права читать исходный документ. Именно операционная система контролирует выдачу доступа между приложениями.\n \nНа Android идентификаторы приложений и механизм разрешений ограничивают доступ к ресурсам; на iOS изоляция приложений и механизмы системного обмена выполняют аналогичную задачу. Используемые API, правила фоновой работы и конкретные ограничения зависят от версии платформы. Нельзя переносить вывод о поведении одного устройства на все версии системы. Архитектурный обзор должен отмечать поддерживаемый диапазон версий, иначе безопасное решение на современном устройстве может не соответствовать выбранной минимальной версии.\n \nДопустим, при закрытии документа удаляется исходная временная копия, но остаётся уменьшенное изображение. Оно всё ещё может содержать читаемый заголовок или личные сведения. Поэтому в карточке архитектуры нужно отдельно описать производные данные и их очистку. Вторая ситуация: заметка отправилась, но сеть отключилась до подтверждения сервером. Для согласованности важен идентификатор операции, а не повторная отправка всех исходных данных. При повторении запроса сервер должен понимать, относится ли он к уже сохранённой заметке. В практических заданиях сравнивайте заявленную функцию с реальным перечнем данных; не смешивайте допустимые получатели с компонентами, которые лишь участвуют в обработке.",
+            "en": "Consider an application that displays educational documents. A user selects a file using a system interface, the application receives limited access to the chosen data, produces a thumbnail, and displays it in its window. A server is needed only to synchronize notes. From the architectural perspective there are three different categories of data: the original document, a local derived copy, and user notes. They differ not merely by format, but also by lifetime, permitted recipients, and the consequences of disclosure. For example, producing a thumbnail does not give other developers' applications access to the original document. The operating system controls access between applications.\n \nOn Android, application identities and the permission system restrict resource access; on iOS, app isolation and system sharing mechanisms play a similar role. The available APIs, background execution rules, and specific restrictions depend on the platform version. Do not generalize behavior observed on one device to every operating system version. An architecture review must record the supported range of versions, because a design appropriate to a recent device may fail to meet expectations on the minimum supported version.\n \nSuppose closing a document removes the original temporary copy but leaves its thumbnail. That thumbnail might still show a readable title or personal information. Therefore document derived data and its cleanup separately in the architecture record. Another situation occurs when a note is sent but connectivity is lost before the server acknowledges it. Consistency requires an operation identifier rather than resending every original data item. On a repeated request the server needs to know whether it refers to a previously saved note. In the practical exercises compare the advertised feature with the actual inventory of information. Distinguish authorized recipients from components that merely participate in processing."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Возьмите вымышленное приложение бронирования. Постройте схему из пяти потоков, включая диагностический отчёт. Для каждого укажите актив, границу, назначение, владельца, контроль и неизвестные факты. Критерии: все пять потоков присутствуют; чувствительные данные не предлагается передавать в уведомления; выводы подтверждаемы.",
+            "en": "Build a five-flow diagram of a fictional booking app, including diagnostic reporting. Identify asset, boundary, purpose, owner, control and uncertainties for each flow. Acceptance: five flows, no proposal to pass sensitive records through notifications, evidence-based conclusions."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "mobile-boundary-workbench",
+        "title": {
+          "ru": "Классификация границ доверия",
+          "en": "Classify trust boundaries"
+        },
+        "description": {
+          "ru": "Функция crossing_ids принимает список троек (идентификатор потока, зона источника, зона назначения). Верните отсортированный список идентификаторов только тех потоков, в которых зоны различаются. Учтите повторные строки и пустой список; один ID нельзя возвращать дважды. Все данные вымышленные.",
+          "en": "crossing_ids accepts a list of triples (flow ID, source zone, destination zone). Return sorted distinct IDs for flows whose zones differ. Handle repeated rows and an empty list. All data are fictional."
+        },
+        "starter": "def crossing_ids(rows):\n    # TODO\n    pass\n",
+        "solution": "def crossing_ids(rows):\n    return sorted({flow for flow, source, target in rows if source != target})\n",
+        "hint": {
+          "ru": "Сравните две зоны в каждой записи; используйте множество для удаления дубликатов.",
+          "en": "Compare the two zones per record; use a set to remove duplicates."
+        },
+        "explanation": {
+          "ru": "Зона указывает границу ответственности, но не доказывает безопасность; эта функция лишь классифицирует известные потоки.",
+          "en": "A zone identifies a responsibility boundary but does not prove security; this function only classifies supplied flows."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Внутренняя запись не пересекает границу",
+              "en": "Internal write stays within the boundary"
+            },
+            "expression": "crossing_ids([('F1','app','app')]) == []"
+          },
+          {
+            "label": {
+              "ru": "Два отдельных получателя",
+              "en": "Two separate recipients"
+            },
+            "expression": "crossing_ids([('F3','app','service'),('F1','app','notify')]) == ['F1','F3']"
+          },
+          {
+            "label": {
+              "ru": "Повторный ID учитывается один раз",
+              "en": "Duplicate ID counted once"
+            },
+            "expression": "crossing_ids([('F2','app','service'),('F2','app','service')]) == ['F2']"
+          },
+          {
+            "label": {
+              "ru": "Пустой набор",
+              "en": "Empty set"
+            },
+            "expression": "crossing_ids([]) == []"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что гарантирует одна лишь песочница?",
+          "en": "What does the sandbox alone guarantee?"
+        },
+        "choices": [
+          {
+            "ru": "Защиту всех сетевых запросов",
+            "en": "Protection of every network request"
+          },
+          {
+            "ru": "Ограничение прямого межпроцессного доступа по правилам ОС",
+            "en": "Restriction of direct interprocess access under OS policy"
+          },
+          {
+            "ru": "Корректную авторизацию на сервере",
+            "en": "Correct server authorization"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Ограничения ОС не проверяют серверные полномочия и не заменяют сетевые контроли.",
+          "en": "OS restrictions do not validate server privileges or replace network controls."
+        }
+      },
+      "transfer": {
+        "id": "mobile-sensitive-recipient-count",
+        "title": {
+          "ru": "Оценка объёма чувствительных данных у получателей",
+          "en": "Count sensitive data classes per recipient"
+        },
+        "description": {
+          "ru": "recipient_counts(rows) получает список троек (recipient, sensitive, third_party), recipient — строка, остальные признаки — bool. Каждая строка описывает новый отдельный объект. Подсчитайте только объекты с sensitive=True и third_party=True, сложив их число для одинаковых recipient. Верните словарь recipient → количество, исключая получателей без подходящих строк. Пример: [(“service”, True, True), (“service”, False, True), (“internal”, True, False)] → {“service”:1}. Пустой набор даёт пустой словарь.",
+          "en": "recipient_counts(rows) accepts triples (recipient, sensitive, third_party), recipient a string and remaining flags booleans. Each row is a distinct object. Count only sensitive=True and third_party=True objects, aggregating by recipient. Return recipient → count, omitting recipients with no qualifying rows. Example: [(“service”, True, True), (“service”, False, True), (“internal”, True, False)] → {“service”:1}. Empty input returns an empty dictionary."
+        },
+        "starter": "def recipient_counts(rows):\n    # TODO\n    pass\n",
+        "solution": "def recipient_counts(rows):\n    counts = {}\n    for recipient, sensitive, third_party in rows:\n        if sensitive and third_party:\n            counts[recipient] = counts.get(recipient, 0) + 1\n    return counts\n",
+        "hint": {
+          "ru": "Счётчик словаря можно увеличивать через get(recipient, 0) + 1 после двух условий.",
+          "en": "After both conditions pass, increment using get(recipient, 0) + 1."
+        },
+        "explanation": {
+          "ru": "Это агрегирование учебных потоков: высокий счётчик показывает объём объектов для проверки, не фактическое раскрытие данных.",
+          "en": "The aggregation summarizes training flows: high counts identify review volume, not actual disclosure."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Два объекта одному получателю",
+              "en": "Two objects for one recipient"
+            },
+            "expression": "recipient_counts([('ads',True,True),('ads',True,True)]) == {'ads':2}"
+          },
+          {
+            "label": {
+              "ru": "Внутренний чувствительный объект не учитывается",
+              "en": "Internal sensitive object excluded"
+            },
+            "expression": "recipient_counts([('local',True,False),('notify',False,True)]) == {}"
+          },
+          {
+            "label": {
+              "ru": "Два получателя и обычные данные",
+              "en": "Two recipients and ordinary data"
+            },
+            "expression": "recipient_counts([('B',True,True),('A',True,True),('B',False,True),('A',True,True)]) == {'A':2,'B':1}"
+          },
+          {
+            "label": {
+              "ru": "Пустой вход",
+              "en": "Empty input"
+            },
+            "expression": "recipient_counts([]) == {}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "mobile-boundaries-case",
+        "title": {
+          "ru": "Карта данных вымышленного приложения расписания",
+          "en": "Map of a fictional scheduling app"
+        },
+        "brief": {
+          "ru": "Сопоставьте перечень функций и карту потоков, определите независимые зоны ответственности и недостающие сведения.",
+          "en": "Compare features and flow map to identify responsibility boundaries and missing facts."
+        },
+        "artifacts": [
+          {
+            "id": "policy",
+            "label": {
+              "ru": "Требования продукта",
+              "en": "Product requirements"
+            },
+            "content": {
+              "ru": "Расписание — на устройстве; бронирование — на сервисе; уведомление требует только ID брони; диагностика не содержит личных данных.",
+              "en": "Schedule on device; booking on service; notification requires booking ID only; diagnostics must not contain personal data."
+            }
+          },
+          {
+            "id": "flows",
+            "label": {
+              "ru": "Предоставленная карта потоков",
+              "en": "Supplied flow map"
+            },
+            "content": {
+              "ru": "F1 app → app: schedule\nF2 app → service: booking\nF3 service → notify: booking ID + display name\nF4 app → diagnostics: payload unknown",
+              "en": "F1 app → app: schedule\nF2 app → service: booking\nF3 service → notify: booking ID + display name\nF4 app → diagnostics: payload unknown"
+            }
+          },
+          {
+            "id": "ownership",
+            "label": {
+              "ru": "Распределение ответственности",
+              "en": "Responsibility map"
+            },
+            "content": {
+              "ru": "app: mobile-team\nservice: backend-team\nnotify: external-provider\ndiagnostics: external-provider",
+              "en": "app: mobile-team\nservice: backend-team\nnotify: external-provider\ndiagnostics: external-provider"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "boundary",
+            "question": {
+              "ru": "Какая запись остаётся внутри одной зоны?",
+              "en": "Which stays within one zone?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "F2",
+                  "en": "F2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "F1",
+                  "en": "F1"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "F4",
+                  "en": "F4"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "F1 передаёт данные внутри зоны app.",
+              "en": "F1 transfers data within app zone."
+            }
+          },
+          {
+            "id": "minimize",
+            "question": {
+              "ru": "Какое наблюдение требует пересмотра минимизации?",
+              "en": "Which observation requires minimization review?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "F3 содержит имя сверх необходимого ID",
+                  "en": "F3 includes name beyond necessary ID"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "F1 хранит расписание локально",
+                  "en": "F1 stores schedule locally"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "F2 отвечает за бронирование",
+                  "en": "F2 handles booking"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Требование разрешает уведомлению только ID.",
+              "en": "The policy only requires ID for notification."
+            }
+          },
+          {
+            "id": "unknown",
+            "question": {
+              "ru": "Что написать про F4?",
+              "en": "How should F4 be described?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Личные данные точно раскрыты",
+                  "en": "Personal data definitely disclosed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Нарушений точно нет",
+                  "en": "No violations for certain"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Состав данных неизвестен, нужна сверка с ответственным",
+                  "en": "Contents unknown; request owner review"
+                }
+              }
+            ],
+            "correct": "choice-3",
+            "explanation": {
+              "ru": "Карта не содержит состава диагностического отчёта.",
+              "en": "The map does not specify diagnostic payload contents."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mobile-permission-review",
+      "title": {
+        "ru": "Разрешения и согласие пользователя",
+        "en": "Permissions and user consent"
+      },
+      "summary": {
+        "ru": "Проектируйте минимальные полномочия и корректную обработку отказа.",
+        "en": "Design minimal permissions and graceful handling of denial."
+      },
+      "minutes": 90,
+      "prerequisites": [
+        "mobile-platform-boundaries"
+      ],
+      "blocks": [
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Права по назначению",
+            "en": "Purpose-bound permissions"
+          },
+          "text": {
+            "ru": "Разрешение открывает приложению возможность, которая не нужна всем приложениям по умолчанию: например, доступ к камере, микрофону или местоположению. На Android тип разрешения и версия системы определяют порядок его предоставления; часть возможностей требует подтверждения во время работы приложения. На iOS чувствительные возможности тоже сопровождаются системным запросом, а приложение описывает цель использования. Не просите весь набор разрешений при запуске из соображений удобства разработки. Пользователь должен понимать связь запроса с действием, которое он только что выбрал. Системное подтверждение не освобождает разработчика от принципа минимизации данных. Неиспользуемое разрешение удаляют из конфигурации сборки и повторно проверяют функции, которым оно было связано исторически.",
+            "en": "A permission enables a capability not granted to every app by default, such as camera, microphone or location access. On Android, permission type and system version determine the grant process; some capabilities require runtime approval. Sensitive capabilities on iOS likewise involve system prompts, and the app describes the purpose. Do not request the entire permission set at startup for developer convenience. The user should understand how the request relates to the action just selected. System approval does not relieve the developer of data minimization. Remove unused permissions from the build configuration and recheck features previously associated with them."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Отказ и изменение решения",
+            "en": "Denial and changed decisions"
+          },
+          "text": {
+            "ru": "Решение пользователя не является постоянным свойством учётной записи: он может отозвать доступ в настройках системы, ограничить его одним сеансом или выбрать меньший объём данных. Интерфейс должен корректно обработать любой из этих вариантов. Если пользователь не разрешил камеру, предложите ручной ввод номера брони. Если выбрана отдельная фотография, не нужно просить доступ ко всей медиатеке. Право на получение данных на устройстве и согласие на отправку данных третьей стороне — разные вопросы. В учебных проверках отдельно фиксируют запрос, предоставление, отказ, отзыв и состояние после восстановления приложения. Удобный отказ предотвращает превращение интерфейса в средство давления на пользователя.",
+            "en": "A user’s decision is not a permanent property of their account: they may revoke permission in system settings, limit it to a session, or choose a smaller data scope. The UI must handle each option. If camera permission is denied, offer manual entry of the booking reference. If one photo was selected, broad library access is unnecessary. Device access and consent to transfer to a third party are distinct matters. Record request, grant, denial, revocation and app restoration separately in acceptance checks. A graceful denial path prevents the interface from pressuring the user."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Практическая матрица",
+            "en": "Practical matrix"
+          },
+          "text": {
+            "ru": "Для учебного журнала задач функциональность «прикрепить фотографию» требует выбора одного изображения, а функция «создать голосовую заметку» требует микрофона только при сознательном запуске записи. Карта кабинетов может работать с приблизительным местоположением, если таково продуктовое требование. Построим таблицу: функция, минимальная возможность, ожидаемое поведение при отказе, время хранения и необходимость сервера. Затем сравним её с выгрузкой фактических разрешений. Например, если список заявленных возможностей равен camera, mic, contacts, а согласованный набор состоит только из camera и mic, contacts следует отметить для пересмотра. Это ещё не доказательство передачи контактов; результат описывает несоответствие минимальным правам и задачу для разработчика. Перед снятием разрешения проверяется нормальная работа поддерживаемых сценариев.",
+            "en": "For a fictional task diary, attaching a photo requires selecting one image, while recording a voice note needs the microphone only when recording is deliberately started. A room map may work with approximate location when that meets the product requirement. Build a table of feature, minimal capability, denial behavior, retention and server need. Then compare against an exported list of actual grants. If declared capabilities are camera, mic and contacts, but approved capabilities are only camera and mic, contacts needs review. This is not proof that contacts were transferred; the result describes a least-privilege mismatch and a development action. Before removing a grant, verify that supported flows still work."
+          }
+        },
+        {
+          "id": "video-source",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Android Developers: приложения, учитывающие приватность",
+            "en": "Developing privacy user-centric apps"
+          },
+          "author": "Android Developers",
+          "language": "en",
+          "videoId": "opGkUl8C-HM",
+          "source": "https://www.youtube.com/watch?v=opGkUl8C-HM"
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Новый набор данных: перенос приёма",
+            "en": "New dataset: transferring the technique"
+          },
+          "text": {
+            "ru": "Проверки отказа относятся к конкретной функции и состоянию системы, а не к одному имени разрешения. Для функции записи голоса учебная команда проверила три состояния: granted, denied, revoked. Напечатанное expected описывает видимое требование, observed — фактический итог предоставленного теста. Например, при denied ожидается text-note, и observed=text-note даёт pass. При revoked результат отсутствует и обозначается unknown, поэтому соответствующий сценарий должен остаться неподтверждённым. Если результат представляется строкой error вместо ожидаемого ручного ввода, это mismatch, но вывод касается поведения при отказе, а не общей безопасности. Для каждой функции составим список отсутствующих или неверных состояний; подтвердившиеся сценарии в него не входят.",
+            "en": "Denial checks concern a particular feature and system state, not merely a permission name. For voice recording a training team checks granted, denied and revoked states. The supplied expected field describes visible behavior and observed the supplied test outcome. For denied, text-note expected and observed yields pass. For revoked, no observed outcome is available and is marked unknown; it remains unverified. If error is recorded instead of expected manual entry, it is a mismatch regarding denial behavior, not overall security. Build a list of missing or mismatched states for each feature, omitting confirmed ones."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Состояния разрешения и деградация функции",
+            "en": "Permission states and graceful degradation"
+          },
+          "text": {
+            "ru": "Разрешение — не постоянный флаг, который можно один раз сохранить в настройках приложения. Действительность доступа определяется системой в момент использования. Пользователь может изменить выбор, система может изменить состояние разрешения, а приложение может продолжить работу после длительной паузы. Следовательно, проверка, выполненная при первоначальном запуске, не заменяет проверку доступности ресурса перед конкретной операцией. При этом инженер различает разрешение платформы и собственную авторизацию: разрешение читать выбранные фотографии не означает, что пользователь вправе редактировать любой объект облачного аккаунта.\n \nПредставим приложение для учёта расходов. Для ручного ввода достаточно клавиатуры, для распознавания чека нужна камера или выбор существующего изображения. Если пользователь отказывает в доступе к камере, ручной ввод должен оставаться доступным. Выбор изображения через системный интерфейс может быть альтернативой, но нельзя предполагать наличие конкретного API на всех минимально поддерживаемых версиях. При отсутствии функции следует показать понятное состояние интерфейса вместо общего сообщения об ошибке. Запрос разрешения полезно привязывать к действию, чтобы пользователь видел связь между запросом и целью.\n \nПроверка на тестовом устройстве должна учитывать последовательность переходов. Например, сначала доступ предоставлен, документ успешно добавлен, затем пользователь меняет настройку, возвращается и пробует добавить второй документ. Ранее сохранённый документ может остаться доступным по правилам локального хранения, а новая операция должна корректно использовать текущее состояние системы. Другой граничный случай — частичный выбор данных: успешное чтение одного выбранного файла не доказывает доступность остальных. При составлении матрицы практики выделяйте три независимых столбца: действие пользователя, наблюдаемое состояние платформы и ожидаемый результат приложения. Так можно отделить функциональную регрессию от необоснованного запроса доступа, не раскрывая данные пользователя.",
+            "en": "A permission is not a permanent flag that can be stored once in application settings. The system determines whether access is valid when the operation occurs. A user can change the choice, the system can change permission state, and the application can resume after a long pause. Consequently, a check at initial startup cannot replace checking resource availability before the relevant operation. Engineers also distinguish platform permission from application authorization: permission to read selected photographs does not mean that a person can edit every object in a cloud account.\n \nImagine an expense tracking application. Manual input needs only the keyboard; receipt recognition requires a camera or an existing image. If a user denies access to the camera, manual entry should remain available. Selection through a system interface may be an alternative, but do not assume that a particular API exists on all minimum supported versions. If a feature is unavailable, display an understandable interface state rather than a generic error. Ask for permission at the point of use so the relationship between the request and its purpose is visible.\n \nTesting on a controlled device must account for sequences of transitions. For example, the user initially grants access, imports one document, changes the setting, returns, and attempts to import a second document. A previously stored document may remain available according to local storage rules; the new operation must use current system state. Another boundary case is partial data selection: successful reading of one selected file does not establish access to the rest. In the practical matrix distinguish three independent columns: user action, observed system state, and expected application result. This separates a functional regression from an unjustified permission request without disclosing user information."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Для четырёх функций вымышленного мобильного журнала сформируйте матрицу разрешений. Разберите три состояния: предоставлено, отказано, отозвано. Для каждой функции укажите видимую альтернативу и шаг приёмки. Критерии: нет посторонних разрешений, есть альтернативы отказу, изменение разрешения проверяется отдельно.",
+            "en": "Create a permission matrix for four features of a fictional diary. Consider granted, denied and revoked states. For every feature name a visible alternative and acceptance test. Criteria: no unrelated permissions, a graceful denial flow, changes tested separately."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "mobile-permission-diff",
+        "title": {
+          "ru": "Сравнение разрешённых полномочий с заявленными",
+          "en": "Compare approved and declared permissions"
+        },
+        "description": {
+          "ru": "Напишите permission_diff(declared, approved). Оба параметра — списки точных строк. Возвращается словарь с ключами extra и missing: отсортированные уникальные разрешения, присутствующие только в первом или только во втором списке соответственно. Не анализируйте реальные устройства.",
+          "en": "Implement permission_diff(declared, approved). Both parameters are lists of exact strings. Return a dictionary with extra and missing keys: sorted distinct permissions occurring only in the first or second list respectively. Do not inspect real devices."
+        },
+        "starter": "def permission_diff(declared, approved):\n    # TODO\n    pass\n",
+        "solution": "def permission_diff(declared, approved):\n    d, a = set(declared), set(approved)\n    return {'extra': sorted(d - a), 'missing': sorted(a - d)}\n",
+        "hint": {
+          "ru": "Преобразуйте списки в множества, затем вычислите разности в обоих направлениях.",
+          "en": "Convert lists to sets and compute both directional differences."
+        },
+        "explanation": {
+          "ru": "Лишнее разрешение и недостающая возможность требуют разных решений. Сравнение не утверждает, что чувствительные данные фактически были переданы.",
+          "en": "An extra grant and missing capability require different decisions. The comparison does not assert actual transfer of sensitive data."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Лишнее разрешение",
+              "en": "Extra grant"
+            },
+            "expression": "permission_diff(['camera','contacts'],['camera']) == {'extra':['contacts'],'missing':[]}"
+          },
+          {
+            "label": {
+              "ru": "Отсутствующая возможность",
+              "en": "Missing capability"
+            },
+            "expression": "permission_diff(['mic'],['mic','camera']) == {'extra':[],'missing':['camera']}"
+          },
+          {
+            "label": {
+              "ru": "Дедупликация",
+              "en": "Deduplication"
+            },
+            "expression": "permission_diff(['mic','mic'],['mic']) == {'extra':[],'missing':[]}"
+          },
+          {
+            "label": {
+              "ru": "Два несовпадающих набора",
+              "en": "Disjoint sets"
+            },
+            "expression": "permission_diff(['z','a'],['b']) == {'extra':['a','z'],'missing':['b']}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Когда запросить микрофон для голосовой заметки?",
+          "en": "When should the microphone be requested for a voice note?"
+        },
+        "choices": [
+          {
+            "ru": "При первом запуске приложения",
+            "en": "On the first app launch"
+          },
+          {
+            "ru": "Когда пользователь начинает запись с понятным объяснением",
+            "en": "When the user starts recording with a clear purpose"
+          },
+          {
+            "ru": "При получении любого уведомления",
+            "en": "On any notification"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Контекстный запрос ограничивает потребление ресурса реальной задачей пользователя.",
+          "en": "A contextual request binds resource use to the user’s actual task."
+        }
+      },
+      "transfer": {
+        "id": "mobile-denial-regression-transfer",
+        "title": {
+          "ru": "Покрытие обработки отказа и отзыва разрешения",
+          "en": "Review denial-and-revocation handling coverage"
+        },
+        "description": {
+          "ru": "denial_gaps(rows) принимает список четвёрок (feature, state, expected, observed), все строки. state равен granted, denied или revoked; observed может быть unknown. Каждая пара feature/state встречается не более одного раза. Рассматривайте только denied/revoked: включайте state в список функции, если observed равен unknown или отличается от expected. Списки состояний сортируйте, функции без пробелов не включайте. Например, [(“scan”,“denied”,“manual”,“manual”), (“scan”,“revoked”,“manual”,“error”)] → {“scan”:[“revoked”]}.",
+          "en": "denial_gaps(rows) accepts (feature, state, expected, observed), all strings. state is granted, denied or revoked; observed may be unknown. Each feature/state pair occurs at most once. Consider denied/revoked only: include the state in a feature’s list when observed is unknown or differs from expected. Sort state lists and omit features with no gaps. Example: [(“scan”,“denied”,“manual”,“manual”), (“scan”,“revoked”,“manual”,“error”)] → {“scan”:[“revoked”]}."
+        },
+        "starter": "def denial_gaps(rows):\n    # TODO\n    pass\n",
+        "solution": "def denial_gaps(rows):\n    gaps = {}\n    for feature, state, expected, observed in rows:\n        if state in ('denied', 'revoked') and (observed == 'unknown' or observed != expected):\n            gaps.setdefault(feature, []).append(state)\n    return {name: sorted(states) for name, states in gaps.items()}\n",
+        "hint": {
+          "ru": "Фильтруйте по состоянию до сравнения; setdefault удобно создаёт новый список для функции.",
+          "en": "Filter by state before comparing; setdefault conveniently creates a feature list."
+        },
+        "explanation": {
+          "ru": "Эта сводка выявляет недоказанные или неподтверждённые пути отказа. Для них нужны разные записи исправления или повторной проверки.",
+          "en": "The summary identifies mismatching or unverified denial paths. They require distinct remediation or retest records."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Отказы обработаны корректно",
+              "en": "Denials handled correctly"
+            },
+            "expression": "denial_gaps([('scan','denied','manual','manual'),('voice','revoked','text','text')]) == {}"
+          },
+          {
+            "label": {
+              "ru": "Неизвестный исход отзыва",
+              "en": "Unknown revocation outcome"
+            },
+            "expression": "denial_gaps([('voice','revoked','text','unknown')]) == {'voice':['revoked']}"
+          },
+          {
+            "label": {
+              "ru": "Два состояния в алфавитном порядке",
+              "en": "Two states sorted alphabetically"
+            },
+            "expression": "denial_gaps([('scan','revoked','manual','error'),('scan','denied','manual','unknown')]) == {'scan':['denied','revoked']}"
+          },
+          {
+            "label": {
+              "ru": "Штатная запись не включается",
+              "en": "Granted state excluded"
+            },
+            "expression": "denial_gaps([('scan','granted','camera','error'),('voice','denied','text','error')]) == {'voice':['denied']}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "mobile-permissions-case",
+        "title": {
+          "ru": "Рецензия проекта разрешений",
+          "en": "Review a permission design"
+        },
+        "brief": {
+          "ru": "Перед выпуском вымышленного дневника сверяются продуктовые требования и результаты испытаний обработки отказа.",
+          "en": "Compare fictional diary requirements and supplied denial-handling test outcomes."
+        },
+        "artifacts": [
+          {
+            "id": "requirements",
+            "label": {
+              "ru": "Назначение функций",
+              "en": "Feature purposes"
+            },
+            "content": {
+              "ru": "Выбрать фото: системный выбор одного объекта. Голосовая заметка: микрофон, только при записи, альтернатива — текст. Контакты не используются.",
+              "en": "Pick photo: system picker for one object. Voice note: mic only while recording; alternative text. Contacts not used."
+            }
+          },
+          {
+            "id": "grants",
+            "label": {
+              "ru": "Заявленные разрешения Android",
+              "en": "Declared Android permissions"
+            },
+            "content": {
+              "ru": "mic; contacts; no broad photo grant",
+              "en": "mic; contacts; no broad photo grant"
+            }
+          },
+          {
+            "id": "acceptance",
+            "label": {
+              "ru": "Результаты предоставленных тестов",
+              "en": "Supplied test results"
+            },
+            "content": {
+              "ru": "voice denied: text-note (pass)\nvoice revoked: no result\nphoto selection: system-picker (pass)",
+              "en": "voice denied: text-note (pass)\nvoice revoked: no result\nphoto selection: system-picker (pass)"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "least",
+            "question": {
+              "ru": "Какое разрешение лишнее?",
+              "en": "Which permission is extra?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "contacts",
+                  "en": "contacts"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "mic",
+                  "en": "mic"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Оба нужны",
+                  "en": "Both required"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Contacts не связано с заявленной функцией.",
+              "en": "Contacts is unrelated to a declared feature."
+            }
+          },
+          {
+            "id": "denied",
+            "question": {
+              "ru": "Соответствует ли наблюдаемый отказ в микрофоне требованиям?",
+              "en": "Does observed microphone denial meet policy?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Нет, надо прекратить работу приложения",
+                  "en": "No, app must stop"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, предоставлена текстовая альтернатива",
+                  "en": "Yes, text alternative is provided"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Нет, требуется доступ к контактам",
+                  "en": "No, contacts access required"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Текстовая заметка соответствует продуктовой альтернативе.",
+              "en": "A text note matches the product alternative."
+            }
+          },
+          {
+            "id": "revoked",
+            "question": {
+              "ru": "Что остаётся проверить?",
+              "en": "What remains unverified?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отзыв разрешения микрофона",
+                  "en": "Revocation of microphone permission"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Размещение фотографии, всё доказано",
+                  "en": "Photo selected, everything proven"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Удалить из требований микрофон",
+                  "en": "Remove mic from requirements"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Результат voice revoked отсутствует.",
+              "en": "The voice-revoked result is missing."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mobile-protected-storage",
+      "title": {
+        "ru": "Хранение данных и управление секретами",
+        "en": "Protected storage and secret lifecycle"
+      },
+      "summary": {
+        "ru": "Различайте пользовательские данные, токены и ключи; выбирайте соответствующее хранилище.",
+        "en": "Distinguish user data, tokens and keys; select the appropriate storage."
+      },
+      "minutes": 95,
+      "prerequisites": [
+        "mobile-permission-review"
+      ],
+      "blocks": [
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Содержимое и ключи",
+            "en": "Contents and keys"
+          },
+          "text": {
+            "ru": "Разделяйте секреты и обычные пользовательские настройки. Значение «тёмная тема» можно хранить в настройках приложения; сессионный токен, который подтверждает вход, нужно хранить в специально защищённом хранилище. Данные приложения могут быть ограничены песочницей и защищены средствами системы на диске. Но шифрование файла не равно управлению ключами: ключ должен храниться отдельно, иметь определённое назначение и ограниченный срок действия, где это применимо. Android Keystore предназначен для управления криптографическими ключами и ограничения их использования; свойства аппаратной защиты зависят от устройства и конкретного ключа. В iOS Keychain позволяет хранить небольшие секреты с установленными условиями доступности. Для объёмных файлов iOS применяет Data Protection согласно классу защиты. Не используйте одинаковый встроенный секрет для всех установок.",
+            "en": "Separate secrets from ordinary preferences. A dark-theme setting can be stored in app preferences; a session token representing authentication requires an appropriately protected store. App data may be sandboxed and protected by OS mechanisms at rest. However, file encryption is not key management: a key needs separate handling, a defined purpose and a lifetime where applicable. Android Keystore manages cryptographic keys and restricts their use; hardware-protection properties depend on device and key. iOS Keychain stores small secrets with accessibility conditions. For larger files, iOS applies Data Protection according to the protection class. Do not embed one identical secret in every installation."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Жизненный цикл",
+            "en": "Lifecycle"
+          },
+          "text": {
+            "ru": "Составьте карту от получения значения до удаления: выдача сервером, использование приложением, продление по установленной политике, отзыв и завершение сеанса. Серверная возможность доступа и локальная копия токена не являются одним и тем же объектом. При выходе пользователя приложение очищает соответствующие локальные данные, а сервер выполняет необходимое завершение сессии. Проверка резервных копий важна: приложение не должно неожиданно переносить чувствительные данные на новое устройство. Разработчик отдельно определяет, какие несекретные настройки полезно восстановить, и какие конфиденциальные материалы нужно исключить. Журнал диагностики содержит события и идентификаторы, нужные для расследования, но не сами секреты. Проверяйте эту политику на учебных записях и штатных контрольных результатах, а не на извлечении данных из чужих приложений.",
+            "en": "Map receipt through deletion: issuance by the server, app use, renewal under policy, revocation and session closure. A server-side access grant and a local token copy are not the same object. At sign-out, the app clears relevant local data while the service carries out required session closure. Backup policy matters: an app should not unexpectedly move sensitive data to another device. Specify which non-sensitive settings should be restored and which confidential materials must be excluded. Diagnostic logs hold investigation events and necessary identifiers, but not the secrets themselves. Verify this policy using training records and provided acceptance results, not by extracting data from other applications."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор реестра",
+            "en": "Inventory example"
+          },
+          "text": {
+            "ru": "В условном реестре четыре записи: тема интерфейса, сессионный токен, экспортированный документ и ID диагностического события. Для каждого объекта укажем чувствительность, вид хранилища, политику резервирования и срок хранения. Тема доступна при восстановлении; токен хранится защищённо и не попадает в обычную резервную копию; документ может содержать персональные данные, но его экспорт инициируется пользователем; ID события нужен для поддержки и ограничен сроком. Проверка категории «secret» включает размещение, резервирование и журналирование одновременно. Запись с правильным размещением, но неправильным экспортом всё ещё требует исправления. Не вводите собственную схему шифрования для практикума: задача состоит в проверке заранее определённых организационных требований, а не в реализации криптосистемы.",
+            "en": "In a fictional four-entry inventory, records include UI theme, session token, exported document and diagnostic event ID. Record sensitivity, storage type, backup policy and retention for each. Theme may be restored; token belongs in protected storage and outside ordinary backup; a document may hold personal data but export is user-initiated; event ID is useful for support and time-limited. Checking category secret covers placement, backup and logging together. Correct placement with incorrect export still needs remediation. Do not design custom encryption for this exercise: the task is to check a stated organizational requirement, not implement a cryptosystem."
+          }
+        },
+        {
+          "id": "video-source",
+          "type": "link",
+          "title": {
+            "ru": "Видео Apple WWDC19: Cryptography and Your Apps (на сайте автора)",
+            "en": "Apple WWDC19 video: Cryptography and Your Apps (publisher site)"
+          },
+          "href": "https://developer.apple.com/videos/play/wwdc2019/709/"
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Новый набор данных: перенос приёма",
+            "en": "New dataset: transferring the technique"
+          },
+          "text": {
+            "ru": "После выхода из учётной записи проверяем отдельные результаты по всем объектам, которые должны быть очищены. Локальная копия вложения и запись о завершении сессии имеют разные требования: не секретный параметр может оставаться, тогда как токен должен перестать использоваться. В учебном протоколе required_checks задаёт список обязательных проверок по объекту, supplied_results содержит исходы отдельных проверок. Если обязательное доказательство отсутствует, это пробел. Например, для T должны быть подтверждены local-clear и server-end; предоставлен только local-clear pass. Сводка отмечает server-end, даже если пользовательский экран уже показывает выход. Используйте словарь обязательных проверок, чтобы не считать посторонние записи доказательством или препятствием.",
+            "en": "After sign-out, review separate outcomes for every object that must be cleared. A local attachment copy and a session-closure record have different requirements: a non-secret preference may remain while a token must no longer be usable. In the training protocol required_checks lists mandatory checks by object and supplied_results records individual outcomes. A missing mandatory result creates a gap. For T both local-clear and server-end need evidence; only local-clear pass is supplied. Mark server-end even if the screen shows sign-out. Use the mandatory-check dictionary so unrelated records do not count as evidence or blockers."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Резервные копии и окончание сеанса",
+            "en": "Backups and session termination"
+          },
+          "text": {
+            "ru": "Защита хранилища включает не только шифрование содержимого, но и управление доступностью ключей. Ключ — значение, от которого зависит криптографическая операция; пароль пользователя не следует автоматически считать готовым ключом. Платформенные средства хранения позволяют связывать использование ключей с политикой устройства и состоянием аутентификации. Конкретные возможности зависят от устройства и версии ОС. Наличие API защищённого хранения не доказывает, что конкретная запись действительно туда помещена. Это проверяется по документации приложения, классификации данных и результатам согласованных тестов.\n \nРассмотрим приложение дневника, где заметки синхронизируются после входа, а изображения хранятся локально. При выходе из аккаунта необходимо определить судьбу каждой категории. Облачные заметки останутся на сервере для следующего сеанса, но локальный доступ к ним после выхода не должен продолжаться по прежним полномочиям. Производные изображения, файл временного экспорта и очередь несохранённых изменений имеют иные сроки жизни. Их нельзя автоматически удалять одним решением, если это приведёт к потере пользовательской работы; требуется заранее описанный порядок завершения сеанса и обработки подтверждённых и неподтверждённых операций.\n \nРезервное копирование иногда создаёт дополнительную копию данных за пределами непосредственной папки приложения. Поэтому проверяются и исключения из резервирования, и поведение при восстановлении на другом разрешённом устройстве. Допустим, тест показывает восстановление настроек языка и цвета интерфейса, но одновременно восстанавливается истёкший идентификатор сеанса. Первые две записи могут входить в обычную копию, а последняя должна обрабатываться политикой авторизации; нельзя считать её актуальной только потому, что восстановление завершилось успешно. В таблицах практики фиксируйте отдельно место хранения, класс данных, требуемое условие доступа, максимальный срок хранения и проверку после выхода или восстановления. Эти свойства не взаимозаменяемы.",
+            "en": "Storage protection includes not only encryption of content, but also control over the availability of keys. A key is a value used in a cryptographic operation; a user password is not automatically a suitable ready-made key. Platform storage mechanisms can associate key use with device policy and authentication state. Specific features depend on the device and operating system version. The presence of a secure storage API does not prove that a particular record is placed there. Establish this through application documentation, data classification, and agreed test results.\n \nConsider a diary application whose notes synchronize after login while images are stored locally. Signing out requires deciding what happens to each category. Cloud notes remain on the server for another session, but former privileges must not continue to provide local access after sign-out. Derived images, temporary export files, and queues of unsaved changes have different lifetimes. Erasing everything through one decision may destroy a user's work. A session termination policy must specify how acknowledged and unacknowledged operations are handled.\n \nBackup operations sometimes create additional copies outside an application's immediate folder. Review both exclusions from backup and behavior after restoration to a different authorized device. Suppose a test restores the display language and color settings, but it also restores an expired session identifier. The first two records may belong in an ordinary backup, while the last must be governed by authorization policy. Do not consider it current simply because restoration succeeded. In the practice tables record storage location, data class, required access condition, maximum retention period, and verification after sign-out or restoration separately. These properties are not interchangeable."
+          }
+        },
+        {
+          "id": "storage-android-video",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Android Dev Summit 2019: Secure your data — ключи и защита хранения",
+            "en": "Android Dev Summit 2019: Secure your data — encryption and security"
+          },
+          "author": "Android Developers",
+          "language": "en",
+          "videoId": "W3mwSnF1n50",
+          "source": "https://www.youtube.com/watch?v=W3mwSnF1n50"
+        },
+        {
+          "id": "storage-android-video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Историческая лекция объясняет задачи управления ключами и защиты данных на устройстве. Конкретные API 2019 года могут измениться; применимую реализацию проверяйте по действующей документации Android Keystore, приведённой в источниках.",
+            "en": "This historical lecture explains key management and at-rest protection. Specific 2019 APIs may change; verify applicable implementation via the current Android Keystore documentation in resources."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Сделайте каталог из шести учебных объектов: два секрета, два обычных параметра, документ и событие. Укажите получателя, срок, хранение, резервирование, удаление. Проверьте политику на трёх этапах: вход, выход, восстановление из копии. Критерии: ключи и данные различены; все копии учтены; нет секретов в журнале.",
+            "en": "Create a six-object training inventory: two secrets, two ordinary settings, a document and an event. Record recipient, lifetime, storage, backup and deletion. Check three phases: sign-in, sign-out and restore. Criteria: keys distinguished from data, copies accounted for, no secrets in logs."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "mobile-storage-policy-check",
+        "title": {
+          "ru": "Проверка каталога хранения",
+          "en": "Review the storage catalog"
+        },
+        "description": {
+          "ru": "storage_flags(rows) получает список кортежей (id, category, storage, backup, logged), category равна secret либо normal, storage — protected либо plain, последние два значения булевы. Учебная политика: для secret допустим только protected, backup=False, logged=False. Верните отсортированные уникальные ID нарушений. Для normal эта проверка не применяется.",
+          "en": "storage_flags(rows) accepts tuples (id, category, storage, backup, logged), category secret or normal, storage protected or plain, final two booleans. Training policy: secret must use protected, backup=False, logged=False. Return sorted unique IDs of violations. Normal entries are outside this check."
+        },
+        "starter": "def storage_flags(rows):\n    # TODO\n    pass\n",
+        "solution": "def storage_flags(rows):\n    return sorted({id for id, category, storage, backup, logged in rows\n                   if category == 'secret' and (storage != 'protected' or backup or logged)})\n",
+        "hint": {
+          "ru": "Нарушение для secret есть, если хотя бы одно из трёх требований не выполнено.",
+          "en": "A secret violates policy if any of the three requirements fails."
+        },
+        "explanation": {
+          "ru": "Проверка реализует только вымышленную политику каталога; не делает заключений о реальной криптографической реализации.",
+          "en": "The check implements a fictional inventory policy only; it makes no assertion about actual cryptographic implementation."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Защищённый секрет",
+              "en": "Protected secret"
+            },
+            "expression": "storage_flags([('S1','secret','protected',False,False)]) == []"
+          },
+          {
+            "label": {
+              "ru": "Обычное хранилище секрета",
+              "en": "Secret in regular storage"
+            },
+            "expression": "storage_flags([('S2','secret','plain',False,False)]) == ['S2']"
+          },
+          {
+            "label": {
+              "ru": "Резервирование и журналирование",
+              "en": "Backup and logging"
+            },
+            "expression": "storage_flags([('S2','secret','protected',True,False),('S1','secret','protected',False,True)]) == ['S1','S2']"
+          },
+          {
+            "label": {
+              "ru": "Несекретная настройка",
+              "en": "Non-secret preference"
+            },
+            "expression": "storage_flags([('T','normal','plain',True,False)]) == []"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что следует проверять помимо защищённого хранилища секрета?",
+          "en": "What must be checked besides protected secret storage?"
+        },
+        "choices": [
+          {
+            "ru": "Только размер файла",
+            "en": "Only file size"
+          },
+          {
+            "ru": "Копии, журнал, отзыв и удаление",
+            "en": "Copies, logs, revocation and deletion"
+          },
+          {
+            "ru": "Только внешний вид экрана",
+            "en": "Only UI appearance"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Копия секрета вне защищённой области нарушает требования даже при правильном основном хранилище.",
+          "en": "A copy outside the protected area breaches requirements even if the primary storage is correct."
+        }
+      },
+      "transfer": {
+        "id": "mobile-logout-evidence-transfer",
+        "title": {
+          "ru": "Сверка доказательств выхода из учётной записи",
+          "en": "Reconcile sign-out evidence"
+        },
+        "description": {
+          "ru": "logout_evidence(required_checks, supplied_results) получает словарь {object_id: [check_id,...]} и словарь {(object_id, check_id): status}, status равен pass, fail, unknown. В каждом списке check_id уникальны. Верните словарь object_id → отсортированный список обязательных проверок, статус которых не pass или отсутствует; объект без пробелов не включайте. Непредусмотренные проверки игнорируйте. Например, {\"T\":[\"local-clear\",\"server-end\"]}, {(\"T\",\"local-clear\"):\"pass\"} → {\"T\":[\"server-end\"]}.",
+          "en": "logout_evidence(required_checks, supplied_results) receives {object_id: [check_id,...]} and {(object_id, check_id): status}; status is pass, fail or unknown. Check IDs within each list are unique. Return object_id → sorted mandatory check IDs whose status is not pass or absent; omit objects with no gaps. Ignore unlisted checks. Example: {\"T\":[\"local-clear\",\"server-end\"]}, {(\"T\",\"local-clear\"):\"pass\"} → {\"T\":[\"server-end\"]}."
+        },
+        "starter": "def logout_evidence(required_checks, supplied_results):\n    # TODO\n    pass\n",
+        "solution": "def logout_evidence(required_checks, supplied_results):\n    result = {}\n    for obj, required in required_checks.items():\n        missing = sorted(check for check in required if supplied_results.get((obj, check)) != 'pass')\n        if missing:\n            result[obj] = missing\n    return result\n",
+        "hint": {
+          "ru": "Ключ исходов — кортеж из объекта и требования. get для отсутствующей записи возвращает None, которое отличается от pass.",
+          "en": "The result key is an object/check tuple. get for an absent record returns None, which differs from pass."
+        },
+        "explanation": {
+          "ru": "Локальная очистка и серверное завершение требуют независимых подтверждений; отчёт сохраняет пробелы, не придумывая наблюдения.",
+          "en": "Local clearing and server closure require separate evidence; the report retains gaps rather than inventing observations."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Обе проверки подтверждены",
+              "en": "Both checks confirmed"
+            },
+            "expression": "logout_evidence({'T':['clear','end']},{('T','clear'):'pass',('T','end'):'pass'}) == {}"
+          },
+          {
+            "label": {
+              "ru": "Одного доказательства нет",
+              "en": "One item missing"
+            },
+            "expression": "logout_evidence({'T':['clear','end']},{('T','clear'):'pass'}) == {'T':['end']}"
+          },
+          {
+            "label": {
+              "ru": "Неизвестность и несоответствие",
+              "en": "Unknown and mismatch"
+            },
+            "expression": "logout_evidence({'D':['a','b']},{('D','a'):'fail',('D','b'):'unknown'}) == {'D':['a','b']}"
+          },
+          {
+            "label": {
+              "ru": "Непредусмотренный тест не влияет",
+              "en": "Unlisted check ignored"
+            },
+            "expression": "logout_evidence({'A':['clear'],'B':['end']},{('A','clear'):'pass',('A','misc'):'fail',('B','end'):'unknown'}) == {'B':['end']}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "mobile-storage-case",
+        "title": {
+          "ru": "Хранение секретов после выхода",
+          "en": "Secret storage after sign-out"
+        },
+        "brief": {
+          "ru": "Изучите три объекта каталога и отдельный регламент завершения сеанса.",
+          "en": "Review three inventory objects and a separate sign-out policy."
+        },
+        "artifacts": [
+          {
+            "id": "rules",
+            "label": {
+              "ru": "Политика хранения и завершения сеанса",
+              "en": "Storage and sign-out policy"
+            },
+            "content": {
+              "ru": "secret: protected only; no backup; no logs. Sign-out: local-clear AND server-end required. Normal preferences may remain.",
+              "en": "secret: protected only; no backup; no logs. Sign-out: local-clear AND server-end required. Normal preferences may remain."
+            }
+          },
+          {
+            "id": "catalog",
+            "label": {
+              "ru": "Искусственный каталог",
+              "en": "Artificial inventory"
+            },
+            "content": {
+              "ru": "T01 session: secret, protected, backup=false, logged=false\nP02 theme: normal, plain, backup=true, logged=false\nT03 refresh: secret, protected, backup=true, logged=false",
+              "en": "T01 session: secret, protected, backup=false, logged=false\nP02 theme: normal, plain, backup=true, logged=false\nT03 refresh: secret, protected, backup=true, logged=false"
+            }
+          },
+          {
+            "id": "tests",
+            "label": {
+              "ru": "Протокол учебного выхода",
+              "en": "Training sign-out record"
+            },
+            "content": {
+              "ru": "T01 local-clear: pass\nT01 server-end: unknown\nP02 retained: pass",
+              "en": "T01 local-clear: pass\nT01 server-end: unknown\nP02 retained: pass"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "secret",
+            "question": {
+              "ru": "Какая каталожная запись нарушает политику секрета?",
+              "en": "Which inventory record violates secret policy?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "T01",
+                  "en": "T01"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "P02",
+                  "en": "P02"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "T03",
+                  "en": "T03"
+                }
+              }
+            ],
+            "correct": "choice-3",
+            "explanation": {
+              "ru": "T03 включён в обычное резервирование, которое запрещено для secret.",
+              "en": "T03 is included in ordinary backup, excluded by secret policy."
+            }
+          },
+          {
+            "id": "logout",
+            "question": {
+              "ru": "Как оценить завершение сеанса T01?",
+              "en": "How should T01 sign-out be assessed?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Не подтверждено: server-end неизвестен",
+                  "en": "Unconfirmed: server-end unknown"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Полностью пройдено только по local-clear",
+                  "en": "Fully passed from local-clear alone"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Точно нарушено: нет измерения",
+                  "en": "Definite mismatch from missing measurement"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Локальная очистка не доказывает серверное завершение.",
+              "en": "Local clearing does not establish server closure."
+            }
+          },
+          {
+            "id": "normal",
+            "question": {
+              "ru": "Допустимо ли сохранение темы P02 после выхода?",
+              "en": "Can P02 theme remain after sign-out?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Нет, это всегда секрет",
+                  "en": "No, always secret"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, политика позволяет обычные настройки",
+                  "en": "Yes, ordinary preferences may remain"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Политика отсутствует",
+                  "en": "No policy specified"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "P02 относится к обычным настройкам и явно допускается.",
+              "en": "P02 is an ordinary preference explicitly allowed."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mobile-secure-transport",
+      "title": {
+        "ru": "Защищённый обмен и надёжность сетевых решений",
+        "en": "Protected transport and network reliability"
+      },
+      "summary": {
+        "ru": "Проверяйте транспортную защиту, ошибки связи и серверную авторизацию независимо.",
+        "en": "Review transport protection, network errors and server authorization independently."
+      },
+      "minutes": 90,
+      "prerequisites": [
+        "mobile-protected-storage"
+      ],
+      "blocks": [
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Защита транспорта и доверие",
+            "en": "Transport protection and trust"
+          },
+          "text": {
+            "ru": "Сетевой запрос мобильного приложения проходит через инфраструктуру, которой разработчик не управляет. TLS защищает обмен от просмотра и изменения при корректном согласовании и проверке подлинности сервера; HTTPS объединяет HTTP с TLS. Проверка доверия зависит от цепочки сертификатов, имени узла и срока действия сертификата. Используйте стандартный сетевой стек платформы и его правила, не заменяйте проверку подлинности постоянным разрешением всего трафика. Android Network Security Configuration позволяет централизованно описать допустимую транспортную политику, а App Transport Security (ATS) на платформах Apple задаёт требования к соединениям, которые используют соответствующую сетевую инфраструктуру. Обе платформы допускают различные конфигурации и исключения, поэтому проверяйте именно согласованный вариант выпуска.",
+            "en": "A mobile request travels across infrastructure outside the developer’s control. TLS protects communication against observation and tampering when negotiated properly and when server authenticity is verified; HTTPS combines HTTP with TLS. Trust depends on the certificate chain, hostname and validity interval. Use the standard platform networking stack and its rules rather than replacing authentication with permanent acceptance of all traffic. Android Network Security Configuration expresses transport policy centrally, while Apple’s App Transport Security (ATS) sets requirements for connections made through the corresponding networking infrastructure. Both platforms have different configurations and exceptions, so review the actual approved release."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Ошибки и границы ответственности",
+            "en": "Errors and responsibility boundaries"
+          },
+          "text": {
+            "ru": "При ошибке связи приложение должно сохранить состояние, сообщить о проблеме понятным языком и корректно предложить безопасный повтор действия. Не отключайте защиту, если сервер недоступен или сертификат не проходит проверку. Отдельно обрабатывают истечение сессии: TLS может быть полностью корректным, но после окончания срока действия сервер обязанотклонять недопустимые операции. И наоборот, авторизованный пользователь не оправдывает отказ от защиты транспорта. Для платежа или бронирования полезно отличать «действие не выполнено» от «ответ потерян после отправки»; повтор не должен создавать второй заказ. Фиксируйте идентификатор операции и нейтральный класс ошибки. Проверяйте состояние через штатный механизм сервиса, чтобы не принимать ошибку канала за подтверждение операции.",
+            "en": "On connection failure the app should keep state, explain the issue and offer a safe retry. Do not disable protection because a service is offline or certificate verification fails. Handle session expiry separately: TLS can be correct while the service must refuse unauthorized operations after expiry. Conversely, an authorized user does not justify dropping transport protection. For payments or bookings distinguish an action that did not execute from a response lost after submission; a retry must not create another order. Record the operation ID and a neutral error category. Check status through the supported service mechanism rather than treating channel failure as confirmation."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор контрольных результатов",
+            "en": "Review of supplied acceptance results"
+          },
+          "text": {
+            "ru": "Пример: команда передала три строки тестов выпуска. N1 — основной HTTPS-запрос, цепочка и имя проверены, ожидаемый результат achieved. N2 — при неподтверждённом сертификате соединение завершилось отказом, что соответствует требованию. N3 — после истечения сессии защищённое соединение установлено, но результат операции не указан. Последнюю строку нельзя считать успешной серверной проверкой: протокол не содержит решения об авторизации. Отдельно отметим результат accepted у соединения с незащищённым транспортом как несоответствие. Сводка должна сохранять ID, ожидаемый результат, фактический результат и неизвестные обстоятельства. Кандидат на выпуск требует доказательства и положительных, и отрицательных случаев, а не только успешного входа на обычном устройстве.",
+            "en": "Example: a team supplies three release-test rows. N1 is a normal HTTPS request with chain and hostname verified and the expected result achieved. N2 is refusal of a connection with unverified certificate, matching requirements. N3 establishes a protected connection after session expiry, but does not record the operation outcome. The last row cannot be taken as successful server verification: authorization is missing from the record. Mark accepted unprotected transport separately as a nonconformity. A summary should preserve ID, expected outcome, actual outcome and unknown circumstances. A release candidate needs evidence for both positive and negative cases, not merely successful sign-in on an ordinary device."
+          }
+        },
+        {
+          "id": "video-source",
+          "type": "link",
+          "title": {
+            "ru": "Видео Apple WWDC25: Network framework, встроенная поддержка TLS (на сайте автора)",
+            "en": "Apple WWDC25 video: Network framework, built-in TLS support (publisher site)"
+          },
+          "href": "https://developer.apple.com/videos/play/wwdc2025/250/"
+        },
+        {
+          "id": "mobile-network-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В выступлении рассматривается современная сетевая инфраструктура Apple. Для этого урока выделите применение стандартного TLS, ответственность сетевого стека и корректное управление соединением. Сверьте требования ATS в действующей документации; не используйте лекцию как готовую спецификацию всех версий iOS.",
+            "en": "The session discusses modern Apple networking infrastructure. Focus on standard TLS, networking-stack responsibility and correct connection lifecycle. Cross-check ATS requirements in current documentation; the session is not a specification of every iOS version."
+          }
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Новый набор данных: перенос приёма",
+            "en": "New dataset: transferring the technique"
+          },
+          "text": {
+            "ru": "При защитной приёмке сетевых сценариев полезно сравнить полноту протокола, а не только количество удачных строк. Например, для version=3.3 нужны результаты positive (обычный запрос), unverified-cert (отказ от неподтверждённого сервера) и session-expired (обработка истёкшей сессии). Отчёт может содержать лишь два из трёх сценариев. Тогда покрытие равно двум документированным сценариям из трёх независимо от их результата. Неподтверждённое состояние unknown не считается документированным исходом и не увеличивает покрытие. Отдельно считают корректность документированных исходов; она не является частью данного упражнения. Формула для каждой платформы: число уникальных необходимых сценариев с измеренным исходом, делённое на число необходимых. Используйте целые счётчики (наблюдалось, требовалось), чтобы избежать ошибок округления.",
+            "en": "In network acceptance review, assess protocol completeness, not just passing rows. For version 3.3 the expected cases may include positive (normal request), unverified-cert (refuse unverified server) and session-expired. A report may contain only two of three. Coverage is then two documented cases of three regardless of pass/fail outcome. An unknown status does not count as a documented outcome. Correctness of recorded outcomes is a separate metric beyond this exercise. For each platform, count unique required cases with measured outcomes and the number required. Keep integer counters (observed, required) instead of rounding percentages."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Подтверждение доставки и транспортные ошибки",
+            "en": "Acknowledgements and transport failures"
+          },
+          "text": {
+            "ru": "Даже корректно защищённое сетевое соединение не гарантирует успешного выполнения операции приложения. TLS обеспечивает защищённый канал и проверку идентичности сервера в согласованной модели доверия. Ответ о сохранении конкретного документа формирует прикладной сервер. Установление соединения, успешная отправка запроса, получение ответа и подтверждение бизнес-операции — разные этапы. Например, статус успешного соединения не означает, что пользователь получил право скачать документ, а временное отсутствие ответа не доказывает, что сервер ничего не записал.\n \nДля приложения доставки учебных материалов определим четыре искусственные записи: A — соединение установлено, сервер подтвердил загрузку; B — проверка доверия завершилась ошибкой, запрос не выполнен; C — соединение установилось, ответ сервера сообщил об отсутствии полномочий; D — соединение прервалось до подтверждения записи. Запись A свидетельствует об успехе в предоставленном сценарии. B требует диагностики цепочки доверия и параметров среды ответственным разработчиком, а не устранения самой проверки. C относится к правилам прикладной авторизации. D оставляет состояние записи неизвестным и требует согласованного механизма проверки результата.\n \nПоказывать одинаковое сообщение для B, C и D неудобно: пользователю невозможно понять, нужно ли повторить действие позже или обратиться к владельцу аккаунта. Однако и чрезмерно подробные сообщения, содержащие токены, сведения о внутренних компонентах или пользовательские данные, неприемлемы. Технический журнал может использовать ограниченный код категории и идентификатор операции, позволяющий сопоставить события без передачи чувствительного содержимого.\n \nПри разборе практических карточек фиксируйте результат каждого уровня отдельно и указывайте неизвестные факты явно. Сбой TLS нельзя считать доказательством компрометации, а успешный TLS нельзя превращать в свидетельство исправности всей прикладной логики. Такая аккуратность особенно важна, когда доступны только результаты ранее выполненных проверок.",
+            "en": "Even a correctly protected network connection does not guarantee a successful application operation. TLS provides a protected channel and server identity verification under an agreed trust model. An acknowledgement about storing a document is produced by the application server. Establishing a connection, sending a request, receiving a response, and confirming a business operation are distinct stages. A successfully established connection does not grant a user permission to download a document, and temporary absence of an answer does not prove that the server wrote nothing.\n \nFor an educational material delivery app, define four synthetic records: A — connection established and the server acknowledged upload; B — trust verification failed and the request was not completed; C — connection established and the server reported insufficient privileges; D — connection interrupted before acknowledgement of a write. A represents success in the supplied scenario. B requires diagnosis of the trust chain and environment settings by the responsible developer, not removal of verification. C relates to application authorization rules. D leaves the write state unknown and requires an agreed mechanism to check the result.\n \nDisplaying identical messages for B, C, and D prevents a user from deciding whether to retry later or contact the account owner. Conversely, overly detailed errors that include tokens, internal component information, or user data are inappropriate. Technical logs can record restricted category codes and operation identifiers to correlate events without transmitting sensitive content.\n \nIn the practice cards record each layer's outcome separately and represent unknown facts explicitly. A TLS failure does not establish compromise, while successful TLS must not be mistaken for evidence that all application logic works. Such precision is particularly important when reviewing supplied results rather than performing new tests."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте протокол из шести предоставленных тестов: правильный сервер, неподтверждённый сертификат, отказ пользователя, истёкшая сессия, повтор заказа и отсутствие ответа. Для каждого определите ожидаемый результат и независимое доказательство. Не проверяйте сторонние URL. Критерий: неопределённые случаи не отмечаются успешными.",
+            "en": "Design a six-row supplied-test protocol: valid server, unverified certificate, user denial, expired session, repeated booking and missing response. Specify expected outcome and independent evidence per row. Do not test third-party URLs. Uncertain cases must not be marked successful."
+          }
+        },
+        {
+          "id": "mobile-secure-transport-related-lecture-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "**Дополнительная видеолекция: Фундамент TLS и проверка идентичности сервера.** Основная профильная запись доступна по ссылке автора выше; это видео объясняет связанные фундаментальные принципы. После просмотра вернитесь к задаче урока.",
+            "en": "**Supplemental video: TLS fundamentals and server identity.** The specialization lecture is linked to its author above; this video covers the related fundamentals. Return to the lesson task afterwards."
+          }
+        },
+        {
+          "id": "mobile-secure-transport-related-lecture",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        }
+      ],
+      "exercise": {
+        "id": "mobile-transport-acceptance",
+        "title": {
+          "ru": "Сверка защитных результатов",
+          "en": "Reconcile protective test results"
+        },
+        "description": {
+          "ru": "transport_findings(rows) получает (test_id, expected, observed). expected равно allow или deny. observed может быть allow, deny или unknown. Верните словарь mismatch и unknown с отсортированными уникальными ID. Тесты уже предоставлены, никаких сетевых запросов делать не нужно.",
+          "en": "transport_findings receives (test_id, expected, observed). expected is allow or deny. observed is allow, deny or unknown. Return dictionary mismatch and unknown with sorted unique IDs. Results are supplied; do not make network requests."
+        },
+        "starter": "def transport_findings(rows):\n    # TODO\n    pass\n",
+        "solution": "def transport_findings(rows):\n    mismatch, unknown = set(), set()\n    for name, expected, observed in rows:\n        if observed == 'unknown':\n            unknown.add(name)\n        elif observed != expected:\n            mismatch.add(name)\n    return {'mismatch': sorted(mismatch), 'unknown': sorted(unknown)}\n",
+        "hint": {
+          "ru": "Обрабатывайте неизвестное значение до сравнения; неизвестное не равно доказанному нарушению.",
+          "en": "Handle the unknown value before comparison; unknown is not a proven mismatch."
+        },
+        "explanation": {
+          "ru": "Отдельные категории предотвращают ложную уверенность и требуют независимой проверки пропущенного результата.",
+          "en": "Separate categories prevent false confidence and call for independent confirmation of missing evidence."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Оба результата по ожиданию",
+              "en": "Both expected outcomes"
+            },
+            "expression": "transport_findings([('P','allow','allow'),('N','deny','deny')]) == {'mismatch':[],'unknown':[]}"
+          },
+          {
+            "label": {
+              "ru": "Неверное решение",
+              "en": "Incorrect decision"
+            },
+            "expression": "transport_findings([('N','deny','allow')]) == {'mismatch':['N'],'unknown':[]}"
+          },
+          {
+            "label": {
+              "ru": "Нет доказательства",
+              "en": "No evidence"
+            },
+            "expression": "transport_findings([('X','deny','unknown')]) == {'mismatch':[],'unknown':['X']}"
+          },
+          {
+            "label": {
+              "ru": "Смешанный каталог",
+              "en": "Mixed catalog"
+            },
+            "expression": "transport_findings([('Z','allow','unknown'),('A','allow','deny'),('Z','allow','unknown')]) == {'mismatch':['A'],'unknown':['Z']}"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "HTTPS установлен, но сессия истекла. Какое требование остаётся?",
+          "en": "HTTPS is established, but the session expired. What still applies?"
+        },
+        "choices": [
+          {
+            "ru": "Проверка серверных полномочий",
+            "en": "Server-side authorization"
+          },
+          {
+            "ru": "Можно разрешить операцию безусловно",
+            "en": "The operation can be allowed unconditionally"
+          },
+          {
+            "ru": "Не нужно записывать результат",
+            "en": "No need to record the result"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Шифрование канала не устанавливает полномочия на объект.",
+          "en": "Channel encryption does not establish object permissions."
+        }
+      },
+      "transfer": {
+        "id": "mobile-transport-coverage-transfer",
+        "title": {
+          "ru": "Сводка покрытия проверок по платформам",
+          "en": "Summarize platform acceptance coverage"
+        },
+        "description": {
+          "ru": "coverage_by_platform(required, results) получает {platform:[scenario_id,...]} и список троек (platform, scenario_id, outcome). required содержит неповторяющиеся сценарии, outcome равен pass, fail или unknown. Повторные измерения одного сценария допустимы: любое предоставленное pass/fail считается измерением, unknown нет. Верните словарь platform → (число необходимых уникальных сценариев с измерением, число необходимых). Незаявленные сценарии и платформы игнорируйте, платформы с пустым набором включайте как (0,0).",
+          "en": "coverage_by_platform(required, results) takes {platform:[scenario_id,...]} and rows (platform, scenario_id, outcome). Required IDs are unique, outcome is pass, fail or unknown. Repeated measurements are allowed: any provided pass/fail is evidence of measurement; unknown is not. Return platform → (count of unique required cases with a recorded measurement, required count). Ignore unlisted scenarios and platforms, retaining empty required sets as (0,0)."
+        },
+        "starter": "def coverage_by_platform(required, results):\n    # TODO\n    pass\n",
+        "solution": "def coverage_by_platform(required, results):\n    observed = {(platform, scenario) for platform, scenario, status in results if status in ('pass','fail')}\n    return {platform: (sum((platform, s) in observed for s in cases), len(cases)) for platform, cases in required.items()}\n",
+        "hint": {
+          "ru": "Соберите множество пар измеренных сценариев, затем проверяйте принадлежность пары для каждой платформы.",
+          "en": "Collect a set of measured scenario pairs and test pair membership for each platform."
+        },
+        "explanation": {
+          "ru": "Покрытие показывает, какая часть требований измерена. Оно отдельно от результата качества и не означает готовность выпуска.",
+          "en": "Coverage shows the portion of requirements measured. It is separate from quality and does not establish readiness."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Неуспешный измеренный контроль учитывается",
+              "en": "Failed measured control counts"
+            },
+            "expression": "coverage_by_platform({'android':['normal','expired']},[('android','normal','pass'),('android','expired','fail')]) == {'android':(2,2)}"
+          },
+          {
+            "label": {
+              "ru": "Unknown не увеличивает покрытие",
+              "en": "Unknown does not increase coverage"
+            },
+            "expression": "coverage_by_platform({'ios':['tls','session']},[('ios','tls','unknown'),('ios','session','pass')]) == {'ios':(1,2)}"
+          },
+          {
+            "label": {
+              "ru": "Повторы и лишние сценарии",
+              "en": "Duplicates and unrelated cases"
+            },
+            "expression": "coverage_by_platform({'ios':['tls']},[('ios','tls','pass'),('ios','tls','fail'),('ios','extra','pass'),('other','tls','pass')]) == {'ios':(1,1)}"
+          },
+          {
+            "label": {
+              "ru": "Пустые требования и результаты",
+              "en": "Empty requirements and results"
+            },
+            "expression": "coverage_by_platform({'android':[],'ios':['tls']},[]) == {'android':(0,0),'ios':(0,1)}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "mobile-transport-case",
+        "title": {
+          "ru": "Сверка защитных сетевых испытаний",
+          "en": "Review supplied network-protection tests"
+        },
+        "brief": {
+          "ru": "Три записи относятся к вымышленному клиенту; оценивайте только предоставленные итоги.",
+          "en": "Three records concern a fictional client; evaluate supplied outcomes only."
+        },
+        "artifacts": [
+          {
+            "id": "policy",
+            "label": {
+              "ru": "Ожидаемые результаты",
+              "en": "Expected outcomes"
+            },
+            "content": {
+              "ru": "N1 valid server: allow\nN2 unconfirmed server: deny\nN3 expired session: deny\nN4 repeated booking: one booking",
+              "en": "N1 valid server: allow\nN2 unconfirmed server: deny\nN3 expired session: deny\nN4 repeated booking: one booking"
+            }
+          },
+          {
+            "id": "observed",
+            "label": {
+              "ru": "Предоставленный протокол",
+              "en": "Supplied results"
+            },
+            "content": {
+              "ru": "N1 allow\nN2 deny\nN3 unknown\nN4 two bookings",
+              "en": "N1 allow\nN2 deny\nN3 unknown\nN4 two bookings"
+            }
+          },
+          {
+            "id": "build",
+            "label": {
+              "ru": "Контекст сборки",
+              "en": "Build context"
+            },
+            "content": {
+              "ru": "version=4.1\ntransport and server authorization are independent control categories",
+              "en": "version=4.1\ntransport and server authorization are independent control categories"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "positive",
+            "question": {
+              "ru": "Какая пара защитных проверок имеет совпадающие результаты?",
+              "en": "Which pair matches expectations?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "N1 и N2",
+                  "en": "N1 and N2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "N3 и N4",
+                  "en": "N3 and N4"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "N2 и N4",
+                  "en": "N2 and N4"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Первый результат разрешён, второй отклонён как требуется.",
+              "en": "First allowed and second denied as required."
+            }
+          },
+          {
+            "id": "server",
+            "question": {
+              "ru": "Что означает N3?",
+              "en": "What does N3 mean?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Сессия точно завершена",
+                  "en": "Session closure definitely confirmed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Сессия точно действует",
+                  "en": "Session definitely active"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Серверное решение неизвестно",
+                  "en": "Server-side decision unknown"
+                }
+              }
+            ],
+            "correct": "choice-3",
+            "explanation": {
+              "ru": "У протокола нет измеренного исхода операции.",
+              "en": "The protocol contains no recorded outcome."
+            }
+          },
+          {
+            "id": "retry",
+            "question": {
+              "ru": "Какой факт необходимо передать владельцу процесса?",
+              "en": "Which fact needs process-owner review?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "N4 создаёт две записи, требуется контроль повторной операции",
+                  "en": "N4 creates two records; repetition control requires review"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "N2 не соответствует политике",
+                  "en": "N2 fails policy"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "N1 неизвестен",
+                  "en": "N1 unknown"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Для N4 ожидается один заказ, предоставленный результат — два.",
+              "en": "N4 expects one booking but observes two."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "mobile-release-assurance",
+      "title": {
+        "ru": "Проверка релиза и отчёт о рисках",
+        "en": "Release assurance and risk reporting"
+      },
+      "summary": {
+        "ru": "Соберите результаты защитной приёмки и определите готовность приложения.",
+        "en": "Combine defensive acceptance evidence and determine release readiness."
+      },
+      "minutes": 105,
+      "prerequisites": [
+        "mobile-secure-transport"
+      ],
+      "blocks": [
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "От требования к доказательству",
+            "en": "From requirement to evidence"
+          },
+          "text": {
+            "ru": "Защитная приёмка мобильного приложения начинается с перечня обязательных требований, ответственных и конкретной версии сборки. Результат проверки из предыдущего выпуска нельзя безусловно переносить на новый: могли измениться зависимости, права, целевые версии системы или способ обработки данных. Для каждого требования подготовьте положительный сценарий, отрицательный сценарий и способ фиксирования результата. Проверяются и функциональные последствия исправления: например, после удаления ненужного разрешения основная функция не теряет работоспособность. Результат «passed» относится к одному утверждению, а не означает, что приложение безопасно в целом. Если данных недостаточно, фиксируется «unknown» с владельцем и планом получения доказательств. Приёмка опирается на явно заданные правила допуска, согласованные до начала оценки.",
+            "en": "Defensive acceptance begins with mandatory requirements, owners and a specific build version. Evidence from an earlier release cannot automatically be reused: dependencies, grants, target OS and data handling may have changed. Prepare a positive case, a negative case and evidence method for each requirement. Check functional consequences of remediation, such as preserved core functionality after removing an unnecessary permission. A passed result refers to one assertion, not to the overall safety of the app. Missing evidence produces an unknown status with an owner and collection plan. Acceptance relies on explicit release criteria agreed before evaluation."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Зависимости и приватность",
+            "en": "Dependencies and privacy"
+          },
+          "text": {
+            "ru": "Мобильное приложение может включать сторонние библиотеки. Их поставщик, версия, назначение, лицензия и обрабатываемые данные должны быть отражены в реестре компонентов. Подписанные пакеты и проверка происхождения дают дополнительное подтверждение, но не заменяют анализ поведения и необходимых разрешений. Перед обновлением библиотеки сравнивают разрешения, сетевые назначения и изменение конфигурации с предыдущей версией. Политика приватности описывает фактическое поведение; декларация, которую заполнила команда, не является самостоятельным доказательством отсутствия передачи данных. Не храните в отчёте реальные токены, пользовательские документы или полные записи личных данных. Сохраняйте минимальные идентификаторы и результаты контролей; для разработки используйте вымышленные данные и предоставленные отчёты.",
+            "en": "A mobile app may include third-party libraries. Their provider, version, purpose, license and processed data belong in a component inventory. Signed packages and provenance checks provide additional confidence but do not replace behavioral and permission review. Before a library update compare grants, network destinations and configuration against the previous version. A privacy policy describes actual behavior; a declaration filled in by the team is not itself proof that no transmission occurs. Do not put real tokens, personal documents or full private data into an acceptance report. Keep minimal identifiers and control outcomes; for development use fictional data and provided reports."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Решение о готовности",
+            "en": "Release decision"
+          },
+          "text": {
+            "ru": "Учебный исход: контроль S1 защищённого хранения имеет статус pass, обязательный контроль S2 выхода из сессии имеет fail, контроль S3 диагностических данных не проверен и имеет unknown, необязательный показатель S4 оформления находится на стадии проверки. Команда не должна объявить выпуск готовым, пока обязательные S2 и S3 не удовлетворены. Итог оформляется как решение: «не готов», список препятствий, владелец исправления, срок повторной проверки и ожидаемое доказательство. Если препятствия сняты, итог пересчитывается на новых результатах, сохраняя историю изменений. Принцип особенно важен, когда внешне приложение выглядит полностью работоспособным: успешный экран входа не показывает отсутствие проблем с отзывом сессии. В завершение связывают требования, тесты и итоговое решение в одной таблице.",
+            "en": "Training outcome: S1 protected storage passed, mandatory S2 session termination failed, mandatory S3 diagnostics remains unknown, and optional S4 presentation is under review. The team should not declare the build ready until mandatory S2 and S3 are satisfied. Record a not-ready decision, blockers, responsible owner, retest deadline and required evidence. When blockers are resolved, recalculate with new outcomes while preserving change history. This matters especially when the app appears fully functional: a working sign-in screen does not demonstrate session revocation. Finish by linking requirements, tests and resulting decisions in one table."
+          }
+        },
+        {
+          "id": "video-source",
+          "type": "link",
+          "title": {
+            "ru": "Видео Apple WWDC25: приватность на всём цикле разработки",
+            "en": "Apple WWDC25 video: Integrate privacy into your development process"
+          },
+          "href": "https://developer.apple.com/videos/play/wwdc2025/246/"
+        },
+        {
+          "id": "transfer-theory",
+          "type": "theory",
+          "heading": {
+            "ru": "Новый набор данных: перенос приёма",
+            "en": "New dataset: transferring the technique"
+          },
+          "text": {
+            "ru": "Сопоставление результатов между выпусками должно сохранять версию и различия статусов. Пусть обязательный контроль A1 в версии 3.2 прошёл, в версии 3.3 не пройден: это подтверждённая регрессия по предоставленному протоколу. Для другого контроля в новой сборке результат unknown: он теряет подтверждение, но это не равнозначно регрессии. Если новый ID впервые появился в протоколе, предыдущего результата нет, поэтому его можно учитывать в общей приёмке отдельно. В данном упражнении сравниваем только прежние успешные контроли. Для них формируем списки lost-confirmation и regression, не смешивая unknown с установленным fail. Такой отчёт показывает команде, зачем нужно исследовать новую сборку даже при наличии старых успешных результатов.",
+            "en": "Comparing outcomes across releases requires preserving build version and status differences. Suppose mandatory control A1 passed in 3.2 but failed in 3.3: this is a confirmed regression in the supplied protocol. If the new result is unknown, confirmation is lost but this is not equivalent to regression. A newly introduced ID has no earlier result and belongs separately in overall acceptance. In this exercise compare only controls that formerly passed. Classify them into lost-confirmation and regression without conflating unknown and fail. Such a report shows why the new build needs review despite earlier successful evidence."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Матрица поддерживаемых устройств и свидетельства выпуска",
+            "en": "Supported device matrix and release evidence"
+          },
+          "text": {
+            "ru": "Версия мобильного приложения характеризуется не одним названием, видимым пользователю. Артефакт связан с номером сборки, конфигурацией продукта, используемыми версиями библиотек и параметрами выпуска. Две сборки с одинаковым маркетинговым названием могут вести себя по-разному, например при работе на старой версии системы или с разными настройками синхронизации. Поэтому свидетельство о результате должно однозначно указывать сборку и тестовую среду. Скриншот успешного запуска без этих сведений недостаточен для принятия релиза.\n \nПредположим, команда поддерживает Android двух поколений и iOS двух поколений. Она проверила новую сборку на всех четырёх вариантах, но сценарий восстановления из резервной копии исполнила только на одном Android. Проверка функциональности входа на остальных устройствах не заменяет проверку восстановления. Запись о покрытии должна показывать отдельно конкретную комбинацию среды, сценария и результата, в том числе состояние «не проверено». Если обнаруженное отличие относится только к устаревшему устройству, сначала выясняют, входит ли оно в заявленный диапазон поддержки. Устройство вне диапазона может оказаться важным для будущего продукта, но не должно автоматически блокировать текущую поставку без такого требования.\n \nЕщё один независимый источник — описание обработки данных в интерфейсе и в магазине приложений. Если в новой версии появилась функция отправки диагностического отчёта, необходимо уточнить фактический состав отчёта, получателя и срок хранения. Ранее подготовленное описание может стать неполным даже при отсутствии функциональной ошибки. Команда согласует изменение документации вместе с выпуском, а не после появления жалоб. Решение о готовности полезно формулировать как набор воспроизводимых условий: идентификатор сборки, обязательные сценарии, закрытые изменения, ответственный за исключение и срок проверки. В практическом разборе отличайте исправленный дефект от подтверждения исправления в актуальном артефакте.",
+            "en": "A mobile application version is more than the name displayed to the user. An artifact is associated with its build number, product configuration, library versions, and release settings. Two builds with the same marketing name may behave differently, for instance on older operating systems or with different synchronization settings. Evidence of a result must identify the build and test environment unambiguously. A screenshot showing successful startup is insufficient for release acceptance if those details are absent.\n \nSuppose a team supports two generations of Android and two of iOS. It has tested the new build on all four combinations, but executed backup restoration on only one Android environment. Successful login tests on other devices do not replace restoration tests. The coverage record must specify each environment, scenario, and result, including an explicit not tested state. If a difference affects only an older device, determine whether it is included in the declared support range. An unsupported device may be important to a future product but need not automatically block the current release without a corresponding requirement.\n \nA separate source of evidence is the description of data handling in the interface and application store. If a new version introduces diagnostic reporting, identify the report's actual contents, recipient, and retention period. An earlier description may become incomplete even in the absence of a functional defect. Coordinate documentation updates with release rather than waiting for complaints. Express release readiness as reproducible conditions: build identifier, mandatory scenarios, resolved changes, owner of any exception, and review deadline. In the practical review distinguish a defect marked fixed from evidence that it has been corrected in the current artifact."
+          }
+        },
+        {
+          "id": "release-android-video",
+          "type": "youtube-lecture",
+          "title": {
+            "ru": "Google Play: Introducing the new Data safety section (2021)",
+            "en": "Introducing the new Data safety section in Google Play (2021)"
+          },
+          "author": "Android Developers",
+          "language": "en",
+          "videoId": "Pka-kuFq80A",
+          "source": "https://www.youtube.com/watch?v=Pka-kuFq80A"
+        },
+        {
+          "id": "release-android-video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обзор объясняет назначение декларации Data safety. Правила публикации меняются, поэтому используйте его как контекст, а не как действующее регуляторное требование. Декларация не является доказательством успешной приёмки.",
+            "en": "The overview explains the purpose of the Data safety declaration. Publishing rules evolve, so use it as context rather than a current regulatory requirement. A declaration is not evidence of acceptance."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте акт защитной приёмки вымышленной сборки из восьми контролей. Для каждого напишите требование, проверенную версию, источник доказательства, статус и ответственного. Обязательные неизвестные результаты не допускают выпуск. Критерии: есть положительные и отрицательные случаи; отчёт не содержит секретов; решение следует из таблицы.",
+            "en": "Prepare an eight-control defensive acceptance record for a fictional build. For each include requirement, build version, evidence source, status and owner. Mandatory unknowns block release. Criteria: positive and negative cases, no secrets in report, decision follows the ledger."
+          }
+        }
+      ],
+      "exercise": {
+        "id": "mobile-release-evidence",
+        "title": {
+          "ru": "Решение о выпуске по реестру контролей",
+          "en": "Decide release readiness from the control ledger"
+        },
+        "description": {
+          "ru": "release_blockers(rows) получает список троек (control_id, mandatory, status), где status — pass, fail, unknown. Верните отсортированные уникальные ID всех обязательных контролей, статус которых не pass. Для учебной функции входные строки описывают одну актуальную сборку.",
+          "en": "release_blockers(rows) accepts triples (control_id, mandatory, status), where status is pass, fail, unknown. Return sorted unique IDs of mandatory controls whose status is not pass. Inputs describe one current training build."
+        },
+        "starter": "def release_blockers(rows):\n    # TODO\n    pass\n",
+        "solution": "def release_blockers(rows):\n    return sorted({identifier for identifier, mandatory, status in rows if mandatory and status != 'pass'})\n",
+        "hint": {
+          "ru": "Сначала учитывайте обязательность, затем проверяйте статус.",
+          "en": "Check mandatory status first, then the result."
+        },
+        "explanation": {
+          "ru": "Неизвестный исход обязательного контроля блокирует учебный выпуск, но не равен доказанной уязвимости.",
+          "en": "Unknown mandatory evidence blocks the training release but is not a proven vulnerability."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Все обязательные пройдены",
+              "en": "All mandatory controls pass"
+            },
+            "expression": "release_blockers([('A',True,'pass'),('B',False,'fail')]) == []"
+          },
+          {
+            "label": {
+              "ru": "Обязательный отказ",
+              "en": "Mandatory failure"
+            },
+            "expression": "release_blockers([('A',True,'fail')]) == ['A']"
+          },
+          {
+            "label": {
+              "ru": "Обязательный неизвестен",
+              "en": "Mandatory unknown"
+            },
+            "expression": "release_blockers([('B',True,'unknown')]) == ['B']"
+          },
+          {
+            "label": {
+              "ru": "Смешанный каталог",
+              "en": "Mixed control ledger"
+            },
+            "expression": "release_blockers([('B',True,'fail'),('A',True,'unknown'),('B',True,'fail'),('C',False,'unknown')]) == ['A','B']"
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Обязательный контроль не имеет предоставленного результата. Как описать вывод?",
+          "en": "A mandatory control has no supplied result. How should it be described?"
+        },
+        "choices": [
+          {
+            "ru": "Пройден",
+            "en": "Passed"
+          },
+          {
+            "ru": "Уязвимость доказана",
+            "en": "Vulnerability proven"
+          },
+          {
+            "ru": "Неизвестно; выпуск не готов по заданной политике",
+            "en": "Unknown; release is not ready under the stated policy"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "ru": "Это честное решение по критериям проекта, без ложного утверждения о фактической уязвимости.",
+          "en": "This is an honest decision under project criteria without falsely asserting a vulnerability."
+        }
+      },
+      "transfer": {
+        "id": "mobile-release-regression-transfer",
+        "title": {
+          "ru": "Сравнение контрольных результатов двух сборок",
+          "en": "Compare two builds’ control outcomes"
+        },
+        "description": {
+          "ru": "compare_builds(previous, current) получает два словаря control_id → status (pass/fail/unknown). Рассматривайте только ранее прошедшие контроли. Если current равен fail, добавьте ID в regression; если запись отсутствует или current=unknown — в lost. Если pass, не добавляйте. Верните {\"regression\": sorted IDs, \"lost\": sorted IDs}. Новые контроли и старые fail/unknown не входят в эту сводку. Пример: {\"A\":\"pass\",\"B\":\"pass\"}, {\"A\":\"fail\"} → {\"regression\":[\"A\"],\"lost\":[\"B\"]}.",
+          "en": "compare_builds(previous, current) takes two control_id → status dictionaries (pass/fail/unknown). Consider previously passing controls only. If current is fail, add the ID to regression; if absent or unknown, add to lost; if pass, omit. Return {\"regression\": sorted IDs, \"lost\": sorted IDs}. New controls and previous fail/unknown are outside this comparison. Example: {\"A\":\"pass\",\"B\":\"pass\"}, {\"A\":\"fail\"} → {\"regression\":[\"A\"],\"lost\":[\"B\"]}."
+        },
+        "starter": "def compare_builds(previous, current):\n    # TODO\n    pass\n",
+        "solution": "def compare_builds(previous, current):\n    regression, lost = [], []\n    for control, prior in previous.items():\n        if prior != 'pass':\n            continue\n        now = current.get(control)\n        if now == 'fail':\n            regression.append(control)\n        elif now is None or now == 'unknown':\n            lost.append(control)\n    return {'regression': sorted(regression), 'lost': sorted(lost)}\n",
+        "hint": {
+          "ru": "Сначала отберите previous=pass; для каждого используйте current.get и различайте fail и отсутствие значения.",
+          "en": "Filter previous=pass first; use current.get for each and distinguish fail from missing."
+        },
+        "explanation": {
+          "ru": "Регрессия по подтверждённому результату и потеря подтверждения требуют разных формулировок и повторной проверки для текущей сборки.",
+          "en": "A measured regression and lost confirmation require different wording and current-build retesting."
+        },
+        "checks": [
+          {
+            "label": {
+              "ru": "Подтверждённая регрессия",
+              "en": "Confirmed regression"
+            },
+            "expression": "compare_builds({'A':'pass'},{'A':'fail'}) == {'regression':['A'],'lost':[]}"
+          },
+          {
+            "label": {
+              "ru": "Нет подтверждения или результат неизвестен",
+              "en": "Missing or unknown current result"
+            },
+            "expression": "compare_builds({'B':'pass','A':'pass'},{'B':'unknown'}) == {'regression':[],'lost':['A','B']}"
+          },
+          {
+            "label": {
+              "ru": "Новые и уже не пройденные вне сравнения",
+              "en": "New and previously nonpassing controls excluded"
+            },
+            "expression": "compare_builds({'C':'unknown','A':'fail'},{'A':'fail','C':'fail','D':'fail'}) == {'regression':[],'lost':[]}"
+          },
+          {
+            "label": {
+              "ru": "Смешанный набор версий",
+              "en": "Mixed version outcomes"
+            },
+            "expression": "compare_builds({'Z':'pass','B':'pass','A':'pass'},{'Z':'pass','B':'unknown','A':'fail'}) == {'regression':['A'],'lost':['B']}"
+          }
+        ]
+      },
+      "casePractice": {
+        "id": "mobile-release-case",
+        "title": {
+          "ru": "Проверка повторного релиза",
+          "en": "Review a subsequent release"
+        },
+        "brief": {
+          "ru": "Рассмотрите критерии допуска и два протокола сборок. Сделайте ограниченный вывод только по данным таблиц.",
+          "en": "Inspect release rules and two build records; restrict conclusions to supplied data."
+        },
+        "artifacts": [
+          {
+            "id": "release-rules",
+            "label": {
+              "ru": "Критерии выпуска",
+              "en": "Release criteria"
+            },
+            "content": {
+              "ru": "mandatory R1, R2, R3; optional R4. Mandatory fail or unknown blocks readiness.",
+              "en": "mandatory R1, R2, R3; optional R4. Mandatory fail or unknown blocks readiness."
+            }
+          },
+          {
+            "id": "old",
+            "label": {
+              "ru": "Версия 4.0",
+              "en": "Build 4.0"
+            },
+            "content": {
+              "ru": "R1 pass\nR2 pass\nR3 pass\nR4 unknown",
+              "en": "R1 pass\nR2 pass\nR3 pass\nR4 unknown"
+            }
+          },
+          {
+            "id": "current",
+            "label": {
+              "ru": "Версия 4.1",
+              "en": "Build 4.1"
+            },
+            "content": {
+              "ru": "R1 pass\nR2 fail\nR3 unknown\nR4 fail",
+              "en": "R1 pass\nR2 fail\nR3 unknown\nR4 fail"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "regression",
+            "question": {
+              "ru": "Какой контроль имеет подтверждённый переход от pass к fail?",
+              "en": "Which control has a confirmed transition from pass to fail?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "R3",
+                  "en": "R3"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "R2",
+                  "en": "R2"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "R4",
+                  "en": "R4"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "R2 имел pass в 4.0 и fail в 4.1.",
+              "en": "R2 passed 4.0 and failed 4.1."
+            }
+          },
+          {
+            "id": "lost",
+            "question": {
+              "ru": "Что правильно сказать о R3?",
+              "en": "Which statement about R3 is accurate?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Пройден в текущем релизе",
+                  "en": "Passed current release"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Подтверждён fail",
+                  "en": "Confirmed failure"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Подтверждение в 4.1 отсутствует",
+                  "en": "Confirmation absent in 4.1"
+                }
+              }
+            ],
+            "correct": "choice-3",
+            "explanation": {
+              "ru": "Unknown не доказывает fail или pass.",
+              "en": "Unknown proves neither pass nor fail."
+            }
+          },
+          {
+            "id": "decision",
+            "question": {
+              "ru": "Готова ли сборка 4.1 по критериям?",
+              "en": "Is 4.1 ready under supplied rules?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, R1 успешен",
+                  "en": "Yes, R1 passed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Нет, R2 и R3 блокируют",
+                  "en": "No, R2 and R3 block"
+                }
+              },
+              {
+                "id": "choice-3",
+                "label": {
+                  "ru": "Нет, блокирует только R4",
+                  "en": "No, only R4 blocks"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "R2 обязательный fail, R3 обязательный unknown. R4 необязателен.",
+              "en": "R2 mandatory fail, R3 mandatory unknown. R4 is optional."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "project": {
+    "id": "mobile-release-project",
+    "title": {
+      "ru": "Защитная приёмка приложения «Учебный журнал»",
+      "en": "Defensive acceptance of Training Diary"
+    },
+    "summary": {
+      "ru": "Подготовьте пакет решений по безопасной архитектуре, хранению, разрешениям и выпуску.",
+      "en": "Prepare an assurance package covering architecture, storage, permissions and release."
+    },
+    "steps": [
+      {
+        "ru": "Нарисуйте карту шести потоков данных со всеми получателями, включая диагностическую службу.",
+        "en": "Draw six data flows with all recipients, including diagnostics."
+      },
+      {
+        "ru": "Сопоставьте права camera и mic с действиями, а contacts отметьте для пересмотра.",
+        "en": "Map camera and mic to user actions and mark contacts for review."
+      },
+      {
+        "ru": "Создайте каталог секретов, копий и журналирования.",
+        "en": "Create a catalog of secrets, copies and logging."
+      },
+      {
+        "ru": "Постройте сводку контрольных результатов релиза, выделите неизвестные и владельцев исправлений.",
+        "en": "Summarize release evidence, including unknowns and remediation owners."
+      },
+      {
+        "ru": "Выполните автоматическую проверку контрольных критериев.",
+        "en": "Run automated checks against acceptance criteria."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Вымышленное приложение для Android и iOS хранит тему, токен входа и одно пользовательское вложение; камеру и микрофон используют при выборе функции, contacts не востребован. Запросы к сервису защищены, но контроль завершения сессии не пройден. Отчёт диагностики не проверен. Подтверждены штатный вход, корректный отказ в доступе к камере и защищённое размещение токена. Все сведения искусственные; внешних подключений нет.",
+        "en": "A fictional Android/iOS app stores theme, sign-in token and one user attachment. Camera and microphone are used by explicit features; contacts is unrelated. Service requests are protected but session-termination control failed. Diagnostic controls remain unverified. Normal sign-in, camera denial and protected token placement are confirmed. All data are artificial with no external connections."
+      },
+      "deliverables": {
+        "ru": "Схема шести потоков, матрица четырёх функций и отказов, каталог хранения и удаления, реестр минимум восьми контролей, итоговое решение о выпуске и исправления с владельцами. Отдельная запись объясняет, какие выводы нельзя доказать предоставленными данными.",
+        "en": "Six-flow diagram, four-feature permission/denial matrix, storage and deletion inventory, at least eight controls, release decision and remediation owners. Separately describe conclusions not established by the supplied records."
+      },
+      "criteria": {
+        "ru": "Выделены лишнее разрешение contacts, незавершённый обязательный контроль сессии и неизвестный контроль диагностики. Ни одна неизвестная запись не объявлена пройденной. Результат автоматической проверки совпадает с журналом, отчёт не содержит секретов, функциональный повторный тест назначен конкретному владельцу.",
+        "en": "Extra contacts grant, failed mandatory session control and unknown diagnostics control identified. No unknown marked passed. Automated results agree with ledger, no secrets in the report, functional retest assigned."
+      },
+      "lessons": [
+        "mobile-permission-review",
+        "mobile-protected-storage",
+        "mobile-secure-transport",
+        "mobile-release-assurance"
+      ]
+    },
+    "exercise": {
+      "id": "mobile-capstone-acceptance",
+      "title": {
+        "ru": "Проверка сводки релиза",
+        "en": "Verify release summary"
+      },
+      "description": {
+        "ru": "summarize_release(rows) получает записи (id, mandatory, result) с неповторяющимися идентификаторами, result равен pass/fail/unknown. Верните словарь ready (логическое значение готовности), blocked (отсортированные ID обязательных fail/unknown) и unknown (все отсортированные ID неизвестных контролей).",
+        "en": "summarize_release receives (id, mandatory, result) with unique IDs and pass/fail/unknown result. Return ready boolean, blocked sorted mandatory fail/unknown IDs and unknown sorted IDs of all unknown controls."
+      },
+      "starter": "def summarize_release(rows):\n    # TODO\n    pass\n",
+      "solution": "def summarize_release(rows):\n    blocked = sorted(i for i, m, r in rows if m and r != 'pass')\n    unknown = sorted(i for i, m, r in rows if r == 'unknown')\n    return {'ready': not blocked, 'blocked': blocked, 'unknown': unknown}\n",
+      "hint": {
+        "ru": "Составьте два независимых списка; готовность вычислите по пустому списку обязательных блокировок.",
+        "en": "Build two independent lists; derive readiness from an empty mandatory blocker list."
+      },
+      "explanation": {
+        "ru": "В автоматической выжимке сохраняется различие между неизвестным контролем и неподтверждённой готовностью.",
+        "en": "The summary preserves the distinction between unknown controls and unconfirmed release readiness."
+      },
+      "checks": [
+        {
+          "label": {
+            "ru": "Обязательный отказ и неизвестный",
+            "en": "Mandatory failure and unknown"
+          },
+          "expression": "summarize_release([('S2',True,'fail'),('S1',True,'pass'),('S3',True,'unknown')]) == {'ready':False,'blocked':['S2','S3'],'unknown':['S3']}"
+        },
+        {
+          "label": {
+            "ru": "Необязательный неизвестный",
+            "en": "Optional unknown"
+          },
+          "expression": "summarize_release([('X',False,'unknown'),('Y',True,'pass')]) == {'ready':True,'blocked':[],'unknown':['X']}"
+        },
+        {
+          "label": {
+            "ru": "Все доказательства положительные",
+            "en": "All supplied controls pass"
+          },
+          "expression": "summarize_release([('A',True,'pass'),('B',False,'pass')]) == {'ready':True,'blocked':[],'unknown':[]}"
+        },
+        {
+          "label": {
+            "ru": "Необязательный отказ вне блокировки",
+            "en": "Optional failure does not block"
+          },
+          "expression": "summarize_release([('X',False,'fail')]) == {'ready':True,'blocked':[],'unknown':[]}"
+        }
+      ]
+    }
+  }
+}

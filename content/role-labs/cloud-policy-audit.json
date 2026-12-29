@@ -1,0 +1,198 @@
+{
+  "id": "cloud-policy-audit",
+  "role": "cloud-security",
+  "title": {
+    "ru": "Проверка облачных границ доступа",
+    "en": "Cloud access boundary review"
+  },
+  "brief": {
+    "ru": "При обновлении облачного проекта ревьюер получает экспорт IAM и хранения. Определите несоответствие принципу минимальных прав и исключите изменение, которое нарушит штатные операции.",
+    "en": "A reviewer receives cloud IAM and storage exports before a change. Identify least-privilege violations and avoid changes that disrupt intended operations."
+  },
+  "minutes": 55,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "inventory",
+      "label": {
+        "ru": "Активы",
+        "en": "Assets"
+      },
+      "content": "STORE-A private reports\nSTORE-B public docs\nSVC-1 upload reports\nSVC-2 publish docs"
+    },
+    {
+      "id": "E02",
+      "kind": "contract",
+      "label": {
+        "ru": "Требования",
+        "en": "Requirements"
+      },
+      "content": "C1 SVC-1 write STORE-A only\nC2 SVC-2 write STORE-B only\nC3 STORE-A public access denied\nC4 STORE-B public read allowed"
+    },
+    {
+      "id": "E03",
+      "kind": "iam",
+      "label": {
+        "ru": "Экспорт IAM",
+        "en": "IAM export"
+      },
+      "content": "G1 SVC-1 WRITE STORE-A\nG2 SVC-1 READ ALL-STORES\nG3 SVC-2 WRITE STORE-B"
+    },
+    {
+      "id": "E04",
+      "kind": "storage",
+      "label": {
+        "ru": "Политики хранения",
+        "en": "Storage policies"
+      },
+      "content": "STORE-A publicRead=false\nSTORE-B publicRead=true"
+    },
+    {
+      "id": "E05",
+      "kind": "audit",
+      "label": {
+        "ru": "Аудит использования",
+        "en": "Usage audit"
+      },
+      "content": "SVC-1 successful write STORE-A (weekly); no read requirement; SVC-2 writes STORE-B"
+    },
+    {
+      "id": "E06",
+      "kind": "change",
+      "label": {
+        "ru": "Варианты правок",
+        "en": "Change proposals"
+      },
+      "content": "P1 remove G2 only\nP2 remove G1 and G2\nP3 publicRead=false on STORE-B"
+    },
+    {
+      "id": "E07",
+      "kind": "owner",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "IAM CLOUD-1; reports APP-4; docs DOC-6"
+    },
+    {
+      "id": "E08",
+      "kind": "tests",
+      "label": {
+        "ru": "Приёмка",
+        "en": "Acceptance"
+      },
+      "content": "SVC-1 write A allowed, read A/B denied; SVC-2 write B allowed; public read A denied, B allowed"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Права",
+        "en": "Permissions"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID лишнего предоставленного разрешения.",
+            "en": "Enter the ID of the unnecessary grant."
+          },
+          "expected": "G2",
+          "feedback": {
+            "ru": "Сервису не требуется чтение всех хранилищ.",
+            "en": "The service does not require reading every store."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите записи, содержащие контракт и фактические IAM-права. Укажите ровно 2 ID.",
+            "en": "Identify artifacts with the contract and actual IAM grants. Enter exactly 2 IDs."
+          },
+          "expected": "E02,E03",
+          "feedback": {
+            "ru": "Сравните назначение сервиса и экспорт разрешений.",
+            "en": "Compare service responsibilities and grant export."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Исправление",
+        "en": "Remediation"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID правки, удаляющей лишнее разрешение без нарушения контракта.",
+            "en": "Enter the change ID that removes overprivilege without breaking the contract."
+          },
+          "expected": "P1",
+          "feedback": {
+            "ru": "Не удаляйте необходимую запись и не закрывайте публичную документацию.",
+            "en": "Preserve required write access and public documentation."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите владельца облачной политики IAM.",
+            "en": "Enter the cloud IAM policy owner."
+          },
+          "expected": "CLOUD-1",
+          "feedback": {
+            "ru": "В реестре указан отдельный владелец IAM.",
+            "en": "The register identifies a distinct IAM owner."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Контроль",
+        "en": "Verification"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько операций WRITE по требованиям должны оставаться разрешёнными?",
+            "en": "How many WRITE operations must remain allowed under requirements?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "Оба сервиса должны писать в собственное хранилище.",
+            "en": "Both services must retain writes to their own store."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID частного хранилища, чей публичный доступ должен оставаться закрытым.",
+            "en": "Enter the private store ID that must remain inaccessible publicly."
+          },
+          "expected": "STORE-A",
+          "feedback": {
+            "ru": "Отчёты не являются публичными документами.",
+            "en": "Reports are not public documentation."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Составьте минимальный план корректировки, владельца, положительные и отрицательные проверки доступа и условия отката.",
+    "en": "Create a minimal remediation plan, owner, positive and negative access checks and rollback conditions."
+  }
+}

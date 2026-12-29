@@ -1,0 +1,326 @@
+{
+  "recovery-objectives": [
+    {
+      "title": {
+        "ru": "Выбор подтверждённой точки",
+        "en": "Choose a verified recovery point"
+      },
+      "brief": {
+        "ru": "Сбой на минуте 180. Точки P1=142 PASS, P2=161 PASS, P3=174 UNKNOWN, P4=177 FAIL. RPO ≤ 20 минут. Выбирать только подтверждённые точки, предшествующие сбою.",
+        "en": "Incident at minute 180. Points P1=142 PASS, P2=161 PASS, P3=174 UNKNOWN, P4=177 FAIL. RPO ≤20 minutes. Choose verified points preceding the event."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID последней подтверждённой точки.",
+            "en": "ID of latest verified point."
+          },
+          "expected": "P2",
+          "explanation": {
+            "ru": "161 — самая поздняя подтверждённая; 174/177 не подходят.",
+            "en": "161 is latest verified; 174/177 ineligible."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Вычислите потерю по времени (минуты).",
+            "en": "Compute time-based loss in minutes."
+          },
+          "expected": "19",
+          "explanation": {
+            "ru": "180−161=19, цель выполнена.",
+            "en": "180−161=19, objective met."
+          },
+          "id": "answer-2"
+        }
+      ],
+      "id": "recovery-objectives-applied-1"
+    },
+    {
+      "title": {
+        "ru": "От обнаружения до функции",
+        "en": "From detection to functional recovery"
+      },
+      "brief": {
+        "ru": "Учебный процесс последовательный: обнаружение 6, данные 17, проверка данных 5, проверка функции 11 минут. Цель RTO ≤35 минут, RPO в этой задаче неизвестен.",
+        "en": "Training phases sequential: detection 6, data 17, data verification 5, function verification 11 minutes. RTO ≤35 minutes; RPO unverified here."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Длительность всех этапов.",
+            "en": "Total duration of all phases."
+          },
+          "expected": "39",
+          "explanation": {
+            "ru": "6+17+5+11=39.",
+            "en": "6+17+5+11=39."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Превышение цели RTO в минутах.",
+            "en": "RTO excess in minutes."
+          },
+          "expected": "4",
+          "explanation": {
+            "ru": "39−35=4.",
+            "en": "39−35=4."
+          },
+          "id": "answer-2"
+        }
+      ],
+      "id": "recovery-objectives-applied-2"
+    }
+  ],
+  "recovery-backup-evidence": [
+    {
+      "title": {
+        "ru": "Согласованная точка базы и приложений",
+        "en": "Consistent database and attachments"
+      },
+      "brief": {
+        "ru": "В 12:00 произошёл учебный отказ. База: 11:20 PASS, 11:45 PASS, 11:55 UNKNOWN. Файлы: 11:20 PASS, 11:45 UNKNOWN, 11:52 PASS. Для сервиса требуется одинаковая подтверждённая точка обоих компонентов; проверка их взаимных ссылок на 11:20 пройдена. Цель потери ≤45 минут.",
+        "en": "Fictional incident at 12:00. Database: 11:20 PASS, 11:45 PASS, 11:55 UNKNOWN. Attachments: 11:20 PASS, 11:45 UNKNOWN, 11:52 PASS. The service requires a common verified point; cross-reference verification at 11:20 passed. Loss target ≤45 minutes."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Последняя общая точка в формате HH:MM.",
+            "en": "Latest common point in HH:MM format."
+          },
+          "expected": "11:20",
+          "explanation": {
+            "ru": "Обе части и их согласованность подтверждены только на 11:20.",
+            "en": "Both components and consistency verified only at 11:20."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Интервал потери в минутах для общего состояния.",
+            "en": "Loss interval in minutes for common state."
+          },
+          "expected": "40",
+          "explanation": {
+            "ru": "12:00−11:20=40, цель выполняется.",
+            "en": "12:00−11:20=40, target met."
+          },
+          "id": "answer-2"
+        },
+        {
+          "kind": "written",
+          "prompt": {
+            "ru": "Почему нельзя объединить 11:45 базы и 11:52 файлов без дополнительной проверки?",
+            "en": "Why not combine 11:45 DB and 11:52 files without more evidence?"
+          },
+          "explanation": {
+            "ru": "Рубрика: времена различаются, ссылки и состояния могут быть несогласованы; нужна проверка соответствия версий и функции.",
+            "en": "Rubric: separate timestamps can represent inconsistent records; verify related versions and functionality."
+          },
+          "id": "answer-3"
+        }
+      ],
+      "id": "recovery-backup-evidence-applied-1"
+    }
+  ],
+  "recovery-dependency": [
+    {
+      "title": {
+        "ru": "Критический путь с двумя исполнителями",
+        "en": "Critical path with two operators"
+      },
+      "brief": {
+        "ru": "После сбоя A=4 мин. Затем B=12 и C=7 зависят от A, выполняются параллельно разными исполнителями. D=8 после B/C, E=3 после D. Цель RTO 30. При альтернативе B/C выполняются последовательно.",
+        "en": "After failure A=4 min. B=12 and C=7 depend on A and can run in parallel by separate operators. D=8 after B/C; E=3 after D. RTO target 30. Alternative B/C sequential."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Минимальное время по параллельному плану.",
+            "en": "Minimum parallel-plan duration."
+          },
+          "expected": "27",
+          "explanation": {
+            "ru": "4+max(12,7)+8+3=27.",
+            "en": "4+max(12,7)+8+3=27."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Длительность последовательного варианта.",
+            "en": "Sequential-alternative duration."
+          },
+          "expected": "34",
+          "explanation": {
+            "ru": "4+12+7+8+3=34.",
+            "en": "4+12+7+8+3=34."
+          },
+          "id": "answer-2"
+        },
+        {
+          "kind": "written",
+          "prompt": {
+            "ru": "Почему 27 минут не являются доказательством реального восстановления?",
+            "en": "Why is 27 minutes not proof of actual recovery?"
+          },
+          "explanation": {
+            "ru": "Рубрика: расчёт предполагает ресурсы и независимость; необходимо измерение и функциональная/защитная приёмка.",
+            "en": "Rubric: calculation assumes resources and independence; measure restoration and verify functional/protective requirements."
+          },
+          "id": "answer-3"
+        }
+      ],
+      "id": "recovery-dependency-applied-1"
+    }
+  ],
+  "recovery-exercise": [
+    {
+      "title": {
+        "ru": "Результаты учения и необходимые доработки",
+        "en": "Exercise results and follow-up work"
+      },
+      "brief": {
+        "ru": "Цели RPO ≤10, RTO ≤25. Наблюдение loss=12, restore=23. Обязательные испытания: C1 чтение PASS, C2 запись PASS, C3 запрет лишней роли UNKNOWN.",
+        "en": "RPO ≤10, RTO ≤25. Observed loss=12, restore=23. Mandatory tests: C1 read PASS, C2 write PASS, C3 unrelated role denial UNKNOWN."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько минут превышен RPO?",
+            "en": "How many minutes does RPO exceed?"
+          },
+          "expected": "2",
+          "explanation": {
+            "ru": "12−10=2.",
+            "en": "12−10=2."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID ненаблюдаемой защитной проверки.",
+            "en": "ID of unobserved protective test."
+          },
+          "expected": "C3",
+          "explanation": {
+            "ru": "Нужно подтверждение запрета лишней роли.",
+            "en": "Need evidence of unrelated-role denial."
+          },
+          "id": "answer-2"
+        },
+        {
+          "kind": "written",
+          "prompt": {
+            "ru": "Сформулируйте две отдельные задачи для следующего учения.",
+            "en": "Define two distinct next-exercise tasks."
+          },
+          "explanation": {
+            "ru": "Рубрика: проверить более свежую согласованную точку и повторно измерить RPO; завершить контроль C3; не удалять проверку ради скорости.",
+            "en": "Rubric: verify fresher consistent point and remeasure RPO; complete C3 without omitting it for speed."
+          },
+          "id": "answer-3"
+        }
+      ],
+      "id": "recovery-exercise-applied-1"
+    },
+    {
+      "title": {
+        "ru": "Сопоставление прогонов восстановления",
+        "en": "Compare restoration trial outcomes"
+      },
+      "brief": {
+        "ru": "RTO ≤40; RPO ≤15; обе цели обязательны. Trial A 35/20, Trial B 41/10, Trial C 40/15, Trial D UNKNOWN/12. Первое число — время восстановления, второе — потеря данных.",
+        "en": "RTO ≤40 and RPO ≤15, both mandatory. Trial A 35/20, B 41/10, C 40/15, D UNKNOWN/12. First number restoration minutes, second data-loss minutes."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID прогона, численно удовлетворяющего обеим целям.",
+            "en": "ID of trial meeting both numeric objectives."
+          },
+          "expected": "C",
+          "explanation": {
+            "ru": "Равенство целям допустимо.",
+            "en": "Equality meets the targets."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Количество испытаний с известным превышением хотя бы одной цели.",
+            "en": "Number of trials with a known breached objective."
+          },
+          "expected": "2",
+          "explanation": {
+            "ru": "A превышает потерю; B превышает время.",
+            "en": "A exceeds data loss; B exceeds duration."
+          },
+          "id": "answer-2"
+        }
+      ],
+      "id": "recovery-exercise-applied-2"
+    },
+    {
+      "title": {
+        "ru": "Статус функции и проверяемость результата",
+        "en": "Function status and evidence coverage"
+      },
+      "brief": {
+        "ru": "Условия восстановления: R1 чтение, R2 изоляция, R3 целостность, R4 лог контрольной операции, R5 восстановление рабочего потока. Факты PASS, PASS, PASS, UNKNOWN, FAIL. Готовность READY только если все PASS; RETEST иначе.",
+        "en": "Restoration criteria R1 read, R2 isolation, R3 integrity, R4 control-operation log, R5 workflow restoration. Observed PASS, PASS, PASS, UNKNOWN, FAIL. READY for all PASS, RETEST otherwise."
+      },
+      "minutes": 9,
+      "fields": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Каков процент всех требований с положительным результатом?",
+            "en": "Percentage of all requirements with positive results?"
+          },
+          "expected": "60",
+          "explanation": {
+            "ru": "3/5×100=60.",
+            "en": "3/5×100=60."
+          },
+          "id": "answer-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения о готовности.",
+            "en": "Readiness code."
+          },
+          "expected": "RETEST",
+          "explanation": {
+            "ru": "R4 не наблюдалось, R5 провален.",
+            "en": "R4 unobserved, R5 failed."
+          },
+          "id": "answer-2"
+        }
+      ],
+      "id": "recovery-exercise-applied-3"
+    }
+  ]
+}

@@ -15,6 +15,9 @@ import { Onboarding, PersonalRoute } from "../personalization/onboarding";
 import { hasTerminalPractice } from "../practice/terminal-model";
 import { lectureWorkshops, courseWorkshops } from "../content/lecture-workshops";
 import { WorkshopPractice } from "../components/workshop-practice";
+import {appliedPracticeIndex} from "../content/applied-practice.generated";
+import {AppliedPracticeLoader} from "../components/applied-practice";
+import {lessonTaskCount} from "../content/practice-count";
 const lessonWorkshop = (id:string)=>lectureWorkshops[id];
 const getCourseWorkshop = (id:string)=>courseWorkshops[id];
 const SqlPracticeLab = lazy(() => import("../components/sql-practice").then(({SqlPracticeLab})=>({default:SqlPracticeLab})));
@@ -62,11 +65,12 @@ const NotebookLab = lazy(() => import("../components/notebook-lab").then(({ Note
 const ReviewLab = lazy(() => import("../personalization/review-lab").then(({ ReviewLab }) => ({ default: ReviewLab })));
 const ContributionLab = lazy(() => import("../components/contribution-lab").then(({ ContributionLab }) => ({ default: ContributionLab })));
 const DataLab = lazy(() => import("../components/data-lab").then(({ DataLab }) => ({ default: DataLab })));
+const ProfessionalLabWorkspace = lazy(() => import('../components/professional-lab').then(({ProfessionalLabWorkspace})=>({default:ProfessionalLabWorkspace})));
 const SecurityLab = lazy(() => import("../components/security-lab").then(({ SecurityLab }) => ({ default: SecurityLab })));
 const PythonExercise = lazy(() => import("../practice/exercise").then(({ PythonExercise }) => ({ default: PythonExercise })));
 import { pages, ThemeOptions, WorkspaceShell } from "../components/workspace-shell";
 
-type Page = keyof typeof pages | "profile" | "course" | "lesson" | "project" | "account" | "data-lab" | "notebook" | "challenges" | "onboarding";
+type Page = keyof typeof pages | "profile" | "course" | "lesson" | "project" | "account" | "data-lab" | "notebook" | "challenges" | "career-labs" | "onboarding";
 type Lesson = Course["lessons"][number];
 
 export function loader({ request }: Route.LoaderArgs): { locale: Locale; page: Page; courseId: string | null; lessonId: string | null } {
@@ -88,7 +92,7 @@ export function loader({ request }: Route.LoaderArgs): { locale: Locale; page: P
     return { locale, page: "course", courseId, lessonId: null };
   }
 
-  if (courseId || !(Object.hasOwn(pages, section) || section === "profile" || section === "account" || ["data-lab","notebook","challenges","onboarding"].includes(section))) throw data(null, { status: 404 });
+  if (courseId || !(Object.hasOwn(pages, section) || section === "profile" || section === "account" || ["data-lab","notebook","challenges","career-labs","onboarding"].includes(section))) throw data(null, { status: 404 });
   return { locale, page: section as Exclude<Page, "lesson" | "course" | "project">, courseId: null, lessonId: null };
 }
 
@@ -99,6 +103,7 @@ function pageTitle(page: Page, locale: Locale, courseId?: string | null, lessonI
   if (page === "course") return selected?.title[locale] ?? pages.courses[locale === "ru" ? 1 : 0];
   if (page === "onboarding") return locale === "ru" ? "Знакомство" : "Getting started";
   if (page === "notebook") return locale === "ru" ? "Ноутбук Python" : "Python notebook";
+  if (page === "career-labs") return locale === "ru" ? "Лаборатории по профессиям" : "Career labs";
   if (page === "challenges") return locale === "ru" ? "Лабораторные сценарии" : "Lab scenarios";
   if (page === "data-lab") return locale === "ru" ? "Лаборатория данных" : "Data laboratory";
   if (page === "account") return locale === "ru" ? "Аккаунт" : "Account";
@@ -260,7 +265,7 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
         <Link className="back-link" to={`/${locale}${coursePath(course.id)}`}><ArrowLeft size={16} />{course.title[locale]}</Link>
         <PageIntro title={lesson.title[locale]} subtitle={lesson.summary[locale]} />
         <section className="lesson-plan" aria-label={ru?"План занятия":"Lesson plan"}>
-          <div className="lesson-plan-header"><strong>{ru?"План занятия":"Lesson plan"}</strong><span>{lesson.minutes} {ru?"минут":"minutes"}</span></div>
+          <div className="lesson-plan-header"><strong>{ru?"План занятия":"Lesson plan"}</strong><span>{lessonTaskCount(lesson)} {ru?"задач":"tasks"} · {lesson.minutes} {ru?"минут":"minutes"}</span></div>
           <div className="lesson-time-split" role="img" aria-label={ru?`Теория ${theoryMinutes} минут, практика ${practiceMinutes} минут`:`Theory ${theoryMinutes} minutes, practice ${practiceMinutes} minutes`}><div/><div/></div>
           <div className="lesson-time-labels"><span>{ru?"Теория":"Theory"} · {theoryMinutes} {ru?"мин":"min"}</span><span>{ru?"Практика и проверка":"Practice and checks"} · {practiceMinutes} {ru?"мин":"min"}</span></div>
           <nav className="lesson-phase-links" aria-label={ru?"Этапы занятия":"Lesson stages"}>{hasVideo&&<a href="#lesson-video">{ru?"Видео":"Video"}</a>}<a href="#lesson-theory">{ru?"Теория":"Theory"}</a><a href="#lesson-practice">{ru?"Практика":"Practice"}</a><a href="#lesson-check">{ru?"Проверка":"Check"}</a></nav>
@@ -276,6 +281,7 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
         {!terminal && !sql && lesson.transfer && <details className="transfer-task" onToggle={event=>setShowTransfer(event.currentTarget.open)}><summary>{ru?"Новая самостоятельная задача":"Try an independent alternate task"}</summary><p>{ru?"Решите новую задачу без подсказок.":"If you studied the solution, try this different problem. An independent pass provides evidence for the same skill."}</p>{showTransfer&&<Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}><PythonExercise alternate key={lesson.transfer.id} exercise={lesson.transfer} locale={locale} state={state} onOutcome={correct=>recordLessonPracticeOutcome(state.accountId,lesson.id,correct)}/></Suspense>}</details>}
         {state.ready&&writtenPrompts.map(prompt=><WrittenPractice key={`${state.accountId??"guest"}:${lesson.id}:${prompt.id}`} prompt={prompt} lessonId={lesson.id} locale={locale} state={state}/>)}
         {tasks&&tasks.length>0&&state.ready&&<WorkshopPractice key={`workshop:${state.accountId??"guest"}:${lesson.id}`} tasks={tasks} scopeId={lesson.id} locale={locale} accountId={state.accountId}/>}
+        {appliedPracticeIndex[lesson.id]?.count>0&&state.ready&&<AppliedPracticeLoader key={lesson.id+":"+(state.accountId??"guest")} lessonId={lesson.id} locale={locale} state={state}/>}
         </section>
         <section id="lesson-check" className="reader-section"><h2>{ru ? "Проверьте себя" : "Check your understanding"}</h2>
           <Quiz disabled={!state.ready} key={lesson.id} lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={() => state.passQuiz(lesson.id)} onOutcome={correct=>recordLessonQuizOutcome(state.accountId,lesson.id,correct)} />
@@ -348,6 +354,7 @@ function PracticePage({ locale, state }: { locale: Locale; state: LearningState 
   <div className="practice-tools">
     {[["data-lab",ru?"Данные и графики":"Data and plots",ru?"Работайте с собственным CSV":"Work with your CSV"],
       ["notebook",ru?"Ноутбук Python":"Python notebook",ru?"Ячейки, эксперименты и графики":"Cells, experiments and graphs"],
+      ["career-labs",ru?"Лаборатории по профессиям":"Career labs",ru?"Рабочие задачи по специализациям":"Work scenarios by career"],
       ["challenges",ru?"Лабораторные сценарии":"Lab scenarios",ru?"Анализ учебных инцидентов и контрольных требований":"Analyze training incidents and control requirements"],
       ["review",ru?"Умное повторение":"Smart review",ru?"Возвращайтесь к трудным темам":"Revisit difficult topics"]].map(([path,title,description])=>
       <Link key={path} className="practice-tool" to={`/${locale}/${path}`}><div><strong>{title}</strong><small>{description}</small></div><ArrowUpRight aria-hidden="true" size={17}/></Link>)}
@@ -357,10 +364,11 @@ function PracticePage({ locale, state }: { locale: Locale; state: LearningState 
     <label>{ru ? "Тип задания" : "Task type"}<select value={kind} onChange={event=>setKind(event.target.value)}><option value="all">{ru?"Все задания":"All tasks"}</option><option value="quiz">{ru?"Тесты":"Quizzes"}</option><option value="code">{ru?"Код, SQL и терминал":"Code, SQL and terminal"}</option><option value="lab">{ru?"Лаборатории и кейсы":"Labs and cases"}</option><option value="written">{ru?"Письменные задания":"Written assignments"}</option><option value="project">{ru?"Проект":"Project"}</option></select></label>
   </div>
   <section key={course.id} className="practice-course"><h2>{course.title[locale]}</h2>
-    {kind !== "project" && <div className="practice-list">{course.lessons.filter(lesson=>kind==="code"?Boolean(lesson.exercise||lesson.sqlPractice?.length||hasTerminalPractice(lesson.id)):kind==="lab"?Boolean(lesson.casePractice||lesson.interactive):kind==="written"?lesson.blocks.some(isWrittenPrompt):true).map(lesson=><section className="plain-panel" key={lesson.id}><h3>{lesson.title[locale]}</h3>
+    {kind !== "project" && <div className="practice-list">{course.lessons.filter(lesson=>kind==="code"?Boolean(lesson.exercise||lesson.sqlPractice?.length||hasTerminalPractice(lesson.id)):kind==="lab"?Boolean(lesson.casePractice||lesson.interactive||appliedPracticeIndex[lesson.id]?.count):kind==="written"?lesson.blocks.some(isWrittenPrompt):true).map(lesson=><section className="plain-panel" key={lesson.id}><h3>{lesson.title[locale]}</h3>
       {(kind==="all"||kind==="quiz") && <Quiz disabled={!state.ready} lesson={lesson} locale={locale} passed={state.progress.passed.includes(lesson.id)} onPass={()=>state.passQuiz(lesson.id)} onOutcome={correct=>recordLessonQuizOutcome(state.accountId,lesson.id,correct)}/>}
       {(kind==="all"||kind==="code") && (lesson.exercise||lesson.sqlPractice?.length||hasTerminalPractice(lesson.id)) && <p><Link className="button secondary" to={`/${locale}${catalogLessonPath(course.id,lesson.id)}#${lesson.sqlPractice?.length?"sql-practice-heading":hasTerminalPractice(lesson.id)?"terminal-practice":"python-exercise-heading"}`}>{lesson.sqlPractice?.length?(ru?"Практика SQL":"SQL practice"):hasTerminalPractice(lesson.id)?(ru?"Практика в терминале":"Terminal practice"):(ru?"Практика Python":"Python practice")}: {lesson.sqlPractice?.length||hasTerminalPractice(lesson.id)?lesson.title[locale]:lesson.exercise?.title[locale]??lesson.title[locale]}</Link></p>}
       {(kind==="all"||kind==="lab")&&lesson.casePractice&&<p><Link className="button secondary" to={`/${locale}${catalogLessonPath(course.id,lesson.id)}#lesson-practice`}>{ru?"Разбор ситуации":"Case study"}: {lesson.casePractice.title[locale]}</Link></p>}
+      {(kind==="all"||kind==="lab")&&appliedPracticeIndex[lesson.id]?.count>0&&<p><Link className="button secondary" to={`/${locale}${catalogLessonPath(course.id,lesson.id)}#lesson-practice`}>{ru?"Дополнительные задачи":"Additional tasks"} · {appliedPracticeIndex[lesson.id].count}</Link></p>}
       {(kind==="all"||kind==="lab")&&lesson.interactive&&<p><Link className="button secondary" to={`/${locale}${catalogLessonPath(course.id,lesson.id)}#lesson-practice`}>{ru?"Интерактивная лаборатория":"Interactive lab"}</Link></p>}
       {(kind==="all"||kind==="written")&&lesson.blocks.some(isWrittenPrompt)&&<p><Link className="button secondary" to={`/${locale}${catalogLessonPath(course.id,lesson.id)}#lesson-practice`}>{ru?"Самостоятельная работа":"Independent practice"}</Link></p>}
       {kind==="all" && lessonWorkshop(lesson.id)?.length>0 && <p><Link className="button secondary" to={`/${locale}${catalogLessonPath(course.id,lesson.id)}#workshop-${lesson.id}`}>{ru?"Практикум":"Workshop"} · {lessonWorkshop(lesson.id)?.length}</Link></p>}
@@ -440,12 +448,14 @@ function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "
       return <><PageIntro title={pageTitle(page,locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}><ReviewLab locale={locale} state={state}/></Suspense></>;
     case "notebook":
       return <><PageIntro title={pageTitle(page,locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}>{state.ready ? <NotebookLab key={state.accountId??"guest"} locale={locale} accountId={state.accountId}/> : <p>{ru?"Подготовка локального пространства…":"Preparing local workspace…"}</p>}</Suspense></>;
+    case "career-labs":
+      return <><PageIntro title={pageTitle(page,locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}>{state.ready&&<ProfessionalLabWorkspace key={state.accountId??"guest"} locale={locale} accountId={state.accountId} initialRole={state.progress.careerGoal?.id} state={state}/>}</Suspense></>;
     case "challenges":
-      return <><PageIntro title={pageTitle(page,locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}>{state.ready&&<SecurityLab locale={locale} accountId={state.accountId}/>}</Suspense></>;
+      return <><PageIntro title={pageTitle(page,locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}>{state.ready&&<SecurityLab locale={locale} accountId={state.accountId} learningState={state}/>}</Suspense></>;
     case "data-lab":
       return <><PageIntro title={pageTitle(page,locale)}/><Suspense fallback={<p>{ru?"Загрузка редактора…":"Loading editor…"}</p>}><DataLab locale={locale}/></Suspense></>;
     case "laboratory":
-      return <><PageIntro title={pageTitle(page, locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}>{state.ready&&<SecurityLab locale={locale} accountId={state.accountId}/>}</Suspense></>;
+      return <><PageIntro title={pageTitle(page, locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}>{state.ready&&<SecurityLab locale={locale} accountId={state.accountId} learningState={state}/>}</Suspense></>;
     case "contribute":
       return <><PageIntro title={pageTitle(page, locale)} />
         <Suspense fallback={<p>{ru?"Загрузка редактора…":"Loading editor…"}</p>}>{state.ready ? <ContributionLab key={state.accountId??"guest"} locale={locale} accountId={state.accountId}/> : <p>{ru?"Подготовка локального пространства…":"Preparing local workspace…"}</p>}</Suspense>

@@ -113,7 +113,7 @@
   "lessons": [
     {
       "id": "developer-tools-shell",
-      "minutes": 75,
+      "minutes": 105,
       "title": {
         "en": "Shell and paths",
         "ru": "Терминал и пути"
@@ -219,6 +219,42 @@
           "author": "MIT CSAIL / The Missing Semester",
           "language": "en",
           "source": "https://missing.csail.mit.edu/2020/course-shell/"
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Как оболочка формирует команду",
+            "en": "How the shell forms a command"
+          },
+          "text": {
+            "ru": "Когда оболочка получает строку, она выделяет имя команды и аргументы. Пробел без кавычек служит разделителем: выражение cat \"lab notes.txt\" содержит имя утилиты и один путь, а cat lab notes.txt пытается прочитать два отдельных файла. Кавычки помогают сохранить аргумент, однако не исправляют неправильно выбранный каталог. Рабочий каталог — свойство запущенной оболочки, а не открытой в редакторе вкладки. После перехода в другой каталог тот же путь data.csv может обозначать иной документ. Если требуется сохранить результат, сначала выпишите ожидаемый абсолютный путь, затем сравните его с текущим каталогом. Команда ls сама по себе не доказывает, что нужный файл имеет верное содержимое; результат проверяют чтением подготовленного учебного файла. Пустой ответ успешной команды тоже не всегда является ошибкой: создание каталога часто не печатает ничего.",
+            "en": "When a shell receives a line it identifies the command name and arguments. An unquoted space separates arguments: cat \"lab notes.txt\" contains a utility name and one path, while cat lab notes.txt tries to read two files. Quotes preserve an argument but cannot correct the working directory. The working directory belongs to the running shell, not the tab opened in an editor. After changing directory, the same path data.csv may refer to another document. Before saving a result, state the expected absolute path and compare it against the working directory. Listing a file does not establish correct contents; verify by reading the intended training file. A successful command may produce no output: directory creation often prints nothing."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор путей и безопасная проверка",
+            "en": "Worked path and safe verification"
+          },
+          "text": {
+            "ru": "Рассмотрим каталог /home/student/lab. При соединении его с именем reports/result.txt ожидаем строку /home/student/lab/reports/result.txt. Если base оканчивается на /, а относительная часть по учебному контракту начинается с /, на стыке оставляется одна косая черта. В настоящем POSIX абсолютный второй путь означал бы другое расположение; учебная функция намеренно принимает его как добавляемую часть согласно формулировке задания. Не реализуйте нормализацию всей строки или разрешение символических ссылок: здесь нет операций с файловой системой. Проверяйте случай корневого base \"/\", добавляемую часть с несколькими начальными чертами и имя без черты. Ошибка начинающего — просто сложить две строки: результат либо содержит повторный разделитель, либо склеивает имя каталога с именем файла. Другой неверный подход — удалить черты по всей строке, потеряв структуру вложенных каталогов. Используйте контракт упражнения, а после решения поясните, почему его нельзя без проверки подменять системной функцией соединения путей.",
+            "en": "Consider /home/student/lab joined with reports/result.txt. Expect /home/student/lab/reports/result.txt. If base ends with / and the appended part starts with / under the training contract, retain one joining slash. In real POSIX, an absolute second path would mean a different location; this exercise intentionally interprets it as an appended part. Do not normalize the complete string or resolve symbolic links: the task does not touch the filesystem. Check root base \"/\", appended parts beginning with repeated slashes and a plain file name. Blind concatenation either repeats a separator or glues directory and file names together. Removing slashes throughout the string would destroy nested directory structure. Follow the stated exercise contract and explain why a system path-joining function cannot simply replace it without checking semantics."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Относительный путь при смене рабочего каталога",
+            "en": "Relative paths when changing working directories"
+          },
+          "text": {
+            "ru": "Относительность пути особенно важна для команд, запускаемых из сценариев. Если рабочий каталог пользователя называется project, путь data/notes.txt указывает на файл notes.txt внутри подпапки data. После перехода в data то же выражение указывает уже на data/notes.txt внутри текущей папки data, то есть фактически project/data/data/notes.txt. Отсутствие файла по новому адресу не означает, что исходный файл был удалён. Путь просто вычисляется относительно другого основания.\n \nЧтобы выяснить причину такой ошибки в собственном учебном проекте, сравните ожидаемый рабочий каталог с фактическим. Затем сопоставьте имена папок по уровням и проверьте существование именно предполагаемого файла. Не подставляйте в результаты условный путь, которого не проверяли. Абсолютный путь устраняет зависимость от текущей папки, но привязывает команду к конкретному расположению проекта на компьютере. При переносе проекта другому учащемуся это может оказаться неудобно.\n \nДля документации команды полезно указать, из какой папки её запускать, какие входные файлы нужны и где появится результат. Например, если отчёт должен находиться рядом с исходным каталогом data, фиксируйте имя родительской папки и отдельное имя выходного файла. В упражнениях различайте ошибка найденного пути и отсутствие входных данных: способы их исправления различны.",
+            "en": "Relative paths matter especially for commands executed from scripts. If the user's working directory is project, the path data/notes.txt refers to a file named notes.txt under the data subdirectory. After moving into data, the same expression instead refers to data/notes.txt inside the current data directory, effectively project/data/data/notes.txt. Absence of a file at the new address does not imply that the original file has been removed. Its path is calculated from a different base.\n \nTo determine the reason in your own educational project, compare the intended working directory with the actual one. Then match directory names level by level and confirm the existence of the exact expected file. Do not substitute an unverified hypothetical path into results. An absolute path removes dependence on the current directory, but binds the command to a specific location on the computer. Moving the project to another learner's machine may then become inconvenient.\n \nCommand documentation should specify the directory from which it runs, required input files, and where the result appears. For example, if a report belongs alongside the input data directory, record its parent directory and distinct output filename. In the exercises distinguish a path resolution mistake from genuinely missing input: they require different corrections."
+          }
         }
       ],
       "exercise": {
@@ -333,7 +369,7 @@
     },
     {
       "id": "developer-tools-pipeline",
-      "minutes": 75,
+      "minutes": 130,
       "title": {
         "en": "Pipes and text streams",
         "ru": "Конвейеры и текстовые потоки"
@@ -441,6 +477,42 @@
           "author": "MIT / Missing Semester",
           "language": "en",
           "source": "https://missing.csail.mit.edu/2020/data-wrangling/"
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Потоки как договор между утилитами",
+            "en": "Streams as contracts between utilities"
+          },
+          "text": {
+            "ru": "У процесса есть стандартный ввод, стандартный вывод и поток диагностики. Обычная программа получает вход либо из указанного файла, либо из потока; фильтр затем создаёт выход только по подходящим строкам. В конвейере каждая ступень видит результат предыдущей ступени: число от wc нельзя интерпретировать как число исходных записей, если перед этим grep их отфильтровал. Если команда записала часть сведений в отдельный поток ошибок, обычный конвейер не передаст их следующей ступени. Поэтому анализируйте отдельно ошибки чтения, пустой результат фильтра и успешно найденные строки. В учебной оболочке реализован ограниченный набор возможностей. Не делайте вывод о работе реального утилитарного скрипта только по симулятору: поведение зависит от разных источников входа и правил конкретной системы. Для курса достаточно понять последовательное преобразование и сохранить начальные данные нетронутыми.",
+            "en": "A process has standard input, standard output and a diagnostic stream. A program may receive input from a named file or a stream; a filter produces output for matching rows only. Each pipeline stage sees the previous stage’s result: wc output cannot be interpreted as the original row count when grep has filtered it. Output sent separately to the error stream does not normally enter the next pipeline stage. Distinguish file-reading errors, empty filter results and successful matching rows. The training shell implements limited capabilities. Do not infer real utility behavior only from the simulation; inputs and system rules matter. Here the aim is understanding sequential transformations while preserving the original training data."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Префикс, поле и подсчёт",
+            "en": "Prefix, field and counting"
+          },
+          "text": {
+            "ru": "Возьмите четыре учебные строки: \"ok A\", \"not ok B\", \"ok C\", \"OK D\". Если условие указывает начало строки с точным префиксом \"ok \", подходят только первая и третья. Вторая содержит те же буквы, но не начинается ими; четвёртая отличается регистром. Обычный поиск подстроки даст ошибочный итог, а предварительное превращение всех букв в нижний регистр нарушит контракт. В Python метод startswith принимает строковый префикс и возвращает логическое значение; его можно проверить для каждой строки, увеличивая счётчик только при True. Пустой список закономерно даёт 0. Пустой префикс, когда он разрешён условием задачи, является началом любой строки, даже пустой. Для сравнения журналов полезно сохранить не только итоговое число, но и правило отбора и исходный набор. Не принимайте меньшее число отобранных строк за улучшение качества работы: изменившийся формат сообщения или пропуск данных тоже влияет на подсчёт.",
+            "en": "Take four training rows: \"ok A\", \"not ok B\", \"ok C\", \"OK D\". With the exact prefix \"ok \" at the beginning of a row, only the first and third qualify. The second contains the same letters elsewhere, while the fourth differs in case. Substring matching gives a wrong result, and lowercasing would violate the contract. Python’s startswith takes a string prefix and returns a Boolean; check each row and increment only for True. Empty input yields zero. An empty prefix, when allowed by the task, starts every string including an empty one. Retain the rule and source dataset along with a log count. Fewer matching rows do not by themselves mean improved quality: changed message formats or missing data influence counts too."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Потери строк, порядок и диагностика",
+            "en": "Row loss, order, and diagnostics"
+          },
+          "text": {
+            "ru": "Предположим, учебный журнал содержит шесть строк: заголовок и пять записей. Три записи имеют поле type со значением report, одна — summary, одна — report-old. Цель состоит в подсчёте только точных значений report. Если поиск ориентирован на произвольное совпадение слова в строке, он может захватить и report-old, и упоминание report в комментарии. Условие отбора должно соответствовать формату файла. Если формат представляет поля, сначала определяем нужное поле, потом сравниваем его значение.\n \nВывод программы и её диагностический поток имеют разные назначения. Например, программа может подготовить три записи и отдельно сообщить о пропущенной четвёртой строке. Если итоговая обработка считает только строки обычного вывода, она покажет три, но не покажет факт ошибки. Числовой результат сам по себе не подтверждает полноту работы. Для проверяемой сводки фиксируют исходное количество, количество обработанных записей и отдельно количество пропусков или ошибок.\n \nПорядок операций меняет результат. Если сначала удалить повторные записи, а затем подсчитать строки, получится количество уникальных событий; если посчитать до удаления, получится количество наблюдений, включая повторы. Оба значения полезны, но отвечают на разные вопросы. В практическом задании сформулируйте единицу подсчёта заранее: строка, уникальный идентификатор или группа. Проверьте случай пустого файла и файл с одним заголовком, потому что они дают одинаковое число записей при разных обстоятельствах.",
+            "en": "Suppose an educational log contains six lines: a header and five records. Three records have a type field equal to report, one summary, and one report-old. The goal is to count only exact report values. Searching for arbitrary occurrences within a line may capture report-old and mentions of report inside a comment. The selection condition must match the file's format. If the format represents fields, select the intended field first, then compare its value.\n \nA program's ordinary output and diagnostic stream serve different purposes. For instance, a program might produce three records and separately report a fourth skipped line. If subsequent processing counts ordinary output alone, it reports three without showing the error. A numeric result by itself does not establish completeness. A verifiable summary records input count, processed record count, and separate counts of skips or errors.\n \nOperation order changes meaning. Removing duplicates before counting produces the number of unique events; counting before removal produces the number of observations including repeats. Both values are useful but answer different questions. In the practical exercise define the counting unit in advance: line, unique identifier, or group. Check an empty file and a header-only file, as both yield no records for different reasons."
+          }
         }
       ],
       "exercise": {
@@ -555,7 +627,7 @@
     },
     {
       "id": "developer-tools-git",
-      "minutes": 75,
+      "minutes": 105,
       "title": {
         "en": "Git snapshots and branches",
         "ru": "Снимки и ветки Git"
@@ -663,6 +735,42 @@
           "author": "MIT CSAIL / The Missing Semester",
           "language": "en",
           "source": "https://missing.csail.mit.edu/2020/version-control/"
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Почему индекс отделён от рабочей копии",
+            "en": "Why the index is separate from the working copy"
+          },
+          "text": {
+            "ru": "Представьте исходный снимок с README=\"v1\" и config=\"A\". Вы изменяете README на \"v2\", выполняете add, а затем редактируете README ещё раз до \"v3\". Если сохранить коммит сейчас, его README будет \"v2\", потому что именно эта редакция подготовлена в индексе. Рабочий файл остаётся \"v3\" и представляет отдельное незакоммиченное изменение. Такая модель помогает включить в один проверяемый коммит только согласованную работу. Перед сохранением используйте diff и diff --cached для двух независимых сравнений: рабочие изменения и то, что попадёт в историю. Коммит не является автоматически проверенным, одобренным или опубликованным: это зафиксированный снимок, который ещё может пройти ревью и тесты. Ссылку на коммит применяют как часть идентификации проверки, а не замену самому результату проверки. В учебной среде снимки символические, так что анализ не затрагивает настоящие репозитории.",
+            "en": "Imagine an initial snapshot with README=\"v1\" and config=\"A\". Modify README to \"v2\", stage it, then edit it again to \"v3\". A commit now contains \"v2\", the revision captured in the index. The working file remains \"v3\", a separate uncommitted change. This allows an agreed set of changes to form one reviewable commit. Before committing, use diff and diff --cached for the two independent comparisons: working changes and what enters history. A commit is not automatically verified, approved or published; it is a snapshot that can undergo review and tests. A commit reference forms part of the test identity rather than replacing the result. The training snapshots are symbolic and do not affect real repositories."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение двух снимков",
+            "en": "Comparing two snapshots"
+          },
+          "text": {
+            "ru": "В старом словаре есть a.txt и b.txt, в новом — a.txt и c.txt. Для a.txt сравниваем значения: содержимое могло остаться прежним, и тогда имя не входит в список. Для b.txt отсутствие ключа в новом словаре означает удаление; для c.txt отсутствие в старом — добавление. Не перебирайте только элементы new, потому что удалённые файлы там не представлены. Объедините множества ключей, затем проверьте наличие и значение для каждого имени. Пустые строки — допустимое содержимое текстового файла и не обозначают его отсутствие. Отдельная проверка наличия ключа предотвращает смешение пустого содержимого с отсутствием. Отсортируйте итог по имени файла, чтобы повторный запуск на тех же снимках давал тот же порядок. В реальном Git идентификатор файла, разрешение конфликта и дополнительные метаданные могут требовать иного анализа; здесь контракт ограничен сравнением словарей содержимого.",
+            "en": "The old dictionary contains a.txt and b.txt, while the new one contains a.txt and c.txt. Compare the values for a.txt: unchanged contents mean it is omitted. Absence of b.txt in new means deletion; absence of c.txt in old means addition. Do not iterate only over new, since it lacks deleted files. Take the union of keys, then check presence and value for each name. Empty text is valid file content, not absence. Separate membership checks prevent conflating empty content with missing files. Sort the final names so rerunning the same snapshots produces a stable order. Real Git may also involve file modes, conflict resolution and metadata; this exercise is limited to content dictionaries."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Связь изменений с причиной и версией",
+            "en": "Connecting changes to intent and version"
+          },
+          "text": {
+            "ru": "При совместной разработке история изменений служит источником контекста, а не просто архивом файлов. Удачная фиксация объединяет изменения, необходимые для одной понятной цели, и сопровождается сообщением о её причине. Если одновременно изменились описание процедуры, формат отчёта и исправление вычисления, последующий читатель не сможет быстро понять, почему каждое изменение появилось. Разделение осмысленных изменений облегчает проверку, но бессмысленное дробление каждой строки тоже затрудняет восприятие.\n \nРассмотрим файл report.txt с двумя последовательными снимками. Первый содержит ошибочный итог 15, второй итог 12 и пояснение, что три повторные записи исключены. Задача ревью — установить, изменился ли критерий подсчёта сознательно и соответствует ли пояснение результату. Сами снимки не доказывают, что входной набор обработан верно. Нужен тест или воспроизводимый пример. Если позже итог снова изменится, автор сможет отличить исправление вычисления от изменения исходного набора.\n \nУказатель ветки обозначает последовательность истории, а не отдельную копию каждого файла в специальном постоянном каталоге. Смена ветки может поменять рабочее содержимое. Поэтому до переключения проверяют состояние собственной рабочей копии и решают судьбу несохранённых правок. В практических карточках различайте текущую ветку, конкретную фиксацию и состояние файлов: они связаны, но не взаимозаменяемы. Для воспроизводимости результата указывайте конкретную фиксацию, а не только подвижное имя ветки.",
+            "en": "In collaborative development, change history provides context rather than merely a file archive. A good commit combines changes needed for one understandable purpose and records the reason for that purpose. If procedural documentation, report format, and a calculation repair change simultaneously, future readers cannot easily determine why each part was introduced. Separating meaningful changes assists review, while splitting every line into its own commit makes history harder to understand.\n \nConsider a report.txt file with two successive snapshots. The first contains an incorrect total of fifteen; the second contains twelve and explains that three duplicate records were excluded. A reviewer needs to establish whether the counting criterion changed deliberately and whether the explanation matches the result. Snapshots alone do not prove correct input processing. A test or reproducible example is necessary. If the total changes again later, the author can distinguish a calculation repair from a changed data source.\n \nA branch pointer identifies a history sequence, not a permanent separate directory containing every file. Switching branches may change working files. Before switching, inspect the state of your own working copy and decide what to do with unrecorded edits. In practice distinguish the current branch, a specific commit, and file state: they are related but not interchangeable. Identify the exact commit for reproducibility instead of only a moving branch name."
+          }
         }
       ],
       "exercise": {
@@ -777,7 +885,7 @@
     },
     {
       "id": "developer-tools-venv",
-      "minutes": 75,
+      "minutes": 115,
       "title": {
         "en": "Python environments",
         "ru": "Окружения Python"
@@ -884,6 +992,42 @@
           "author": "MIT / Missing Semester",
           "language": "en",
           "source": "https://missing.csail.mit.edu/2026/shipping-code/"
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Один интерпретатор, разные каталоги библиотек",
+            "en": "One interpreter, separate library directories"
+          },
+          "text": {
+            "ru": "Python ищет модули по списку доступных каталогов. Если один проект ожидает пакет версии 1, а другой — версии 2, общая установка может привести к несовместимому поведению. Виртуальное окружение создаёт отдельное место для библиотек проекта и связывает его с выбранным базовым интерпретатором. Оно не ограничивает доступ программы к файлам, которые доступны пользователю, и не является инструментом проверки доверия к скачанному коду. По этой причине не следует считать неизвестный пакет безопасным только потому, что он установлен в .venv. Активация меняет текущий процесс оболочки, прежде всего порядок поиска executable. Если открыть новую вкладку терминала, она может не наследовать изменения старого сеанса. Сравнение версии интерпретатора и принадлежности pip помогает выявить ситуацию, когда пакет установлен не туда, где его ищет запускаемый Python.",
+            "en": "Python searches for modules along an ordered set of directories. If one project expects package version 1 and another expects version 2, a shared installation can create incompatible behavior. A virtual environment creates a project-specific library location linked to the selected base interpreter. It does not restrict program access to user-accessible files and is not a trust-validation tool for downloaded code. An unfamiliar package is not safe merely because it is installed in .venv. Activation modifies the current shell process, especially executable lookup order. A new terminal tab may not inherit the old session’s changes. Comparing interpreter version and pip ownership can identify a package installed outside the Python that actually runs the project."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Манифест как точное описание входов",
+            "en": "A manifest as a description of inputs"
+          },
+          "text": {
+            "ru": "Зафиксированный список пакетов служит материалом для повторения эксперимента. В задании входом является словарь {\"mathlib\":\"2.1\",\"report\":\"1.0\"} — это условные названия и значения, а не предложение установить реальные зависимости. Ожидаемый вывод: сначала mathlib==2.1, затем report==1.0. Сортируем именно ключи, независимо от того, в каком порядке в словарь добавляли записи. Версии сохраняем строками: преобразование \"1.10\" к числу уничтожило бы важный компонент номера, а алфавитный порядок самих версий не объясняет правила обновления. Задача не вычисляет совместимое разрешение транзитивных зависимостей и не проверяет доступность пакетов в реестре. При реальном повторении проекта записывают ещё платформу, версию базового Python и проверенный источник артефактов; простой список прямых зависимостей не гарантирует одинаковый итог на разных системах. В упражнении пустой словарь должен давать пустой список; отсутствующая версия не является допустимым входом по контракту. Если запуск из редактора использует другой интерпретатор, активация терминала не обязана менять его настройки. Проверьте выбранное окружение на уровне самого инструмента запуска.",
+            "en": "A pinned package list is evidence supporting experiment repetition. The exercise input is a dictionary {\"mathlib\":\"2.1\",\"report\":\"1.0\"}, fictional names and values rather than an installation recommendation. Expected output is mathlib==2.1 followed by report==1.0. Sort keys regardless of dictionary insertion order. Preserve versions as strings: converting \"1.10\" into a numeric value loses a significant component, and alphabetical version ordering is not an update-resolution rule. The exercise does not resolve transitive dependencies or verify registry availability. To reproduce a real project, record the platform, base Python version and trusted artifact source; a direct-dependency list alone cannot guarantee identical results across systems. Empty dictionary returns an empty list; missing versions are outside the exercise contract. If your editor launches a different interpreter, activating a terminal need not change its settings. Verify the environment selected by the actual launcher."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Совместимость среды и воспроизводимый запуск",
+            "en": "Environment compatibility and reproducible execution"
+          },
+          "text": {
+            "ru": "Даже при одинаковом перечне зависимостей результат может отличаться на двух учебных компьютерах. На него влияют версия Python, версия операционной системы, архитектура процессора и доступность отдельных библиотечных компонентов. Зависимость может содержать платформенные части, для которых не предусмотрена сборка для конкретной системы. Поэтому перечень пакетов отвечает на вопрос, что требуется, но не гарантирует применимость ко всем средам.\n \nНапример, в проекте обработки таблицы указан пакет для расчётов версии 2.1. У первого учащегося среда использует ожидаемую версию Python, у второго более старую. Одинаковое имя пакета не объясняет ошибку второго учащегося: следует проверить требования пакета к версии интерпретатора и зафиксировать отличия. Если версия пакета изменена ради совместимости, создаётся новая проверяемая конфигурация проекта; старые результаты тестов нельзя автоматически приписать новой.\n \nВиртуальное окружение обычно предназначено для повторного создания, а не пересылки в виде готового каталога. Абсолютные пути и платформенные компоненты делают случайно скопированную среду ненадёжной. Проекту полезнее иметь описание подходящего интерпретатора, список зависимостей, исходные данные и короткую проверку запуска.\n \nОтдельно различайте прямые зависимости, которые команда выбирает для своей функции, и транзитивные, которые требуются выбранным пакетам. Изменение прямой зависимости может поменять сразу несколько транзитивных. В практической ведомости связывайте результат проверки с полным описанием среды; при расхождении сначала уточняйте входные условия, а не предполагайте здесь ошибку программы.",
+            "en": "Even with identical dependency lists, results may differ between two learning computers. Python version, operating system, processor architecture, and availability of particular library components all matter. A dependency may include platform-specific parts for which no build exists on a particular system. A list of packages describes what is required but does not guarantee that every environment is suitable.\n \nFor example, a table processing project specifies version 2.1 of a numerical package. One learner uses the expected Python version, while another uses an older one. The same package name cannot explain the second learner's failure: inspect the package's interpreter requirements and record the differences. If the package version changes to address compatibility, the project has a new verifiable configuration; old test outcomes cannot automatically be transferred.\n \nA virtual environment is generally intended to be recreated, rather than distributed as an existing directory. Absolute paths and platform-specific components make casually copied environments unreliable. Include a suitable interpreter description, dependency list, inputs, and a short execution check.\n \nDistinguish direct dependencies selected by the team for its implementation from transitive dependencies required by those packages. Changing one direct dependency may alter several transitive ones. Associate each practical check outcome with a complete environment description. When results differ, clarify input conditions before assuming a program error."
+          }
         }
       ],
       "exercise": {
@@ -998,7 +1142,7 @@
     },
     {
       "id": "developer-tools-notebooks",
-      "minutes": 75,
+      "minutes": 115,
       "title": {
         "en": "Jupyter and Colab",
         "ru": "Jupyter и Colab"
@@ -1114,6 +1258,42 @@
             "ru": "Начните с главы Jupyter Notebook Interface (3:53). Сравните назначение текстовой ячейки и ячейки кода, затем создайте две ячейки с описанием и вычислением в учебном ноутбуке. Остальные главы относятся к анализу данных и не обязательны в этом уроке.",
             "en": "Start with Jupyter Notebook Interface (3:53). Compare Markdown and code cells, then create two cells with an explanation and computation in the practice notebook. Remaining chapters on data analysis are not required for this lesson."
           }
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Откуда возникает скрытое состояние",
+            "en": "Where hidden state comes from"
+          },
+          "text": {
+            "ru": "Пусть первая ячейка задаёт values=[1,3], вторая вычисляет avg, третья выводит avg. Если позже изменить первую ячейку на [1,5] и выполнить только вывод старой переменной, на экране обычного ноутбука может остаться прежнее значение. Визуально текст ячейки и вывод не противоречат формату, но результат не соответствует исходным данным. Именно поэтому важен перезапуск ядра и выполнение всего документа последовательно. Перед экспортом выделите ячейки, которые читают внешние данные, параметры и промежуточные вычисления; проверьте, что им не нужны случайные значения из прежней сессии. Функция с явным аргументом облегчает проверку: два вызова summary с одинаковым списком должны вернуть одинаковый результат независимо от предыдущего вызова. Однако чистая функция не гарантирует воспроизводимость всей работы, если сами исходные данные меняются или были получены из неизвестного источника.",
+            "en": "Suppose cell one sets values=[1,3], cell two computes avg, and cell three displays avg. Later edit cell one to [1,5] and run only the display of the old variable: an ordinary notebook may show the earlier value. The cell looks valid but the output no longer corresponds to the inputs. Restarting the kernel and running the document sequentially helps detect this issue. Before exporting, identify cells that read data, set parameters and calculate intermediate values; ensure they do not rely on accidental values left by a previous session. A function with an explicit argument is easier to check: summary called twice with the same list should return the same result regardless of earlier calls. A pure function does not guarantee the entire workflow is reproducible if source data change or come from an unverified source."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка вычисляемой сводки",
+            "en": "Checking a computed summary"
+          },
+          "text": {
+            "ru": "Для списка [3,7,8] количество равно 3, сумма 18, а среднее равно 6. Для пустого набора среднее не определено в рамках учебного контракта; возвращаем None, а не ноль, потому что нулевое среднее у реальных чисел возможно, например [-2,2]. Ноль отличают от отсутствующего результата. Проверьте один элемент, дробные значения и отрицательные числа. Использование глобальной переменной нарушает контракт, даже если один конкретный пример проходит. Вызовите функцию сначала с [2], затем с [4,8]: второй результат не должен учитывать предыдущее значение. В оформленном ноутбуке рядом с итогом укажите версию данных, количество записей и условия исключения пропусков, если они применялись. В задании пропусков нет, и нельзя молча добавлять такую обработку поверх контракта. При работе с данными на сервере или Colab уточняйте, какие файлы и значения отправляются за пределы устройства, и сохраняйте только допустимые результаты.",
+            "en": "For [3,7,8] the count is 3, sum 18 and mean 6. Under the training contract an empty set has no mean: return None, not zero, since real numbers can average to zero, for example [-2,2]. Distinguish zero from missing results. Check a singleton, fractional values and negatives. Global variables violate the contract even if one example passes. Call the function with [2] followed by [4,8]; the second result must not include prior input. In a documented notebook state data version, count and missing-data rules if applied. This exercise has no missing elements, so do not silently add processing outside the contract. When working with remote services such as Colab, establish which files and values leave the device and retain only approved outputs."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Выводы, исходные данные и история выполнения",
+            "en": "Outputs, input data, and execution history"
+          },
+          "text": {
+            "ru": "Состояние визуального отчёта в ноутбуке может отличаться от состояния его вычислений. Отображаемый график сохраняется при сохранении документа, даже если позднее изменился код, который его построил. Поэтому наличие изображения рядом с ячейкой недостаточно для проверки актуальности. Нужно знать, соответствуют ли исходные данные, параметры и последовательность выполнения отображаемому результату.\n \nНапример, первая ячейка создаёт таблицу из пяти значений, вторая вычисляет среднее, третья строит диаграмму. Затем пользователь исключает одно значение из таблицы и запускает только третью ячейку. Если график использует ранее рассчитанное среднее, новая таблица и график могут относиться к разным вычислительным состояниям. На свежем ядре последовательное выполнение всех трёх ячеек выявит расхождение. Существующее изображение нельзя принимать за доказательство того, что запуск в новом окружении успешен.\n \nВходные данные ноутбука бывают внешними и встроенными. Внешний файл следует идентифицировать по версии или устойчивому описанию содержимого; встроенная учебная таблица должна быть полностью доступна читателю. Кроме того, для случайных вычислений нужно явно описывать способ воспроизведения параметров. Значение генератора случайных чисел помогает повторить последовательность в совместимой среде, но не гарантирует одинаковый результат всех библиотек и аппаратных средств.\n \nВ практике храните отдельно пояснение метода, код расчёта и полученный результат. Проверяйте, что описание числа в тексте соответствует последнему подтверждённому запуску, а не прежнему изображению.",
+            "en": "The visible state of a notebook report can differ from its computational state. A rendered graph stays in the saved document even when the code that produced it is subsequently changed. Therefore an image beside a cell is insufficient to establish currency. Determine whether the inputs, parameters, and execution sequence correspond to the displayed result.\n \nFor example, the first cell creates a table of five values, the second calculates the mean, and the third draws a chart. A learner then removes one value from the table and executes only the third cell. If the chart uses the previous calculated mean, the updated table and chart can belong to different computational states. Running all three cells sequentially on a fresh kernel reveals the discrepancy. An existing image does not demonstrate that a fresh execution succeeds.\n \nNotebook inputs may be external or embedded. Identify an external file by version or a stable description of its content; an embedded learning table should be available completely to the reader. Randomized calculations also need an explicit description of how parameters can be reproduced. A random seed helps repeat sequences in compatible environments but does not guarantee identical results across every library and hardware configuration.\n \nIn practice keep the explanation of the method, calculation code, and observed result separate. Check that a numeric statement in the surrounding text matches the latest confirmed execution rather than the former image."
+          }
         }
       ],
       "exercise": {
@@ -1228,7 +1408,7 @@
     },
     {
       "id": "developer-tools-testing",
-      "minutes": 75,
+      "minutes": 90,
       "title": {
         "en": "Debugging and tests",
         "ru": "Отладка и тесты"
@@ -1326,6 +1506,42 @@
           "author": "MIT CSAIL / The Missing Semester",
           "language": "en",
           "source": "https://missing.csail.mit.edu/2020/debugging-profiling/"
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Наблюдаемый симптом и причина",
+            "en": "Observed symptom versus cause"
+          },
+          "text": {
+            "ru": "Если программа выдаёт неверное число, начните с маленького примера, для которого можете сами вычислить итог. Большой набор данных затрудняет понимание, какая строка вызвала расхождение. Зафиксируйте отдельно вход, ожидаемое значение и наблюдаемый результат; затем проверьте предположение о причине на следующем минимальном примере. Traceback показывает, какая последовательность вызовов привела к исключению; он полезен, но строка исключения может лишь обнаружить ошибку, сделанную раньше. Например, список оказался пустым из-за ошибочного фильтра, а исключение возникло при вычислении среднего. Исправление самого деления без проверки фильтра способно скрыть первоначальную причину. Не превращайте все исключения в одинаковый результат «успешно»: диагностика должна оставаться понятной, а договор об обработке ошибок — явным. В упражнениях сравнивается возвращаемое значение, а не только отсутствие исключения.",
+            "en": "When a program returns a wrong number, start with a tiny input whose answer you can compute independently. Large datasets obscure the row causing the mismatch. Record input, expected value and observed outcome separately; test the proposed explanation on a second minimal example. Tracebacks reveal the call sequence leading to an exception, but its final line may only expose an earlier error. A filter may unexpectedly produce an empty list, with the exception appearing during mean calculation. Fixing only division without examining the filter can hide the original cause. Do not turn every exception into a generic success: diagnostics should stay meaningful and error behavior explicit. Exercises compare returned values, not only lack of exceptions."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разбор выбора контрольных случаев",
+            "en": "Worked selection of test cases"
+          },
+          "text": {
+            "ru": "Представим отдельную функцию ограничения значения интервалом [0,10]. Для −3 ожидаем 0, для 6 — 6, для 18 — 10, и обязательно проверяем оба граничных значения 0 и 10. Это пять примеров одного контракта, но каждый фиксирует отдельную ветвь поведения или границу. Тест, вычисляющий ожидаемый результат той же самой проверяемой функцией, не может независимо подтвердить её правильность: он повторяет возможную ошибку. Полезнее заранее вручную записать ожидаемые результаты. После исправления важно запустить регрессионный сценарий и прежние случаи, иначе улучшение одной границы может повредить другой. Прежде чем менять контракт теста, выясните, не различается ли ожидание пользователя и фактически согласованное требование. В практике этого урока сохраните исходные имя функции и формат ответа: автопроверка обращается к ним. Исправляйте реализацию, а не ожидаемый результат, чтобы зелёная отметка соответствовала исходному требованию. Различайте исключение, ожидаемое контрактом, и неожиданное исключение внутри реализации. Для ожидаемого случая тест должен подтвердить конкретный тип реакции, а не считать любое прекращение работы программы корректностью. Это делает диагностический результат полезным.",
+            "en": "Consider a separate function clamping a number to [0,10]. Expect 0 for −3, 6 for 6, 10 for 18, and explicitly check both boundaries 0 and 10. Five examples share a contract, but each establishes a distinct branch or edge. A test that computes its expected answer using the function under test cannot independently confirm correctness: it repeats a possible error. Write expected results manually first. After remediation rerun the regression case and original checks, since fixing one boundary may break another. Before changing a test contract, establish whether customer expectations and the agreed requirement differ. Preserve function name and result format in this lesson’s exercise: the automatic grader depends on them. Fix implementation, not the expected answer, to make the green result reflect the original requirement. Distinguish an exception expected by the contract from an unexpected exception inside implementation. Test the specified response rather than treating any termination as correctness. This makes the diagnostic result useful."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Требования, инварианты и неподтверждённые входы",
+            "en": "Requirements, invariants, and unspecified inputs"
+          },
+          "text": {
+            "ru": "Тест полезен, когда его ожидаемый результат выведен из требований, а не просто скопирован из текущего вывода программы. Иначе ошибочное поведение незаметно становится эталоном. Для начала полезно определить инвариант — свойство, которое должно сохраняться для всех допустимых входов. Например, при подсчёте количества непустых записей результат не может быть отрицательным и не должен превышать общее число записей.\n \nРассмотрим требование: сводка считает строки с числом больше нуля. Набор из значений 3, 1, 0, -2 должен дать два. Тест только на одном положительном числе проверяет часть поведения, но не различие между строгой и нестрогой границей. Поэтому отдельный случай со значением ноль важен даже при наличии большого набора обычных чисел. Также определите, что означает пустая таблица: корректный результат ноль или ошибка отсутствия источника. Эти варианты не взаимозаменяемы.\n \nОтдельный вопрос — вход, не описанный требованиями. Если поле должно содержать число, а запись содержит слово, недостаточно самостоятельно выбрать преобразование в ноль. Это может исказить сводку. Зафиксируйте, какой вариант считается допустимым: сообщение об ошибке, исключение записи с отметкой либо иной согласованный результат. В практических заданиях укажите допущения явно. Когда исходное требование изменяется, пересмотрите и реализацию, и тесты, сохраняя прежнее понимание причины изменения.",
+            "en": "A test is useful when its expected result comes from requirements rather than being copied from the program's current output. Otherwise erroneous behavior silently becomes the reference. First define an invariant, a property that must hold for every valid input. For instance, the count of nonempty records cannot be negative or exceed the total number of records.\n \nConsider a requirement to count records whose number is greater than zero. Inputs 3, 1, 0, and -2 must produce two. A test with a single positive number checks part of the behavior but not the distinction between a strict and inclusive boundary. A separate case with zero is important even if many ordinary numbers have already been tested. Define what an empty table means too: a valid count of zero or an error indicating a missing source. These outcomes are not interchangeable.\n \nInputs not described by requirements raise a separate issue. If a field should hold a number but contains a word, silently converting it to zero may distort the summary. Specify the agreed behavior: report an error, skip a record with a diagnostic, or apply another documented result. State assumptions explicitly in practice exercises. When the original requirement changes, review both implementation and tests while retaining the historical reason for the change."
+          }
         }
       ],
       "exercise": {
@@ -1440,7 +1656,7 @@
     },
     {
       "id": "developer-tools-containers",
-      "minutes": 75,
+      "minutes": 115,
       "title": {
         "en": "Containers and repeatable runs",
         "ru": "Контейнеры и повторяемые запуски"
@@ -1547,6 +1763,42 @@
           "author": "MIT / Missing Semester",
           "language": "en",
           "source": "https://missing.csail.mit.edu/2026/shipping-code/"
+        },
+        {
+          "id": "extended-theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что именно повторяется при запуске",
+            "en": "What exactly is reproduced"
+          },
+          "text": {
+            "ru": "Контейнерный образ содержит слои файловой системы, приложение и необходимые системные библиотеки. Каждый запуск создаёт экземпляр с конкретными параметрами: входными данными, полномочиями процесса, переменными окружения, подключёнными каталогами и сетевыми зависимостями. Одинаковый образ помогает повторять исходное окружение, но сам по себе не гарантирует идентичный результат: внешние данные и настройки могут отличаться. Отдельно сохраните идентификатор образа и описание запуска, а не только удобное обозначение версии. Например, имя учебного образа reports:stable является читаемой меткой; система поставки может связать его с другим содержимым в будущем. Дайджест образа помогает установить точное содержимое. Для проверяемой учебной работы применяйте заранее подготовленные данные, не получая произвольные образы из неизвестных источников. Отличайте окружение разработки от рабочей среды: успешный запуск контейнера на тестовой машине не подтверждает необходимые ограничения и работоспособность сервиса после выпуска.",
+            "en": "A container image includes filesystem layers, an application and needed system libraries. Each run creates an instance with specific inputs, process privileges, environment variables, attached directories and network dependencies. The same image supports reproducible starting conditions but does not guarantee identical results: external data and configuration can differ. Preserve image identity and run configuration, not only a convenient version label. For example reports:stable is a readable tag; a build system may associate it with different content in the future. An image digest helps identify exact image content. Use provided data for a verifiable training run rather than acquiring arbitrary images from untrusted sources. Distinguish development from production: a successful test-machine run does not establish runtime restrictions and service functionality after release."
+          }
+        },
+        {
+          "id": "extended-theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Пример сверки запуска",
+            "en": "Worked run comparison"
+          },
+          "text": {
+            "ru": "В условном протоколе сборка image-X содержит приложение версии 2, а запуск A использует dataset D1 и настройки S1. Запуск B использует тот же образ, но dataset D2. Если результаты различаются, сначала сверьте все входы, а не объявляйте образ повреждённым. При наличии только метки версии не утверждайте, что содержимое совпало: требуется дополнительное подтверждение идентичности. Важный источник неопределённости — постоянные результаты и временные файлы: контейнер может быть пересоздан, а нужные данные должны храниться согласно назначенной политике. Файлы учебных данных, условные результаты и секреты рассматриваются отдельно. При проверке упражнения работайте с предоставленными значениями и согласованным форматом результата; не выполняйте команды для изменения настоящего контейнера. Такой подход переносится в DevSecOps: сохраняется паспорт сборки, входов и результата, а ответственная команда сможет воспроизвести конкретный запуск или обнаружить различие между двумя отчётами. Проверьте также время и источник измерения: два запуска могут сравниваться только при документированных условиях. Отметка «контейнер запущен» не равна ожидаемому результату вычисления.",
+            "en": "In a fictional record, image-X contains application version 2; run A uses dataset D1 and settings S1. Run B uses the same image but dataset D2. If results differ, compare all inputs before declaring the image damaged. A version tag alone cannot establish identical content; identity requires additional evidence. Persistent results and temporary files are another source of uncertainty: a container may be replaced, but required data must follow the storage policy. Treat training data, fictional outputs and secrets separately. In the exercise work with supplied values and the agreed result format; do not execute commands to change a real container. This approach transfers to DevSecOps: a record of build, inputs and output allows the accountable team to reproduce a specific run or explain differences between reports. Also check measurement time and source: runs can be compared under documented conditions. “Container started” is not the expected computation result."
+          }
+        },
+        {
+          "id": "extended-design-analysis",
+          "type": "theory",
+          "heading": {
+            "ru": "Конфигурация запуска как отдельная часть системы",
+            "en": "Runtime configuration as a distinct part of the system"
+          },
+          "text": {
+            "ru": "Один и тот же образ может использоваться для нескольких экземпляров приложения с различными параметрами запуска. Поэтому воспроизводимость включает не только идентификатор образа, но и описание конфигурации, предназначение экземпляра, входные данные и требуемые ресурсы. Два контейнера из одинакового образа могут выдавать разные результаты, если получают разные входные файлы. Такое различие не означает, что сам образ изменился.\n \nНапример, учебное приложение формирует отчёты на основе каталога данных. Экземпляр A получает подготовленный набор с пятью строками; экземпляр B получает набор с восемью. Оба используют одинаковый образ, но результаты отличаются ожидаемо. Если затем экземпляр B получает другую версию шаблона отчёта, нужно записать и это изменение. Результат проверки A нельзя переносить на B без сопоставления входных условий.\n \nХранение результатов вне временной файловой области контейнера позволяет пережить завершение отдельного экземпляра. Однако это создаёт дополнительную обязанность: определить права на выходные данные и процедуру их резервирования. Постоянное хранилище не является автоматически резервной копией: удалённая или изменённая запись может одинаково отразиться и на повторном запуске.\n \nРазделяйте неизменяемые компоненты образа и изменяемую конфигурацию работы. В практических ведомостях обозначайте, какие сведения относятся к сборке, какие к экземпляру, какие к данным и какие к результату проверки. При сбое такая классификация поможет локализовать недостающие сведения.",
+            "en": "The same image may support multiple application instances with different runtime settings. Reproducibility therefore includes not only an image identifier but also runtime configuration, instance purpose, input data, and resource requirements. Two containers created from one image may produce different outcomes with different inputs. This does not mean the image has changed.\n \nFor example, an educational application generates reports from a data directory. Instance A receives a prepared dataset of five records and instance B receives eight. Both use the same image; their results differ as expected. If instance B subsequently receives a different report template version, record that change too. Inspection outcomes for A cannot be transferred to B without comparing input conditions.\n \nStoring outcomes outside the ephemeral container file area allows them to survive termination of an individual instance. However, this creates an additional obligation: define permissions for output data and a backup procedure. Persistent storage is not automatically a backup; a deleted or modified record may remain deleted or modified after a restart.\n \nDistinguish immutable image components from mutable runtime configuration. In practical records identify which evidence relates to the build, instance, data, and verification outcome. During failure investigation the distinction helps locate missing evidence."
+          }
         }
       ],
       "exercise": {
