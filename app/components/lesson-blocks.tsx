@@ -31,20 +31,24 @@ type YouTubeLecture = Extract<LessonBlock, { type: "youtube-lecture" }>;
 function YouTubeLectureBlock({ block, locale }: { block: YouTubeLecture; locale: Locale }) {
   const [loaded, setLoaded] = useState(false);
   const ru = locale === "ru";
+  const query=new URLSearchParams({cc_lang_pref:locale});
+  if(block.startSeconds!==undefined)query.set("start",String(block.startSeconds));
+  const embedUrl=`https://www.youtube-nocookie.com/embed/${block.videoId}?${query.toString()}`;
+  const watchUrl=`https://www.youtube.com/watch?v=${block.videoId}${block.startSeconds!==undefined?"&t="+block.startSeconds+"s":""}`;
   const language = block.language === "en" ? (ru ? "Английский" : "English") : (ru ? "Русский" : "Russian");
   return <section id={block.id} className="reader-section youtube-lecture">
     <h2>{block.title[locale]}</h2>
     <p className="lecture-credit">{block.author} · {language}</p>
     <div className="youtube-player">
-      {loaded ? <iframe title={block.title[locale]} src={`https://www.youtube-nocookie.com/embed/${block.videoId}`} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      {loaded ? <iframe title={block.title[locale]} src={embedUrl} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
         : <div className="lecture-placeholder">
-          <p>{ru ? "Видео загружается с YouTube только по вашему нажатию." : "This video connects to YouTube only when you choose to load it."}</p>
+          {block.startSeconds!==undefined&&<p>{ru?"Начало фрагмента":"Start at"} · {Math.floor(block.startSeconds/60)}:{String(block.startSeconds%60).padStart(2,"0")}</p>}
           <button type="button" className="button primary" onClick={() => setLoaded(true)}>{ru ? "Загрузить видео YouTube" : "Load YouTube video"}</button>
         </div>}
     </div>
     <div className="data-actions">
       {loaded && <button type="button" className="text-button" onClick={() => setLoaded(false)}>{ru ? "Закрыть видео" : "Close video"}</button>}
-      <a href={`https://www.youtube.com/watch?v=${block.videoId}`} target="_blank" rel="noreferrer">{ru ? "Смотреть на YouTube" : "Watch on YouTube"}</a>
+      <a href={watchUrl} target="_blank" rel="noreferrer">{ru ? "Смотреть на YouTube" : "Watch on YouTube"}</a>
       <a href={block.source} target="_blank" rel="noreferrer">{ru ? "Материалы автора" : "Source materials"}</a>
     </div>
   </section>;

@@ -19,3 +19,9 @@ test('prioritized audit, AppSec, Red and Purple lessons include independently wr
  const ids=['appsec-web-foundations','audit-methodology','red-team-exercises','purple-team-validation','audit-config-review','dfir-timeline','network-flow-analysis'];
  for(const c of courses.filter(c=>ids.includes(c.id)))for(const l of c.lessons){const p=l.blocks.find(b=>b.type==='theory'&&b.id==='independent-practice');assert.ok(p,l.id);assert.ok(p.text.ru.length>230&&p.text.en.length>230,l.id);}
 });
+test('specialized lessons have independent written tasks or multiple local SQL tasks',()=>{
+ for(const c of courses.filter(c=>!inherited.has(c.id)))for(const l of c.lessons){
+  const written=l.blocks.some(b=>b.type==='theory'&&b.id.startsWith('independent')&&b.text.ru.length>160&&b.text.en.length>160);
+  assert.ok(written||(l.sqlPractice?.length??0)>=2,c.id+'/'+l.id);
+ }
+});

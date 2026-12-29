@@ -340,3 +340,62 @@ test('cross-discipline capstone has a coherent project and saved written exercis
  await page.goto('/en/projects/security-capstone/security-capstone-project');await expect(page.getByRole('heading',{name:'Atlas: end-to-end defensive project'})).toBeVisible();
  await expect(page.getByText('RPO 15, RTO 40',{exact:false})).toBeVisible();
 });
+test('AppSec regression matrix requires session, authorization and proof without external access',async({page})=>{
+ await page.goto('/ru/courses/appsec-defensive-regression/appsec-regression-matrix');
+ const lab=page.locator('.appsec-regression');await expect(lab).toBeVisible();
+ for(const [id,decision] of [['A1','allow'],['A2','deny'],['A3','deny'],['A4','allow'],['A5','deny'],['A6','deny'],['A7','allow'],['A8','deny']])await lab.getByLabel(id+' Решение',{exact:true}).selectOption(decision);
+ await lab.getByRole('button',{name:'Проверить матрицу'}).click();await expect(lab.getByRole('status')).toContainText('7 / 8');
+ await lab.getByLabel('A7 Решение',{exact:true}).selectOption('unknown');await lab.getByRole('button',{name:'Проверить матрицу'}).click();await expect(lab.getByRole('status')).toContainText('8 / 8');
+ await page.reload();await expect(lab.getByRole('status')).toContainText('8 / 8');
+});
+test('cloud storage review distinguishes approved public materials from unintended public data',async({page})=>{
+ await page.goto('/ru/courses/cloud-boundary-controls/cloud-storage-classification');
+ const lab=page.locator('.cloud-controls');await expect(lab).toBeVisible();
+ for(const [id,status] of [['C1','conform'],['C2','drift'],['C3','conform'],['C4','drift'],['C5','conform'],['C6','unknown']])await lab.getByLabel(id+' Оценка',{exact:true}).selectOption(status);
+ await lab.getByRole('button',{name:'Проверить хранилища'}).click();await expect(lab.getByRole('status')).toContainText('5 / 6');
+ await lab.getByLabel('C3 Оценка',{exact:true}).selectOption('unknown');await lab.getByRole('button',{name:'Проверить хранилища'}).click();await expect(lab.getByRole('status')).toContainText('6 / 6');
+ await page.reload();await expect(lab.getByRole('status')).toContainText('6 / 6');
+});
+test('subnet prediction and secure query grades become progress evidence',async({page})=>{
+ await page.goto('/ru/courses/network-addressing/network-cidr');
+ const lab=page.locator('.subnet-predictions');await expect(lab).toBeVisible();
+ for(const [i,status] of [[1,'yes'],[2,'no'],[3,'yes']] as const)await lab.getByLabel('Прогноз '+i,{exact:true}).selectOption(status);
+ await lab.getByRole('button',{name:'Проверить границы'}).click();await expect(lab.getByRole('status')).toContainText('3 / 3');
+ await page.goto('/ru/courses/appsec-web-foundations/appsec-query-data');
+ const query=page.locator('.secure-input-lab');await expect(query.getByRole('heading',{name:'Безопасный вывод текста'})).toHaveCount(0);
+ await query.getByLabel('Ожидаемое число совпадений',{exact:true}).selectOption('1');await query.getByRole('button',{name:'Выполнить поиск'}).click();await expect(query.locator('.secure-query-result')).toContainText('Alice');
+ await page.goto('/ru/profile');
+ await expect(page.getByRole('link',{name:/Самостоятельная работа зачтена: Подсети и границы CIDR/})).toBeVisible();
+ await expect(page.getByRole('link',{name:/Самостоятельная работа зачтена:.*SQLi/})).toBeVisible();
+});
+test('safe literal output predictions are assessed on prepared plain text',async({page})=>{
+ await page.goto('/ru/courses/appsec-web-foundations/appsec-rendering');
+ const lab=page.locator('.secure-input-lab');await expect(lab.getByRole('heading',{name:'Параметризованный запрос'})).toHaveCount(0);
+ await lab.getByLabel('Ожидаемый результат',{exact:true}).selectOption('text');await lab.getByRole('button',{name:'Проверить вывод'}).click();
+ await expect(lab.locator('.literal-output')).toHaveText('hello <world>');
+ await expect(lab.getByRole('status')).toContainText('Текст сохранён');
+ await page.goto('/ru/profile');await expect(page.getByRole('link',{name:/Самостоятельная работа зачтена:.*XSS/})).toBeVisible();
+});
+test('lecture fragments load only on request and preserve official chapter timestamp',async({page})=>{
+ await page.route('https://www.youtube-nocookie.com/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<p>Test iframe</p>'}));
+ await page.goto('/ru/courses/cloud-recovery/recovery-objectives');
+ const video=page.locator('.youtube-lecture');await expect(video.locator('iframe')).toHaveCount(0);await expect(video).toContainText('7:15');
+ await expect(video.getByRole('link',{name:'Смотреть на YouTube'})).toHaveAttribute('href','https://www.youtube.com/watch?v=rmmf7-BmLHM&t=435s');
+ await video.getByRole('button',{name:'Загрузить видео YouTube'}).click();
+ await expect(video.locator('iframe')).toHaveAttribute('src',/start=435/);
+ await expect(video.locator('iframe')).toHaveAttribute('referrerpolicy','strict-origin-when-cross-origin');
+ await video.getByRole('button',{name:'Закрыть видео'}).click();await expect(video.locator('iframe')).toHaveCount(0);
+});
+test('audit and Purple Team capstones retain versioned evidence and explicit closure criteria',async({page})=>{
+ await page.goto('/ru/projects/audit-capstone/audit-capstone-project');await expect(page.getByRole('heading',{name:'Cedar: итоговый пакет аудита'})).toBeVisible();await expect(page.getByText(/T6 не принят/)).toBeVisible();
+ await page.goto('/en/projects/purple-exercise-workshop/purple-exercise-workshop-project');await expect(page.getByRole('heading',{name:'Orchard: joint defensive control exercise'})).toBeVisible();await expect(page.getByText(/precision 2\/3 both/)).toBeVisible();
+});
+test('lesson segmentation grades the six fictional flows and records evidence',async({page})=>{
+ await page.goto('/ru/courses/network-routing/network-switching-vlan');
+ await expect(page.getByRole('heading',{name:'Сегментация сети'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Принадлежность подсети'})).toHaveCount(0);
+ for(const label of ['Офис → Приложение · HTTPS','Приложение → База данных · SQL','Администрирование → Приложение · Maintenance'])await page.getByLabel(label,{exact:true}).check();
+ await page.getByRole('button',{name:'Проверить правила',exact:true}).click();
+ await expect(page.locator('.security-lab').getByRole('status')).toContainText('6 / 6');
+ await page.goto('/ru/profile');await expect(page.getByRole('link',{name:/Самостоятельная работа зачтена:.*VLAN/})).toBeVisible();
+});

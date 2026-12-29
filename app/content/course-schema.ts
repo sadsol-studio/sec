@@ -25,7 +25,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     id, type: z.literal("youtube-lecture"),
     videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
     title: enRu, author: z.string().min(1).max(200),
-    language: z.enum(["en", "ru"]), source: httpsUrl,
+    language: z.enum(["en", "ru"]), source: httpsUrl, startSeconds: z.number().int().nonnegative().max(14400).optional(),
   }),
   z.strictObject({
     id, type: z.literal("video"), src: media, caption: enRu,
@@ -74,7 +74,7 @@ const lessonSchema = z.strictObject({
   blocks: z.array(blockSchema).min(1),
   exercise: exerciseSchema.optional(),
   casePractice: casePracticeSchema.optional(),
-  interactive:z.enum(["subnet","segmentation","soc-console","release-gate","secure-input","transport","tls-review","access-matrix","detection-quality","byte-model","hash-check","supply-review","risk-register","dns-cache","container-policy","dfir-timeline","config-review","network-flow","recovery-planning","iac-review","shell-quote","shell-condition","shell-loop","soc-queue","mac-lab"]).optional(),
+  interactive:z.enum(["subnet","segmentation","soc-console","release-gate","secure-input","transport","tls-review","access-matrix","detection-quality","byte-model","hash-check","supply-review","risk-register","dns-cache","container-policy","dfir-timeline","config-review","network-flow","recovery-planning","iac-review","shell-quote","shell-condition","shell-loop","soc-queue","mac-lab","appsec-regression","cloud-controls"]).optional(),
   transfer: exerciseSchema.optional(),
   sqlPractice: z.array(sqlPracticeSchema).min(2).max(4).optional(),
   quiz: z.strictObject({

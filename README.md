@@ -9,8 +9,8 @@ A bilingual learning platform developed by [sadsol.](https://sadsol.ru/). Securi
 ## Learning experience
 
 - Russian and English lessons, open lectures with attributed sources, prerequisite-aware career routes, diagnostics and weekly study plans.
-- Interactive local work: synthetic SOC event triage, network segmentation, subnet, transport and certificate review; access matrices; detection quality comparison; secure release gates; a four-component SBOM reconciliation exercise; DNS cache and TTL; risk register scoring; local workload JSON policy review; evidence-based configuration audits; network flow filters; DFIR timestamp correction and interval comparisons; RPO/RTO recovery planning; IaC plan review; SOC queues; Bash trace and formatting exercises; WebCrypto HMAC verification; local SHA-256 checks; parameterized SQLite queries, safe DOM text rendering, SOC SQL, Python and an educational terminal.
-- Knowledge checks, evidence-based scenario assessments, saved written assignments and self-review, projects with acceptance criteria, an integrated Atlas capstone, a skill profile, review scheduling and exportable progress.
+- Interactive local work: synthetic SOC event triage, network segmentation, subnet, transport and certificate review; access matrices; detection quality comparison; secure release gates; a four-component SBOM reconciliation exercise; DNS cache and TTL; risk register scoring; local workload JSON policy review; evidence-based configuration audits; network flow filters; DFIR timestamp correction and interval comparisons; RPO/RTO recovery planning; IaC plan review; SOC queues; Bash trace and formatting exercises; WebCrypto HMAC verification; local SHA-256 predictions; defensive access regression matrices; cloud storage review; parameterized SQLite queries, safe DOM text rendering, SOC SQL, Python and an educational terminal.
+- Knowledge checks, evidence-based scenario assessments, saved written assignments and self-review, projects with acceptance criteria, integrated Atlas, Cedar audit and Orchard Purple Team capstones, a skill profile based on saved practice outcomes, review scheduling and exportable progress.
 - Separate guest and account progress. No student-supplied code executes on the application server. Security exercises use fictional data, prepared records, and defensive controls; they never interact with live targets.
 
 ## Architecture
@@ -49,3 +49,7 @@ Read [the curriculum coverage map](docs/CURRICULUM_COVERAGE.md), [the curriculum
 ## About
 
 sadsol. is an independent technology studio. The project is intended for free education and transparent development. Licensing and public deployment details will be confirmed at release.
+
+## Licensing
+
+The code and original course materials are intended for open publication after the maintainers approve the licenses and review third-party notices. See [licensing decisions](docs/LICENSING.md). External lecture materials retain their original rights.

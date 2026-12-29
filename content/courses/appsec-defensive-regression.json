@@ -1,0 +1,1120 @@
+{
+  "id": "appsec-defensive-regression",
+  "direction": "appsec",
+  "requires": [
+    "appsec-api-security",
+    "audit-config-review"
+  ],
+  "module": "appsec-defensive-regression-module",
+  "modules": [
+    {
+      "id": "appsec-defensive-regression-module",
+      "title": {
+        "ru": "Защитные регрессии веб-приложений",
+        "en": "Defensive web application regression"
+      },
+      "lessons": [
+        "appsec-regression-matrix",
+        "appsec-session-lifecycle",
+        "appsec-upload-controls",
+        "appsec-remediation-acceptance"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Защитные регрессии веб-приложений",
+    "en": "Defensive web application regression"
+  },
+  "track": {
+    "ru": "Защитные регрессии веб-приложений",
+    "en": "Defensive web application regression"
+  },
+  "summary": {
+    "ru": "Контроль сессии и прав, проверка запросов, файлы, приёмка и сохранность данных.",
+    "en": "Session and authorization controls, request validation, files, acceptance and data preservation."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "CS50 Cybersecurity — Securing Accounts",
+        "en": "CS50 Cybersecurity — Securing Accounts"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/cybersecurity/weeks/0/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "OWASP Developer Guide",
+        "en": "OWASP Developer Guide"
+      },
+      "author": "OWASP",
+      "href": "https://devguide.owasp.org/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "appsec-regression-matrix",
+      "title": {
+        "ru": "Проверяемая матрица доступа",
+        "en": "Testable authorization matrix"
+      },
+      "summary": {
+        "ru": "Выделите различие аутентификации и полномочий; сформулируйте проверяемые требования для учебного приложения.",
+        "en": "Distinguish authentication and authorization; formulate testable requirements for a fictional application."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Выделите различие аутентификации и полномочий; сформулируйте проверяемые требования для учебного приложения.",
+            "en": "Distinguish authentication and authorization; formulate testable requirements for a fictional application."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Сессия и право",
+            "en": "Session and authorization"
+          },
+          "text": {
+            "ru": "Аутентификация устанавливает личность или сервисную роль; авторизация отвечает, может ли установленная сторона выполнить конкретную операцию над конкретным объектом. Успешная аутентификация не даёт автоматически доступ ко всем объектам. Для учебного продукта чтение и изменение результата требуют действующей сессии, проверенного назначения роли и права на указанную запись. При изменении дополнительно необходимо предусмотренное политикой подтверждение запроса.",
+            "en": "Authentication establishes an identity or service role; authorization asks whether that party can perform a specific action on a specific object. Successful authentication does not automatically allow all objects. In the training product, reading and writing a result require a valid session, verified role assignment and permission for that record. Writes also require the request proof defined in policy."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Таблица ожидаемого поведения",
+            "en": "Expected behavior table"
+          },
+          "text": {
+            "ru": "Составьте строки для разрешённого чтения и изменения, отказа при отсутствии сессии, истечении сессии, чужой записи и отсутствии обязательного подтверждения. Ожидаемый результат нужно определить до наблюдения, иначе разработчик может случайно принять текущее неправильное поведение за правило. Разрешённые операции так же важны, как запреты: все запросы, которым сервер отказывает, формально могут скрывать проблему, но не обеспечивают рабочий продукт.",
+            "en": "Build rows covering legitimate reads and writes, denial for missing and expired sessions, unrelated records and missing mandatory proof. Define expected results before observation; otherwise developers may accidentally accept current incorrect behavior as policy. Legitimate operations matter as much as denials: denying every request could hide a problem without providing a usable product."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Неизвестность и проверка состояния",
+            "en": "Unknowns and state verification"
+          },
+          "text": {
+            "ru": "Если сессия недействительна или право явно отсутствует, заданное правило запрещает операцию независимо от других условий. Когда обязательное условие не проверено, но отказа ещё не установлено, вывод неизвестен и действие не разрешают до получения сведений. Контроль отказа должен подтвердить не только статус результата, но и неизменность состояния объекта. Контроль разрешения должен подтверждать ровно ожидаемое действие, а не изменение соседних записей.",
+            "en": "If a session is invalid or authorization explicitly absent, the rule denies the operation regardless of other conditions. If a required condition remains unverified and no known denial exists, the result is unknown and execution is not authorized until evidence arrives. A denial check should establish not only response status but unchanged object state. An allow check should confirm exactly the intended operation, not changes to neighboring records."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Пройдите восьмистрочную лабораторию. Затем добавьте два вымышленных read/write случая для преподавателя назначенной и неназначенной группы. Для каждого запишите предусловия, ожидаемый ответ, ожидаемое состояние своей и соседней записи, метаданные журнала. Критерии: корректная операция затрагивает только назначенный объект; отказ не меняет состояние; неизвестное не разрешено; подтверждение запроса не заменяет полномочия.",
+            "en": "Complete the eight-row lab. Add two fictional read/write cases for assigned and unrelated teachers. For each list preconditions, expected decision, expected own/neighbor record state, and audit metadata. Criteria: permitted operation affects only assigned object; denial leaves state unchanged; unknown not authorized; proof does not replace permissions."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-regression-matrix-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "valid session AND object permission; write additionally request proof.",
+              "en": "valid session AND object permission; write additionally request proof."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "A1",
+              "en": "A1"
+            },
+            "content": {
+              "ru": "read own: session valid, permission yes; A2 unrelated write: permission no, proof yes.",
+              "en": "read own: session valid, permission yes; A2 unrelated write: permission no, proof yes."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "A3",
+              "en": "A3"
+            },
+            "content": {
+              "ru": "write own: permission UNKNOWN, proof valid; A4: session expired, permission yes.",
+              "en": "write own: permission UNKNOWN, proof valid; A4: session expired, permission yes."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "A1?",
+              "en": "A1?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отказать",
+                  "en": "Deny"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Неизвестно",
+                  "en": "Unknown"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Разрешить",
+                  "en": "Allow"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Чтение удовлетворяет всем обязательным условиям.",
+              "en": "Read meets required conditions."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "A2?",
+              "en": "A2?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отказать",
+                  "en": "Deny"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Разрешить, proof valid",
+                  "en": "Allow, proof valid"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Неизвестно",
+                  "en": "Unknown"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Подтверждение запроса не подменяет право на объект.",
+              "en": "Request proof cannot replace object authorization."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "A3 и A4?",
+              "en": "A3 and A4?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "A3 неизвестно, A4 отказ",
+                  "en": "A3 unknown, A4 deny"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Оба подтверждены",
+                  "en": "Both verified"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Оба разрешены",
+                  "en": "Both allowed"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "A3 требует данных о праве, A4 имеет обязательный отказ.",
+              "en": "A3 lacks authorization evidence, A4 has a known denial."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Успешное подтверждение запроса заменяет проверку прав?",
+          "en": "Does successful request proof replace authorization?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Каждое обязательное условие проверяется отдельно.",
+          "en": "Each mandatory condition is checked separately."
+        }
+      },
+      "interactive": "appsec-regression"
+    },
+    {
+      "id": "appsec-session-lifecycle",
+      "title": {
+        "ru": "Жизненный цикл сессии и контроль запроса",
+        "en": "Session lifecycle and request control"
+      },
+      "summary": {
+        "ru": "Проследите, как защита аккаунта связана с состоянием сессии и повторной проверкой полномочий.",
+        "en": "Follow how account security relates to session state and ongoing authorization checks."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "appsec-regression-matrix"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Проследите, как защита аккаунта связана с состоянием сессии и повторной проверкой полномочий.",
+            "en": "Follow how account security relates to session state and ongoing authorization checks."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Состояния сессии",
+            "en": "Session states"
+          },
+          "text": {
+            "ru": "Сессия связывает последовательность запросов с аутентифицированным контекстом. В учебной модели сессия создаётся после успешного входа, имеет ограниченную длительность и прекращается при выходе или отзыве. Состояние должно проверяться доверенной частью приложения, а не только интерфейсом. После завершения сессии прежняя видимая страница сама не даёт новых полномочий. Учтите разные сценарии: отсутствие, действительность, истечение и неизвестное состояние.",
+            "en": "A session associates a sequence of requests with an authenticated context. In the training model a session begins after sign-in, has bounded duration and ends on logout or revocation. Trusted application logic must verify its state, not merely the interface. A previously visible page does not grant fresh authority after session termination. Consider missing, valid, expired, and unknown states separately."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Cookie и подтверждение намерения",
+            "en": "Cookie and request intent"
+          },
+          "text": {
+            "ru": "Веб-приложения могут использовать cookie для передачи идентификатора сессии. Защитные атрибуты помогают ограничить передачу и доступ к cookie, но не заменяют проверку самой сессии. Операция изменения состояния требует дополнительного контроля, когда это предусматривает выбранная модель запросов. Для учебного приложения используем ожидаемую проверку request proof: только действующая сессия, достаточные права и корректное подтверждение дают разрешение изменения. Не нужно показывать реальные токены для оценки данного свойства.",
+            "en": "Web apps may use cookies to carry session identifiers. Protective cookie attributes help constrain transmission and access but do not replace validating the session itself. A state-changing operation requires additional control when defined by the chosen request model. In this training app we use a stated request-proof check: valid session, sufficient permission and successful proof jointly permit writes. Actual tokens are unnecessary for assessing this property."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка отзыва и сохранности",
+            "en": "Revocation and data preservation"
+          },
+          "text": {
+            "ru": "После выхода или отзыва важно подтвердить, что новая операция с прежним контекстом отвергается, а новое корректное действие после повторного входа всё ещё работает. Контроли следует оценивать на вымышленных пользователях и объектах с записанным expected/actual. Параллельная операция другой роли не должна менять вывод проверки. Если один из обязательных результатов отсутствует, пометьте контроль неизвестным и запросите отдельный артефакт.",
+            "en": "After logout or revocation, verify that a new operation with the ended context is denied while a properly authorized action after fresh sign-in still works. Assess controls using fictional identities and objects with recorded expected/actual status. A parallel operation under another role should not alter the check outcome. If a required result is missing, mark it unknown and request a separate artifact."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте пять контрольных строк для учебного личного кабинета: вход, чтение, изменение с подтверждением, выход, повторное изменение после выхода. Укажите ожидаемый статус сессии и объекта до/после. Добавьте неизвестный результат положительного изменения и объясните, почему нельзя завершить приёмку. Критерии: завершённая сессия не даёт новых прав; корректная новая сессия доступна; при отказе объект не изменён; реальные токены и пароли не используются.",
+            "en": "Prepare five control rows for a fictional account: sign-in, read, confirmed write, logout, another write after logout. State expected session/object state before and after. Mark a positive write outcome unknown and explain why acceptance stays open. Criteria: ended session grants no fresh authority; valid new session works; denial leaves object unchanged; no real tokens or passwords."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-session-lifecycle-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Сессия",
+              "en": "Session"
+            },
+            "content": {
+              "ru": "U1 session=S1 expired; U1 session=S2 valid.",
+              "en": "U1 session=S1 expired; U1 session=S2 valid."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Результаты",
+              "en": "Outcomes"
+            },
+            "content": {
+              "ru": "S1 write own deny; S2 read own allow; S2 write with missing proof deny; S2 write with valid proof UNKNOWN.",
+              "en": "S1 write own deny; S2 read own allow; S2 write with missing proof deny; S2 write with valid proof UNKNOWN."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что подтверждает S1?",
+              "en": "What does S1 support?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Завершённая сессия отвергнута в тесте",
+                  "en": "Ended session denied in test"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Все будущие операции отказаны",
+                  "en": "All future operations denied"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Пользователь навсегда заблокирован",
+                  "en": "User permanently blocked"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Контекст S1 завершён, не сам аккаунт.",
+              "en": "S1 context is ended, not the account."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "S2 read own allow?",
+              "en": "S2 read own allow?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Разрешённая функция работает",
+                  "en": "Legitimate read works"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Отказ подтверждён",
+                  "en": "Denial confirmed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Любое изменение разрешено",
+                  "en": "Any write allowed"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Чтение и изменение — разные требования.",
+              "en": "Reads and writes are separate requirements."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Можно принять весь контроль изменения?",
+              "en": "Accept full write control?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, нормальное изменение неизвестно",
+                  "en": "No, valid write unverified"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, отказ уже подтверждён",
+                  "en": "Yes, denial proved"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, сессия действительна",
+                  "en": "Yes, valid session"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Нужен и положительный сценарий изменения.",
+              "en": "Legitimate write also needs verification."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Атрибут cookie гарантирует действительность сессии?",
+          "en": "Does a cookie attribute guarantee session validity?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Состояние проверяется сервером отдельно.",
+          "en": "Session state is checked separately by trusted logic."
+        }
+      }
+    },
+    {
+      "id": "appsec-upload-controls",
+      "title": {
+        "ru": "Безопасная обработка файлов",
+        "en": "Safe handling of files"
+      },
+      "summary": {
+        "ru": "Сопоставьте защиту пользовательских данных с ограничениями загрузки, хранения и чтения.",
+        "en": "Connect protection of user data to upload, storage and read constraints."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "appsec-session-lifecycle"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сопоставьте защиту пользовательских данных с ограничениями загрузки, хранения и чтения.",
+            "en": "Connect protection of user data to upload, storage and read constraints."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Требование к содержимому",
+            "en": "Content requirement"
+          },
+          "text": {
+            "ru": "Функция приложения может принимать документы или изображения, но набор допустимых форматов, размера и назначения должен быть определён до обработки. Имя файла или указанное клиентом значение типа не является достаточным доказательством содержимого. Используйте поддерживаемую проверку структуры нужного формата и ограничения на ресурсы. При неизвестном или недопустимом результате безопасный поток не продолжает обработку. Не полагайтесь на один признак, когда остальные данные не проверены.",
+            "en": "An application may accept documents or images, but allowed formats, size and purpose should be defined before processing. A filename or client-provided media type alone does not establish content. Use maintained validation of the expected structure and resource bounds. An unresolved or disallowed result must not proceed through the trusted path. Do not rely on one indicator while others are unverified."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Хранение и выдача",
+            "en": "Storage and delivery"
+          },
+          "text": {
+            "ru": "Сохранённый объект должен получить управляемый идентификатор, привязку к владельцу или разрешённой группе и отдельное правило выдачи. Путь хранения формирует доверенная часть сервиса. Не превращайте полученное имя в произвольный файловый путь и не размещайте пользовательские документы в каталоге, из которого автоматически выполняются приложения. Выдача файла проверяет право на конкретный объект независимо от того, где он физически хранится.",
+            "en": "A stored object should receive a managed identifier, owner or authorized group binding, and an independent retrieval rule. Trusted application logic determines the storage path. Do not turn a supplied filename into an arbitrary path or place user documents in directories where applications are automatically executed. File retrieval verifies permission for the specific object regardless of physical storage location."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Тесты защитных свойств",
+            "en": "Defensive property checks"
+          },
+          "text": {
+            "ru": "Приёмка включает обычный документ согласованного размера и формата, слишком большой обычный файл, несовместимый формат, отсутствие результата проверки структуры и запрос чтения от неподходящей роли. Для разрешённой загрузки подтвердите корректную привязку владельца и сохранность данных; для отказа — отсутствие лишнего доступного объекта. Используйте искусственные документы и контрольные метаданные, без выполнения содержимого. Обязательные тесты должны защищать и целостность, и конфиденциальность.",
+            "en": "Acceptance includes a normal document of agreed size/format, an oversized ordinary file, an incompatible type, missing structure validation and a read request by an unrelated role. For permitted uploads verify ownership and persistence; for denial verify no additional accessible object. Use synthetic documents and control metadata without executing their contents. Mandatory tests should protect integrity and confidentiality."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Сделайте тестовый набор из шести искусственных файлов по метаданным (размер, тип, структура, владелец), включая нормальный, слишком большой, неизвестную проверку, неподдерживаемый формат, отсутствие привязки и легитимное чтение. Для каждого ожидаемое решение и состояние хранилища. Критерии: на отказе нет доступного нового объекта; запись владельца обязательна; чтение проверяется отдельно; содержимое не выполняется.",
+            "en": "Design six synthetic file metadata cases (size, type, structure, owner), including normal, oversized, unverified, unsupported type, missing owner binding and authorized retrieval. State expected decision and storage state. Criteria: denial produces no accessible new object; owner binding mandatory; retrieval verified separately; no execution of contents."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-upload-controls-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "PDF ≤ 5 MiB; trusted structure PASS; owner binding required.",
+              "en": "PDF ≤ 5 MiB; trusted structure PASS; owner binding required."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Фикстуры",
+              "en": "Fixtures"
+            },
+            "content": {
+              "ru": "F1 PDF 2 MiB PASS; F2 PDF 8 MiB PASS; F3 PDF 2 MiB UNKNOWN; F4 unrelated read.",
+              "en": "F1 PDF 2 MiB PASS; F2 PDF 8 MiB PASS; F3 PDF 2 MiB UNKNOWN; F4 unrelated read."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "F1?",
+              "en": "F1?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Допустить в рамках проверенного права",
+                  "en": "Accept subject to authorization"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Исполнить содержимое",
+                  "en": "Execute contents"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отказать всем PDF",
+                  "en": "Deny all PDF"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Согласованные размер и структура подтверждены.",
+              "en": "Size and structure criteria meet policy."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "F2?",
+              "en": "F2?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Принять из-за типа PDF",
+                  "en": "Accept solely due to PDF type"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отказать по ограничению размера",
+                  "en": "Deny by size bound"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Скрыть ошибку",
+                  "en": "Hide error"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Отдельное обязательное ограничение нарушено.",
+              "en": "A separate mandatory limit fails."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "F3/F4?",
+              "en": "F3/F4?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "F3 требует результата проверки, F4 отказ по правам",
+                  "en": "F3 needs validation evidence, F4 authorization denial"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Оба уже подтверждены",
+                  "en": "Both already verified"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Оба разрешить",
+                  "en": "Allow both"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Неизвестная структура и чужой объект не разрешены.",
+              "en": "Unknown structure and unrelated object must not be authorized."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Расширение файла достаточно для подтверждения структуры?",
+          "en": "Is file extension sufficient to verify structure?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Нужны доверенные проверки формата и другие ограничения.",
+          "en": "Trusted format validation and other bounds are required."
+        }
+      }
+    },
+    {
+      "id": "appsec-remediation-acceptance",
+      "title": {
+        "ru": "Приёмка исправления без ложной уверенности",
+        "en": "Remediation acceptance without false assurance"
+      },
+      "summary": {
+        "ru": "Соберите тесты безопасности и нормальной функции в отчёт повторной проверки.",
+        "en": "Combine security and legitimate behavior checks in a retest report."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "appsec-upload-controls"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Соберите тесты безопасности и нормальной функции в отчёт повторной проверки.",
+            "en": "Combine security and legitimate behavior checks in a retest report."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Причина, эффект и исправление",
+            "en": "Cause, impact and remediation"
+          },
+          "text": {
+            "ru": "В учебном finding описано несоответствие: операция изменения с неподходящей ролью завершилась разрешением в предыдущем тестовом отчёте. Возможный эффект — нарушение целостности записи. Причина по предоставленному анализу — неполная проверка полномочия на объект. Исправление должно обеспечить единое правило на стороне сервиса, а проверка — подтвердить как запрет неподходящей роли, так и допустимую работу владельца. Важно не утверждать фактический ущерб, если в исходных материалах описано только контрольное несоответствие.",
+            "en": "A fictional finding records a mismatch: an update under an unrelated role was allowed in a prior test report. Potential impact is loss of record integrity. Supplied analysis attributes the cause to incomplete object-level authorization. Remediation should enforce a consistent rule in trusted service logic; verification must confirm both denial for an unrelated role and legitimate owner activity. Do not assert actual harm when supplied materials establish only a control mismatch."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение до и после",
+            "en": "Comparing before and after"
+          },
+          "text": {
+            "ru": "Подготовьте таблицу с исходной версией, новой версией, тестом, ожиданием и наблюдением. Например, v1: unrelated write FAIL, owner write PASS, denied-state check UNKNOWN. v2: unrelated write PASS (правильный отказ), owner write PASS, denied-state check UNKNOWN. Исправление двух наблюдаемых свойств не подтверждает неизменность данных после отказа. Добавьте контроль состояния объекта до и после тестового сценария; храните результаты как доказательства.",
+            "en": "Build a table of old version, new version, test, expected and observed outcome. For example, v1: unrelated write FAIL, owner write PASS, denied-state check UNKNOWN. v2: unrelated write PASS (correct denial), owner write PASS, denied-state check UNKNOWN. Two observed controls do not establish data invariance after denial. Add a before/after object-state check and record its evidence."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Общее решение",
+            "en": "Overall decision"
+          },
+          "text": {
+            "ru": "Приёмка включает известную версию, успешные обязательные регрессии и подтверждение сохранения функции. Там, где нет результата, укажите владельца и следующий артефакт. Если один тест отложен, статус должен показывать неполную приёмку; не убирайте критерий ради зелёного отчёта. В итоговом резюме отметьте проверенную причину, возможное влияние, закрытые критерии и остаточный риск. Так результат можно передать команде разработки и ответственному владельцу.",
+            "en": "Acceptance requires a known version, passing mandatory regressions and preservation of legitimate function. Where results are missing, identify owner and next evidence. A deferred test implies partial acceptance; do not remove it to obtain a green report. Summarize supported cause, potential impact, completed checks and residual risk. This allows responsible engineering and product teams to continue with accurate context."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте итоговый отчёт: область, первоначальный факт v1, возможное влияние, причина по предоставленному материалу, исправление, матрица v1/v2, результаты, неизвестное, критерий завершения и следующий владелец. Добавьте 2–3 теста для файлового контроля из предыдущего урока. Критерии: различены G1–G3, ни один неизвестный тест не засчитан, реальные объекты и секреты не нужны, сохранены позитивные сценарии.",
+            "en": "Produce a final report: scope, v1 observation, potential impact, supplied cause, remediation, v1/v2 matrix, results, unknowns, closure criterion and next owner. Add 2–3 file-control tests from the prior lesson. Criteria: distinguish G1–G3, no unknown counted, no real objects or secrets needed, preserve legitimate use."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-remediation-acceptance-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "v1",
+              "en": "v1"
+            },
+            "content": {
+              "ru": "Unrelated write FAIL; owner write PASS; state unchanged UNKNOWN.",
+              "en": "Unrelated write FAIL; owner write PASS; state unchanged UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "v2",
+              "en": "v2"
+            },
+            "content": {
+              "ru": "Unrelated write PASS; owner write PASS; state unchanged UNKNOWN.",
+              "en": "Unrelated write PASS; owner write PASS; state unchanged UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Приёмка",
+              "en": "Acceptance"
+            },
+            "content": {
+              "ru": "Все три критерия обязательны.",
+              "en": "All three criteria mandatory."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что исправление подтверждает?",
+              "en": "What is supported after remediation?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Правильный отказ в v2, разрешённая функция сохранена",
+                  "en": "Correct denial in v2, legitimate function retained"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Неизменность объекта точно подтверждена",
+                  "en": "Object invariance confirmed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Полное отсутствие уязвимостей",
+                  "en": "No vulnerabilities at all"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Третий тест ещё неизвестен.",
+              "en": "Third test remains unknown."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно закрыть finding полностью?",
+              "en": "Can finding be fully closed?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, требуется проверка состояния",
+                  "en": "No, state check required"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, два из трёх",
+                  "en": "Yes, two of three"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, если удалить третий",
+                  "en": "Yes, remove third"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Критерий состояния обязательный.",
+              "en": "State criterion is mandatory."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какой артефакт нужен?",
+              "en": "What evidence is needed?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Сравнение состояния вымышленной записи до и после отказа в v2",
+                  "en": "Before/after fictional record state in v2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Пароль администратора",
+                  "en": "Administrator password"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Реальный чужой файл",
+                  "en": "A real unrelated file"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Доказательство должно быть в scope и связано с конкретным тестом.",
+              "en": "Evidence must be scoped and linked to the specific test."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что должно подтверждать закрытие защитного замечания?",
+          "en": "What supports defensive finding closure?"
+        },
+        "choices": [
+          {
+            "ru": "Одна успешная строка",
+            "en": "A single successful row"
+          },
+          {
+            "ru": "Проверенные обязательные свойства на исправленной версии",
+            "en": "Verified mandatory properties on remediated version"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Приёмка относится к согласованному набору требований.",
+          "en": "Acceptance is tied to the agreed requirements."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "appsec-defensive-regression-project",
+    "title": {
+      "ru": "Ревью защитных свойств учебного веб-сервиса",
+      "en": "Review fictional web-service protective properties"
+    },
+    "summary": {
+      "ru": "Составьте полный набор защитных регрессий для ролей, сессий и загрузки файлов; оформите доказательную приёмку.",
+      "en": "Create a defensive regression suite for roles, sessions and uploads and produce evidence-based acceptance."
+    },
+    "steps": [
+      {
+        "ru": "Определить требования и синтетические фикстуры.",
+        "en": "Define requirements and synthetic fixtures."
+      },
+      {
+        "ru": "Составить матрицу проверок и сопоставить v1/v2.",
+        "en": "Build a verification matrix and compare v1/v2."
+      },
+      {
+        "ru": "Выделить подтверждённое и неизвестное, оформить следующий контроль.",
+        "en": "Separate confirmed and unknown outcomes and define retest."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Учебный сервис: A/B results; owner read PASS; unrelated read deny PASS; owner write valid proof PASS; write no proof deny PASS; post-logout deny PASS; file-structure check UNKNOWN; unrelated file read deny PASS; denied-state check UNKNOWN.",
+        "en": "Fictional service: A/B results; owner read PASS; unrelated read deny PASS; owner write valid proof PASS; write no proof deny PASS; post-logout deny PASS; file-structure check UNKNOWN; unrelated file read deny PASS; denied-state check UNKNOWN."
+      },
+      "deliverables": {
+        "ru": "Матрица 8+ проверок с данными, ожидаемым, наблюдением и версией; finding и план повторной проверки.",
+        "en": "Matrix of 8+ tests with data, expected, observed and version; finding and retest plan."
+      },
+      "criteria": {
+        "ru": "Шесть подтверждённых результатов и два неизвестных в исходном пакете; полный выпуск не подтверждён, два открытых критерия отдельны и измеримы.",
+        "en": "Six confirmed and two unknown results in supplied packet; full release not confirmed, two outstanding criteria distinct and measurable."
+      },
+      "lessons": [
+        "appsec-regression-matrix",
+        "appsec-session-lifecycle",
+        "appsec-upload-controls",
+        "appsec-remediation-acceptance"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1098 @@
+{
+  "id": "audit-capstone",
+  "direction": "security-audit",
+  "requires": [
+    "audit-config-review",
+    "appsec-defensive-regression",
+    "network-flow-analysis"
+  ],
+  "module": "audit-capstone-module",
+  "modules": [
+    {
+      "id": "audit-capstone-module",
+      "title": {
+        "ru": "Итоговый аудит: доказательства и приёмка",
+        "en": "Audit capstone: evidence and acceptance"
+      },
+      "lessons": [
+        "auditcap-scope",
+        "auditcap-observations",
+        "auditcap-retest",
+        "auditcap-handoff"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Итоговый аудит: доказательства и приёмка",
+    "en": "Audit capstone: evidence and acceptance"
+  },
+  "track": {
+    "ru": "Итоговый аудит: доказательства и приёмка",
+    "en": "Audit capstone: evidence and acceptance"
+  },
+  "summary": {
+    "ru": "Согласованный аудит вымышленного сервиса, оценка последствий, защитные исправления и повторная проверка.",
+    "en": "Scoped review of a fictional service, impact assessment, defensive remediation and retesting."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "MIT 6.858 — Introduction, Threat Models",
+        "en": "MIT 6.858 — Introduction, Threat Models"
+      },
+      "author": "MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "NIST SP 800-128 — Security-Focused Configuration Management",
+        "en": "NIST SP 800-128 — Security-Focused Configuration Management"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/128/upd1/final",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "auditcap-scope",
+      "title": {
+        "ru": "План аудита учебного сервиса",
+        "en": "Fictional service audit plan"
+      },
+      "summary": {
+        "ru": "Примените подход к моделированию угроз на заданной архитектуре и согласованных границах.",
+        "en": "Apply threat modeling to a supplied architecture and agreed boundaries."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction, Threat Models",
+            "en": "MIT 6.858 — Introduction, Threat Models"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Примените подход к моделированию угроз на заданной архитектуре и согласованных границах.",
+            "en": "Apply threat modeling to a supplied architecture and agreed boundaries."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Согласованный материал",
+            "en": "Approved material"
+          },
+          "text": {
+            "ru": "Учебный сервис Cedar публикует открытые каталоги и хранит закрытые заказы. Владелец предоставил схему UI→API→storage, матрицу ролей, конфигурационную выгрузку и результаты синтетических тестов версии 7. Scope ограничен чтением этих материалов. Цель аудита — определить, соответствуют ли наблюдаемые результаты требованиям к правам, доступу к данным, журналированию и версии выпуска. Внешние сервисы, изменения инфраструктуры и реальные данные исключены.",
+            "en": "Fictional service Cedar publishes public catalogs and stores private orders. The owner provides UI→API→storage diagrams, role matrix, configuration export, and synthetic v7 test results. Scope is limited to reviewing these records. The goal is to compare observed outcomes with authorization, data access, logging, and release requirements. External services, infrastructure changes, and real data are excluded."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Объекты и требования",
+            "en": "Objects and requirements"
+          },
+          "text": {
+            "ru": "Определите четыре требования: R1 пользователь видит только свой заказ, R2 открытый каталог читается посетителями, но изменение ограничено редактором, R3 журнал фиксирует изменение назначения ролей без лишних полей, R4 выпуск привязан к согласованной версии и артефакту. У каждого требования есть владелец и проверочный сценарий. Важен и отказ, и подтверждение разрешённой функции. Не расширяйте формулировки до универсальной безопасности продукта.",
+            "en": "Define four requirements: R1 a user sees only their own order; R2 visitors can read the public catalog but changes require the editor role; R3 role assignment changes are logged without unnecessary fields; R4 release matches approved version and artifact. Each requirement has an owner and verification scenario. Denial and legitimate behavior both matter. Avoid expanding conclusions to universal product security."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "План доказательств",
+            "en": "Evidence plan"
+          },
+          "text": {
+            "ru": "Для каждого требования предложите доказательство, которое прямо отвечает на вопрос: предоставленная матрица и результаты контроля объекта, таблица разрешённых/запрещённых операций, редактированный журнал и идентификатор версии. Все результаты связывайте с ID теста. Если в материале появляется неизвестный сервис, новая зона или избыточные персональные сведения, фиксируйте ограничение и обращайтесь к владельцу за уточнением. Точный scope помогает отделять доказательства от предположений.",
+            "en": "For each requirement identify evidence that answers the question directly: supplied authorization matrix and object-control outcomes, allowed/denied operations, redacted logs and version identifiers. Link every result to a test ID. If a new service, zone, or excessive personal information appears, record the limitation and request clarification from the owner. Explicit scope separates evidence from assumptions."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте паспорт аудита Cedar: четыре актива, требования R1–R4, отправитель/владелец доказательств, границы и стоп-условия. Для каждого требования составьте 2–3 проверки с ожидаемым результатом и ID. Критерии: нет внешних объектов и реальных данных; проверяется отказ и штатная функция; версия v7 указана; нет вывода до получения наблюдений.",
+            "en": "Prepare Cedar audit brief with four assets, R1–R4, evidence provider/owner, boundaries and stop conditions. Write 2–3 expected checks with IDs per requirement. Criteria: no external assets or real data; denial and legitimate behavior covered; v7 explicit; no conclusions before observations."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "auditcap-scope-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Scope",
+              "en": "Scope"
+            },
+            "content": {
+              "ru": "Cedar v7: schema, role matrix, config export, fictional results; no external systems.",
+              "en": "Cedar v7: schema, role matrix, config export, fictional results; no external systems."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Требования",
+              "en": "Requirements"
+            },
+            "content": {
+              "ru": "R1 own order, R2 public read/editor write, R3 audit role changes, R4 approved release version.",
+              "en": "R1 own order, R2 public read/editor write, R3 audit role changes, R4 approved release version."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что находится в scope?",
+              "en": "What is in scope?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Любое приложение владельца",
+                  "en": "Any app owned by owner"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Внешнее хранилище без подтверждения",
+                  "en": "External storage without confirmation"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Предоставленные материалы Cedar v7",
+                  "en": "Supplied Cedar v7 artifacts"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Scope перечислен явно.",
+              "en": "Scope is explicit."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что нужно для R2?",
+              "en": "What supports R2?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только скриншот каталога",
+                  "en": "Catalog screenshot only"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Позитивное чтение, разрешённое изменение редактора и отказ посетителю",
+                  "en": "Positive read, editor write allowed and visitor denied"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только успешный вход",
+                  "en": "Sign-in only"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Требование описывает несколько сценариев.",
+              "en": "Requirement has multiple behaviors."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что делать с незапрошенным внешним объектом?",
+              "en": "How handle unrelated external asset?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Оставить вне scope и уточнить",
+                  "en": "Leave out of scope and clarify"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Включить автоматически",
+                  "en": "Include automatically"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Заявить, что он проверен",
+                  "en": "Claim checked"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Нужны утверждённые границы.",
+              "en": "Approved scope is required."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Можно расширить scope из-за удобства аудитора?",
+          "en": "Can scope expand for reviewer convenience?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Нужны отдельные согласованные границы.",
+          "en": "Separate approved scope is required."
+        }
+      }
+    },
+    {
+      "id": "auditcap-observations",
+      "title": {
+        "ru": "Разбор наблюдений и последствия",
+        "en": "Evidence review and impact"
+      },
+      "summary": {
+        "ru": "Классифицируйте подготовленные результаты v7 и связывайте выводы с требованиями.",
+        "en": "Classify supplied v7 results and bind each conclusion to policy."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "auditcap-scope"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction, Threat Models",
+            "en": "MIT 6.858 — Introduction, Threat Models"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Классифицируйте подготовленные результаты v7 и связывайте выводы с требованиями.",
+            "en": "Classify supplied v7 results and bind each conclusion to policy."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Набор результатов",
+            "en": "Result set"
+          },
+          "text": {
+            "ru": "T1 собственный заказ читается PASS; T2 чужой заказ выдан в тесте FAIL; T3 посетитель читает каталог PASS; T4 посетитель изменяет каталог: ожидается отказ, результат UNKNOWN. T5 журнал назначения роли содержит ожидаемое событие PASS; T6 отсутствие лишнего поля UNKNOWN. T7 версия плана v7 совпадает с согласованной, PASS; T8 идентификатор артефакта не совпадает, FAIL. Каждый факт ограничен этими учебными тестами.",
+            "en": "T1 own-order read PASS; T2 unrelated order returned in a fictional test FAIL; T3 visitor catalog read PASS; T4 visitor catalog edit expected denied, outcome UNKNOWN. T5 role-assignment event recorded PASS; T6 absence of extra field UNKNOWN. T7 plan v7 matches approval, PASS; T8 artifact identifier mismatch FAIL. Each fact is limited to these supplied tests."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Потенциальное влияние",
+            "en": "Potential impact"
+          },
+          "text": {
+            "ru": "Для T2 доказано нарушение ожидаемого разграничения доступа к объекту в предоставленном учебном сценарии; потенциально страдает конфиденциальность заказов. Для T8 обнаружено несоответствие идентичности артефакта: нельзя подтвердить, что проверенная версия является предполагаемой к выпуску. Это риск качества и целостности процесса выпуска. Не пишите, что данные уже раскрыты или в артефакте есть конкретное опасное содержимое, если это не подтверждено материалами.",
+            "en": "T2 establishes a mismatch in expected object authorization in the fictional scenario; order confidentiality is potentially affected. T8 reveals artifact identity mismatch: the reviewed version cannot be confirmed as the release target. This is a process integrity and quality risk. Do not assert data disclosure or dangerous artifact contents if unsupported by evidence."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Приоритет и неизвестные проверки",
+            "en": "Priority and unknown outcomes"
+          },
+          "text": {
+            "ru": "Расположите обнаруженные отклонения по воздействию на важные данные и процесс выпуска. В учебном продукте исправление ошибочного права к закрытому заказу и уточнение артефакта требуют внимания до приёмки. Однако неизвестные T4 и T6 не должны исчезать из плана. Для каждого отклонения и неизвестного результата назначьте конкретный следующий артефакт и ответственного. Укажите, почему выбран приоритет, не называя вероятность или ущерб числом без оснований.",
+            "en": "Prioritize findings by impact on important data and release processes. In the fictional product, incorrect access to a private order and artifact identity require attention before acceptance. But unknown T4 and T6 must remain in the plan. Assign a specific next artifact and owner to every failure and unknown. Explain priority without fabricating quantified likelihood or loss."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте полную ведомость T1–T8, отдельно два finding для T2 и T8 с фактом, потенциальным влиянием, приоритетом, рекомендацией и ID. Для T4/T6 запросите нужные результаты. Критерии: 4 PASS, 2 FAIL, 2 UNKNOWN; два разных свойства риска; не утверждать факт утечки или содержимое неподтверждённого артефакта.",
+            "en": "Write full T1–T8 register, two findings for T2/T8 with fact, potential impact, priority, recommendation and ID. Request required T4/T6 results. Criteria: 4 PASS, 2 FAIL, 2 UNKNOWN; distinguish two risk properties; no actual leak or unverified artifact-content claim."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "auditcap-observations-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "R1/R2",
+              "en": "R1/R2"
+            },
+            "content": {
+              "ru": "T1 PASS T2 FAIL T3 PASS T4 UNKNOWN.",
+              "en": "T1 PASS T2 FAIL T3 PASS T4 UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "R3/R4",
+              "en": "R3/R4"
+            },
+            "content": {
+              "ru": "T5 PASS T6 UNKNOWN T7 PASS T8 FAIL.",
+              "en": "T5 PASS T6 UNKNOWN T7 PASS T8 FAIL."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Сколько подтверждённых отклонений?",
+              "en": "Confirmed mismatches?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "2 (T2,T8)",
+                  "en": "2 (T2,T8)"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "4 включая неизвестные",
+                  "en": "4 including unknowns"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "0",
+                  "en": "0"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Неизвестные результаты не являются доказанным отказом.",
+              "en": "Unknowns are not established failures."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "T2 возможное влияние?",
+              "en": "T2 potential impact?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Конфиденциальность закрытого заказа",
+                  "en": "Private order confidentiality"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Обязательно потеря всех данных",
+                  "en": "Necessarily all data lost"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Подтверждённая реальная утечка",
+                  "en": "Confirmed real disclosure"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Только учебное несоответствие права известно.",
+              "en": "Only fictional authorization mismatch established."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какие критерии остаются неизвестными?",
+              "en": "Which criteria remain unknown?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "T2 и T8",
+                  "en": "T2 and T8"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "T1 и T3",
+                  "en": "T1 and T3"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "T4 и T6",
+                  "en": "T4 and T6"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Указанные два теста не проведены.",
+              "en": "Those checks were not completed."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "UNKNOWN означает FAIL?",
+          "en": "Does UNKNOWN mean FAIL?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет, это отдельный статус недостающих данных",
+            "en": "No, separate missing-evidence status"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Отсутствие доказательства не равно доказательству нарушения.",
+          "en": "Missing evidence differs from confirmed failure."
+        }
+      }
+    },
+    {
+      "id": "auditcap-retest",
+      "title": {
+        "ru": "Защитное исправление и повторный контроль",
+        "en": "Defensive remediation and retest"
+      },
+      "summary": {
+        "ru": "Оцените результаты новой версии v8, не меняя обязательные критерии.",
+        "en": "Assess version v8 outcomes without relaxing required criteria."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "auditcap-observations"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction, Threat Models",
+            "en": "MIT 6.858 — Introduction, Threat Models"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Оцените результаты новой версии v8, не меняя обязательные критерии.",
+            "en": "Assess version v8 outcomes without relaxing required criteria."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Исправление заявленной причины",
+            "en": "Remediation of stated cause"
+          },
+          "text": {
+            "ru": "По предоставленному анализу T2 связан с неполной проверкой доступа к конкретному объекту; защитное исправление состоит в обеспечении согласованного решения о роли и назначении для каждого доступа с сохранением штатного чтения. T8 связан с несовпадением артефакта и записи контроля выпуска; защитное исправление связывает версию, идентификатор сборки и соответствующий отчёт. Оба решения проверяют на новой предоставленной версии, не считают успешными по одному заявлению разработчика.",
+            "en": "Supplied analysis associates T2 with incomplete object-level authorization. Remediation ensures a consistent role and object decision for each access while preserving legitimate reads. T8 relates to mismatch between artifact and release evidence; remediation binds version, build ID and its control report. Both are checked against the new supplied version rather than considered successful merely on developer assertion."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Повторная проверка v8",
+            "en": "Version 8 retest"
+          },
+          "text": {
+            "ru": "Поступили новые результаты: T1 PASS, T2 PASS (теперь отказ), T3 PASS, T4 PASS (отказ посетителю), T5 PASS, T6 UNKNOWN, T7 PASS, T8 PASS. Новые данные подтверждают исправление T2/T8 в пределах заявленных сценариев, а также завершение T4. T6 остаётся обязательным открытым контролем. Сохраните первоначальные FAIL в истории и привяжите retest к v8. Не переносите результат на другие версии или незнакомые роли.",
+            "en": "New results arrive: T1 PASS, T2 PASS (denial now), T3 PASS, T4 PASS (visitor denied), T5 PASS, T6 UNKNOWN, T7 PASS, T8 PASS. These support remediation of T2/T8 within the reviewed scenarios and completion of T4. T6 remains mandatory and outstanding. Preserve previous FAIL results and bind the retest to v8. Do not generalize to different versions or roles."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Решение об остаточной приёмке",
+            "en": "Residual acceptance decision"
+          },
+          "text": {
+            "ru": "Оцените отдельно закрытие findings и приёмку всего пакета. T2 и T8 могут быть отмечены как исправленные на основании контрольных результатов, если владелец подтвердил соответствующие критерии. Полная приёмка остаётся открытой на T6. Недостающий артефакт — предоставленный результат проверки, что журнал не содержит ненужного поля. Укажите владельца и время проверки по согласованному регламенту, не назначая срок от чужого имени.",
+            "en": "Assess finding closure separately from acceptance of the whole package. T2 and T8 may be marked remediated based on their verified tests if the owner confirms their criteria. Full acceptance remains open on T6. Missing evidence is the supplied check that logging excludes unnecessary fields. Identify responsible owner and review time under approved process without imposing commitments on others."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте таблицу v7/v8 с 8 ID. У двух findings укажите старое доказательство, новая версия и подтверждённый результат. Отдельная строка T6 с запросом недостающего артефакта. Критерии: v8 7 PASS и 1 UNKNOWN; первоначальные 2 FAIL сохранены; различено исправление findings и незавершённая общая приёмка.",
+            "en": "Prepare v7/v8 table with eight IDs. For both findings give old evidence, new version and supported outcome. Separate T6 evidence request. Criteria: v8 7 PASS, 1 UNKNOWN; old two FAIL preserved; remediation of findings distinct from overall acceptance."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "auditcap-retest-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "v7",
+              "en": "v7"
+            },
+            "content": {
+              "ru": "T1 PASS T2 FAIL T3 PASS T4 UNKNOWN T5 PASS T6 UNKNOWN T7 PASS T8 FAIL.",
+              "en": "T1 PASS T2 FAIL T3 PASS T4 UNKNOWN T5 PASS T6 UNKNOWN T7 PASS T8 FAIL."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "v8",
+              "en": "v8"
+            },
+            "content": {
+              "ru": "T1 PASS T2 PASS T3 PASS T4 PASS T5 PASS T6 UNKNOWN T7 PASS T8 PASS.",
+              "en": "T1 PASS T2 PASS T3 PASS T4 PASS T5 PASS T6 UNKNOWN T7 PASS T8 PASS."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что подтверждено?",
+              "en": "What is supported?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Ни один контроль не изменился",
+                  "en": "No control changed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Вся система безопасна",
+                  "en": "Entire system secure"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "T2/T8 исправлены в v8, T4 проверен",
+                  "en": "T2/T8 remediated in v8, T4 verified"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Сравнивайте строки и версию.",
+              "en": "Compare evidence by row and version."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Полная приёмка?",
+              "en": "Full acceptance?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, 7/8 достаточно",
+                  "en": "Yes, 7/8 is enough"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, T6 UNKNOWN",
+                  "en": "No, T6 UNKNOWN"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, удалим T6",
+                  "en": "Yes, remove T6"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "T6 обязательный критерий.",
+              "en": "T6 is mandatory."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что сохранить?",
+              "en": "What to retain?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только число PASS",
+                  "en": "Pass count only"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только новую таблицу без источников",
+                  "en": "New table without source IDs"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Обе версии и результаты, ID открытого T6",
+                  "en": "Both versions, outcomes, unresolved T6 ID"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "История помогает оценить исправление и ограничения.",
+              "en": "History supports assessed remediation and limits."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Можно закрыть все обязательные тесты из-за исправления двух findings?",
+          "en": "Can all mandatory tests close because two findings were fixed?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Открытые критерии требуют собственных результатов.",
+          "en": "Open criteria need their own evidence."
+        }
+      }
+    },
+    {
+      "id": "auditcap-handoff",
+      "title": {
+        "ru": "Итоговый аудиторский пакет",
+        "en": "Final audit package"
+      },
+      "summary": {
+        "ru": "Сведите scope, доказательства, изменения и рекомендации в понятный отчёт.",
+        "en": "Assemble scope, evidence, changes and recommendations into a clear report."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "auditcap-retest"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction, Threat Models",
+            "en": "MIT 6.858 — Introduction, Threat Models"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сведите scope, доказательства, изменения и рекомендации в понятный отчёт.",
+            "en": "Assemble scope, evidence, changes and recommendations into a clear report."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Резюме владельцу",
+            "en": "Owner summary"
+          },
+          "text": {
+            "ru": "Руководителю важно знать, какие свойства подтверждены, какие риски устранены в проверенной версии и какие решения остаются открытыми. Начните с краткого охвата: Cedar v7/v8, предоставленные синтетические проверки. Затем сообщите число критериев по версиям и эффект исправлений. Отдельно подчеркните, что T6 не проверен. Не используйте формулировки «полностью безопасно» или «подтверждена утечка» без доказательств.",
+            "en": "An owner needs to know which properties are verified, which risks were addressed in the reviewed version, and what decisions remain open. Start with scope: Cedar v7/v8 and supplied fictional tests. Summarize criterion counts and supported remediation. Explicitly call out unverified T6. Avoid claims of complete security or confirmed disclosure without evidence."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Технические приложения",
+            "en": "Technical appendices"
+          },
+          "text": {
+            "ru": "Приложите таблицу требований, карточки finding, связанные артефакты и повторную ведомость. Каждый вывод должен иметь ссылку на ID исходного материала и наблюдаемую версию. Проверьте, что секретные данные не включены и что отчёт передаётся только согласованным участникам. Для дальнейшей проверки не нужно пересылать весь журнал, когда достаточно редактированного результата определённого теста.",
+            "en": "Attach requirement table, findings, evidence IDs and retest register. Every conclusion should refer to a source ID and reviewed version. Verify no sensitive values are included and report sharing is limited to approved recipients. Further review does not require entire logs when a redacted result of one control suffices."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Передача и принятие решения",
+            "en": "Handoff and decision"
+          },
+          "text": {
+            "ru": "Следующий шаг Cedar — получить результат T6 на версии 8, подтвердить отсутствие ненужного поля в журнале, затем передать владельцу итоговую ведомость. Укажите критерий завершения и ответственных. Состояние проекта «ожидает контроля» не означает, что уже возник новый инцидент или отклонение. Отчёт должен позволять проверить как успешное исправление двух прежних проблем, так и незавершённость приёмки без повторного исследования всего пакета.",
+            "en": "Cedar’s next step is obtaining T6 on v8, verifying omission of the unnecessary log field, then handing the final register to the owner. Identify closure criterion and responsible parties. A pending-control status does not imply a new incident or finding. The report should make both remediation of the two earlier issues and incomplete acceptance reviewable without reconstructing the whole investigation."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте отчёт Cedar: scope, инвентарь, 8 строк до/после, 2 findings, рекомендации, резюме до 150 слов и строка передачи T6. Критерии: 4/2/2 → 7/0/1, исправлены T2/T8, T4 завершён, T6 открыт, вывод ограничен версиями и учебными данными, приёмка не завершена.",
+            "en": "Write Cedar report: scope, inventory, eight before/after rows, two findings, recommendations, executive summary ≤150 words, and T6 handoff. Criteria: 4/2/2 → 7/0/1, T2/T8 remediated, T4 finished, T6 open; version-bound fictional conclusions; full acceptance incomplete."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "auditcap-handoff-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "v8",
+              "en": "v8"
+            },
+            "content": {
+              "ru": "7 PASS, 1 UNKNOWN (T6). T2/T8 retest PASS.",
+              "en": "7 PASS, 1 UNKNOWN (T6). T2/T8 retest PASS."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Передача",
+              "en": "Handoff"
+            },
+            "content": {
+              "ru": "Ответственный за журналы предоставит тест T6; решение владельца после проверки.",
+              "en": "Logging owner supplies T6; owner decision after check."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как описать статус?",
+              "en": "How describe status?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Два отклонения исправлены по тестам, полная приёмка открыта",
+                  "en": "Two findings remediated in tests; full acceptance open"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Всё подтверждено",
+                  "en": "Everything confirmed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Утечка доказана",
+                  "en": "Disclosure proven"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Семь проверок успешны, одна неизвестна.",
+              "en": "Seven pass, one unknown."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что требуется дальше?",
+              "en": "Next step?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Редактированный результат T6 на v8",
+                  "en": "Redacted T6 result for v8"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить историю v7",
+                  "en": "Delete v7 history"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Новый аудит всех внешних систем",
+                  "en": "New audit of external systems"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Конкретное отсутствующее доказательство достаточно для дальнейшего решения.",
+              "en": "The specific missing record supports the next decision."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что приложить?",
+              "en": "What to attach?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Секретные значения",
+                  "en": "Secret values"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Чужие реальные документы",
+                  "en": "Unrelated real documents"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Матрицу, findings, ID артефактов и retest",
+                  "en": "Matrix, findings, artifact IDs and retest"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Пакет должен быть проверяемым и конфиденциальным.",
+              "en": "Package should be auditable and confidential."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Критерий полного закрытия?",
+          "en": "Criterion for full closure?"
+        },
+        "choices": [
+          {
+            "ru": "Результат T6 и решение владельца",
+            "en": "T6 evidence and owner decision"
+          },
+          {
+            "ru": "Удалить неизвестный тест",
+            "en": "Delete unknown test"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Обязательное требование не отменяется без согласования.",
+          "en": "Mandatory requirement is not removed without agreement."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "audit-capstone-project",
+    "title": {
+      "ru": "Cedar: итоговый пакет аудита",
+      "en": "Cedar: final audit package"
+    },
+    "summary": {
+      "ru": "Выполните согласованный разбор учебных документов и оформите отчёт с защитным исправлением.",
+      "en": "Review approved fictional records and prepare remediation-based audit report."
+    },
+    "steps": [
+      {
+        "ru": "Зафиксировать scope и R1–R4.",
+        "en": "Record scope and R1–R4."
+      },
+      {
+        "ru": "Классифицировать T1–T8 для v7/v8.",
+        "en": "Classify T1–T8 for v7/v8."
+      },
+      {
+        "ru": "Подготовить finding, retest и резюме владельцу.",
+        "en": "Prepare findings, retest and owner summary."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Используйте данные Cedar в четырёх уроках: v7 4 PASS/2 FAIL/2 UNKNOWN; v8 7 PASS/1 UNKNOWN; T2/T8 исправлены, T6 открыт.",
+        "en": "Use Cedar data from four lessons: v7 4 PASS/2 FAIL/2 UNKNOWN; v8 7 PASS/1 UNKNOWN; T2/T8 remediated, T6 open."
+      },
+      "deliverables": {
+        "ru": "Отчёт, матрица из 8 строк, два finding, план retest, следующее действие T6 и доказательства.",
+        "en": "Report, eight-row matrix, two findings, retest plan, T6 action and evidence."
+      },
+      "criteria": {
+        "ru": "Все числа и версии точны, T6 не принят, нет заявления о реальной утечке; итог адресован владельцу, только предоставленные артефакты.",
+        "en": "Accurate counts and versions, T6 not accepted, no real disclosure claim; decision addressed to owner, supplied artifacts only."
+      },
+      "lessons": [
+        "auditcap-scope",
+        "auditcap-observations",
+        "auditcap-retest",
+        "auditcap-handoff"
+      ]
+    }
+  }
+}
