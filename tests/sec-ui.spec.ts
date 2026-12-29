@@ -121,3 +121,25 @@ test('detection-quality lab grades choice from reviewed confusion matrices and c
  await lab.getByRole('button',{name:'Сравнить варианты'}).click();
  await expect(lab.getByRole('status')).toContainText('Посмотрите');
 });
+test('beginner byte lab checks four independent values and fits a phone',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('/ru/courses/digital-foundations/digital-bits');
+ const lab=page.locator('.byte-model');await expect(lab.getByRole('heading',{name:'Двоичная запись'})).toBeVisible();
+ await lab.getByRole('button',{name:'Проверить',exact:true}).click();await expect(lab.getByRole('status')).toContainText('Сложите веса');
+ for(const number of [13,32,173,200]){
+  for(const w of [128,64,32,16,8,4,2,1]){
+   const b=lab.getByRole('button',{name:'Разряд '+w,exact:true});
+   if((await b.getAttribute('aria-pressed')==='true')!==Boolean(number&w))await b.click();
+  }
+  await lab.getByRole('button',{name:'Проверить',exact:true}).click();await expect(lab.getByRole('status')).toContainText('Верно!');
+ }
+ await expect(lab).toContainText('Все четыре числа собраны.');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('incident recovery case refuses an unverified mandatory check',async({page})=>{
+ await page.goto('/ru/courses/soc-incident-response/incident-recovery');
+ await expect(page.getByRole('heading',{name:'Восстановление и критерии допуска',exact:true})).toBeVisible();
+ const lab=page.getByRole('region',{name:'Практический разбор'});
+ await lab.getByLabel('3',{exact:true}).check();await lab.getByLabel('Да, три из четырёх достаточно',{exact:true}).check();await lab.getByLabel('Наблюдать и сохранять результаты',{exact:true}).check();
+ await lab.getByRole('button',{name:'Проверить',exact:true}).click();await expect(lab.getByRole('status')).toContainText('2 / 3');
+ await lab.getByLabel('Нет, остаётся обязательная проверка',{exact:true}).check();await lab.getByRole('button',{name:'Проверить',exact:true}).click();await expect(lab.getByRole('status')).toContainText('3 / 3');
+});

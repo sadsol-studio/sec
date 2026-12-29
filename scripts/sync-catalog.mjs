@@ -6,7 +6,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const coursesPath = resolve(root, "content/courses");
 const output = resolve(root, "app/content/course-index.generated.ts");
 const directionOrder = ["foundations", "programming", "network", "security-audit", "red-team", "soc", "purple-team", "devsecops", "appsec", "crypto", "dfir", "cloud", "grc", "security-engineering", "ai-security"];
-const coreOrder = ["security-foundations", "python-foundations", "developer-tools", "algorithms-data-structures", "sql-data"];
+const coreOrder = ["digital-foundations", "security-foundations", "python-foundations", "developer-tools", "algorithms-data-structures", "sql-data"];
 const manifests = readdirSync(coursesPath).filter((file) => file.endsWith(".json")).map((file) => {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.json$/.test(file)) throw new Error(`Invalid course filename: ${file}`);
   const manifest = JSON.parse(readFileSync(resolve(coursesPath, file), "utf8"));

@@ -17,7 +17,7 @@ test("career diagnostic is performed once and can be retaken without duplicating
   await expect(page).toHaveURL(/onboarding\?assessment=1$/);
   const questions=assessmentCandidates({id:"soc-analyst"});
   await expect(page.getByRole("heading",{name:"Let’s assess your knowledge"})).toBeVisible();
-  await expect(page.locator(".onboarding-question legend")).toContainText("Which inventory entry");
+  await expect(page.locator(".onboarding-question legend")).toContainText("How many bits form one byte");
   for(let i=0;i<questions.length;i++){
     const {lesson}=questions[i];
     await page.locator(".onboarding-question").getByRole("radio",{name:lesson.quiz.choices[lesson.quiz.answer].en,exact:true}).check();
@@ -46,7 +46,7 @@ test("Russian diagnostic presents a security concept and does not reveal answers
   await page.getByRole("radio",{name:/SOC Analyst/}).first().check();
   await page.getByRole("button",{name:"Далее",exact:true}).click();
   await page.getByRole("button",{name:/Пройти диагностику/}).click();
-  await expect(page.locator(".onboarding-question legend")).toContainText("Какая запись инвентаря");
+  await expect(page.locator(".onboarding-question legend")).toContainText("Сколько битов образуют один байт");
   await expect(page.locator(".onboarding-question input:checked")).toHaveCount(0);
   await expect(page.getByRole("radio",{name:"Не знаю",exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

@@ -16,7 +16,7 @@ test("first visit offers a clean bilingual onboarding and saves a beginner path"
   await expect(page.getByText(/Ваш темп · 420 мин\/нед\./)).toBeVisible();
   const days=Math.ceil(routeCourses({id:"soc-analyst"}).reduce((total,course)=>total+course.lessons.reduce((sum,l)=>sum+l.minutes,0),0)*7/420);
   await expect(page.locator(".route-estimate b").first()).toHaveText(String(days));
-  await expect(page.getByRole("link",{name:/Начать рекомендуемый урок/})).toHaveAttribute("href", /security-foundations/);
+  await expect(page.getByRole("link",{name:/Начать рекомендуемый урок/})).toHaveAttribute("href", /digital-foundations/);
   await page.getByRole("button",{name:"Перейти в обзор"}).click();
   await expect(page).toHaveURL(/\/ru$/);
   await expect(page.getByRole("heading",{name:"Ваш персональный маршрут"})).toBeVisible();
@@ -41,7 +41,7 @@ test("all career choices provide valid prerequisite-ordered programs and bounded
     expect(candidates.length).toBeLessThanOrEqual(36);
     expect(readinessSchema.safeParse(assessmentFor(goal,{})).success).toBe(true);
   }
-  expect(routeCourses({id:"soc-analyst"})[0].id).toBe("security-foundations");
+  expect(routeCourses({id:"soc-analyst"})[0].id).toBe("digital-foundations");
   expect(routeCourses({id:"red-team"}).every(c=>!c.id.startsWith("ml-"))).toBe(true);
 });
 test("knowledge changes recommended start but never awards completed or verified skills",()=>{
@@ -49,8 +49,8 @@ test("knowledge changes recommended start but never awards completed or verified
   const questions=assessmentCandidates(goal);
   const unsolved=assessmentFor(goal,{});
   const known=assessmentFor(goal,Object.fromEntries(questions.filter(q=>q.direction==="foundations").map(q=>[q.lesson.id,q.lesson.quiz.answer])));
-  expect(learningRoute(goal,unsolved,emptyProgress).next?.course.id).toBe("security-foundations");
-  expect(learningRoute(goal,known,emptyProgress).next?.course.id).not.toBe("security-foundations");
+  expect(learningRoute(goal,unsolved,emptyProgress).next?.course.id).toBe("digital-foundations");
+  expect(learningRoute(goal,known,emptyProgress).next?.course.id).not.toBe("digital-foundations");
   expect(learningRoute(goal,known,emptyProgress).groups.find(g=>g.id==="foundations")?.quick).toBe(true);
   expect(emptyProgress.completed).toHaveLength(0);
   expect(emptyProgress.passed).toHaveLength(0);
