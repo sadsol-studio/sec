@@ -21,3 +21,12 @@ test('lab workspace fits mobile',async({page})=>{
  await expect(page.getByRole('heading',{name:'Лаборатория',exact:true})).toBeVisible();
  const fits=await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);expect(fits).toBe(true);
 });
+test('network exercise allows required paths and rejects prohibited ones',async({page})=>{
+ await page.goto('/ru/laboratory');await page.getByRole('button',{name:'Сетевая лаборатория',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Сегментация сети'})).toBeVisible();
+ await page.getByRole('button',{name:'Проверить правила',exact:true}).click();await expect(page.getByRole('status')).toContainText('3 / 6');
+ await page.getByLabel('Офис → Приложение · HTTPS',{exact:true}).check();
+ await page.getByLabel('Приложение → База данных · SQL',{exact:true}).check();
+ await page.getByLabel('Администрирование → Приложение · Maintenance',{exact:true}).check();
+ await page.getByRole('button',{name:'Проверить правила',exact:true}).click();await expect(page.getByRole('status')).toContainText('6 / 6');
+});
