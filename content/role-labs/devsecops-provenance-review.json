@@ -1,0 +1,278 @@
+{
+  "id": "devsecops-provenance-review",
+  "role": "devsecops-engineer",
+  "level": "intermediate",
+  "title": {
+    "ru": "Приёмка происхождения сборки",
+    "en": "Build provenance acceptance"
+  },
+  "brief": {
+    "ru": "Перед выпуском вымышленного сервиса сверьте происхождение артефакта, материалы сборки и соответствие результатов проверок конкретной версии. Решение должно опираться на предоставленные записи.",
+    "en": "Before releasing a fictional service, correlate artifact provenance, build materials, and validation results against the specific version. Base the decision on supplied records."
+  },
+  "minutes": 60,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "contract",
+      "label": {
+        "ru": "Кандидат",
+        "en": "Candidate"
+      },
+      "content": "release=REL-12 digest=ART-12 source=COM-8 branch=main"
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Критерии",
+        "en": "Criteria"
+      },
+      "content": "P1 approved builder B-2; P2 source commit and digest match candidate; P3 SBOM covers all 12 direct components; P4 all 40 required checks PASS for candidate digest. RELEASE only if all pass, otherwise HOLD."
+    },
+    {
+      "id": "E03",
+      "kind": "proof",
+      "label": {
+        "ru": "Аттестация сборки",
+        "en": "Build attestation"
+      },
+      "content": "AT-12 builder=B-2 source=COM-8 output=ART-12 verification=valid"
+    },
+    {
+      "id": "E04",
+      "kind": "sbom",
+      "label": {
+        "ru": "Перечень компонентов",
+        "en": "Component inventory"
+      },
+      "content": "SB-11 digest=ART-12 direct components expected=12 listed=11 missing=LIB-7"
+    },
+    {
+      "id": "E05",
+      "kind": "tests",
+      "label": {
+        "ru": "Предыдущая версия",
+        "en": "Previous version"
+      },
+      "content": "V-11 digest=ART-11 required=40 pass=40 fail=0 not_run=0"
+    },
+    {
+      "id": "E06",
+      "kind": "tests",
+      "label": {
+        "ru": "Кандидат",
+        "en": "Candidate checks"
+      },
+      "content": "V-12 digest=ART-12 required=40 pass=37 fail=1 not_run=2 failed=Q19"
+    },
+    {
+      "id": "E07",
+      "kind": "logs",
+      "label": {
+        "ru": "Результат проверки Q19",
+        "en": "Check Q19 result"
+      },
+      "content": "Q19 rule=retention_policy; expected_days=7 actual_days=14; test_result=FAIL"
+    },
+    {
+      "id": "E08",
+      "kind": "owner",
+      "label": {
+        "ru": "Ответственность",
+        "en": "Ownership"
+      },
+      "content": "build provenance=BUILD-2; dependency inventory=DEP-6; test failure=APP-7; release owner=REL-9"
+    },
+    {
+      "id": "E09",
+      "kind": "tests",
+      "label": {
+        "ru": "Повторная проверка",
+        "en": "Retest plan"
+      },
+      "content": "R1 rebuild approved source if corrected; recalculate digest; regenerate SBOM; run all mandatory checks on resulting artifact."
+    },
+    {
+      "id": "E10",
+      "kind": "change",
+      "label": {
+        "ru": "Согласование",
+        "en": "Approval state"
+      },
+      "content": "CH-5 pending approval; no artifact changes completed."
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ru": "Происхождение",
+        "en": "Provenance"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько из обязательных критериев P1–P4 уже пройдено для ART-12?",
+            "en": "How many mandatory P1–P4 criteria are already met for ART-12?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "P1 — B-2, P2 — COM-8 и ART-12 совпадают; P3 — 11/12, P4 — 37/40, оба не пройдены.",
+            "en": "P1 B-2, P2 COM-8 and ART-12 match; P3 11/12 and P4 37/40 fail."
+          },
+          "id": "s1-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID digest кандидата (метка).",
+            "en": "Candidate digest label."
+          },
+          "expected": "ART-12",
+          "feedback": {
+            "ru": "В аттестации и кандидате ART-12.",
+            "en": "Candidate and attestation both ART-12."
+          },
+          "id": "s1-2"
+        },
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Артефакты с идентичностью кандидата и аттестацией. Ровно два ID.",
+            "en": "Candidate identity and attestation artifacts. Exactly two IDs."
+          },
+          "expected": "E01,E03",
+          "feedback": {
+            "ru": "Это первичные источники корреляции.",
+            "en": "These are primary correlation sources."
+          },
+          "id": "s1-3"
+        }
+      ],
+      "id": "stage-1"
+    },
+    {
+      "title": {
+        "ru": "Комплектность",
+        "en": "Completeness"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Число отсутствующих прямых компонентов.",
+            "en": "Number of missing direct components."
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "12−11=1.",
+            "en": "12−11=1."
+          },
+          "id": "s2-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID отсутствующего компонента.",
+            "en": "Missing component ID."
+          },
+          "expected": "LIB-7",
+          "feedback": {
+            "ru": "SB-11 фиксирует LIB-7.",
+            "en": "SB-11 records LIB-7."
+          },
+          "id": "s2-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Число обязательных проверок, не имеющих PASS у кандидата.",
+            "en": "Required checks without PASS for candidate."
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "1 fail + 2 not_run=3.",
+            "en": "1 fail + 2 not_run=3."
+          },
+          "id": "s2-3"
+        }
+      ],
+      "id": "stage-2"
+    },
+    {
+      "title": {
+        "ru": "Содержание и доказательство",
+        "en": "Content and evidence"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько суток Q19 превышает ожидаемый срок?",
+            "en": "By how many days does Q19 exceed expected retention?"
+          },
+          "expected": "7",
+          "feedback": {
+            "ru": "14−7=7.",
+            "en": "14−7=7."
+          },
+          "id": "s3-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID результата проверок именно ART-12.",
+            "en": "Check result ID for ART-12 specifically."
+          },
+          "expected": "V-12",
+          "feedback": {
+            "ru": "V-11 относится к другой сборке.",
+            "en": "V-11 belongs to a different build."
+          },
+          "id": "s3-2"
+        }
+      ],
+      "id": "stage-3"
+    },
+    {
+      "title": {
+        "ru": "Решение",
+        "en": "Decision"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения из политики.",
+            "en": "Policy decision code."
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "P3/P4 не пройдены.",
+            "en": "P3/P4 not satisfied."
+          },
+          "id": "s4-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID владельца перечня зависимостей.",
+            "en": "Dependency inventory owner ID."
+          },
+          "expected": "DEP-6",
+          "feedback": {
+            "ru": "Указано в E08.",
+            "en": "Given in E08."
+          },
+          "id": "s4-2"
+        }
+      ],
+      "id": "stage-4"
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте выпускное заключение по конкретному артефакту. Сопоставьте идентичность кандидата с аттестацией и утверждённым сборщиком; оцените полноту перечня компонентов, результаты обязательных проверок и измеренное отклонение от требования. Отдельно обозначьте результаты другой версии и объясните, почему их применимость требует новых доказательств. По каждому критерию укажите источник и статус, определите решение и владельцев корректировок. Самопроверка: новая сборка при изменениях идентифицируется собственным digest, обновлённым перечнем и результатами всех обязательных проверок; запланированные исправления не принимаются за завершённые.",
+    "en": "Prepare a release assessment for the specific artifact. Correlate candidate identity with attestation and approved builder; evaluate component inventory completeness, mandatory checks, and measured deviation from the requirement. Identify results for another version separately and explain why their applicability requires new evidence. Provide a source and status for each criterion, determine the decision and remediation owners. Self-check: any corrected build is tied to its own digest, current inventory, and all mandatory check results; proposed fixes are not treated as completed."
+  }
+}

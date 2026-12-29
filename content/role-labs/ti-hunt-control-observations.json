@@ -1,0 +1,243 @@
+{
+  "id": "ti-hunt-control-observations",
+  "role": "threat-intelligence",
+  "level": "advanced",
+  "title": {
+    "ru": "Оценка гипотезы по контрольным наблюдениям",
+    "en": "Evaluate hypothesis against control observations"
+  },
+  "brief": {
+    "ru": "Вымышленная группа безопасности проверяет, насколько рабочая гипотеза полезна для сортировки входящих событий. Используйте только предоставленный набор с независимой разметкой.",
+    "en": "A fictional security group evaluates how useful a hypothesis is for triaging incoming events. Use only the supplied independently labeled dataset."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Область",
+        "en": "Scope"
+      },
+      "content": "Six independently reviewed synthetic cases. A and B are defensive review rules, not attack indicators. Count labeled cases only."
+    },
+    {
+      "id": "E02",
+      "kind": "rules",
+      "label": {
+        "ru": "Правила классификации",
+        "en": "Classification rules"
+      },
+      "content": "Rule A: owner_missing=yes. Rule B: owner_missing=yes AND review_overdue=yes. Gold POS means governance follow-up actually needed, NEG means no need."
+    },
+    {
+      "id": "E03",
+      "kind": "cases",
+      "label": {
+        "ru": "Наблюдения",
+        "en": "Observations"
+      },
+      "content": "case,owner_missing,review_overdue\nH1,yes,yes\nH2,yes,no\nH3,no,yes\nH4,yes,yes\nH5,no,no\nH6,yes,no"
+    },
+    {
+      "id": "E04",
+      "kind": "gold",
+      "label": {
+        "ru": "Независимая разметка",
+        "en": "Independent labels"
+      },
+      "content": "case,label\nH1,POS\nH2,POS\nH3,POS\nH4,NEG\nH5,NEG\nH6,NEG"
+    },
+    {
+      "id": "E05",
+      "kind": "metrics",
+      "label": {
+        "ru": "Метрики",
+        "en": "Metrics"
+      },
+      "content": "TP=flagged POS; FP=flagged NEG; FN=unflagged POS. Precision=TP/(TP+FP); recall=TP/(TP+FN)."
+    },
+    {
+      "id": "E06",
+      "kind": "decision",
+      "label": {
+        "ru": "Решение о применении",
+        "en": "Deployment decision"
+      },
+      "content": "Use A or B only if precision>=0.5 and recall>=0.6. If both qualify, choose higher recall. If neither, HOLD."
+    },
+    {
+      "id": "E07",
+      "kind": "ownership",
+      "label": {
+        "ru": "Владельцы записей",
+        "en": "Case owners"
+      },
+      "content": "case,queue\nH1,Q1\nH2,Q2\nH3,Q3\nH4,Q4\nH5,Q5\nH6,Q6"
+    },
+    {
+      "id": "E08",
+      "kind": "exception",
+      "label": {
+        "ru": "Контекст проверки",
+        "en": "Review context"
+      },
+      "content": "H4 owner documented in separate approved register; H6 inactive asset; H3 requires overdue review despite owner present. Context supplied only after gold labeling."
+    },
+    {
+      "id": "E09",
+      "kind": "workload",
+      "label": {
+        "ru": "Расчёт нагрузки",
+        "en": "Workload estimation"
+      },
+      "content": "Each flagged case requires 12 minutes. Analyst has 60 minutes for review."
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Сверка исходных данных",
+        "en": "Reconcile inputs"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие два артефакта нужны для сравнения правила с независимой разметкой?",
+            "en": "Which two artifacts contain observations and independent labels?"
+          },
+          "expected": "E03,E04",
+          "feedback": {
+            "ru": "Таблицы соединяются по case.",
+            "en": "Join by case."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько положительных записей в независимой разметке?",
+            "en": "How many gold-positive cases are there?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "H1,H2,H3.",
+            "en": "H1,H2,H3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Сравнение правил",
+        "en": "Compare rules"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько ложных срабатываний FP даёт A?",
+            "en": "How many false positives does A produce?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "H4,H6.",
+            "en": "H4,H6."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько пропусков FN даёт B?",
+            "en": "How many false negatives does B produce?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "H2,H3.",
+            "en": "H2,H3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Выбор",
+        "en": "Choose rule"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите A, B или HOLD согласно E06.",
+            "en": "Enter A, B or HOLD according to E06."
+          },
+          "expected": "A",
+          "feedback": {
+            "ru": "A: precision=2/4, recall=2/3; B recall=1/3.",
+            "en": "A: precision=2/4, recall=2/3; B recall=1/3."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой POS-кейс упущен выбранным правилом?",
+            "en": "Which POS case is missed by selected rule?"
+          },
+          "expected": "H3",
+          "feedback": {
+            "ru": "Владелец имеется, поэтому A не отмечает H3.",
+            "en": "Owner present, so A misses H3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Передача",
+        "en": "Handoff"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут потребуется для проверки всех отмеченных A записей?",
+            "en": "How many minutes to review all cases flagged by A?"
+          },
+          "expected": "48",
+          "feedback": {
+            "ru": "4 × 12.",
+            "en": "4 × 12."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Очередь владельца пропущенного POS-кейса?",
+            "en": "Owner queue of missed POS case?"
+          },
+          "expected": "Q3",
+          "feedback": {
+            "ru": "H3→Q3.",
+            "en": "H3→Q3."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Отчёт: разметка и обе матрицы ошибок, точность/полнота, выбранное правило, пропуски, оценка нагрузки. Предложите дополнительную ручную проверку записей, пропущенных выбранным правилом и независимое повторное измерение. Критерии: объяснены ограничения выборки, выводы не являются доказательством инцидента.",
+    "en": "Report labels and both confusion matrices, precision/recall, selected rule, misses and workload. Propose manual review of records missed by the selected rule and independent reevaluation. Criteria: sample limitations explained; results are not proof of an incident."
+  }
+}

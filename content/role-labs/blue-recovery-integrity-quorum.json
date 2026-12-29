@@ -1,0 +1,296 @@
+{
+  "id": "blue-recovery-integrity-quorum",
+  "role": "blue-team",
+  "level": "advanced",
+  "title": {
+    "ru": "Приёмка резервной копии и восстановление сервиса",
+    "en": "Backup acceptance and service restoration"
+  },
+  "brief": {
+    "ru": "После вымышленного сбоя обработки документов предоставлены сведения о резервных копиях, согласованных вариантах восстановления и наблюдениях. Выберите допустимую копию и план, проверьте время, полноту данных и контрольные свойства. Не выполняйте операции, опирайтесь на готовые данные.",
+    "en": "After a fictional document-processing outage, the owner supplied backup records, approved recovery options and observations. Select an eligible backup and plan, evaluate elapsed time, data completeness and control properties. Perform no operations; review the supplied records."
+  },
+  "minutes": 100,
+  "artifacts": [
+    {
+      "id": "K01",
+      "kind": "record",
+      "content": "outage=12:00; RPO<=20min; RTO<=60min; backup accepted only digest_verified=yes AND restore_test=pass AND owner=yes",
+      "label": {
+        "ru": "Цели восстановления",
+        "en": "Recovery targets"
+      }
+    },
+    {
+      "id": "K02",
+      "kind": "record",
+      "content": "B1; snapshot=11:30; digest_verified=yes; restore_test=pass; owner=yes",
+      "label": {
+        "ru": "Копия B1",
+        "en": "Backup B1"
+      }
+    },
+    {
+      "id": "K03",
+      "kind": "record",
+      "content": "B2; snapshot=11:45; digest_verified=yes; restore_test=pass; owner=yes",
+      "label": {
+        "ru": "Копия B2",
+        "en": "Backup B2"
+      }
+    },
+    {
+      "id": "K04",
+      "kind": "record",
+      "content": "B3; snapshot=11:55; digest_verified=yes; restore_test=missing; owner=yes",
+      "label": {
+        "ru": "Копия B3",
+        "en": "Backup B3"
+      }
+    },
+    {
+      "id": "K05",
+      "kind": "record",
+      "content": "PLAN-A; backup=B2; expected_end=12:48; approvals=yes; access_policy=preserved",
+      "label": {
+        "ru": "План PLAN-A",
+        "en": "Plan PLAN-A"
+      }
+    },
+    {
+      "id": "K06",
+      "kind": "record",
+      "content": "PLAN-B; backup=B3; expected_end=12:35; approvals=yes; access_policy=preserved",
+      "label": {
+        "ru": "План PLAN-B",
+        "en": "Plan PLAN-B"
+      }
+    },
+    {
+      "id": "K07",
+      "kind": "record",
+      "content": "PLAN-C; backup=B2; expected_end=13:05; approvals=yes; access_policy=preserved",
+      "label": {
+        "ru": "План PLAN-C",
+        "en": "Plan PLAN-C"
+      }
+    },
+    {
+      "id": "K08",
+      "kind": "record",
+      "content": "PLAN-A; actual_end=12:50; expected_records=480; reconciled_records=470; unresolved_records=10",
+      "label": {
+        "ru": "Операционная сверка",
+        "en": "Operational reconciliation"
+      }
+    },
+    {
+      "id": "K09",
+      "kind": "record",
+      "content": "PLAN-A; service_check=pass; reviewed=yes; timestamp=12:55",
+      "label": {
+        "ru": "Проверка штатной работы",
+        "en": "Normal-operation check"
+      }
+    },
+    {
+      "id": "K10",
+      "kind": "record",
+      "content": "PLAN-A; access_control=pass; audit_record=pass; reviewed=yes",
+      "label": {
+        "ru": "Проверка ограничений",
+        "en": "Protective-control check"
+      }
+    },
+    {
+      "id": "K11",
+      "kind": "record",
+      "content": "Full acceptance requires eligible backup+RPO+RTO+all expected_records reconciled+service_check pass+access_control pass+audit_record pass. If any missing => HOLD, else RESTORED.",
+      "label": {
+        "ru": "Правило приёмки",
+        "en": "Acceptance rule"
+      }
+    },
+    {
+      "id": "K12",
+      "kind": "record",
+      "content": "time=12:58; unresolved_records=10; owner=DATA; supplemental_check=requested; no_equivalence_decision",
+      "label": {
+        "ru": "Уточнение владельца",
+        "en": "Owner update"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Резервные копии",
+        "en": "Backup eligibility"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие копии проходят все три условия подтверждения K01 независимо от RPO? Ровно 2 ID.",
+            "en": "Which backups meet all three verification criteria under K01, independent of RPO? Exactly 2 IDs."
+          },
+          "expected": "K02,K03",
+          "feedback": {
+            "ru": "B3 не имеет результата теста восстановления.",
+            "en": "B3 lacks restore-test result."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "ID самой свежей подтверждённой копии, удовлетворяющей RPO?",
+            "en": "ID of latest verified backup satisfying RPO?"
+          },
+          "expected": "B2",
+          "feedback": {
+            "ru": "11:45; B1 слишком старая, B3 не проверена.",
+            "en": "11:45; B1 too old, B3 unverified."
+          }
+        },
+        {
+          "id": "s1-3",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут между снимком B2 и началом сбоя в 12:00?",
+            "en": "How many minutes separate the B2 snapshot from outage onset at 12:00?"
+          },
+          "expected": "15",
+          "feedback": {
+            "ru": "12:00−11:45=15.",
+            "en": "12:00−11:45=15."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "План",
+        "en": "Plan selection"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID плана удовлетворяет K01 по прогнозу и использует допустимую копию?",
+            "en": "Which plan ID satisfies K01 predicted timing and uses eligible backup?"
+          },
+          "expected": "PLAN-A",
+          "feedback": {
+            "ru": "PLAN-B использует B3, PLAN-C поздний.",
+            "en": "PLAN-B uses B3, PLAN-C exceeds limit."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут до истечения RTO оставалось к моменту технического завершения PLAN-A по K08?",
+            "en": "How many minutes remained before the RTO deadline at PLAN-A technical completion in K08?"
+          },
+          "expected": "10",
+          "feedback": {
+            "ru": "60−50=10.",
+            "en": "60−50=10."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Проверка результата",
+        "en": "Outcome verification"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей остаются несверенными по K08?",
+            "en": "How many records remain unreconciled under K08?"
+          },
+          "expected": "10",
+          "feedback": {
+            "ru": "480−470=10.",
+            "en": "480−470=10."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент записей сверён, с округлением до 0,1?",
+            "en": "Reconciled-record percentage rounded to one decimal?"
+          },
+          "expected": "97.9",
+          "feedback": {
+            "ru": "470/480×100≈97,9%.",
+            "en": "470/480×100≈97.9%."
+          }
+        },
+        {
+          "id": "s3-3",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие документы устанавливают положительные результаты штатной работы и защитных свойств? Ровно 2 ID.",
+            "en": "Which documents establish successful ordinary-operation and protective controls? Exactly 2 IDs."
+          },
+          "expected": "K09,K10",
+          "feedback": {
+            "ru": "Обычная работа и защита подтверждены отдельно.",
+            "en": "Normal operations and protection independently confirmed."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-4",
+      "title": {
+        "ru": "Передача решения",
+        "en": "Decision handoff"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код приёмки по K11 после K12?",
+            "en": "Acceptance code under K11 after K12?"
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "Десять записей пока не сверены.",
+            "en": "Ten records remain unreconciled."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код владельца незавершённой сверки?",
+            "en": "Owner code for unresolved reconciliation?"
+          },
+          "expected": "DATA",
+          "feedback": {
+            "ru": "К12 назначает DATA.",
+            "en": "K12 assigns DATA."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте обоснованный пакет решения: сравнение резервных копий и вариантов плана по критериям допуска, расчёт разрыва снимка до сбоя и остатка времени по RTO, полнота сверки записей, свидетельства штатной работы и защитных свойств. Обоснуйте итог по правилам приёмки и сформулируйте оставшиеся проверки. Различайте техническое завершение и окончательную приёмку.",
+    "en": "Produce a reasoned decision package: compare backup and plan options against eligibility criteria, calculate the snapshot-to-outage interval and remaining time under RTO, reconciliation completeness, and evidence of service and protective properties. Justify the final outcome under acceptance criteria and define remaining checks. Distinguish technical completion from final acceptance."
+  }
+}

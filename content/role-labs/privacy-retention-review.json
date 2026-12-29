@@ -1,0 +1,265 @@
+{
+  "id": "privacy-retention-review",
+  "role": "privacy",
+  "level": "intermediate",
+  "title": {
+    "ru": "Аудит хранения данных сервиса аренды",
+    "en": "Rental service retention audit"
+  },
+  "brief": {
+    "ru": "Сервис аренды учебных инструментов готовит закрытие сезона. Проверьте синтетический реестр, исключения, копии и качество доказательств удаления. Дата оценки зафиксирована; никаких действий с реальными данными не требуется.",
+    "en": "A fictional equipment rental service prepares for season close. Review synthetic inventory, holds, copies and erasure evidence. The assessment date is fixed; no real data operations are required."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "A01",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила хранения",
+        "en": "Retention rules"
+      },
+      "content": "age_days >= limit => review_due unless hold=yes; hold overrides age. Blank age => unknown. Erasure complete only when all listed locations have current PASS, including backups."
+    },
+    {
+      "id": "A02",
+      "kind": "inventory",
+      "label": {
+        "ru": "Основной реестр",
+        "en": "Primary inventory"
+      },
+      "content": "id,age_days,limit,hold\nD1,30,30,no\nD2,29,30,no\nD3,62,60,yes\nD4,60,60,no\nD5,,30,no\nD6,92,90,no"
+    },
+    {
+      "id": "A03",
+      "kind": "hold",
+      "label": {
+        "ru": "Реестр исключений",
+        "en": "Hold register"
+      },
+      "content": "id,owner,review_day\nD3,legal_ops,missing"
+    },
+    {
+      "id": "A04",
+      "kind": "map",
+      "label": {
+        "ru": "Карта копий",
+        "en": "Copy map"
+      },
+      "content": "D1: primary, archive\nD4: primary, backup\nD6: primary, archive, backup"
+    },
+    {
+      "id": "A05",
+      "kind": "evidence",
+      "label": {
+        "ru": "Результаты для D1",
+        "en": "D1 evidence"
+      },
+      "content": "assessment=day100\nprimary PASS day100; archive PASS day100"
+    },
+    {
+      "id": "A06",
+      "kind": "evidence",
+      "label": {
+        "ru": "Результаты для D4",
+        "en": "D4 evidence"
+      },
+      "content": "assessment=day100\nprimary PASS day100; backup PENDING day100"
+    },
+    {
+      "id": "A07",
+      "kind": "evidence",
+      "label": {
+        "ru": "Результаты для D6",
+        "en": "D6 evidence"
+      },
+      "content": "assessment=day100\nprimary PASS day100; archive PASS day99; backup PASS day100\nOnly day100 current."
+    },
+    {
+      "id": "A08",
+      "kind": "policy",
+      "label": {
+        "ru": "Допуски отчёта",
+        "en": "Report gate"
+      },
+      "content": "READY if every review_due has complete erasure, every hold has review day, unknown age count=0. Otherwise BLOCK."
+    },
+    {
+      "id": "A09",
+      "kind": "capacity",
+      "label": {
+        "ru": "Нагрузка операции",
+        "en": "Operation effort"
+      },
+      "content": "D4 backup check: 15 minutes\nD6 archive retest: 10 minutes\nD5 age investigation: 20 minutes\nD3 review schedule: 5 minutes"
+    },
+    {
+      "id": "A10",
+      "kind": "owners",
+      "label": {
+        "ru": "Ответственные",
+        "en": "Owners"
+      },
+      "content": "primary: storage_ops; archive: records_ops; backup: recovery_ops; age: product_ops; hold: legal_ops"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Определите состояние записей",
+        "en": "Classify records"
+      },
+      "tasks": [
+        {
+          "id": "s1-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей A02 подлежат рассмотрению по A01?",
+            "en": "How many A02 records are review_due under A01?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "D1, D4, D6 достигли срока без исключений.",
+            "en": "D1, D4, D6 reached expiry without holds."
+          }
+        },
+        {
+          "id": "s1-q2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID записи с неизвестным возрастом.",
+            "en": "Enter the record ID with unknown age."
+          },
+          "expected": "D5",
+          "feedback": {
+            "ru": "У D5 пропущен возраст.",
+            "en": "D5 has a blank age."
+          }
+        },
+        {
+          "id": "s1-q3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID имеет исключение без даты пересмотра?",
+            "en": "Which ID has a hold without a review day?"
+          },
+          "expected": "D3",
+          "feedback": {
+            "ru": "A03 содержит missing.",
+            "en": "A03 records missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Проверьте доказательства",
+        "en": "Evaluate evidence"
+      },
+      "tasks": [
+        {
+          "id": "s2-q1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой единственный ID из review_due имеет полный набор актуальных PASS?",
+            "en": "Which single review_due ID has all current PASS results?"
+          },
+          "expected": "D1",
+          "feedback": {
+            "ru": "A04 и A05 подтверждают primary и archive.",
+            "en": "A04 and A05 establish primary and archive."
+          }
+        },
+        {
+          "id": "s2-q2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите два артефакта результатов, содержащих неполное или неактуальное доказательство.",
+            "en": "Select the two result artifacts with incomplete or stale evidence."
+          },
+          "expected": "A06,A07",
+          "feedback": {
+            "ru": "A06: PENDING; A07: архивная проверка за день99.",
+            "en": "A06: PENDING; A07: archive check on day99."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Спланируйте исправления",
+        "en": "Plan remediation"
+      },
+      "tasks": [
+        {
+          "id": "s3-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Суммарно сколько минут требуют четыре действия из A09?",
+            "en": "Total minutes for all four A09 actions?"
+          },
+          "expected": "50",
+          "feedback": {
+            "ru": "15+10+20+5=50.",
+            "en": "15+10+20+5=50."
+          }
+        },
+        {
+          "id": "s3-q2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код владельца проверки копии D4.",
+            "en": "Enter the owner code for the D4 copy check."
+          },
+          "expected": "recovery_ops",
+          "feedback": {
+            "ru": "D4 ожидает backup; A10 указывает recovery_ops.",
+            "en": "D4 awaits backup; A10 assigns recovery_ops."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Примите решение",
+        "en": "Produce decision"
+      },
+      "tasks": [
+        {
+          "id": "s4-q1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код допуска по A08.",
+            "en": "Enter the gate decision from A08."
+          },
+          "expected": "BLOCK",
+          "feedback": {
+            "ru": "Не все условия READY выполняются.",
+            "en": "Not all READY conditions are satisfied."
+          }
+        },
+        {
+          "id": "s4-q2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие два артефакта непосредственно подтверждают пропущенный возраст и отсутствие даты исключения?",
+            "en": "Which two artifacts directly show missing age and missing hold date?"
+          },
+          "expected": "A02,A03",
+          "feedback": {
+            "ru": "Реестр и журнал исключений независимы.",
+            "en": "Inventory and hold register are separate evidence."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте реестр статусов для D1–D6, отделите запланированное от подтверждённого удаления, назначьте действия для каждого несоответствия и их владельцев, обоснуйте решение и критерий повторной оценки.",
+    "en": "Prepare statuses for D1–D6, distinguish planned from verified erasure, assign actions for each discrepancy and their owners, and justify the gate decision and reassessment criterion."
+  }
+}

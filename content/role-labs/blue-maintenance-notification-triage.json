@@ -1,0 +1,265 @@
+{
+  "id": "blue-maintenance-notification-triage",
+  "role": "blue-team",
+  "level": "intermediate",
+  "title": {
+    "ru": "Смена защиты: очередь уведомлений",
+    "en": "Defensive shift: notification queue"
+  },
+  "brief": {
+    "ru": "Смена отвечает за штатный контроль учебного сервиса. Переданы только агрегированные наблюдения состояния, плановые работы и правила эскалации. Сопоставьте события и владельцев, отделите ожидаемое поведение от нарушения обслуживания и оформите журнал передачи.",
+    "en": "A shift oversees routine controls for a fictional service. Only aggregate health observations, approved maintenance records and escalation rules are supplied. Correlate events and owners, distinguish expected behavior from service deviations, and prepare the shift handoff."
+  },
+  "minutes": 75,
+  "artifacts": [
+    {
+      "id": "B01",
+      "kind": "record",
+      "content": "If linked approved maintenance AND inside window => PLANNED unless health limit exceeded. Health limit errors<=2%; missing health => INVESTIGATE. Confirmed limit breach => ESCALATE.",
+      "label": {
+        "ru": "Политика обработки",
+        "en": "Triage policy"
+      }
+    },
+    {
+      "id": "B02",
+      "kind": "record",
+      "content": "M1; owner=OPS; service=CATALOG; window_start=10:00; window_end=10:30; approved=yes",
+      "label": {
+        "ru": "Плановые работы",
+        "en": "Approved maintenance"
+      }
+    },
+    {
+      "id": "B03",
+      "kind": "record",
+      "content": "S1; service=CATALOG; time=10:10; requests=1000; errors=10; maintenance=M1",
+      "label": {
+        "ru": "Наблюдение S1",
+        "en": "Observation S1"
+      }
+    },
+    {
+      "id": "B04",
+      "kind": "record",
+      "content": "S2; service=CATALOG; time=10:20; requests=500; errors=25; maintenance=M1",
+      "label": {
+        "ru": "Наблюдение S2",
+        "en": "Observation S2"
+      }
+    },
+    {
+      "id": "B05",
+      "kind": "record",
+      "content": "S3; service=PAYMENTS; time=10:12; requests=1000; errors=10; maintenance=none",
+      "label": {
+        "ru": "Наблюдение S3",
+        "en": "Observation S3"
+      }
+    },
+    {
+      "id": "B06",
+      "kind": "record",
+      "content": "S4; service=ORDERS; time=10:24; requests=missing; errors=missing; maintenance=none",
+      "label": {
+        "ru": "Наблюдение S4",
+        "en": "Observation S4"
+      }
+    },
+    {
+      "id": "B07",
+      "kind": "record",
+      "content": "S2; same_observation=yes; duplicate_of=B04",
+      "label": {
+        "ru": "Копия S2",
+        "en": "S2 duplicate"
+      }
+    },
+    {
+      "id": "B08",
+      "kind": "record",
+      "content": "CATALOG=OPS; PAYMENTS=FIN; ORDERS=APP",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Service owners"
+      }
+    },
+    {
+      "id": "B09",
+      "kind": "record",
+      "content": "S5; service=CATALOG; time=10:31; requests=100; errors=0; maintenance=M1",
+      "label": {
+        "ru": "Дополнение S5",
+        "en": "Observation S5"
+      }
+    },
+    {
+      "id": "B10",
+      "kind": "record",
+      "content": "Confirmed errors<=2% outside approved maintenance window => NORMAL. All unresolved ESCALATE or INVESTIGATE stay open until owner supplies new result.",
+      "label": {
+        "ru": "Правило нормального статуса",
+        "en": "Normal status"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Нормализация",
+        "en": "Normalization"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных наблюдений среди S1–S5?",
+            "en": "How many unique observations among S1–S5?"
+          },
+          "expected": "5",
+          "feedback": {
+            "ru": "S2 имеет копию, не новый случай.",
+            "en": "S2 has a duplicate, not a new observation."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Доля ошибок S2 в процентах?",
+            "en": "S2 error percentage?"
+          },
+          "expected": "5",
+          "feedback": {
+            "ru": "25/500×100=5%.",
+            "en": "25/500×100=5%."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Классификация",
+        "en": "Classification"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения для S1 по B01?",
+            "en": "Decision code for S1 under B01?"
+          },
+          "expected": "PLANNED",
+          "feedback": {
+            "ru": "S1 в окне, 1% ошибок.",
+            "en": "S1 inside approved window with 1% errors."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения S2?",
+            "en": "Decision code for S2?"
+          },
+          "expected": "ESCALATE",
+          "feedback": {
+            "ru": "5% превышает предел, даже во время обслуживания.",
+            "en": "5% exceeds limit even during maintenance."
+          }
+        },
+        {
+          "id": "s2-3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения S5?",
+            "en": "Decision code for S5?"
+          },
+          "expected": "NORMAL",
+          "feedback": {
+            "ru": "После 10:30, доля 0%.",
+            "en": "After 10:30, 0% errors."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Владелец",
+        "en": "Ownership"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код владельца подтверждённого превышения S2?",
+            "en": "Owner code for confirmed S2 breach?"
+          },
+          "expected": "OPS",
+          "feedback": {
+            "ru": "CATALOG обслуживает OPS.",
+            "en": "OPS owns CATALOG."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код состояния S4 по B01?",
+            "en": "S4 state code under B01?"
+          },
+          "expected": "INVESTIGATE",
+          "feedback": {
+            "ru": "Показатели отсутствуют.",
+            "en": "Health metrics are missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-4",
+      "title": {
+        "ru": "Передача",
+        "en": "Handoff"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите две исходные карточки, требующие передачи незакрытого вопроса по B10.",
+            "en": "Select the two original records with unresolved cases under B10."
+          },
+          "expected": "B04,B06",
+          "feedback": {
+            "ru": "S2 требует эскалации, S4 — уточнения.",
+            "en": "S2 escalates; S4 requires investigation."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных вопросов остаётся открыто до ответа владельцев?",
+            "en": "How many unique issues remain open before owner responses?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "S2 и S4.",
+            "en": "S2 and S4."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Запишите все независимые наблюдения, долю ошибок при наличии сведений, применимость окна обслуживания, решение по политике и владельца. Обоснуйте открытые вопросы по отдельности, укажите необходимые доказательства и критерии завершения передачи. Не смешивайте повторы доставки с новыми событиями.",
+    "en": "Record all independent observations, error rates where evidence exists, maintenance-window applicability, policy decision and owner. Justify unresolved issues separately, specify required evidence and handoff completion criteria. Do not count duplicate deliveries as new observations."
+  }
+}

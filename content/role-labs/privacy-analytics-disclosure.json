@@ -1,0 +1,265 @@
+{
+  "id": "privacy-analytics-disclosure",
+  "role": "privacy",
+  "level": "advanced",
+  "title": {
+    "ru": "Ревью раскрытия данных аналитики",
+    "en": "Analytics disclosure review"
+  },
+  "brief": {
+    "ru": "Вымышленная библиотека хочет опубликовать агрегаты посещаемости. Проверьте правила малых групп, состав выгрузки, совместимость последовательных публикаций и согласование изменений. Все числа относятся к синтетическим группам.",
+    "en": "A fictional library wants to publish attendance aggregates. Review small-group rules, export columns, successive release compatibility, and change approval. All counts are synthetic."
+  },
+  "minutes": 130,
+  "artifacts": [
+    {
+      "id": "A01",
+      "kind": "policy",
+      "label": {
+        "ru": "Политика агрегатов",
+        "en": "Aggregate policy"
+      },
+      "content": "Each published cell count >=5. If total is published, no one suppressed cell may be uniquely derived from total minus all other published cells. Minimum suppression rule: suppress at least 2 cells whenever any cell <5 and total published."
+    },
+    {
+      "id": "A02",
+      "kind": "dataset",
+      "label": {
+        "ru": "Изначальные агрегаты",
+        "en": "Initial aggregates"
+      },
+      "content": "region,count\nN,12\nS,3\nW,9\nE,6\nTOTAL,30"
+    },
+    {
+      "id": "A03",
+      "kind": "export",
+      "label": {
+        "ru": "Вариант V1",
+        "en": "Revision V1"
+      },
+      "content": "N=12; S=suppressed; W=9; E=6; TOTAL=30"
+    },
+    {
+      "id": "A04",
+      "kind": "export",
+      "label": {
+        "ru": "Вариант V2",
+        "en": "Revision V2"
+      },
+      "content": "N=12; S=suppressed; W=9; E=suppressed; TOTAL=30"
+    },
+    {
+      "id": "A05",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила поля",
+        "en": "Column rules"
+      },
+      "content": "External release: region,count,month only. Internal identifier prohibited regardless of aggregation."
+    },
+    {
+      "id": "A06",
+      "kind": "schema",
+      "label": {
+        "ru": "Поля выгрузки",
+        "en": "Export columns"
+      },
+      "content": "region,count,month,tracking_code"
+    },
+    {
+      "id": "A07",
+      "kind": "policy",
+      "label": {
+        "ru": "Совместимость периодов",
+        "en": "Period compatibility"
+      },
+      "content": "For identical cohort definitions, compare current published cell with previous published same cell. Absolute delta 1..4 => review required; zero and >=5 pass. A suppressed cell has no comparable value."
+    },
+    {
+      "id": "A08",
+      "kind": "history",
+      "label": {
+        "ru": "Ранее опубликовано",
+        "en": "Prior published counts"
+      },
+      "content": "same cohort definitions\nN=10; S=suppressed; W=4; E=6\nFor comparison only; publication occurred previously."
+    },
+    {
+      "id": "A09",
+      "kind": "policy",
+      "label": {
+        "ru": "Решение",
+        "en": "Gate"
+      },
+      "content": "Gate applies only to the proposed new publication V2. REVISE if any column prohibited, any aggregate rule violated, or any comparable cell requires review. APPROVE only when all three checks clear. Record any historical violation in A08 separately as a prior-publication finding; it does not by itself decide the V2 gate."
+    },
+    {
+      "id": "A10",
+      "kind": "owners",
+      "label": {
+        "ru": "Роли согласования",
+        "en": "Approval owners"
+      },
+      "content": "aggregation: privacy_review; export schema: analytics_eng; period consistency: publication_owner"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Проверьте малые группы",
+        "en": "Assess small groups"
+      },
+      "tasks": [
+        {
+          "id": "s1-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько регионов A02 имеют число менее 5? TOTAL не считать.",
+            "en": "How many A02 regions have count below 5? Exclude TOTAL."
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "S=3.",
+            "en": "S=3."
+          }
+        },
+        {
+          "id": "s1-q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какое значение S математически определяется из A03?",
+            "en": "What value for S is mathematically determined from A03?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "30−12−9−6=3; скрытие одной ячейки недостаточно.",
+            "en": "30−12−9−6=3; suppressing one cell is insufficient."
+          }
+        },
+        {
+          "id": "s1-q3",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите вариант, соблюдающий минимальное число скрытых ячеек A01.",
+            "en": "Select the revision complying with A01 minimum suppression count."
+          },
+          "expected": "A04",
+          "feedback": {
+            "ru": "V2 скрывает S и E.",
+            "en": "V2 suppresses S and E."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Сверьте поля",
+        "en": "Review columns"
+      },
+      "tasks": [
+        {
+          "id": "s2-q1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какое точное имя поля A06 не разрешено A05?",
+            "en": "Which exact A06 field name is disallowed by A05?"
+          },
+          "expected": "tracking_code",
+          "feedback": {
+            "ru": "В перечне разрешены только region,count,month.",
+            "en": "Only region,count,month are permitted."
+          }
+        },
+        {
+          "id": "s2-q2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код владельца исправления схемы.",
+            "en": "Enter the owner code for schema remediation."
+          },
+          "expected": "analytics_eng",
+          "feedback": {
+            "ru": "A10 назначает analytics_eng.",
+            "en": "A10 assigns analytics_eng."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Проверьте динамику V2",
+        "en": "Check V2 changes"
+      },
+      "tasks": [
+        {
+          "id": "s3-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Каков абсолютный прирост W в A04 относительно A08?",
+            "en": "What is the absolute W increase in A04 compared with A08?"
+          },
+          "expected": "5",
+          "feedback": {
+            "ru": "9−4=5.",
+            "en": "9−4=5."
+          }
+        },
+        {
+          "id": "s3-q2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой опубликованный регион V2 требует пересмотра по A07?",
+            "en": "Which published V2 region requires review under A07?"
+          },
+          "expected": "N",
+          "feedback": {
+            "ru": "12−10=2; W отличается на 5. E и S скрыты.",
+            "en": "12−10=2; W differs by 5. E and S are suppressed."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Сформируйте решение",
+        "en": "Decide release"
+      },
+      "tasks": [
+        {
+          "id": "s4-q1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код допуска V2 с текущей схемой и историей по A09.",
+            "en": "Enter V2 gate under A09 with current schema and history."
+          },
+          "expected": "REVISE",
+          "feedback": {
+            "ru": "Схема содержит лишнее поле, N требует пересмотра.",
+            "en": "Schema has a disallowed field, N requires review."
+          }
+        },
+        {
+          "id": "s4-q2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите два артефакта исходных наблюдений, показывающих лишнее поле и предыдущие значения.",
+            "en": "Select the two observational artifacts showing the extra field and prior values."
+          },
+          "expected": "A06,A08",
+          "feedback": {
+            "ru": "A06 содержит схему; A08 историю.",
+            "en": "A06 contains schema; A08 contains history."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Составьте заключение для V1 и V2: применённые критерии, ограничения малых групп, проверяемые изменения периодов, минимальный внешний набор полей, назначение владельцев и решение. Не утверждайте доказанную анонимность по одному правилу. Отдельно оцените историческую публикацию относительно текущих требований, не смешивая её нарушения с критериями допуска V2.",
+    "en": "Report on V1 and V2: applied criteria, small-group limitations, cross-period checks, minimum external columns, owners and gate. Do not equate one rule with proven anonymity. Assess the historical publication separately against current requirements without conflating its violations with V2 gate criteria."
+  }
+}

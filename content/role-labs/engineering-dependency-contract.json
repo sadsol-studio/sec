@@ -1,0 +1,252 @@
+{
+  "id": "engineering-dependency-contract",
+  "role": "security-engineer",
+  "level": "intermediate",
+  "title": {
+    "ru": "Проектирование контролей очереди учебных заявок",
+    "en": "Designing training-request queue controls"
+  },
+  "brief": {
+    "ru": "Оцените вымышленный проект подачи заявок. Выделите границы ответственности, обязательные свойства и пробелы реализации. Предложите план приёмки, используя лишь проектные и уже предоставленные результаты.",
+    "en": "Review a fictional request-submission design. Identify responsibility boundaries, mandatory properties, and implementation evidence gaps. Propose acceptance criteria using only design records and supplied results."
+  },
+  "minutes": 75,
+  "artifacts": [
+    {
+      "id": "D01",
+      "kind": "context",
+      "label": {
+        "ru": "Компоненты и зоны",
+        "en": "Components and zones"
+      },
+      "content": "BROWSER public → API application; API application → QUEUE service; QUEUE service → WORKER service; WORKER service → STORE data; API application → AUDIT audit"
+    },
+    {
+      "id": "D02",
+      "kind": "data",
+      "label": {
+        "ru": "Сведения и назначение",
+        "en": "Data and purpose"
+      },
+      "content": "request_id for queue; status for requester; details restricted to assigned reviewer; audit metadata only"
+    },
+    {
+      "id": "D03",
+      "kind": "requirements",
+      "label": {
+        "ru": "Обязательные свойства",
+        "en": "Mandatory properties"
+      },
+      "content": "R1 only intended requester sees own status; R2 only assigned reviewer sees restricted detail; R3 accepted request is persisted; R4 denied change preserves record; R5 unavailable worker leaves request pending, no false confirmation"
+    },
+    {
+      "id": "D04",
+      "kind": "design",
+      "label": {
+        "ru": "Описание реализации",
+        "en": "Design review"
+      },
+      "content": "R1 documented; R2 missing assignment decision; R3 designed; R4 designed; R5 designed but pending state unknown"
+    },
+    {
+      "id": "D05",
+      "kind": "observed",
+      "label": {
+        "ru": "Предоставленные проверки",
+        "en": "Supplied checks"
+      },
+      "content": "R1 PASS; R2 UNKNOWN; R3 PASS; R4 PASS; R5 FAIL (confirmation after worker unavailable)"
+    },
+    {
+      "id": "D06",
+      "kind": "dependency",
+      "label": {
+        "ru": "Результаты состояния очереди",
+        "en": "Queue state records"
+      },
+      "content": "T1 before pending=3 after approved enqueue=4; T2 before=4 after rejected edit=4; T3 worker unavailable, status confirmed (expected pending)"
+    },
+    {
+      "id": "D07",
+      "kind": "proposals",
+      "label": {
+        "ru": "Варианты исправления",
+        "en": "Design options"
+      },
+      "content": "P1 explicit pending state and assigned reviewer rule, preserve queue checks; P2 always confirm requests; P3 prevent all legitimate request reads"
+    },
+    {
+      "id": "D08",
+      "kind": "owners",
+      "label": {
+        "ru": "Ответственные компоненты",
+        "en": "Component owners"
+      },
+      "content": "API APP-7; QUEUE OPS-6; WORKER OPS-8; STORE DATA-2; AUDIT SEC-1"
+    },
+    {
+      "id": "D09",
+      "kind": "gate",
+      "label": {
+        "ru": "Условия приёмки",
+        "en": "Acceptance gate"
+      },
+      "content": "all R1-R5 must have PASS; UNKNOWN and FAIL block; no completion from design only; decision DEFER/ACCEPT"
+    },
+    {
+      "id": "D10",
+      "kind": "retest",
+      "label": {
+        "ru": "Проверки после изменений",
+        "en": "Retest plan"
+      },
+      "content": "verify assigned and unassigned relationships in supplied test report; verify worker unavailability gives pending; verify lawful create/read and state preservation; update version and owners"
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Контекст",
+        "en": "Context"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько потоков D01 пересекают разные явно обозначенные зоны?",
+            "en": "How many D01 flows cross distinct labeled zones?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "BROWSER→API, API→QUEUE, WORKER→STORE, API→AUDIT; QUEUE→WORKER одна зона.",
+            "en": "Four crossings; QUEUE→WORKER shares a zone."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите карту компонентов и обязательные свойства. Ровно 2 ID.",
+            "en": "Identify component map and mandatory properties. Exactly 2 IDs."
+          },
+          "expected": "D01,D03",
+          "feedback": {
+            "ru": "D01 карта; D03 обязательные свойства.",
+            "en": "D01 map; D03 properties."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Пробелы",
+        "en": "Gaps"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID требования, для которого отсутствует проектное решение о назначении.",
+            "en": "Enter requirement ID missing assignment decision."
+          },
+          "expected": "R2",
+          "feedback": {
+            "ru": "D04 явно отмечает missing assignment decision.",
+            "en": "D04 flags missing assignment decision."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID требования с подтверждённым FAIL.",
+            "en": "Enter requirement ID with confirmed failure."
+          },
+          "expected": "R5",
+          "feedback": {
+            "ru": "D05 FAIL и D06 T3.",
+            "en": "D05 FAIL and D06 T3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Решение о проектировании",
+        "en": "Design decision"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько выросла очередь в T1?",
+            "en": "By how many requests did the queue grow in T1?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "4−3=1.",
+            "en": "4−3=1."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID варианта, сохраняющего законную работу и устраняющего два пробела.",
+            "en": "Enter option ID preserving utility and addressing both gaps."
+          },
+          "expected": "P1",
+          "feedback": {
+            "ru": "P1 охватывает R2 и R5.",
+            "en": "P1 addresses R2 and R5."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-4",
+      "title": {
+        "ru": "Приёмка",
+        "en": "Acceptance"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID владельца компонента WORKER.",
+            "en": "Enter WORKER owner ID."
+          },
+          "expected": "OPS-8",
+          "feedback": {
+            "ru": "D08 закрепляет WORKER.",
+            "en": "D08 assigns WORKER."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код решения D09.",
+            "en": "Enter D09 decision code."
+          },
+          "expected": "DEFER",
+          "feedback": {
+            "ru": "R2 неизвестно, R5 нарушено.",
+            "en": "R2 unknown, R5 failed."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте схему компонентов и ответственности, классифицируйте межзонные и внутрисервисные потоки, сопоставьте обязательные свойства с проектной документацией и фактическими результатами. Выберите и обоснуйте вариант изменения и решение о приёмке. Рассчитайте изменение состояния очереди. Рубрика: проект не равен доказательству реализации; неизвестные и отрицательные результаты различены; критерии повторной проверки учитывают правила назначения, состояние заявки, очередь и законную работу; определены версия, ответственные и недостающие наблюдения.",
+    "en": "Produce component and responsibility map, classify cross-zone and same-zone flows, and compare mandatory properties with design documents and observations. Select and justify a design change and acceptance decision. Calculate the queue-state change. Rubric: design is not implementation evidence; distinguish unknown and failed outcomes; retest criteria address assignments, request state, queue and lawful utility; identify version, owners and missing evidence."
+  }
+}

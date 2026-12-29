@@ -1,0 +1,278 @@
+{
+  "id": "architecture-resilience-design",
+  "role": "security-architecture",
+  "level": "advanced",
+  "title": {
+    "ru": "Выбор архитектуры устойчивости платежного журнала",
+    "en": "Payment ledger resilience design"
+  },
+  "brief": {
+    "ru": "Сравните три архитектурных варианта учебного журнала операций. На основании предоставленных расчётных условий выберите вариант, удовлетворяющий целевым RTO и RPO, изоляции и стоимости. Отличайте прогнозное время восстановления и возраст контрольной точки от результатов испытания.",
+    "en": "Compare three fictional ledger designs. Use supplied calculation rules to select a design meeting RTO/RPO targets, isolation and cost requirements. Distinguish estimated elapsed recovery time and checkpoint age from measured exercise results."
+  },
+  "minutes": 130,
+  "artifacts": [
+    {
+      "id": "A01",
+      "kind": "requirements",
+      "label": {
+        "ru": "Критерии архитектуры",
+        "en": "Design criteria"
+      },
+      "content": "Targets: RTO <=60 min (maximum acceptable recovery time); RPO <=15 min (maximum acceptable recovery-point age). Monthly cost <=800 credits; recovery role must differ from application role; independent backup domain required."
+    },
+    {
+      "id": "A02",
+      "kind": "policy",
+      "label": {
+        "ru": "Расчёт времени",
+        "en": "Timing method"
+      },
+      "content": "Estimated elapsed recovery time = start + restore + verify. Estimated recovery-point age = checkpoint_interval + replication_lag. Sum serial times. Compare these estimates to RTO/RPO targets respectively; neither estimate measures actual data loss."
+    },
+    {
+      "id": "A03",
+      "kind": "design",
+      "label": {
+        "ru": "Вариант X",
+        "en": "Option X"
+      },
+      "content": "start=12; restore=30; verify=15; checkpoint_interval=10; replication_lag=3; cost=720; app_role=writer; recovery_role=writer; backup_domain=separate"
+    },
+    {
+      "id": "A04",
+      "kind": "design",
+      "label": {
+        "ru": "Вариант Y",
+        "en": "Option Y"
+      },
+      "content": "start=8; restore=24; verify=20; checkpoint_interval=8; replication_lag=5; cost=790; app_role=writer; recovery_role=restorer; backup_domain=separate"
+    },
+    {
+      "id": "A05",
+      "kind": "design",
+      "label": {
+        "ru": "Вариант Z",
+        "en": "Option Z"
+      },
+      "content": "start=10; restore=38; verify=20; checkpoint_interval=6; replication_lag=4; cost=690; app_role=writer; recovery_role=restorer; backup_domain=shared"
+    },
+    {
+      "id": "A06",
+      "kind": "test",
+      "label": {
+        "ru": "Испытание Y-1",
+        "en": "Y-1 recovery exercise"
+      },
+      "content": "start=9; restore=28; verify=17; checkpoint_age=11; validation=PASS; isolation=PASS"
+    },
+    {
+      "id": "A07",
+      "kind": "test",
+      "label": {
+        "ru": "Испытание Y-2",
+        "en": "Y-2 recovery exercise"
+      },
+      "content": "start=11; restore=35; verify=19; checkpoint_age=14; validation=PASS; isolation=PASS"
+    },
+    {
+      "id": "A08",
+      "kind": "policy",
+      "label": {
+        "ru": "Приёмка испытаний",
+        "en": "Test gate"
+      },
+      "content": "Both supplied runs must have actual elapsed<=60, actual checkpoint_age<=15, validation PASS and isolation PASS. FAIL any => HOLD; else ACCEPT. A modified design requires two new consecutive recovery exercises meeting the same criteria before acceptance."
+    },
+    {
+      "id": "A09",
+      "kind": "budget",
+      "label": {
+        "ru": "Предложение улучшения",
+        "en": "Improvement proposal"
+      },
+      "content": "For Y only: extra verification workers +25 credits/month; estimates: verify time decreases by 9 minutes; no verified test yet. Other estimates unchanged."
+    },
+    {
+      "id": "A10",
+      "kind": "policy",
+      "label": {
+        "ru": "Решение по бюджету",
+        "en": "Budget policy"
+      },
+      "content": "Monthly cost bound remains 800; changes above bound require new approval. Current approved options restricted to X,Y,Z."
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Сравните проектные расчёты",
+        "en": "Compare design estimates"
+      },
+      "tasks": [
+        {
+          "id": "s1-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Каково расчётное время восстановления X по A02, в минутах?",
+            "en": "What is the estimated elapsed recovery time for X under A02, in minutes?"
+          },
+          "expected": "57",
+          "feedback": {
+            "ru": "12+30+15=57.",
+            "en": "12+30+15=57."
+          }
+        },
+        {
+          "id": "s1-q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Каков расчётный возраст контрольной точки Y, в минутах?",
+            "en": "What is the estimated checkpoint age for Y, in minutes?"
+          },
+          "expected": "13",
+          "feedback": {
+            "ru": "8+5=13.",
+            "en": "8+5=13."
+          }
+        },
+        {
+          "id": "s1-q3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите единственный код варианта, отвечающего всем требованиям A01 на уровне проекта.",
+            "en": "Enter the sole design code satisfying all A01 requirements on paper."
+          },
+          "expected": "Y",
+          "feedback": {
+            "ru": "X нарушает разделение ролей; расчётное время восстановления Z больше целевого RTO, область копии общая.",
+            "en": "X fails role separation; Z estimated recovery time exceeds the RTO target and the backup domain is shared."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Проверьте испытания",
+        "en": "Review exercise results"
+      },
+      "tasks": [
+        {
+          "id": "s2-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Каково наблюдаемое время восстановления Y-2, минут?",
+            "en": "What is observed Y-2 elapsed recovery in minutes?"
+          },
+          "expected": "65",
+          "feedback": {
+            "ru": "11+35+19=65.",
+            "en": "11+35+19=65."
+          }
+        },
+        {
+          "id": "s2-q2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какой артефакт испытания содержит измеренное время восстановления выше целевого RTO?",
+            "en": "Which exercise artifact shows measured recovery time exceeding the RTO target?"
+          },
+          "expected": "A07",
+          "feedback": {
+            "ru": "Y-2 превышает 60.",
+            "en": "Y-2 exceeds 60."
+          }
+        },
+        {
+          "id": "s2-q3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код приёмки по A08.",
+            "en": "Enter acceptance code under A08."
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "Проверка должна пройти в обоих прогонах.",
+            "en": "Both runs must pass."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Оцените изменение",
+        "en": "Assess proposal"
+      },
+      "tasks": [
+        {
+          "id": "s3-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какова месячная стоимость Y с A09?",
+            "en": "What is monthly cost of Y with A09?"
+          },
+          "expected": "815",
+          "feedback": {
+            "ru": "790+25=815.",
+            "en": "790+25=815."
+          }
+        },
+        {
+          "id": "s3-q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько кредитов новая стоимость превышает текущий лимит?",
+            "en": "By how many credits does new cost exceed current bound?"
+          },
+          "expected": "15",
+          "feedback": {
+            "ru": "815−800=15.",
+            "en": "815−800=15."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Подготовьте решение",
+        "en": "Prepare decision"
+      },
+      "tasks": [
+        {
+          "id": "s4-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Каково новое прогнозное время восстановления Y после A09, в минутах? Только расчёт по исходным данным A04.",
+            "en": "What is the updated estimated recovery time for Y after A09, in minutes? Use A04 baseline only."
+          },
+          "expected": "43",
+          "feedback": {
+            "ru": "8+24+(20−9)=43. Прогноз не равен испытанию.",
+            "en": "8+24+(20−9)=43. Forecast is not an exercise."
+          }
+        },
+        {
+          "id": "s4-q2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите два артефакта правил, которые требуют двух повторных испытаний изменённого варианта и нового согласования бюджета.",
+            "en": "Select the two policy artifacts requiring two fresh recovery exercises for the modified design and new budget approval."
+          },
+          "expected": "A08,A10",
+          "feedback": {
+            "ru": "A08 требует двух новых последовательных испытаний изменённого варианта, A10 — согласования при превышении лимита.",
+            "en": "A08 requires two fresh consecutive exercises for the modified design; A10 requires approval above the budget bound."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Напишите ADR: сравните X/Y/Z с расчётным временем восстановления и возрастом контрольной точки относительно целевых RTO и RPO, стоимостью и ограничениями. Укажите предпочтительный вариант, расхождение между прогнозом и наблюдением, оценку предложения улучшения, необходимые согласования и план повторной приёмки. Возраст контрольной точки не доказывает фактическую потерю записей.",
+    "en": "Write an ADR: compare X/Y/Z on estimated recovery time and checkpoint age against RTO and RPO targets, cost and constraints. Identify preferred design, forecast versus measured gap, improvement proposal, required approvals and reassessment plan. Checkpoint age does not demonstrate actual lost records."
+  }
+}

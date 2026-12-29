@@ -1,0 +1,278 @@
+{
+  "id": "network-migration-evidence",
+  "role": "network-security",
+  "level": "advanced",
+  "title": {
+    "ru": "Приёмка миграции сетевого наблюдения",
+    "en": "Network monitoring migration acceptance"
+  },
+  "brief": {
+    "ru": "Новая телеметрия должна сохранять охват сегментов, корректную временную корреляцию и отчётность при миграции. Проверьте неполноту и дублирование синтетических наблюдений перед выводом о состоянии сети.",
+    "en": "New telemetry must preserve segment coverage, time correlation, and reporting during migration. Assess incomplete and duplicated synthetic observations before concluding about network health."
+  },
+  "minutes": 75,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "topology",
+      "label": {
+        "ru": "Сегменты и сенсоры",
+        "en": "Segments and sensors"
+      },
+      "content": "WEB old=O1 new=N1\nDB old=O2 new=N2\nBACKUP old=O3 new=N3"
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила приёмки",
+        "en": "Acceptance rules"
+      },
+      "content": "P1 all three new sensors must deliver records.\nP2 unique-flow count difference <= 5% of old baseline per segment.\nP3 absolute clock offset <= 2 s.\nP4 no unknown-action records in accepted window.\nDecision ACCEPT only if P1-P4 pass; otherwise HOLD."
+    },
+    {
+      "id": "E03",
+      "kind": "logs",
+      "label": {
+        "ru": "Базовое окно",
+        "en": "Baseline window"
+      },
+      "content": "10:00–10:10 UTC old unique flows: WEB=100 DB=100 BACKUP=40"
+    },
+    {
+      "id": "E04",
+      "kind": "logs",
+      "label": {
+        "ru": "Новое окно",
+        "en": "New window"
+      },
+      "content": "same interval, raw records: N1 WEB=108; N2 DB=95; N3 BACKUP=no export"
+    },
+    {
+      "id": "E05",
+      "kind": "document",
+      "label": {
+        "ru": "Проверка дубликатов",
+        "en": "Duplicate review"
+      },
+      "content": "D1 N1 contains 6 confirmed duplicates of unique flows.\nD2 N2 contains 0 confirmed duplicates.\nD3 N3 cannot assess."
+    },
+    {
+      "id": "E06",
+      "kind": "logs",
+      "label": {
+        "ru": "Сверка времени",
+        "en": "Clock review"
+      },
+      "content": "C1 N1 offset_ms=+1500\nC2 N2 offset_ms=-3200\nC3 N3 offset_ms=unknown"
+    },
+    {
+      "id": "E07",
+      "kind": "logs",
+      "label": {
+        "ru": "Неизвестное действие",
+        "en": "Unknown actions"
+      },
+      "content": "U1 N1 unknown_action_count=0\nU2 N2 unknown_action_count=3\nU3 N3 unknown_action_count=unknown"
+    },
+    {
+      "id": "E08",
+      "kind": "change",
+      "label": {
+        "ru": "Изменение",
+        "en": "Change record"
+      },
+      "content": "CH-51 export migration approved; old coverage retained until acceptance."
+    },
+    {
+      "id": "E09",
+      "kind": "owner",
+      "label": {
+        "ru": "Ответственность",
+        "en": "Ownership"
+      },
+      "content": "telemetry owner=NET-8; time service owner=OPS-6; backup owner=OPS-9"
+    },
+    {
+      "id": "E10",
+      "kind": "tests",
+      "label": {
+        "ru": "План проверок",
+        "en": "Retest plan"
+      },
+      "content": "R1 same fixed window; unique IDs per segment; actual clock offset; action completeness; keep old feed through acceptance."
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ru": "Счётчики",
+        "en": "Counters"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Уникальные записи WEB после исключения подтверждённых дублей.",
+            "en": "Unique WEB records after confirmed duplicates removed."
+          },
+          "expected": "102",
+          "feedback": {
+            "ru": "108−6=102.",
+            "en": "108−6=102."
+          },
+          "id": "s1-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Абсолютное изменение WEB от базовых 100 в процентах.",
+            "en": "Absolute WEB change from baseline 100 in percent."
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "|102−100|/100×100=2.",
+            "en": "|102−100|/100×100=2."
+          },
+          "id": "s1-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Абсолютное изменение DB в процентах.",
+            "en": "Absolute DB change in percent."
+          },
+          "expected": "5",
+          "feedback": {
+            "ru": "|95−100|/100×100=5; порог включительный.",
+            "en": "|95−100|/100×100=5; threshold inclusive."
+          },
+          "id": "s1-3"
+        }
+      ],
+      "id": "stage-1"
+    },
+    {
+      "title": {
+        "ru": "Время и неизвестные",
+        "en": "Time and unknowns"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько миллисекунд абсолютное смещение N2 превышает порог?",
+            "en": "By how many milliseconds does N2 absolute offset exceed threshold?"
+          },
+          "expected": "1200",
+          "feedback": {
+            "ru": "3200−2000=1200.",
+            "en": "3200−2000=1200."
+          },
+          "id": "s2-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID сенсора без экспорта.",
+            "en": "ID of sensor lacking export."
+          },
+          "expected": "N3",
+          "feedback": {
+            "ru": "Это отсутствие наблюдения, не нулевой трафик.",
+            "en": "Missing observation, not zero traffic."
+          },
+          "id": "s2-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько подтверждённых записей с неизвестным действием у N2?",
+            "en": "How many confirmed unknown-action records at N2?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "U2 содержит 3.",
+            "en": "U2 contains 3."
+          },
+          "id": "s2-3"
+        }
+      ],
+      "id": "stage-2"
+    },
+    {
+      "title": {
+        "ru": "Сверка политики",
+        "en": "Policy review"
+      },
+      "tasks": [
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Артефакты с периодом старого и нового наблюдения и дубликатами. Ровно три ID.",
+            "en": "Artifacts containing old and new window and duplicate review. Exactly three IDs."
+          },
+          "expected": "E03,E04,E05",
+          "feedback": {
+            "ru": "Нужны исходные счётчики и дубли.",
+            "en": "Need original counts and duplicates."
+          },
+          "id": "s3-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите решение из E02.",
+            "en": "Enter decision from E02."
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "P1, P3, P4 не подтверждены; P2 для BACKUP неизвестно.",
+            "en": "P1, P3, P4 not satisfied; BACKUP P2 unknown."
+          },
+          "id": "s3-2"
+        }
+      ],
+      "id": "stage-3"
+    },
+    {
+      "title": {
+        "ru": "План исправления",
+        "en": "Remediation plan"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID владельца времени.",
+            "en": "Time service owner ID."
+          },
+          "expected": "OPS-6",
+          "feedback": {
+            "ru": "Сверка часов у OPS-6.",
+            "en": "Time review belongs to OPS-6."
+          },
+          "id": "s4-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID изменения, по которому старый экспорт остаётся доступен.",
+            "en": "Change ID retaining the old feed."
+          },
+          "expected": "CH-51",
+          "feedback": {
+            "ru": "Старый экспорт сохраняется до приёмки.",
+            "en": "Old feed preserved through acceptance."
+          },
+          "id": "s4-2"
+        }
+      ],
+      "id": "stage-4"
+    }
+  ],
+  "report": {
+    "ru": "Составьте заключение о миграции наблюдения. Сверьте старое и новое окно по каждому сегменту, исключите только подтверждённые дубли и рассчитайте относительное изменение с указанием знаменателя. Отдельно оцените полноту экспорта, абсолютные отклонения часов и известность действий. Не приравнивайте отсутствие экспорта к отсутствию потока. Для каждого требования укажите статус и источники; определите решение согласно политике, ответственных и условия сохранения старой телеметрии. Самопроверка: неизвестные значения явно обозначены; повторная проверка описывает сопоставимое окно и критерии уникальности, времени и полноты действий.",
+    "en": "Write a monitoring migration assessment. Compare old and new windows for each segment, exclude only confirmed duplicates, and calculate relative change with its denominator. Separately evaluate export completeness, absolute clock offsets, and action knowledge. Do not equate missing export with absent traffic. Give each requirement a status and supporting sources; determine the policy decision, owners, and conditions for retaining old telemetry. Self-check: unknown values are explicit; retest specifies a comparable window and criteria for uniqueness, timing, and action completeness."
+  }
+}

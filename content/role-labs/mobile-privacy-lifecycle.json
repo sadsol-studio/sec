@@ -1,0 +1,287 @@
+{
+  "id": "mobile-privacy-lifecycle",
+  "role": "mobile-security",
+  "level": "intermediate",
+  "title": {
+    "ru": "Приватность мобильного приложения: приёмка удаления данных",
+    "en": "Mobile privacy: data deletion acceptance"
+  },
+  "brief": {
+    "ru": "Вы проверяете выпуск 5.1 вымышленного приложения «Мой бюджет». После удаления аккаунта должны измениться состояние сеанса, локальные данные, очередь синхронизации и серверные записи, а архивные исключения должны соблюдаться. Все карточки синтетические. Сопоставьте обязательные условия с результатами проверок и составьте план повторной приёмки. В таблицах pass означает успех, fail — несоответствие, unknown — отсутствие подтверждения; времена UTC.",
+    "en": "Review release 5.1 of the fictional My Budget app. Account deletion must change session state, local data, synchronization queue, server records, and approved archival exceptions. All records are synthetic. Compare mandatory requirements with results and produce a retest plan. In tables pass means success, fail means noncompliance, unknown means unconfirmed; times are UTC."
+  },
+  "minutes": 100,
+  "artifacts": [
+    {
+      "id": "P01",
+      "kind": "policy",
+      "label": {
+        "ru": "Политика удаления",
+        "en": "Deletion policy"
+      },
+      "content": "Scope: account deletion, build 5.1\nC1 session ends within 2 min (inclusive)\nC2 local receipts and thumbnails removed within 5 min (inclusive)\nC3 pending synchronization queue cancelled within 5 min (inclusive)\nC4 active server records removed within 60 min (inclusive)\nC5 invoices may remain only in restricted archive for 90 days from deletion; archive cannot be accessed through user account\nC6 diagnostics contain only operation ID and status; no user content\nAll C1–C6 mandatory; unknown blocks release."
+    },
+    {
+      "id": "P02",
+      "kind": "inventory",
+      "label": {
+        "ru": "Каталог данных",
+        "en": "Data inventory"
+      },
+      "content": "ID | content | location | required disposition\nD1 | receipt image | device | remove\nD2 | receipt thumbnail | device | remove\nD3 | unsent receipt edit | sync queue | cancel and purge\nD4 | active expense rows | application database | remove\nD5 | invoice record | restricted archive | retain up to 90 days\nD6 | application theme | device | retain; not account-linked"
+    },
+    {
+      "id": "P03",
+      "kind": "test-results",
+      "label": {
+        "ru": "Контроль времени",
+        "en": "Timed test results"
+      },
+      "content": "Build 5.1; operation OP17 accepted 10:00\n10:02 C1 session terminated\n10:04 D1 receipt image removed\n10:06 D2 thumbnail removed\n10:05 C3 queue cancelled and purged\n10:58 C4 active server rows removed\nNo other timing observations for OP17."
+    },
+    {
+      "id": "P04",
+      "kind": "test-results",
+      "label": {
+        "ru": "Доступ к архиву",
+        "en": "Archive access"
+      },
+      "content": "Build 5.1; OP17\nC5 archive policy: correct retention period configured; 90 days\nUser account read archive: denied\nArchive authorized role: allowed\nArchive scheduled disposal check: pass"
+    },
+    {
+      "id": "P05",
+      "kind": "test-results",
+      "label": {
+        "ru": "Проверка диагностических сообщений",
+        "en": "Diagnostics review"
+      },
+      "content": "Build 5.1; OP17\nrecord 1: operation_id OP17, status accepted\nrecord 2: operation_id OP17, status completed\nrecord 3: operation_id OP17, status completed, receipt_description \"synthetic stationery\"\nC6 approved fields: operation_id and status only"
+    },
+    {
+      "id": "P06",
+      "kind": "test-results",
+      "label": {
+        "ru": "Результаты предыдущей сборки",
+        "en": "Previous build results"
+      },
+      "content": "Build 5.0, OP11: C2 device images and thumbnails all within 4 min; C6 diagnostics pass\nBuild 5.0 is superseded. No evidence can carry over under release policy."
+    },
+    {
+      "id": "P07",
+      "kind": "test-results",
+      "label": {
+        "ru": "Карточка исключения",
+        "en": "Exception record"
+      },
+      "content": "E1 invoice retention 90 days; owner: records-team; valid for build 5.1\nE2 requested unlimited retention of thumbnails; not approved\nOnly E1 is active."
+    },
+    {
+      "id": "P08",
+      "kind": "policy",
+      "label": {
+        "ru": "Обязательства перед выпуском",
+        "en": "Release obligations"
+      },
+      "content": "C1–C6 require current build evidence. C2 passes only if both D1 and D2 meet the limit.\nDecision code READY: all mandatory pass\nDecision code HOLD: one or more fail or unknown\nAn approved exception applies only to its named category."
+    },
+    {
+      "id": "P09",
+      "kind": "test-results",
+      "label": {
+        "ru": "Дополнительная проверка темы",
+        "en": "Theme verification"
+      },
+      "content": "Build 5.1; OP17\nD6 theme retained after deletion: pass\nD6 known to be non-account-linked; not subject to C2.\nResult is optional, irrelevant to mandatory readiness."
+    },
+    {
+      "id": "P10",
+      "kind": "owners",
+      "label": {
+        "ru": "Ответственные",
+        "en": "Owners"
+      },
+      "content": "Session: identity-team\nDevice receipts and thumbnail: mobile-team\nSync queue: synchronization-team\nActive expense records: database-team\nArchive: records-team\nDiagnostics: telemetry-team\nRelease decision: release-team"
+    },
+    {
+      "id": "P11",
+      "kind": "procedure",
+      "label": {
+        "ru": "Матрица повторной приёмки",
+        "en": "Retest matrix"
+      },
+      "content": "R1 verify C1/C3/C4 regression on new build\nR2 verify both local image types and timing on new build\nR3 verify only approved diagnostics fields on new build\nR4 verify archive policy and access regression on new build\nAll R1–R4 required for final decision. R2 and R3 directly target observed failures."
+    }
+  ],
+  "stages": [
+    {
+      "id": "scope",
+      "title": {
+        "ru": "Классификация данных",
+        "en": "Data classification"
+      },
+      "tasks": [
+        {
+          "id": "q1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID относится к разрешённой архивной категории? Введите ID из P02.",
+            "en": "Which ID refers to the authorized archive category? Enter the ID from P02."
+          },
+          "expected": "D5",
+          "feedback": {
+            "ru": "D5 — счёт в архиве; тема D6 не относится к архиву.",
+            "en": "D5 is an invoice record in the archive; D6 is not an archive record."
+          }
+        },
+        {
+          "id": "q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько категорий D1–D6 требуется удалить или отменить и очистить при удалении аккаунта (не считая архивного исключения и темы)?",
+            "en": "How many D1–D6 categories must be removed or cancelled and purged during deletion (excluding archival exception and theme)?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "D1, D2, D3, D4: четыре категории.",
+            "en": "D1, D2, D3 and D4: four categories."
+          }
+        }
+      ]
+    },
+    {
+      "id": "timing",
+      "title": {
+        "ru": "Временные границы",
+        "en": "Timing boundaries"
+      },
+      "tasks": [
+        {
+          "id": "q3",
+          "kind": "number",
+          "prompt": {
+            "ru": "Через сколько минут после 10:00 удалена миниатюра D2?",
+            "en": "How many minutes after 10:00 was thumbnail D2 removed?"
+          },
+          "expected": "6",
+          "feedback": {
+            "ru": "10:06 минус 10:00 = 6 минут.",
+            "en": "10:06 minus 10:00 = six minutes."
+          }
+        },
+        {
+          "id": "q4",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут сверх максимума C2 заняло удаление миниатюры?",
+            "en": "How many minutes beyond the C2 maximum did thumbnail deletion take?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "6 − 5 = 1. Оригинал удалён вовремя, но C2 требует обе категории.",
+            "en": "6 − 5 = 1. Original removed on time, but C2 requires both categories."
+          }
+        },
+        {
+          "id": "q5",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут осталось до предельного времени C4 в момент завершения удаления серверных записей?",
+            "en": "How many minutes remained before the C4 deadline when server record deletion completed?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "60 − 58 = 2 минуты.",
+            "en": "60 − 58 = two minutes."
+          }
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": {
+        "ru": "Свидетельства и исключения",
+        "en": "Evidence and exceptions"
+      },
+      "tasks": [
+        {
+          "id": "q6",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите два артефакта текущей сборки, содержащие непосредственные наблюдения о несоответствии C2 и C6.",
+            "en": "Select the two current-build artifacts containing direct observations of C2 and C6 failures."
+          },
+          "expected": "P03,P05",
+          "feedback": {
+            "ru": "P03 содержит время D2, P05 — лишнее поле в записи 3.",
+            "en": "P03 contains D2 timing and P05 contains the extra field in record 3."
+          }
+        },
+        {
+          "id": "q7",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой код исключения действует для архивных счетов?",
+            "en": "Which exception code is active for archived invoices?"
+          },
+          "expected": "E1",
+          "feedback": {
+            "ru": "E1 разрешено на 90 дней, E2 не согласовано.",
+            "en": "E1 is approved for 90 days; E2 is unapproved."
+          }
+        },
+        {
+          "id": "q8",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько обязательных критериев C1–C6 не выполнены по P03–P05?",
+            "en": "How many mandatory criteria C1–C6 fail according to P03–P05?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "C2 и C6 не выполнены; C1, C3, C4 и C5 проходят.",
+            "en": "C2 and C6 fail; C1, C3, C4 and C5 pass."
+          }
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "title": {
+        "ru": "Приёмка и контроль исправления",
+        "en": "Acceptance and remediation verification"
+      },
+      "tasks": [
+        {
+          "id": "q9",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код решения из P08 для сборки 5.1.",
+            "en": "Enter the P08 decision code for build 5.1."
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "Два обязательных несоответствия блокируют выпуск.",
+            "en": "Two mandatory failures block release."
+          }
+        },
+        {
+          "id": "q10",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите два артефакта, которые задают владельцев исправления и полный обязательный набор повторных проверок.",
+            "en": "Select two artifacts defining remediation owners and the full required retest set."
+          },
+          "expected": "P10,P11",
+          "feedback": {
+            "ru": "P10 определяет владельцев, P11 — набор R1–R4.",
+            "en": "P10 defines owners; P11 defines R1–R4."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте протокол защитной приёмки. Для каждого обязательного критерия укажите требование, фактическое наблюдение, статус и ID источника. Покажите расчёт времени удаления локальных копий и запас или превышение срока для серверных записей. Опишите область действующего архивного исключения и объясните, какие категории данных оно не охватывает. Выведите решение о выпуске по регламенту, назначьте ответственных по реестру и составьте план повторных проверок по текущей версии. Критерии отчёта: полнота матрицы, точность расчётов, корректные границы исключения, прослеживаемое решение, обоснованные владельцы и отсутствие неподтверждённых утверждений.",
+    "en": "Prepare a defensive acceptance record. For each mandatory criterion state its requirement, observed result, status and evidence ID. Show timing calculations for local copies and remaining time or overrun for server records. Describe the scope of the active archival exception and explain which data categories it does not cover. Derive the release decision using the procedure, assign owners using the registry and create a retest plan for the relevant build. Rubric: complete matrix, accurate calculations, correct exception scope, traceable decision, justified owners and no unsupported claims."
+  }
+}

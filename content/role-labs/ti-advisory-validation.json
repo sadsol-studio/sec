@@ -1,0 +1,243 @@
+{
+  "id": "ti-advisory-validation",
+  "role": "threat-intelligence",
+  "level": "intermediate",
+  "title": {
+    "ru": "Проверка отраслевых уведомлений",
+    "en": "Validate sector advisories"
+  },
+  "brief": {
+    "ru": "Оцените поступившие вымышленные уведомления и сопоставьте их с внутренним инвентарём. Расставьте приоритеты проверки защиты без обращения к внешним системам.",
+    "en": "Assess fictional advisories against internal inventory. Prioritize defensive verification without contacting external systems."
+  },
+  "minutes": 70,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Область",
+        "en": "Scope"
+      },
+      "content": "Day 20. Advisories refer to fictional product families and versions only."
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила оценки",
+        "en": "Assessment policy"
+      },
+      "content": "Eligible: source score >=3 AND age<=7 days AND status=confirmed. Exact product and version match required. P1 if an eligible advisory exactly matches a critical asset; P2 only if an eligible advisory exactly matches a noncritical asset. Otherwise no priority assigned."
+    },
+    {
+      "id": "E03",
+      "kind": "sources",
+      "label": {
+        "ru": "Рейтинг источников",
+        "en": "Source ratings"
+      },
+      "content": "source,score\nS1,4\nS2,3\nS3,2"
+    },
+    {
+      "id": "E04",
+      "kind": "advisories",
+      "label": {
+        "ru": "Входящие уведомления",
+        "en": "Incoming advisories"
+      },
+      "content": "id,source,day,status,product,version\nT1,S1,19,confirmed,Paper,2\nT2,S2,13,confirmed,Ledger,4\nT3,S3,20,confirmed,Paper,2\nT4,S1,12,confirmed,Archive,1\nT5,S1,19,unconfirmed,Store,3"
+    },
+    {
+      "id": "E05",
+      "kind": "inventory",
+      "label": {
+        "ru": "Внутренний инвентарь",
+        "en": "Internal inventory"
+      },
+      "content": "asset,product,version,critical\nA1,Paper,2,true\nA2,Paper,3,false\nA3,Ledger,4,false\nA4,Archive,1,true\nA5,Store,3,false"
+    },
+    {
+      "id": "E06",
+      "kind": "owners",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "asset,owner\nA1,Docs\nA2,Docs\nA3,Finance\nA4,Storage\nA5,Sales"
+    },
+    {
+      "id": "E07",
+      "kind": "controls",
+      "label": {
+        "ru": "Защитные проверки",
+        "en": "Defensive check status"
+      },
+      "content": "asset,configuration_review,change_review\nA1,done,pending\nA3,done,done\nA4,pending,pending"
+    },
+    {
+      "id": "E08",
+      "kind": "routing",
+      "label": {
+        "ru": "Правила передачи",
+        "en": "Routing"
+      },
+      "content": "P1 -> urgent verification; P2 -> routine verification; noneligible -> retain as context only."
+    },
+    {
+      "id": "E09",
+      "kind": "followup",
+      "label": {
+        "ru": "Контроль назначения",
+        "en": "Follow-up"
+      },
+      "content": "owner,queue\nDocs,DOC-Q\nFinance,FIN-Q\nStorage,STO-Q\nSales,SAL-Q"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Достоверность",
+        "en": "Source quality"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уведомлений удовлетворяет всем условиям Eligible?",
+            "en": "How many advisories qualify as eligible?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "T1,T2.",
+            "en": "T1,T2."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какое уведомление отклонено только из-за возраста?",
+            "en": "Which advisory is excluded solely due to age?"
+          },
+          "expected": "T4",
+          "feedback": {
+            "ru": "20−12=8 дней.",
+            "en": "20−12=8 days."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Внутреннее соответствие",
+        "en": "Internal matching"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите артефакты с уведомлениями и версиями внутренних активов.",
+            "en": "Enter IDs containing advisories and internal asset versions."
+          },
+          "expected": "E04,E05",
+          "feedback": {
+            "ru": "Сопоставление по двум таблицам.",
+            "en": "Match across the two tables."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой актив имеет P1?",
+            "en": "Which asset has P1?"
+          },
+          "expected": "A1",
+          "feedback": {
+            "ru": "Paper 2, критичный, T1 подходит.",
+            "en": "Paper 2, critical, T1 eligible."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Проверка защиты",
+        "en": "Defensive verification"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой актив имеет P2?",
+            "en": "Which asset has P2?"
+          },
+          "expected": "A3",
+          "feedback": {
+            "ru": "Ledger 4, T2 подходит, актив некритичен.",
+            "en": "Ledger 4, T2 eligible, noncritical asset."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько активов с P1/P2 имеют обе проверки done?",
+            "en": "How many P1/P2 assets have both checks done?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "Только A3.",
+            "en": "Only A3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Передача",
+        "en": "Handoff"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код очереди владельца P1?",
+            "en": "Queue code for P1 owner?"
+          },
+          "expected": "DOC-Q",
+          "feedback": {
+            "ru": "A1→Docs→DOC-Q.",
+            "en": "A1→Docs→DOC-Q."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уведомлений остаётся только контекстом?",
+            "en": "How many advisories remain context only?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "T3,T4,T5.",
+            "en": "T3,T4,T5."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Отчёт: пять уведомлений, оценка пригодности и причина, точные совпадения по версиям, владельцы, незакрытые проверки; отделите наличие записи от подтверждения небезопасного состояния. Критерии: точная фильтрация, отсутствие ложных совпадений и приоритетная очередь.",
+    "en": "Report all five advisories, eligibility and rationale, exact version matches, owners and outstanding checks; distinguish a notice from confirmed unsafe state. Criteria: exact filtering, no false matches and correct priority queue."
+  }
+}

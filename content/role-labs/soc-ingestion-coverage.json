@@ -1,0 +1,243 @@
+{
+  "id": "soc-ingestion-coverage",
+  "role": "soc-analyst",
+  "level": "advanced",
+  "title": {
+    "ru": "Снижение видимости: качество телеметрии",
+    "en": "Reduced visibility: telemetry quality"
+  },
+  "brief": {
+    "ru": "Дежурный аналитик заметил падение числа уведомлений. На синтетических контрольных данных проверьте полноту доставки, задержки и влияние на качество выводов.",
+    "en": "The shift analyst notices alert volume dropping. Use synthetic controls to assess delivery completeness, latency and limitations on conclusions."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Область проверки",
+        "en": "Review scope"
+      },
+      "content": "Four sources, two fixed 10-minute periods P1/P2. Expected counts are independent source-emitted unique event counts. No external collection."
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Контроль качества",
+        "en": "Quality control"
+      },
+      "content": "Coverage=received_unique/expected*100. FAIL if coverage<90 OR lag_p95>120s. ZERO expected: UNKNOWN regardless of received count. Priority: failing critical source HIGH, other failing source NORMAL."
+    },
+    {
+      "id": "E03",
+      "kind": "expected",
+      "label": {
+        "ru": "Счётчик источника",
+        "en": "Source counter"
+      },
+      "content": "source,period,expected\nAUTH,P1,100\nAUTH,P2,100\nAPP,P1,80\nAPP,P2,80\nDB,P1,40\nDB,P2,40\nTEST,P1,0\nTEST,P2,0"
+    },
+    {
+      "id": "E04",
+      "kind": "collector",
+      "label": {
+        "ru": "Счётчик коллектора",
+        "en": "Collector counter"
+      },
+      "content": "source,period,received_unique,lag_p95\nAUTH,P1,98,40\nAUTH,P2,70,80\nAPP,P1,80,60\nAPP,P2,76,135\nDB,P1,38,90\nDB,P2,36,120\nTEST,P1,0,0\nTEST,P2,0,0"
+    },
+    {
+      "id": "E05",
+      "kind": "inventory",
+      "label": {
+        "ru": "Приоритет источников",
+        "en": "Source priorities"
+      },
+      "content": "source,critical,owner\nAUTH,true,Identity\nAPP,false,AppOps\nDB,true,DataOps\nTEST,false,QA"
+    },
+    {
+      "id": "E06",
+      "kind": "alerts",
+      "label": {
+        "ru": "Число уведомлений",
+        "en": "Alert counts"
+      },
+      "content": "period,alerts\nP1,22\nP2,8"
+    },
+    {
+      "id": "E07",
+      "kind": "maintenance",
+      "label": {
+        "ru": "Изменения сборщика",
+        "en": "Collector changes"
+      },
+      "content": "change,period,scope,status\nC8,P2,AUTH,approved\nC9,P2,APP,approved\nC10,P2,DB,none\nApproved changes are context, not proven causes."
+    },
+    {
+      "id": "E08",
+      "kind": "acceptance",
+      "label": {
+        "ru": "Приёмка исправления",
+        "en": "Recovery acceptance"
+      },
+      "content": "Two consecutive intervals meeting coverage>=90 and lag_p95<=120 required for a formerly failing source; zero expected remains UNKNOWN."
+    },
+    {
+      "id": "E09",
+      "kind": "recheck",
+      "label": {
+        "ru": "Повторный контроль",
+        "en": "Follow-up"
+      },
+      "content": "source,period,coverage,lag_p95\nAUTH,P3,95,85\nAUTH,P4,93,110\nAPP,P3,98,100\nAPP,P4,91,130"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Сопоставление счётчиков",
+        "en": "Reconcile counters"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите два артефакта для независимого расчёта покрытия.",
+            "en": "Enter two artifacts needed for independent coverage calculation."
+          },
+          "expected": "E03,E04",
+          "feedback": {
+            "ru": "Ожидаемое число и уникально полученное число.",
+            "en": "Expected and unique received counts."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Каково покрытие AUTH в P2, в целых процентах?",
+            "en": "What is AUTH coverage in P2, as an integer percent?"
+          },
+          "expected": "70",
+          "feedback": {
+            "ru": "70/100.",
+            "en": "70/100."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Качество источников",
+        "en": "Evaluate quality"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько источников FAIL в P2?",
+            "en": "How many sources fail in P2?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "AUTH по полноте и APP по задержке; DB на допустимой границе.",
+            "en": "AUTH for completeness and APP for lag; DB on inclusive boundary."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой источник имеет HIGH в P2?",
+            "en": "Which source is HIGH in P2?"
+          },
+          "expected": "AUTH",
+          "feedback": {
+            "ru": "AUTH критичный и FAIL.",
+            "en": "AUTH is critical and fails."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Ограничения наблюдения",
+        "en": "Observation limitations"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой источник остаётся UNKNOWN в обоих периодах?",
+            "en": "Which source remains UNKNOWN in both periods?"
+          },
+          "expected": "TEST",
+          "feedback": {
+            "ru": "Знаменатель нулевой.",
+            "en": "Denominator is zero."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "На сколько уменьшилось число уведомлений?",
+            "en": "By how many did alert count decrease?"
+          },
+          "expected": "14",
+          "feedback": {
+            "ru": "22−8; не означает меньше инцидентов.",
+            "en": "22−8; does not mean fewer incidents."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Приёмка",
+        "en": "Acceptance"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой бывший FAIL прошёл приёмку в P3/P4?",
+            "en": "Which former failing source passes acceptance in P3/P4?"
+          },
+          "expected": "AUTH",
+          "feedback": {
+            "ru": "Два периода в пределах порога.",
+            "en": "Both intervals meet the thresholds."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой источник требует повторного контроля?",
+            "en": "Which formerly failing source still needs follow-up?"
+          },
+          "expected": "APP",
+          "feedback": {
+            "ru": "P4 превышает порог задержки.",
+            "en": "P4 exceeds lag threshold."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Составьте таблицу качества по периодам и источникам, покажите формулы, обработку значений на границе порогов и случаев с неопределённым результатом. Объясните, почему падение уведомлений не подтверждает улучшение безопасности. Укажите владельцев, предположения о причинах как гипотезы и решение по повторной приёмке. Критерии: верные знаменатели, задержки, пороги и отсутствие необоснованной причинности.",
+    "en": "Report quality per period/source, formulas, handling threshold boundaries and indeterminate results. Explain why fewer alerts do not establish safer operation. Identify owners, treat cause assumptions as hypotheses, and propose follow-up acceptance. Criteria: correct denominators, lag, thresholds and no unsupported causality."
+  }
+}

@@ -1,0 +1,243 @@
+{
+  "id": "dfir-uncertain-service-timeline",
+  "role": "dfir-analyst",
+  "level": "advanced",
+  "title": {
+    "ru": "Временная шкала с погрешностью часов",
+    "en": "Timeline with clock uncertainty"
+  },
+  "brief": {
+    "ru": "При расследовании вымышленного сбоя сервиса требуется восстановить порядок событий, учитывая разные смещения и погрешности часов. Сделайте выводы только о гарантированном порядке.",
+    "en": "Investigate a fictional service disruption by reconstructing event order accounting for clock offsets and uncertainty. Conclude only guaranteed ordering."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Единицы времени",
+        "en": "Time basis"
+      },
+      "content": "All raw times in seconds relative to midnight UTC of the same reference day. normalized center=raw-offset. interval=[center-uncertainty, center+uncertainty]."
+    },
+    {
+      "id": "E02",
+      "kind": "clocks",
+      "label": {
+        "ru": "Калибровка часов",
+        "en": "Clock calibration"
+      },
+      "content": "source,offset,uncertainty\nAPP,20,3\nDB,-10,2\nNET,5,5\nOPS,0,0"
+    },
+    {
+      "id": "E03",
+      "kind": "events",
+      "label": {
+        "ru": "Журнал приложения",
+        "en": "Application events"
+      },
+      "content": "id,source,raw,event\nA1,APP,120,config-saved\nA2,APP,140,service-degraded\nA3,APP,180,service-health-ok"
+    },
+    {
+      "id": "E04",
+      "kind": "db",
+      "label": {
+        "ru": "Журнал базы",
+        "en": "Database events"
+      },
+      "content": "id,source,raw,event\nD1,DB,95,health-warning\nD2,DB,115,db-recovered"
+    },
+    {
+      "id": "E05",
+      "kind": "network",
+      "label": {
+        "ru": "Состояние сети",
+        "en": "Network status"
+      },
+      "content": "id,source,raw,event\nN1,NET,115,link-warning\nN2,NET,150,link-health-ok"
+    },
+    {
+      "id": "E06",
+      "kind": "ops",
+      "label": {
+        "ru": "Журнал оператора",
+        "en": "Operator log"
+      },
+      "content": "id,source,raw,event\nO1,OPS,90,review-start\nO2,OPS,130,restore-approved\nO3,OPS,170,review-complete"
+    },
+    {
+      "id": "E07",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила утверждений",
+        "en": "Claim rules"
+      },
+      "content": "X definitely before Y only if high(X)<low(Y). Duration boundary between earlier X and later Y: min=low(Y)-high(X), max=high(Y)-low(X). Overlap -> unknown ordering."
+    },
+    {
+      "id": "E08",
+      "kind": "sources",
+      "label": {
+        "ru": "Доверие к материалам",
+        "en": "Evidence provenance"
+      },
+      "content": "APP,DB,NET,OPS independently collected snapshots; all accepted for analysis, clock calibrations valid for this period. No evidence of causation from chronology alone."
+    },
+    {
+      "id": "E09",
+      "kind": "claims",
+      "label": {
+        "ru": "Коды заключений",
+        "en": "Conclusion codes"
+      },
+      "content": "ORDERED: provably ordered intervals. UNKNOWN: overlapping or touching intervals. CAUSE: only supported by separate causal evidence (none supplied)."
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Нормализация",
+        "en": "Normalize"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Нижняя граница времени A1 в секундах?",
+            "en": "Lower bound of A1 in seconds?"
+          },
+          "expected": "97",
+          "feedback": {
+            "ru": "120−20−3.",
+            "en": "120−20−3."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Верхняя граница времени D1?",
+            "en": "Upper bound of D1?"
+          },
+          "expected": "107",
+          "feedback": {
+            "ru": "95−(−10)+2.",
+            "en": "95−(−10)+2."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Сопоставление",
+        "en": "Compare"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "По E09 укажите код порядка D1 относительно N1.",
+            "en": "Using E09, enter order code for D1 relative to N1."
+          },
+          "expected": "UNKNOWN",
+          "feedback": {
+            "ru": "D1=[103,107], N1=[105,115] пересекаются.",
+            "en": "D1=[103,107], N1=[105,115] overlap."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "По E09 укажите код порядка O1 относительно A1.",
+            "en": "Using E09, enter order code for O1 relative to A1."
+          },
+          "expected": "ORDERED",
+          "feedback": {
+            "ru": "90 < 97.",
+            "en": "90 < 97."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Границы длительности",
+        "en": "Duration bounds"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Минимальная длительность от A2 до A3 в секундах?",
+            "en": "Minimum duration from A2 to A3 in seconds?"
+          },
+          "expected": "34",
+          "feedback": {
+            "ru": "A2 верх=123, A3 низ=157.",
+            "en": "A2 upper=123, A3 lower=157."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Максимальная длительность от A2 до A3 в секундах?",
+            "en": "Maximum duration from A2 to A3 in seconds?"
+          },
+          "expected": "46",
+          "feedback": {
+            "ru": "A2 низ=117, A3 верх=163.",
+            "en": "A2 lower=117, A3 upper=163."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Документирование",
+        "en": "Documentation"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите три артефакта для доказательной оценки порядка D1 относительно N1: калибровка + два исходных журнала.",
+            "en": "Enter three artifacts to support ordering of D1 vs N1: clock calibration and two logs."
+          },
+          "expected": "E02,E04,E05",
+          "feedback": {
+            "ru": "Три источника позволяют вычислить интервалы.",
+            "en": "Three sources allow interval computation."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько событий имеют нижнюю границу строго больше O2=130?",
+            "en": "How many events have lower bound strictly greater than O2=130?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "N2=140,A3=157,O3=170.",
+            "en": "N2=140,A3=157,O3=170."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Отчёт: полная таблица десяти событий с raw, смещением, погрешностью, границами UTC-relative; отмечайте перекрытия. Покажите диапазон длительности и отделите временной порядок от причинности. Критерии: верные знаки смещения, строгие границы, без выдуманной причинной связи, предложена независимая проверка источников.",
+    "en": "Report all ten events with raw time, offset, uncertainty and UTC-relative bounds; flag overlaps. Show duration range and distinguish chronology from causality. Criteria: correct offset signs, strict boundaries, no invented causal links, propose independent source review."
+  }
+}

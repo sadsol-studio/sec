@@ -1,0 +1,278 @@
+{
+  "id": "cloud-budget-access-assurance",
+  "role": "cloud-security",
+  "level": "advanced",
+  "title": {
+    "ru": "Аудит облачной службы обработки данных",
+    "en": "Cloud data processing assurance review"
+  },
+  "brief": {
+    "ru": "Оцените вымышленную облачную систему аналитики перед переходом в эксплуатацию. Проверьте область действий ролей, сроки исключений, покрытие журналирования и стоимость исправлений по предоставленным правилам.",
+    "en": "Review a fictional cloud analytics service before operation. Evaluate role action scope, exception expiry, logging coverage, and remediation costs against supplied rules."
+  },
+  "minutes": 75,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "inventory",
+      "label": {
+        "ru": "Инвентарь",
+        "en": "Inventory"
+      },
+      "content": "C1 ingest owner=DATA-1; C2 process owner=DATA-2; C3 archive owner=DATA-3; C4 reporting owner=DATA-4"
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила",
+        "en": "Rules"
+      },
+      "content": "P1 roles may only perform actions in approved matrix OR covered by a currently valid approved exception. P2 exceptions valid until expiry inclusive. P3 all 4 services log to CENTRAL. P4 remediation cost <= 500 units. START only if P1-P4 met; otherwise HOLD. Assessment date=2026-08-15."
+    },
+    {
+      "id": "E03",
+      "kind": "iam",
+      "label": {
+        "ru": "Эталон полномочий",
+        "en": "Approved permissions"
+      },
+      "content": "R1 ingest: write C1\nR2 processor: read C1, write C2\nR3 archive: read C2, write C3\nR4 reporter: read C4"
+    },
+    {
+      "id": "E04",
+      "kind": "iam",
+      "label": {
+        "ru": "Снимок полномочий",
+        "en": "Permission snapshot"
+      },
+      "content": "R1 write C1\nR2 read C1, write C2, read C3\nR3 read C2, write C3\nR4 read C4, write C4"
+    },
+    {
+      "id": "E05",
+      "kind": "document",
+      "label": {
+        "ru": "Реестр исключений",
+        "en": "Exception register"
+      },
+      "content": "X1 R2 read C3 approved expiry=2026-08-14\nX2 R4 write C4 approved expiry=2026-08-20"
+    },
+    {
+      "id": "E06",
+      "kind": "audit",
+      "label": {
+        "ru": "Журналирование",
+        "en": "Audit coverage"
+      },
+      "content": "C1 CENTRAL=true\nC2 CENTRAL=true\nC3 CENTRAL=false\nC4 CENTRAL=true"
+    },
+    {
+      "id": "E07",
+      "kind": "document",
+      "label": {
+        "ru": "Смета",
+        "en": "Estimate"
+      },
+      "content": "M1 remove expired R2 permission=80 units\nM2 enable C3 archive logs=260 units\nM3 verify after correction=90 units"
+    },
+    {
+      "id": "E08",
+      "kind": "owner",
+      "label": {
+        "ru": "Назначения",
+        "en": "Assignments"
+      },
+      "content": "R2 and exception owner=IAM-5; C3 logs=OPS-2; release decision=GRC-9"
+    },
+    {
+      "id": "E09",
+      "kind": "tests",
+      "label": {
+        "ru": "Условия проверки",
+        "en": "Verification conditions"
+      },
+      "content": "T1 approved action matrix and current exceptions; T2 4/4 services CENTRAL; T3 spend within estimate."
+    },
+    {
+      "id": "E10",
+      "kind": "change",
+      "label": {
+        "ru": "Статус",
+        "en": "Status"
+      },
+      "content": "CH-8 proposed, not approved or performed; assessment is read-only."
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ru": "Права и исключения",
+        "en": "Permissions and exceptions"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID роли с просроченным исключением.",
+            "en": "Role with expired exception."
+          },
+          "expected": "R2",
+          "feedback": {
+            "ru": "X1 истекло 14 августа.",
+            "en": "X1 expired August 14."
+          },
+          "id": "s1-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID действующего исключения.",
+            "en": "Current exception ID."
+          },
+          "expected": "X2",
+          "feedback": {
+            "ru": "15 августа раньше 20 августа.",
+            "en": "August 15 precedes August 20."
+          },
+          "id": "s1-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько дополнительных действий не покрыто действующим исключением?",
+            "en": "How many extra actions lack a current exception?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "R2 read C3; R4 покрыто X2.",
+            "en": "R2 read C3; R4 covered by X2."
+          },
+          "id": "s1-3"
+        }
+      ],
+      "id": "stage-1"
+    },
+    {
+      "title": {
+        "ru": "Журналы",
+        "en": "Logging"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Доля ресурсов с CENTRAL в процентах.",
+            "en": "Share of services with CENTRAL, percent."
+          },
+          "expected": "75",
+          "feedback": {
+            "ru": "3/4×100=75.",
+            "en": "3/4×100=75."
+          },
+          "id": "s2-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID ресурса без CENTRAL.",
+            "en": "Resource without CENTRAL ID."
+          },
+          "expected": "C3",
+          "feedback": {
+            "ru": "C3=false.",
+            "en": "C3=false."
+          },
+          "id": "s2-2"
+        },
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Артефакты с эталоном, снимком прав и исключениями. Ровно три ID.",
+            "en": "Artifacts for approved matrix, actual permissions, and exceptions. Exactly three IDs."
+          },
+          "expected": "E03,E04,E05",
+          "feedback": {
+            "ru": "Нужны все три для проверки актуальности.",
+            "en": "All three needed for validity review."
+          },
+          "id": "s2-3"
+        }
+      ],
+      "id": "stage-2"
+    },
+    {
+      "title": {
+        "ru": "Бюджет",
+        "en": "Budget"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Сумма трёх работ по смете.",
+            "en": "Total estimate for three items."
+          },
+          "expected": "430",
+          "feedback": {
+            "ru": "80+260+90=430.",
+            "en": "80+260+90=430."
+          },
+          "id": "s3-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Остаток лимита после этих работ.",
+            "en": "Remaining allowance after estimated work."
+          },
+          "expected": "70",
+          "feedback": {
+            "ru": "500−430=70.",
+            "en": "500−430=70."
+          },
+          "id": "s3-2"
+        }
+      ],
+      "id": "stage-3"
+    },
+    {
+      "title": {
+        "ru": "Приёмка",
+        "en": "Acceptance"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Текущее решение строго по E02.",
+            "en": "Current decision according to E02."
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "P1/P3 нарушены; смета не означает исправление.",
+            "en": "P1/P3 fail; estimate is not remediation."
+          },
+          "id": "s4-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID владельца решения о запуске.",
+            "en": "Release-decision owner ID."
+          },
+          "expected": "GRC-9",
+          "feedback": {
+            "ru": "Решение принимает GRC-9.",
+            "en": "GRC-9 owns decision."
+          },
+          "id": "s4-2"
+        }
+      ],
+      "id": "stage-4"
+    }
+  ],
+  "report": {
+    "ru": "Составьте заключение о готовности облачной службы. Сопоставьте основную матрицу действий со снимком и реестром исключений на дату оценки, классифицируя дополнительные действия по наличию действующего разрешения. Рассчитайте охват централизованного журнала и смету предложенных работ, укажите остаток лимита. Для каждого требования обоснуйте статус и определите решение по правилам, не выдавая план работ за выполненные изменения. Назначьте ответственных и критерии повторной оценки. Самопроверка: дата и включительные сроки исключений учтены, расчёты воспроизводимы, а действующие исключения имеют отдельный контроль срока.",
+    "en": "Write a cloud service readiness assessment. Compare the primary action matrix, actual snapshot, and exception register as of assessment date, classifying extra actions by current authorization. Calculate central logging coverage and estimated remediation cost with remaining budget. Support each requirement status and determine the decision under policy without treating planned work as completed. Assign owners and reassessment criteria. Self-check: assessment date and inclusive exception expiry are respected, calculations are reproducible, and current exceptions receive separate expiry follow-up."
+  }
+}

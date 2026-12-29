@@ -1,0 +1,278 @@
+{
+  "id": "cloud-retention-recovery",
+  "role": "cloud-security",
+  "level": "intermediate",
+  "title": {
+    "ru": "Приёмка облачного архивирования и восстановления",
+    "en": "Cloud archive and recovery acceptance"
+  },
+  "brief": {
+    "ru": "После переноса учебного архива оцените сроки хранения, шифрование, резервные копии и восстановление. Выберите решение по предоставленной политике; не взаимодействуйте с внешними сервисами.",
+    "en": "Following a fictional archive migration, assess retention, encryption, backups, and restoration. Decide using supplied policy; no external service interaction."
+  },
+  "minutes": 60,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "inventory",
+      "label": {
+        "ru": "Ресурсы",
+        "en": "Resources"
+      },
+      "content": "B1 records-primary owner=CLOUD-2; B2 records-backup owner=BACKUP-3; B3 diagnostics owner=OPS-5"
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Критерии",
+        "en": "Criteria"
+      },
+      "content": "P1 primary and backup encrypted. P2 record retention >= 30 days; diagnostics <= 7 days. P3 latest successful backup age <= 12 h. P4 restore duration <= 60 min and all 80 expected objects verified. ACCEPT if all pass, else HOLD."
+    },
+    {
+      "id": "E03",
+      "kind": "document",
+      "label": {
+        "ru": "Снимок хранения",
+        "en": "Storage snapshot"
+      },
+      "content": "B1 encrypted=yes retention_days=30\nB2 encrypted=yes retention_days=21\nB3 encrypted=yes retention_days=7"
+    },
+    {
+      "id": "E04",
+      "kind": "logs",
+      "label": {
+        "ru": "Резервные копии",
+        "en": "Backup history"
+      },
+      "content": "as_of=18:00 UTC; K1 02:00 UTC success; K2 14:00 UTC failure; both same day"
+    },
+    {
+      "id": "E05",
+      "kind": "test-results",
+      "label": {
+        "ru": "Тест восстановления",
+        "en": "Restore check"
+      },
+      "content": "R1 start=15:00 end=15:48 UTC; expected_objects=80 verified_objects=79; missing=OBJ-18"
+    },
+    {
+      "id": "E06",
+      "kind": "document",
+      "label": {
+        "ru": "Контроль копии",
+        "en": "Copy completeness"
+      },
+      "content": "OBJ-18 expected=yes checksum_result=not_verified; no evidence of cause"
+    },
+    {
+      "id": "E07",
+      "kind": "change",
+      "label": {
+        "ru": "Миграция",
+        "en": "Migration"
+      },
+      "content": "CH-4 storage relocation at 12:00; no retention reduction approved."
+    },
+    {
+      "id": "E08",
+      "kind": "owner",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "archive=CLOUD-2; backup and restore=BACKUP-3; diagnostics=OPS-5"
+    },
+    {
+      "id": "E09",
+      "kind": "tests",
+      "label": {
+        "ru": "Повторная проверка",
+        "en": "Retest"
+      },
+      "content": "T1 validate retention against policy, successful backup age and all 80 checksums in restored copy."
+    },
+    {
+      "id": "E10",
+      "kind": "calendar",
+      "label": {
+        "ru": "Окно",
+        "en": "Window"
+      },
+      "content": "W1 next day 09:00 UTC; backup owner must approve."
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ru": "Сроки и класс данных",
+        "en": "Retention and data class"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID ресурса с недостаточным сроком хранения.",
+            "en": "ID of resource with insufficient retention."
+          },
+          "expected": "B2",
+          "feedback": {
+            "ru": "21 меньше 30.",
+            "en": "21 below 30."
+          },
+          "id": "s1-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Недостающее число суток для B2.",
+            "en": "Missing retention days for B2."
+          },
+          "expected": "9",
+          "feedback": {
+            "ru": "30−21=9.",
+            "en": "30−21=9."
+          },
+          "id": "s1-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько ресурсов имеют включённое шифрование?",
+            "en": "How many resources are encrypted?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "Все три строки E03.",
+            "en": "All three rows in E03."
+          },
+          "id": "s1-3"
+        }
+      ],
+      "id": "stage-1"
+    },
+    {
+      "title": {
+        "ru": "Резервное копирование",
+        "en": "Backup recovery"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID последней успешной копии.",
+            "en": "Latest successful backup ID."
+          },
+          "expected": "K1",
+          "feedback": {
+            "ru": "K2 неуспешна.",
+            "en": "K2 failed."
+          },
+          "id": "s2-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Возраст успешной копии на момент оценки, часы.",
+            "en": "Age of successful backup at assessment, hours."
+          },
+          "expected": "16",
+          "feedback": {
+            "ru": "18−02=16.",
+            "en": "18−02=16."
+          },
+          "id": "s2-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Длительность восстановления в минутах.",
+            "en": "Restore duration in minutes."
+          },
+          "expected": "48",
+          "feedback": {
+            "ru": "15:48−15:00.",
+            "en": "15:48−15:00."
+          },
+          "id": "s2-3"
+        }
+      ],
+      "id": "stage-2"
+    },
+    {
+      "title": {
+        "ru": "Полнота",
+        "en": "Completeness"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID неподтверждённого объекта.",
+            "en": "Unverified object ID."
+          },
+          "expected": "OBJ-18",
+          "feedback": {
+            "ru": "Проверено 79 из 80.",
+            "en": "79 of 80 verified."
+          },
+          "id": "s3-1"
+        },
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Артефакты с порогом восстановления и его измерением, ровно два ID.",
+            "en": "Restore acceptance threshold and measured result, exactly two IDs."
+          },
+          "expected": "E02,E05",
+          "feedback": {
+            "ru": "Требование и результат R1.",
+            "en": "Requirement and R1 result."
+          },
+          "id": "s3-2"
+        }
+      ],
+      "id": "stage-3"
+    },
+    {
+      "title": {
+        "ru": "Решение",
+        "en": "Decision"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения из политики.",
+            "en": "Policy decision code."
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "P2, P3 и P4 не пройдены полностью.",
+            "en": "P2, P3 and P4 not fully met."
+          },
+          "id": "s4-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Кто отвечает за копии и восстановление? ID.",
+            "en": "Who is accountable for backups and restore? ID."
+          },
+          "expected": "BACKUP-3",
+          "feedback": {
+            "ru": "Указано в E08.",
+            "en": "Given in E08."
+          },
+          "id": "s4-2"
+        }
+      ],
+      "id": "stage-4"
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте заключение об архивировании. Составьте таблицу ресурсов с классом данных, шифрованием и соответствием сроку хранения. Укажите последнюю подтверждённую успешную копию, её возраст и соответствие порогу; не называйте возраст копии фактической точкой восстановления данных без подтверждения. Рассчитайте длительность восстановления и полноту проверенных объектов, отделяя неподтверждённый объект от доказанной потери. По каждому требованию укажите доказательства и статус, определите решение и ответственных. Самопроверка: причины расхождений не выдуманы, условия повторной проверки включают сроки хранения, возраст копии, длительность восстановления и проверку целостности всех ожидаемых объектов.",
+    "en": "Prepare an archive acceptance assessment. Create a resource table with data class, encryption, and retention compliance. Identify the latest verified successful backup, its age, and threshold compliance; do not equate backup age with actual recoverable data point without evidence. Calculate restore duration and verification completeness, separating an unverified object from proven loss. Give each requirement evidence and a status, determine the decision and accountable owners. Self-check: discrepancy causes are not invented; retest criteria cover retention, backup age, restore duration, and integrity verification of every expected object."
+  }
+}

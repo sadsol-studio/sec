@@ -1,0 +1,243 @@
+{
+  "id": "dfir-evidence-chain-review",
+  "role": "dfir-analyst",
+  "level": "intermediate",
+  "title": {
+    "ru": "Проверка комплектности цепочки доказательств",
+    "en": "Evidence chain completeness"
+  },
+  "brief": {
+    "ru": "В ходе внутреннего расследования получены условные цифровые копии. Оцените целостность и документированность перемещений, не открывая и не модифицируя исходные носители.",
+    "en": "Review fictional digital copies received in an internal investigation. Evaluate integrity and documented custody without opening or altering originals."
+  },
+  "minutes": 70,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Поручение",
+        "en": "Assignment"
+      },
+      "content": "Five abstract evidence copies C1–C5. Fingerprint codes are abbreviated fictional comparison identifiers, not real hashes."
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Правило приёмки",
+        "en": "Acceptance rules"
+      },
+      "content": "READY if fingerprint matches intake, custody sequence continuous from origin to current location, and every handoff has a signature or a documented signed attestation identifying that specific handoff and accepted by the supervisor. Preserve the original custody record unchanged alongside the attestation. Otherwise HOLD. No conclusions based on HOLD material."
+    },
+    {
+      "id": "E03",
+      "kind": "inventory",
+      "label": {
+        "ru": "Инвентарь",
+        "en": "Inventory"
+      },
+      "content": "copy,origin,current,expected_fingerprint\nC1,INTAKE,VAULT,F01\nC2,INTAKE,VAULT,F02\nC3,INTAKE,LAB,F03\nC4,INTAKE,VAULT,F04\nC5,INTAKE,LAB,F05"
+    },
+    {
+      "id": "E04",
+      "kind": "observed",
+      "label": {
+        "ru": "Повторные отпечатки",
+        "en": "Recomputed fingerprints"
+      },
+      "content": "copy,observed\nC1,F01\nC2,F22\nC3,F03\nC4,F04\nC5,F05"
+    },
+    {
+      "id": "E05",
+      "kind": "custody",
+      "label": {
+        "ru": "Цепочка перемещений",
+        "en": "Custody log"
+      },
+      "content": "copy,seq,from,to,signed\nC1,1,INTAKE,LAB,yes\nC1,2,LAB,VAULT,yes\nC2,1,INTAKE,VAULT,yes\nC3,1,INTAKE,HOLDROOM,yes\nC3,2,REVIEW,LAB,yes\nC4,1,INTAKE,VAULT,no\nC5,1,INTAKE,LAB,yes"
+    },
+    {
+      "id": "E06",
+      "kind": "source",
+      "label": {
+        "ru": "Каталог происхождения",
+        "en": "Provenance catalogue"
+      },
+      "content": "copy,type\nC1,login-log\nC2,backup-log\nC3,inventory\nC4,mail-summary\nC5,service-log"
+    },
+    {
+      "id": "E07",
+      "kind": "owners",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Evidence owners"
+      },
+      "content": "copy,owner\nC1,Identity\nC2,Backup\nC3,Assets\nC4,Mail\nC5,Service"
+    },
+    {
+      "id": "E08",
+      "kind": "correction",
+      "label": {
+        "ru": "Новые подтверждения",
+        "en": "New attestations"
+      },
+      "content": "C4: signed intake-to-vault attestation accepted by supervisor, original log retained. C2: no replacement or explanation yet. C3: no missing handoff record yet."
+    },
+    {
+      "id": "E09",
+      "kind": "handoff",
+      "label": {
+        "ru": "Порядок дальнейшей работы",
+        "en": "Next steps"
+      },
+      "content": "HOLD -> request documented correction or new verified copy; never rewrite original custody history. READY -> allow analysis of copy, retain originals."
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Целостность",
+        "en": "Integrity"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите два артефакта для сравнения ожидаемого и фактического отпечатка.",
+            "en": "Enter two artifacts for expected and observed fingerprint comparison."
+          },
+          "expected": "E03,E04",
+          "feedback": {
+            "ru": "Инвентарь и повторные отпечатки.",
+            "en": "Inventory and recomputed fingerprints."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какая копия имеет несовпадающий отпечаток?",
+            "en": "Which copy has mismatched fingerprint?"
+          },
+          "expected": "C2",
+          "feedback": {
+            "ru": "F02 отличается от F22.",
+            "en": "F02 differs from F22."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Цепочка",
+        "en": "Custody"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какая копия имеет разрыв между последовательными местами передачи?",
+            "en": "Which copy has discontinuous transfer locations?"
+          },
+          "expected": "C3",
+          "feedback": {
+            "ru": "HOLDROOM не совпадает с REVIEW.",
+            "en": "HOLDROOM is not REVIEW."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какая копия имеет неподписанную передачу?",
+            "en": "Which copy has an unsigned handoff?"
+          },
+          "expected": "C4",
+          "feedback": {
+            "ru": "C4 seq1 signed=no.",
+            "en": "C4 seq1 signed=no."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Приёмка",
+        "en": "Acceptance"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько копий исходно имеют статус READY?",
+            "en": "How many copies initially qualify as READY?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "C1 и C5.",
+            "en": "C1 and C5."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько копий после принятого подтверждения E08 остаётся HOLD?",
+            "en": "How many copies remain HOLD after E08 accepted attestation?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "C2,C3.",
+            "en": "C2,C3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Передача",
+        "en": "Handoff"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Укажите владельца копии с несовпадающим отпечатком.",
+            "en": "Enter owner of copy with mismatched fingerprint."
+          },
+          "expected": "Backup",
+          "feedback": {
+            "ru": "C2→Backup.",
+            "en": "C2→Backup."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Укажите вид данных копии с разрывом цепочки.",
+            "en": "Enter data type of copy with custody gap."
+          },
+          "expected": "inventory",
+          "feedback": {
+            "ru": "C3→inventory.",
+            "en": "C3→inventory."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Отчёт: таблица по каждой копии с результатом отпечатка, непрерывностью, подписью, исходным и обновлённым статусами. Укажите владельца и запрос недостающего подтверждения. Критерии: исходный журнал сохранён, исправление документировано, ни один HOLD не считается доказанным фактом инцидента.",
+    "en": "Report every copy with fingerprint, continuity, signature, initial and updated status. Identify owners and missing evidence request. Criteria: original log preserved, correction documented, no HOLD treated as proof of incident."
+  }
+}

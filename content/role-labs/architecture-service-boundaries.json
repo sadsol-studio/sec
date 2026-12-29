@@ -1,0 +1,265 @@
+{
+  "id": "architecture-service-boundaries",
+  "role": "security-architecture",
+  "level": "intermediate",
+  "title": {
+    "ru": "Приёмка границ сервиса бронирования",
+    "en": "Booking service boundary acceptance"
+  },
+  "brief": {
+    "ru": "Вы принимаете архитектуру вымышленного сервиса бронирования. Сверьте разрешённые связи, обязательные свойства запросов и доказательства, затем оцените стоимость исправлений.",
+    "en": "You review a fictional booking service architecture. Reconcile permitted flows, required request properties and evidence, then estimate remediation effort."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "A01",
+      "kind": "policy",
+      "label": {
+        "ru": "Матрица разрешённых связей",
+        "en": "Allowed flow matrix"
+      },
+      "content": "allow WEB->API; API->DB; API->QUEUE; WORKER->QUEUE\nEvery other pair deny."
+    },
+    {
+      "id": "A02",
+      "kind": "diagram",
+      "label": {
+        "ru": "Список наблюдаемых связей",
+        "en": "Observed flows"
+      },
+      "content": "F1 WEB->API allow\nF2 API->DB allow\nF3 API->QUEUE allow\nF4 WORKER->QUEUE allow\nF5 WEB->DB allow\nF6 DB->WEB deny"
+    },
+    {
+      "id": "A03",
+      "kind": "policy",
+      "label": {
+        "ru": "Требования к связям",
+        "en": "Flow requirements"
+      },
+      "content": "WEB->API requires TLS and API identity check. API->DB requires TLS and dedicated DB identity. API->QUEUE requires dedicated producer identity. WORKER->QUEUE requires dedicated consumer identity."
+    },
+    {
+      "id": "A04",
+      "kind": "evidence",
+      "label": {
+        "ru": "Проверка F1",
+        "en": "F1 check"
+      },
+      "content": "TLS PASS; API identity check PASS"
+    },
+    {
+      "id": "A05",
+      "kind": "evidence",
+      "label": {
+        "ru": "Проверка F2",
+        "en": "F2 check"
+      },
+      "content": "TLS PASS; dedicated DB identity FAIL (shared identity)"
+    },
+    {
+      "id": "A06",
+      "kind": "evidence",
+      "label": {
+        "ru": "Проверка F3",
+        "en": "F3 check"
+      },
+      "content": "dedicated producer identity PASS"
+    },
+    {
+      "id": "A07",
+      "kind": "evidence",
+      "label": {
+        "ru": "Проверка F4",
+        "en": "F4 check"
+      },
+      "content": "dedicated consumer identity UNKNOWN (test missing)"
+    },
+    {
+      "id": "A08",
+      "kind": "policy",
+      "label": {
+        "ru": "Допуск реализации",
+        "en": "Acceptance gate"
+      },
+      "content": "Any unexpected allow or failed requirement => REJECT. If no failure but UNKNOWN => HOLD. Else ACCEPT."
+    },
+    {
+      "id": "A09",
+      "kind": "effort",
+      "label": {
+        "ru": "Оценка работ",
+        "en": "Effort estimates"
+      },
+      "content": "remove unexpected flow: 2 hours\nreplace shared DB identity: 4 hours\nobtain F4 test evidence: 3 hours"
+    },
+    {
+      "id": "A10",
+      "kind": "owners",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "flow policy: net_ops; identity: service_ops; acceptance evidence: assurance"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Сопоставьте потоки",
+        "en": "Reconcile flows"
+      },
+      "tasks": [
+        {
+          "id": "s1-q1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID наблюдаемой связи нарушает A01?",
+            "en": "Which observed flow ID violates A01?"
+          },
+          "expected": "F5",
+          "feedback": {
+            "ru": "WEB->DB должна быть запрещена.",
+            "en": "WEB->DB must be denied."
+          }
+        },
+        {
+          "id": "s1-q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько разрешённых наблюдаемых связей совпадает с A01?",
+            "en": "How many observed allowed flows match A01?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "F1–F4.",
+            "en": "F1–F4."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Проверьте свойства",
+        "en": "Review controls"
+      },
+      "tasks": [
+        {
+          "id": "s2-q1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите артефакты проверок с FAIL или UNKNOWN.",
+            "en": "Select check artifacts with FAIL or UNKNOWN."
+          },
+          "expected": "A05,A07",
+          "feedback": {
+            "ru": "Сбой DB identity и отсутствие проверки consumer.",
+            "en": "DB identity fails and consumer evidence is missing."
+          }
+        },
+        {
+          "id": "s2-q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько обязательных проверок A03 имеют PASS в A04–A07?",
+            "en": "How many required checks in A03 have PASS in A04–A07?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "F1 две, F2 одна, F3 одна.",
+            "en": "F1 two, F2 one, F3 one."
+          }
+        },
+        {
+          "id": "s2-q3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код владельца исправления общей DB identity.",
+            "en": "Enter the owner code for the shared DB identity remediation."
+          },
+          "expected": "service_ops",
+          "feedback": {
+            "ru": "A10 назначает identity service_ops.",
+            "en": "A10 assigns identity to service_ops."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Оцените объём исправлений",
+        "en": "Estimate remediation"
+      },
+      "tasks": [
+        {
+          "id": "s3-q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько часов необходимо для всех трёх изменений A09?",
+            "en": "How many hours for all three A09 actions?"
+          },
+          "expected": "9",
+          "feedback": {
+            "ru": "2+4+3=9.",
+            "en": "2+4+3=9."
+          }
+        },
+        {
+          "id": "s3-q2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код владельца получения недостающей приёмочной проверки F4.",
+            "en": "Enter owner code for obtaining missing F4 acceptance evidence."
+          },
+          "expected": "assurance",
+          "feedback": {
+            "ru": "A10: acceptance evidence.",
+            "en": "A10: acceptance evidence."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Решение о приёмке",
+        "en": "Acceptance decision"
+      },
+      "tasks": [
+        {
+          "id": "s4-q1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите итоговый код A08.",
+            "en": "Enter the decision code from A08."
+          },
+          "expected": "REJECT",
+          "feedback": {
+            "ru": "F5 и FAIL не позволяют выбрать HOLD.",
+            "en": "F5 and FAIL prevent HOLD."
+          }
+        },
+        {
+          "id": "s4-q2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите два артефакта, которые подтверждают неожиданный allow и отрицательный результат обязательной проверки.",
+            "en": "Select the two artifacts showing unexpected allow and a failed mandatory check."
+          },
+          "expected": "A02,A05",
+          "feedback": {
+            "ru": "Список связей и результат F2.",
+            "en": "Flow observations and F2 result."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте обновлённую матрицу потоков, таблицу требований с доказательствами и владельцами, план исправлений с трудозатратами и критерий повторной приёмки. Уточните разницу между неизвестным и отрицательным результатом.",
+    "en": "Prepare corrected flow matrix, requirement/evidence/owner table, remediation plan with effort, and reassessment gate. Distinguish unknown from failure."
+  }
+}

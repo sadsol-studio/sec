@@ -1,0 +1,283 @@
+{
+  "id": "vm-rollout-reconciliation",
+  "role": "vulnerability-management",
+  "level": "advanced",
+  "title": {
+    "ru": "Сверка охвата исправления «Сосна»",
+    "en": "Pine remediation rollout reconciliation"
+  },
+  "brief": {
+    "ru": "Владелец передал два инвентарных снимка, решения о жизненном цикле и доказательства приёмки. Сверьте уникальные пары записей и раздельно вычислите исправление, вывод из эксплуатации, новые карточки и остаток.",
+    "en": "The owner supplied two inventory snapshots, lifecycle decisions and acceptance evidence. Reconcile unique finding pairs and distinguish verified remediation, decommissioning, new findings, and remaining work."
+  },
+  "minutes": 100,
+  "artifacts": [
+    {
+      "id": "R01",
+      "kind": "record",
+      "content": "A finding is unique per asset+advisory. FIXED requires version_ok=yes AND service_ok=yes AND owner=yes. RETIRED requires signed retirement. Exceptions remain OPEN.",
+      "label": {
+        "ru": "Политика закрытия",
+        "en": "Closure policy"
+      }
+    },
+    {
+      "id": "R02",
+      "kind": "record",
+      "content": "A/J1; A/J2; B/J1; C/J1; D/J2; E/J3; E/J3 duplicate",
+      "label": {
+        "ru": "Начальный реестр",
+        "en": "Opening register"
+      }
+    },
+    {
+      "id": "R03",
+      "kind": "record",
+      "content": "active=A,B,C,D,F; retired=E; new=F",
+      "label": {
+        "ru": "Текущий инвентарь",
+        "en": "Current inventory"
+      }
+    },
+    {
+      "id": "R04",
+      "kind": "record",
+      "content": "A/J1; version_ok=yes; service_ok=yes; owner=yes",
+      "label": {
+        "ru": "Приёмка A/J1",
+        "en": "A/J1 acceptance"
+      }
+    },
+    {
+      "id": "R05",
+      "kind": "record",
+      "content": "A/J2; version_ok=yes; service_ok=missing; owner=yes",
+      "label": {
+        "ru": "Приёмка A/J2",
+        "en": "A/J2 acceptance"
+      }
+    },
+    {
+      "id": "R06",
+      "kind": "record",
+      "content": "B/J1; version_ok=yes; service_ok=yes; owner=yes",
+      "label": {
+        "ru": "Приёмка B/J1",
+        "en": "B/J1 acceptance"
+      }
+    },
+    {
+      "id": "R07",
+      "kind": "record",
+      "content": "C/J1; version_ok=no; service_ok=yes; owner=yes",
+      "label": {
+        "ru": "Приёмка C/J1",
+        "en": "C/J1 acceptance"
+      }
+    },
+    {
+      "id": "R08",
+      "kind": "record",
+      "content": "D/J2; exception=approved; due=30; no_fix_evidence",
+      "label": {
+        "ru": "Исключение D/J2",
+        "en": "D/J2 exception"
+      }
+    },
+    {
+      "id": "R09",
+      "kind": "record",
+      "content": "E; retired=yes; signed=yes; obligations_transferred=yes",
+      "label": {
+        "ru": "Вывод E",
+        "en": "E retirement"
+      }
+    },
+    {
+      "id": "R10",
+      "kind": "record",
+      "content": "F/J2; applicability=confirmed; state=open; owner=OPS",
+      "label": {
+        "ru": "Новый случай F",
+        "en": "New F record"
+      }
+    },
+    {
+      "id": "R11",
+      "kind": "record",
+      "content": "B/J1; duplicate_of=R06; source=copy",
+      "label": {
+        "ru": "Дополнительная строка",
+        "en": "Additional row"
+      }
+    },
+    {
+      "id": "R12",
+      "kind": "record",
+      "content": "ACCEPT if all active pairs FIXED; otherwise CONTINUE; preserve retired disposition separately.",
+      "label": {
+        "ru": "Порядок утверждения",
+        "en": "Report gate"
+      }
+    }
+  ],
+  "stages": [
+    {
+      "id": "stage-1",
+      "title": {
+        "ru": "Исходные пары",
+        "en": "Opening pairs"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных пар asset+advisory было в R02?",
+            "en": "How many unique asset+advisory pairs appear in R02?"
+          },
+          "expected": "6",
+          "feedback": {
+            "ru": "Шесть уникальных, одна повторная E/J3.",
+            "en": "Six unique pairs, E/J3 repeated."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных активов охватывал начальный реестр?",
+            "en": "How many unique assets in opening register?"
+          },
+          "expected": "5",
+          "feedback": {
+            "ru": "A,B,C,D,E.",
+            "en": "A,B,C,D,E."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-2",
+      "title": {
+        "ru": "Приёмка",
+        "en": "Acceptance"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Какие самостоятельные документы подтверждают FIXED по R01? Ровно 2 ID, не включайте копию R11.",
+            "en": "Which independent artifacts establish FIXED under R01? Exactly 2 IDs, excluding copy R11."
+          },
+          "expected": "R04,R06",
+          "feedback": {
+            "ru": "Оба удовлетворяют трём условиям.",
+            "en": "Both satisfy all three conditions."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько исходных уникальных пар закрыто как FIXED?",
+            "en": "How many original unique pairs are FIXED?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "A/J1 и B/J1.",
+            "en": "A/J1 and B/J1."
+          }
+        },
+        {
+          "id": "s2-3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID пары, где версия соответствует требованиям, но штатная работа не подтверждена.",
+            "en": "Enter the pair ID where the version meets requirements but normal service remains unverified."
+          },
+          "expected": "A/J2",
+          "feedback": {
+            "ru": "R05: service_ok=missing.",
+            "en": "R05: service_ok=missing."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-3",
+      "title": {
+        "ru": "Движение остатка",
+        "en": "Work balance"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько исходных пар закрыто как RETIRED, не как FIXED?",
+            "en": "How many opening pairs are RETIRED, not FIXED?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "E/J3.",
+            "en": "E/J3."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных пар осталось открыто в активном инвентаре после появления F?",
+            "en": "How many unique pairs remain open in the active inventory after F appears?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "6−2−1+1=4.",
+            "en": "6−2−1+1=4."
+          }
+        }
+      ]
+    },
+    {
+      "id": "stage-4",
+      "title": {
+        "ru": "Итог",
+        "en": "Decision"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите три документа незавершённых исходных пар, для которых ещё действует работа или исключение.",
+            "en": "Select three records of unresolved original pairs where work or exception remains."
+          },
+          "expected": "R05,R07,R08",
+          "feedback": {
+            "ru": "A/J2,C/J1,D/J2 остаются открытыми.",
+            "en": "A/J2, C/J1 and D/J2 remain open."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения по R12?",
+            "en": "Decision code under R12?"
+          },
+          "expected": "CONTINUE",
+          "feedback": {
+            "ru": "Четыре активные пары ещё не закрыты.",
+            "en": "Four active pairs remain unresolved."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Сверьте начальный и конечный остаток, поступившие записи и разные основания закрытия. Представьте расчёт с уникальными парами «актив — запись», причины незавершённости, подтверждающие документы и владельцев последующих действий. Для итогового решения укажите условие повторной приёмки.",
+    "en": "Reconcile opening and closing balances, incoming findings and distinct closure dispositions. Present calculations using unique asset-advisory pairs, unresolved reasons, supporting records and owners of follow-up actions. Specify the reassessment condition for the final decision."
+  }
+}

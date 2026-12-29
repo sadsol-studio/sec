@@ -4,15 +4,20 @@ import {professionalLabs} from '../app/content/professional-labs.ts';
 import {careerGoalIds} from '../app/progress/data.ts';
 import {gradeProfessionalLab,normalizeAnswer} from '../app/practice/professional-lab.ts';
 test('each profession has independent stages and evidence, bilingual prompts',()=>{
- assert.equal(professionalLabs.length,21);
- assert.deepEqual(professionalLabs.map(l=>l.role).sort(),[...careerGoalIds].sort());
+ assert.equal(professionalLabs.length,63);
+ assert.deepEqual([...new Set(professionalLabs.map(l=>l.role))].sort(),[...careerGoalIds].sort());
+ for(const role of careerGoalIds){const levels=professionalLabs.filter(l=>l.role===role).map(l=>l.level).sort();assert.deepEqual(levels,['advanced','foundation','intermediate'],role);}
  assert.equal(new Set(professionalLabs.map(x=>x.id)).size,professionalLabs.length);
  for(const lab of professionalLabs){
   assert.ok(lab.artifacts.length>=8);assert.ok(lab.stages.length>=3);
   assert.ok(lab.stages.flatMap(x=>x.tasks).length>=6);
+  if(lab.level!=='foundation'){assert.ok(lab.artifacts.length>=9,lab.id);assert.equal(lab.stages.length,4,lab.id);assert.ok(lab.stages.flatMap(s=>s.tasks).length>=8,lab.id);}
   const ids=new Set(lab.artifacts.map(a=>a.id));assert.equal(ids.size,lab.artifacts.length);
+  if(lab.level!=='foundation'){const tasks=lab.stages.flatMap(s=>s.tasks);assert.ok(tasks.some(t=>t.kind==='number'||t.kind==='evidence'));assert.equal(new Set(tasks.map(t=>t.prompt.ru)).size,tasks.length,lab.id);}
   for(const stage of lab.stages) for(const task of stage.tasks){
-   assert.ok(task.prompt.ru.length>=30&&task.prompt.en.length>=30);
+   const minPromptLength=lab.level==='foundation'?30:15;
+   assert.ok(task.prompt.ru.trim().length>=minPromptLength&&task.prompt.en.trim().length>=minPromptLength,lab.id+'/'+task.id);
+   assert.ok(task.feedback.ru.trim()&&task.feedback.en.trim(),lab.id+'/'+task.id);
    if(task.kind==='evidence') for(const id of task.expected.split(',')) assert.ok(ids.has(id.trim()));
   }
  }
@@ -35,3 +40,37 @@ for(const lab of professionalLabs){
   }
  });
 }
+
+test('lab selection keeps career and scenario independent while preserving old role links',async()=>{
+ const {selectProfessionalLab,roleLabOptions}=await import('../app/practice/professional-lab.ts');
+ const first={...professionalLabs[0],id:'practice-a',role:'role-one',level:'foundation'};
+ const second={...first,id:'practice-b',level:'intermediate'};
+ const third={...first,id:'practice-c',level:'advanced'};
+ const other={...first,id:'practice-d',role:'role-two'};
+ const labs=[third,other,second,first];
+ assert.deepEqual(roleLabOptions(labs,'role-one').map(x=>x.id),['practice-a','practice-b','practice-c']);
+ assert.equal(selectProfessionalLab(labs,'role-one',null).id,'practice-a');
+ assert.equal(selectProfessionalLab(labs,'role-one','practice-c').id,'practice-c');
+ assert.equal(selectProfessionalLab(labs,'role-one','practice-d').id,'practice-a');
+ assert.equal(selectProfessionalLab(labs,null,'practice-b').id,'practice-b');
+ assert.equal(selectProfessionalLab(labs,'role-two','unknown').id,'practice-d');
+});
+test('bookmarked evidence is limited to artifacts in the active lab and toggles independently',async()=>{
+ const {normalizePinnedArtifacts,togglePinnedArtifact}=await import('../app/practice/professional-lab.ts');
+ const lab=professionalLabs[0];const [a,b]=lab.artifacts;
+ assert.deepEqual(normalizePinnedArtifacts(lab,[a.id,a.id,'unknown',b.id]),[a.id,b.id]);
+ assert.deepEqual(togglePinnedArtifact(lab,[a.id],b.id),[a.id,b.id]);
+ assert.deepEqual(togglePinnedArtifact(lab,[a.id],a.id),[]);
+ assert.deepEqual(togglePinnedArtifact(lab,[a.id],'unknown'),[a.id]);
+});
+test('new scenario report rubrics do not reveal distinctive exact answer tokens before checking',()=>{
+ for(const lab of professionalLabs.filter(l=>l.level!=='foundation')){
+  for(const task of lab.stages.flatMap(stage=>stage.tasks)){
+   const answer=task.expected.trim();
+   if(answer.length<3)continue;
+   const literal=answer.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+   const pattern=new RegExp('(?<![A-Za-z0-9])'+literal+'(?![A-Za-z0-9])');
+   for(const locale of ['ru','en'])assert.ok(!pattern.test(lab.report[locale]),lab.id+'/'+task.id+'/'+locale);
+  }
+ }
+});

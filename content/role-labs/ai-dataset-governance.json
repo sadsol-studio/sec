@@ -1,0 +1,287 @@
+{
+  "id": "ai-dataset-governance",
+  "role": "ai-security",
+  "level": "intermediate",
+  "title": {
+    "ru": "Приёмка набора данных для ML: происхождение и разделение",
+    "en": "ML dataset acceptance: provenance and separation"
+  },
+  "brief": {
+    "ru": "Вы проверяете набор D14 для вымышленной модели классификации запросов учебного центра. До обучения должны быть подтверждены права использования данных, обработка отзыва разрешений, разделение по группам источников и состав передаваемого набора. Работайте только с искусственными метаданными. Нужно подготовить вывод о готовности данных и требования к новой версии, не обучая модель.",
+    "en": "Review dataset D14 for a fictional education center request classifier. Data-use permissions, withdrawal handling, group-level split and the delivered dataset composition must be confirmed before training. Work only with synthetic metadata. Produce a readiness conclusion and requirements for a replacement dataset without training a model."
+  },
+  "minutes": 95,
+  "artifacts": [
+    {
+      "id": "D01",
+      "kind": "criteria",
+      "label": {
+        "ru": "Политика допуска",
+        "en": "Acceptance policy"
+      },
+      "content": "C1 every delivered record must have approved purpose and active authorization\nC2 only approved fields in exported schema\nC3 no source group can appear in more than one partition (train, validation, test)\nC4 all withdrawal records removed from delivered dataset by export cutoff\nC5 manifest version must match latest dataset\nAll mandatory; ACCEPT only if all pass; otherwise HOLD."
+    },
+    {
+      "id": "D02",
+      "kind": "inventory",
+      "label": {
+        "ru": "Состав источников",
+        "en": "Source inventory"
+      },
+      "content": "S1 approved classification; active authorization; 60 records\nS2 approved classification; active authorization; 30 records\nS3 approved classification; authorization withdrawn before cutoff; 10 records\nS4 authorization pending; not included in delivery; 20 available records\nDelivery D14 contains S1+S2+S3 (100 records)."
+    },
+    {
+      "id": "D03",
+      "kind": "configuration",
+      "label": {
+        "ru": "Схема разрешённых полей",
+        "en": "Approved schema"
+      },
+      "content": "record_id\ncategory\nredacted_text\nsource_group\npartition\nNo other fields may be exported."
+    },
+    {
+      "id": "D04",
+      "kind": "record",
+      "label": {
+        "ru": "Схема выгрузки D14",
+        "en": "D14 export schema"
+      },
+      "content": "record_id\ncategory\nredacted_text\nsource_group\npartition\nsource_contact\nExport contains 6 fields; no actual field values included here."
+    },
+    {
+      "id": "D05",
+      "kind": "manifest",
+      "label": {
+        "ru": "Разделение D14",
+        "en": "D14 split"
+      },
+      "content": "group | train | validation | test\nG1 | 25 | 0 | 0\nG2 | 25 | 5 | 0\nG3 | 0 | 15 | 0\nG4 | 0 | 0 | 20\nG5 | 0 | 0 | 10\nTotals: train 50, validation 20, test 30.\nEach record has exactly one partition, but a group may occur in several."
+    },
+    {
+      "id": "D06",
+      "kind": "record",
+      "label": {
+        "ru": "Отзыв разрешения",
+        "en": "Withdrawal record"
+      },
+      "content": "Source S3\nWithdrawal accepted 2026-10-14 09:00 UTC\nExport cutoff 2026-10-14 12:00 UTC\n10 S3 records all still present in D14 (confirmed by export manifest).\nNo other withdrawals during this cutoff period."
+    },
+    {
+      "id": "D07",
+      "kind": "provenance",
+      "label": {
+        "ru": "Версия манифеста",
+        "en": "Manifest version"
+      },
+      "content": "Latest dataset D14, manifest D14-M2, verified digest label dg14\nDelivery identifier D14, delivery manifest D14-M2, verified digest label dg14\nEarlier dataset D13 has a different manifest; not part of delivery."
+    },
+    {
+      "id": "D08",
+      "kind": "test-results",
+      "label": {
+        "ru": "Ранее принятый набор",
+        "en": "Previously accepted dataset"
+      },
+      "content": "D13 had only approved fields; no group overlaps; all authorized sources included.\nD13 decision ACCEPT. This prior decision does not transfer to D14."
+    },
+    {
+      "id": "D09",
+      "kind": "document",
+      "label": {
+        "ru": "Описание новой выгрузки",
+        "en": "Proposed replacement export"
+      },
+      "content": "P-A remove S3, exclude source_contact, reassign source groups to disjoint partitions, regenerate manifest, rerun all five controls.\nP-B remove S4 only; keep export unchanged.\nP-C relabel D14 as D13 without changing content.\nOnly a fresh reviewed export can replace D14."
+    },
+    {
+      "id": "D10",
+      "kind": "owners",
+      "label": {
+        "ru": "Владельцы проверок",
+        "en": "Control owners"
+      },
+      "content": "C1 data-steward\nC2 privacy-team\nC3 evaluation-team\nC4 data-steward\nC5 release-team"
+    },
+    {
+      "id": "D11",
+      "kind": "metrics",
+      "label": {
+        "ru": "План повторной проверки",
+        "en": "Retest evidence"
+      },
+      "content": "K1 source register and authorization status checked at new export cutoff\nK2 schema comparison confirms exact approved field list\nK3 group partition intersection count = 0\nK4 withdrawal register reconciled to delivered source inventory; remaining withdrawn records = 0\nK5 delivery identifier and manifest identity match"
+    }
+  ],
+  "stages": [
+    {
+      "id": "sources",
+      "title": {
+        "ru": "Правомерность и полнота источников",
+        "en": "Source authorization and coverage"
+      },
+      "tasks": [
+        {
+          "id": "q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей содержит D14?",
+            "en": "How many records does D14 contain?"
+          },
+          "expected": "100",
+          "feedback": {
+            "ru": "60+30+10=100. S4 не передан.",
+            "en": "60+30+10=100. S4 is not delivered."
+          }
+        },
+        {
+          "id": "q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей D14 относятся к источнику с отозванным до отсечения разрешением?",
+            "en": "How many D14 records belong to a source whose authorization was withdrawn before cutoff?"
+          },
+          "expected": "10",
+          "feedback": {
+            "ru": "S3: 10 записей, не должно оставаться ни одной.",
+            "en": "S3: ten records; none should remain."
+          }
+        },
+        {
+          "id": "q3",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент доставленного набора относится к S3? Без знака процента.",
+            "en": "What percentage of the delivered dataset belongs to S3? Omit percent sign."
+          },
+          "expected": "10",
+          "feedback": {
+            "ru": "10/100×100=10.",
+            "en": "10/100×100=10."
+          }
+        }
+      ]
+    },
+    {
+      "id": "partition",
+      "title": {
+        "ru": "Поля и разделение",
+        "en": "Fields and partitions"
+      },
+      "tasks": [
+        {
+          "id": "q4",
+          "kind": "text",
+          "prompt": {
+            "ru": "Назовите точное имя единственного лишнего поля D14.",
+            "en": "Name the exact sole extra field in D14."
+          },
+          "expected": "source_contact",
+          "feedback": {
+            "ru": "Поле отсутствует в разрешённом списке D03.",
+            "en": "The field is not in the D03 approved list."
+          }
+        },
+        {
+          "id": "q5",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID единственной группы, присутствующей в двух частях набора.",
+            "en": "Enter the ID of the sole group appearing in two partitions."
+          },
+          "expected": "G2",
+          "feedback": {
+            "ru": "G2: train=25, validation=5.",
+            "en": "G2: train=25, validation=5."
+          }
+        },
+        {
+          "id": "q6",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько записей находятся в этой группе (суммарно по всем частям)?",
+            "en": "How many records belong to that group in total?"
+          },
+          "expected": "30",
+          "feedback": {
+            "ru": "25+5=30.",
+            "en": "25+5=30."
+          }
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": {
+        "ru": "Связь документа и версии",
+        "en": "Document and version linkage"
+      },
+      "tasks": [
+        {
+          "id": "q7",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите три артефакта с прямыми наблюдениями о лишнем поле, пересечении групп и невыполненном отзыве S3.",
+            "en": "Select three artifacts directly showing the extra field, group overlap and unreconciled S3 withdrawal."
+          },
+          "expected": "D04,D05,D06",
+          "feedback": {
+            "ru": "D04 — схема, D05 — разделение, D06 — журнал отзыва и наличие S3.",
+            "en": "D04 schema, D05 split, D06 withdrawal and remaining S3."
+          }
+        },
+        {
+          "id": "q8",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько из обязательных критериев C1–C5 не выполнены (каждый критерий считать один раз)?",
+            "en": "How many of C1–C5 fail (count each criterion once)?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "C1, C2, C3 и C4 не выполнены; C5 подтверждён D07.",
+            "en": "C1, C2, C3, C4 fail; C5 is confirmed by D07."
+          }
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "title": {
+        "ru": "Решение перед обучением",
+        "en": "Pre-training decision"
+      },
+      "tasks": [
+        {
+          "id": "q9",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код решения из D01.",
+            "en": "Enter the D01 decision code."
+          },
+          "expected": "HOLD",
+          "feedback": {
+            "ru": "Нельзя принять набор с четырьмя обязательными несоответствиями.",
+            "en": "A dataset with four mandatory failures cannot be accepted."
+          }
+        },
+        {
+          "id": "q10",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код предложения D09, которое устраняет все наблюдаемые несоответствия.",
+            "en": "Enter the D09 proposal code addressing all observed failures."
+          },
+          "expected": "P-A",
+          "feedback": {
+            "ru": "P-A предусматривает исправление источников, схемы и разделения, а также повторные проверки.",
+            "en": "P-A addresses sources, schema, splits and requires retesting."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте акт приёмки набора данных. Сопоставьте каждый обязательный критерий с исходными артефактами; вычислите число и долю записей с неподходящим разрешением, проверьте состав полей и разделение групп между частями набора. Оцените связь версии поставки с манифестом и возможность использования прежнего решения о допуске. Обоснуйте итоговое решение и выберите предложение по исправлению, которое закрывает выявленные несоответствия. Назначьте ответственных по реестру и составьте критерии повторной проверки свежего экспорта. Критерии отчёта: правильные числа, полное покрытие требований, точная идентификация записей и групп, обоснование решения, отсутствие выдуманной информации и проверяемый план.",
+    "en": "Prepare a dataset acceptance record. Match each mandatory criterion with its source evidence; calculate the count and share of records whose authorization is unsuitable, inspect the field inventory and group separation among partitions. Evaluate the relationship between delivery version and manifest and whether prior acceptance applies. Justify the overall decision and choose a remediation proposal that addresses the discrepancies. Assign owners using the registry and specify retest criteria for a fresh export. Rubric: accurate calculations, complete requirement coverage, exact record and group identification, justified decision, no invented information and a verifiable plan."
+  }
+}

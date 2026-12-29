@@ -1,0 +1,243 @@
+{
+  "id": "iam-mfa-exceptions-review",
+  "role": "iam",
+  "level": "intermediate",
+  "title": {
+    "ru": "Ревизия исключений MFA",
+    "en": "Review MFA exceptions"
+  },
+  "brief": {
+    "ru": "Проверьте вымышленные записи многофакторной аутентификации и исключения из политики. Сформируйте список решений для владельцев и контроль исполнения.",
+    "en": "Review fictional multifactor authentication records and policy exceptions. Prepare owner actions and execution verification."
+  },
+  "minutes": 70,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Дата снимка",
+        "en": "Snapshot date"
+      },
+      "content": "Day 30. Scope: active human accounts. Service accounts excluded from this policy."
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Политика MFA",
+        "en": "MFA policy"
+      },
+      "content": "Active human: MFA enabled OR valid exception. Valid exception: approved, owner present, start<=30<end. Privileged accounts cannot use exceptions."
+    },
+    {
+      "id": "E03",
+      "kind": "inventory",
+      "label": {
+        "ru": "Учётные записи",
+        "en": "Accounts"
+      },
+      "content": "id,active,type,privileged,mfa\nU1,true,human,true,false\nU2,true,human,false,false\nU3,true,human,false,false\nU4,true,human,false,true\nU5,false,human,false,false\nS1,true,service,false,false"
+    },
+    {
+      "id": "E04",
+      "kind": "exceptions",
+      "label": {
+        "ru": "Исключения",
+        "en": "Exceptions"
+      },
+      "content": "id,account,approved,owner,start,end\nX1,U1,true,IT,20,40\nX2,U2,true,HR,20,30\nX3,U3,true,Finance,30,40"
+    },
+    {
+      "id": "E05",
+      "kind": "owners",
+      "label": {
+        "ru": "Ответственные",
+        "en": "Owners"
+      },
+      "content": "account,queue\nU1,IT-Q\nU2,HR-Q\nU3,FIN-Q\nU4,OPS-Q"
+    },
+    {
+      "id": "E06",
+      "kind": "priority",
+      "label": {
+        "ru": "Приоритет устранения",
+        "en": "Remediation priority"
+      },
+      "content": "Noncompliant privileged -> HIGH; other noncompliant -> NORMAL; valid exception -> review on end day."
+    },
+    {
+      "id": "E07",
+      "kind": "actions",
+      "label": {
+        "ru": "Решения владельцев",
+        "en": "Owner decisions"
+      },
+      "content": "account,decision\nU1,enable\nU2,enable\nU3,retain-exception"
+    },
+    {
+      "id": "E08",
+      "kind": "recheck",
+      "label": {
+        "ru": "Повторный снимок",
+        "en": "Follow-up snapshot"
+      },
+      "content": "account,mfa_enabled\nU1,true\nU2,false\nU3,false"
+    },
+    {
+      "id": "E09",
+      "kind": "handoff",
+      "label": {
+        "ru": "Передача",
+        "en": "Handoff"
+      },
+      "content": "Close only when noncompliance resolved in follow-up snapshot; owner approval alone not proof."
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Область",
+        "en": "Scope"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько аккаунтов входят в область E01?",
+            "en": "How many accounts fall in E01 scope?"
+          },
+          "expected": "4",
+          "feedback": {
+            "ru": "U1–U4.",
+            "en": "U1–U4."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите артефакты с политикой и реестром исключений.",
+            "en": "Enter IDs of policy and exceptions register."
+          },
+          "expected": "E02,E04",
+          "feedback": {
+            "ru": "Правила и наблюдаемые исключения.",
+            "en": "Rules and observed exceptions."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Сроки",
+        "en": "Validity"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какое исключение истекло ровно в день снимка?",
+            "en": "Which exception expires exactly on snapshot day?"
+          },
+          "expected": "X2",
+          "feedback": {
+            "ru": "Конец интервала не включён.",
+            "en": "End is exclusive."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какое исключение действительно по политике в день 30?",
+            "en": "Which exception is valid under policy on day 30?"
+          },
+          "expected": "X3",
+          "feedback": {
+            "ru": "Начало включено и аккаунт непривилегированный.",
+            "en": "Start inclusive and account nonprivileged."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Приоритет",
+        "en": "Priority"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько активных человеческих аккаунтов не соответствует политике?",
+            "en": "How many active human accounts fail policy?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "U1,U2.",
+            "en": "U1,U2."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой аккаунт имеет HIGH?",
+            "en": "Which account has HIGH?"
+          },
+          "expected": "U1",
+          "feedback": {
+            "ru": "Привилегированный без MFA; исключение запрещено.",
+            "en": "Privileged without MFA; exception prohibited."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Контроль",
+        "en": "Verification"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какое решение enable не подтверждено повторным снимком?",
+            "en": "Which enable decision is not verified by follow-up?"
+          },
+          "expected": "U2",
+          "feedback": {
+            "ru": "MFA всё ещё false.",
+            "en": "MFA still false."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "В какую очередь передать незакрытое решение?",
+            "en": "Which queue receives outstanding decision?"
+          },
+          "expected": "HR-Q",
+          "feedback": {
+            "ru": "U2→HR-Q.",
+            "en": "U2→HR-Q."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Отчёт: область, несоответствия, соответствие исключений учебной политике с интервалами, приоритет, владельцы, исполнение и даты следующего контроля применимых исключений. Критерии: правильная обработка границ, исключение сервисных/неактивных из оценки и доказуемое закрытие.",
+    "en": "Report scope, violations, exception validity and intervals, priority, owners, execution and next review dates for applicable exceptions. Criteria: correct boundaries, exclusion of service/inactive accounts and evidence-based closure."
+  }
+}

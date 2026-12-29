@@ -1,0 +1,243 @@
+{
+  "id": "iam-entitlement-certification",
+  "role": "iam",
+  "level": "advanced",
+  "title": {
+    "ru": "Аттестация назначений: прямая и групповая выдача",
+    "en": "Certify direct and group entitlements"
+  },
+  "brief": {
+    "ru": "Вымышленный внутренний портал использует роли напрямую и через группы. Постройте эффективные права, выявите конфликты и проверьте, устраняет ли согласованное изменение проблему.",
+    "en": "A fictional internal portal uses direct and group grants. Derive effective permissions, find conflicts and verify whether approved changes resolve them."
+  },
+  "minutes": 90,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Область",
+        "en": "Scope"
+      },
+      "content": "All U1–U4. Effective permissions are union of direct and all group permissions; duplicates counted once. No nested groups."
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Совместимость и разрешённая роль",
+        "en": "Compatibility policy"
+      },
+      "content": "Conflict: CREATE+APPROVE on same account. Desired roles are exact sets in E06. Deviations counted as missing or excess unique permission per account."
+    },
+    {
+      "id": "E03",
+      "kind": "members",
+      "label": {
+        "ru": "Членства",
+        "en": "Group memberships"
+      },
+      "content": "account,group\nU1,G1\nU1,G2\nU2,G1\nU3,G3\nU4,G2"
+    },
+    {
+      "id": "E04",
+      "kind": "roles",
+      "label": {
+        "ru": "Права групп",
+        "en": "Group permissions"
+      },
+      "content": "group,permission\nG1,READ\nG1,CREATE\nG2,APPROVE\nG3,READ"
+    },
+    {
+      "id": "E05",
+      "kind": "direct",
+      "label": {
+        "ru": "Прямые назначения",
+        "en": "Direct grants"
+      },
+      "content": "account,permission\nU1,READ\nU2,APPROVE\nU3,READ\nU4,READ"
+    },
+    {
+      "id": "E06",
+      "kind": "desired",
+      "label": {
+        "ru": "Целевые права",
+        "en": "Desired permissions"
+      },
+      "content": "account,permissions\nU1,READ;CREATE\nU2,READ;CREATE\nU3,READ;EXPORT\nU4,READ;APPROVE"
+    },
+    {
+      "id": "E07",
+      "kind": "decisions",
+      "label": {
+        "ru": "Согласованные изменения",
+        "en": "Approved changes"
+      },
+      "content": "id,account,operation,value\nD1,U1,remove-group,G2\nD2,U2,remove-direct,APPROVE\nD3,U3,add-direct,EXPORT"
+    },
+    {
+      "id": "E08",
+      "kind": "after",
+      "label": {
+        "ru": "Повторный снимок эффективных прав",
+        "en": "Follow-up effective permissions"
+      },
+      "content": "account,permissions\nU1,READ;CREATE\nU2,READ;CREATE;APPROVE\nU3,READ;EXPORT\nU4,READ;APPROVE"
+    },
+    {
+      "id": "E09",
+      "kind": "owners",
+      "label": {
+        "ru": "Владельцы",
+        "en": "Owners"
+      },
+      "content": "account,queue\nU1,Q-FIN\nU2,Q-OPS\nU3,Q-AUD\nU4,Q-MGR"
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Построение прав",
+        "en": "Derive rights"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных эффективных прав у U1 до изменений?",
+            "en": "How many unique effective permissions does U1 have before changes?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "READ,CREATE,APPROVE.",
+            "en": "READ,CREATE,APPROVE."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Укажите ровно три артефакта для вывода начальных эффективных прав.",
+            "en": "Enter exactly three artifacts to derive initial effective rights."
+          },
+          "expected": "E03,E04,E05",
+          "feedback": {
+            "ru": "Членство, права групп, прямые выдачи.",
+            "en": "Memberships, group permissions, direct grants."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Сверка целевого набора",
+        "en": "Reconcile desired sets"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько аккаунтов имеют конфликт CREATE+APPROVE до изменений?",
+            "en": "How many accounts have CREATE+APPROVE conflict before changes?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "U1,U2.",
+            "en": "U1,U2."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько отсутствующих разрешений по всем аккаунтам до изменений?",
+            "en": "How many missing permissions across all accounts before changes?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "EXPORT у U3.",
+            "en": "EXPORT for U3."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Отклонения",
+        "en": "Deviations"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько избыточных разрешений по всем аккаунтам до изменений?",
+            "en": "How many excess permissions across all accounts before changes?"
+          },
+          "expected": "2",
+          "feedback": {
+            "ru": "APPROVE у U1 и U2.",
+            "en": "APPROVE on U1 and U2."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID решения устраняет групповой источник конфликта U1?",
+            "en": "Which decision ID removes U1 group-sourced conflict?"
+          },
+          "expected": "D1",
+          "feedback": {
+            "ru": "Удаляется членство G2, которое даёт APPROVE.",
+            "en": "Removes G2 membership, source of APPROVE."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Контроль исполнения",
+        "en": "Execution verification"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой ID решения ещё не подтверждён повторным снимком?",
+            "en": "Which decision ID remains unverified by follow-up?"
+          },
+          "expected": "D2",
+          "feedback": {
+            "ru": "U2 сохранил APPROVE.",
+            "en": "U2 retains APPROVE."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Очередь владельца незакрытого решения?",
+            "en": "Owner queue of unresolved decision?"
+          },
+          "expected": "Q-OPS",
+          "feedback": {
+            "ru": "U2→Q-OPS.",
+            "en": "U2→Q-OPS."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Отчёт: начальные и целевые наборы для четырёх аккаунтов, источник каждого лишнего права, конфликты и выявленные пробелы в правах, согласованные изменения и результаты повторного контроля. Критерии: дедупликация, точные разности множеств, оставшийся риск и отсутствие утверждений о выполнении без снимка.",
+    "en": "Report initial and desired sets for four accounts, source of each excess permission, conflicts and any missing entitlements, decisions and follow-up. Criteria: deduplication, exact set differences, remaining risk and no execution claims without snapshot."
+  }
+}

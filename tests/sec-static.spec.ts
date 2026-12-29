@@ -54,3 +54,20 @@ test('static build loads independent applied exercises and checks them locally',
  await expect(task.getByRole('status')).toContainText('2/2');
  expect(outgoing.some(req=>req.url.includes('/api/')&&!['GET','HEAD'].includes(req.method))).toBe(false);
 });
+test('static advanced career scenario supports stage verification and separate evidence work',async({page})=>{
+ test.setTimeout(60000);
+ const outgoing:{url:string;method:string}[]=[];page.on('request',req=>outgoing.push({url:req.url(),method:req.method()}));
+ await page.goto('/ru/career-labs?role=network-security&lab=network-migration-evidence');
+ const cards=page.locator('.professional-scenario-card');await expect(cards).toHaveCount(3,{timeout:20000});
+ await expect(cards.nth(2)).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.professional-stage')).toHaveCount(4);
+ await page.getByRole('button',{name:'☆ Отметить',exact:true}).click();
+ await expect(page.getByRole('button',{name:'★ Убрать отметку',exact:true})).toBeVisible();
+ const stage=page.locator('.professional-stage').first();
+ await stage.getByRole('button',{name:'Проверить этап',exact:true}).click();
+ await expect(stage.locator('.professional-stage-score')).toContainText('0/');
+ await expect(page.getByText(/FLAG\{/)).toHaveCount(0);
+ await cards.nth(1).click();await expect(cards.nth(1)).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'☆ Отметить',exact:true})).toBeVisible();
+ expect(outgoing.some(req=>req.url.includes('/api/')&&!['GET','HEAD'].includes(req.method))).toBe(false);
+});

@@ -1,0 +1,243 @@
+{
+  "id": "soc-backup-queue-review",
+  "role": "soc-analyst",
+  "level": "intermediate",
+  "title": {
+    "ru": "Дежурство: сбои резервного копирования",
+    "en": "Shift: backup failures"
+  },
+  "brief": {
+    "ru": "Вы получили сводку резервирования вымышленной организации. Отделите плановые работы от инцидентов, учтите критичность и доступность восстановления. Передайте рабочую очередь следующей смене.",
+    "en": "Review a fictional organization’s backup summary. Separate maintenance from incidents, account for criticality and recovery readiness, and hand off the queue."
+  },
+  "minutes": 70,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "scope",
+      "label": {
+        "ru": "Поручение смены",
+        "en": "Shift assignment"
+      },
+      "content": "Snapshot minute=60. All listed jobs are daily production backups. Count rows, not alert messages. A job can have failure and recovery verification records."
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Правила приоритета",
+        "en": "Priority rules"
+      },
+      "content": "Unresolved failure: last state FAIL. P1: unresolved tier=A and last successful backup age >24h. P2: other unresolved failures not covered by approved active maintenance. MAINT: unresolved failure covered by approved active maintenance (start<=60<end), except P1. CLOSED: last state OK plus restore-test PASS. Otherwise REVIEW."
+    },
+    {
+      "id": "E03",
+      "kind": "inventory",
+      "label": {
+        "ru": "Критичность систем",
+        "en": "System criticality"
+      },
+      "content": "system,tier,owner\nPAY,A,Finance\nDOC,B,Operations\nCRM,A,Sales\nWIKI,C,IT\nLAB,C,Training"
+    },
+    {
+      "id": "E04",
+      "kind": "jobs",
+      "label": {
+        "ru": "Снимок выполнения",
+        "en": "Job snapshot"
+      },
+      "content": "job,system,last_state,age_h\nJ1,PAY,FAIL,30\nJ2,DOC,FAIL,14\nJ3,CRM,OK,5\nJ4,WIKI,FAIL,8\nJ5,LAB,OK,6"
+    },
+    {
+      "id": "E05",
+      "kind": "maintenance",
+      "label": {
+        "ru": "Окна обслуживания",
+        "en": "Maintenance windows"
+      },
+      "content": "job,start,end,approved\nJ1,50,70,true\nJ2,40,60,true\nJ4,50,70,true"
+    },
+    {
+      "id": "E06",
+      "kind": "restore",
+      "label": {
+        "ru": "Проверки восстановления",
+        "en": "Restore tests"
+      },
+      "content": "job,result\nJ1,NOTRUN\nJ2,NOTRUN\nJ3,PASS\nJ4,NOTRUN\nJ5,FAIL"
+    },
+    {
+      "id": "E07",
+      "kind": "communications",
+      "label": {
+        "ru": "Контакты владельцев",
+        "en": "Owner handoff"
+      },
+      "content": "Finance->FIN-Q\nOperations->OPS-Q\nSales->SALES-Q\nIT->IT-Q\nTraining->TRN-Q"
+    },
+    {
+      "id": "E08",
+      "kind": "duplicates",
+      "label": {
+        "ru": "Уведомления мониторинга",
+        "en": "Monitoring messages"
+      },
+      "content": "message,job\nM1,J1\nM2,J1\nM3,J2\nM4,J4\nM5,J4\nM6,J4"
+    },
+    {
+      "id": "E09",
+      "kind": "sla",
+      "label": {
+        "ru": "Срок передачи",
+        "en": "Handoff deadlines"
+      },
+      "content": "P1: notify now. P2: within 15 minutes (inclusive of deadline). REVIEW: by minute 120 inclusive. MAINT: verify after window. CLOSED: archive with evidence."
+    }
+  ],
+  "stages": [
+    {
+      "id": "s1",
+      "title": {
+        "ru": "Проверка исходных данных",
+        "en": "Validate inputs"
+      },
+      "tasks": [
+        {
+          "id": "s1-1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько уникальных задач резервирования представлено в уведомлениях E08?",
+            "en": "How many distinct backup jobs occur in E08?"
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "J1, J2, J4.",
+            "en": "J1, J2, J4."
+          }
+        },
+        {
+          "id": "s1-2",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Два артефакта для определения критичности и последнего состояния: укажите IDs.",
+            "en": "Enter IDs of criticality and latest-state artifacts."
+          },
+          "expected": "E03,E04",
+          "feedback": {
+            "ru": "Инвентарь и снимок задач.",
+            "en": "Inventory and job snapshot."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": {
+        "ru": "Расчёт приоритета",
+        "en": "Calculate priority"
+      },
+      "tasks": [
+        {
+          "id": "s2-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой job единственный соответствует P1?",
+            "en": "Which job alone meets P1?"
+          },
+          "expected": "J1",
+          "feedback": {
+            "ru": "PAY tier A, FAIL и 30 часов.",
+            "en": "PAY tier A, FAIL and 30 hours."
+          }
+        },
+        {
+          "id": "s2-2",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой job подходит под MAINT?",
+            "en": "Which job qualifies as MAINT?"
+          },
+          "expected": "J4",
+          "feedback": {
+            "ru": "Окно J4 активно; J1 исключён правилом P1.",
+            "en": "J4 is within maintenance; J1 is excluded by P1."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": {
+        "ru": "Контроль восстановления",
+        "en": "Restore readiness"
+      },
+      "tasks": [
+        {
+          "id": "s3-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Какой job следует направить в REVIEW?",
+            "en": "Which job goes to REVIEW?"
+          },
+          "expected": "J5",
+          "feedback": {
+            "ru": "OK без успешной проверки восстановления.",
+            "en": "OK with no successful restore test."
+          }
+        },
+        {
+          "id": "s3-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько задач можно закрыть как CLOSED?",
+            "en": "How many jobs qualify as CLOSED?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "Только J3, OK и PASS.",
+            "en": "Only J3, OK and PASS."
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": {
+        "ru": "Передача",
+        "en": "Handoff"
+      },
+      "tasks": [
+        {
+          "id": "s4-1",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код очереди владельца J1.",
+            "en": "Enter owner queue code for J1."
+          },
+          "expected": "FIN-Q",
+          "feedback": {
+            "ru": "PAY принадлежит Finance.",
+            "en": "PAY belongs to Finance."
+          }
+        },
+        {
+          "id": "s4-2",
+          "kind": "number",
+          "prompt": {
+            "ru": "До какой минуты включительно нужно передать P2, если снимок на минуте 60?",
+            "en": "By which minute must P2 be handed off, at snapshot minute 60?"
+          },
+          "expected": "75",
+          "feedback": {
+            "ru": "60+15. Окно J2 завершилось на минуте 60; конец интервала не включён.",
+            "en": "60+15. The J2 window ended at minute 60; the end boundary is exclusive."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Отчёт: перечислите все пять задач с категорией, ответственным, основанием и сроком; отдельно укажите, почему повторные уведомления не увеличивают число инцидентов, а OK не гарантирует восстановление. Критерии: верная классификация всех задач, ссылки на исходные таблицы, сроки и отдельная проверка по завершении окна.",
+    "en": "Report all five jobs with category, owner, justification and deadline. Explain why repeated notifications do not increase incident count and why OK does not guarantee recovery. Criteria: correct classifications, cited source tables, deadlines, and a separate post-maintenance check."
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "id": "devsecops-canary-decision",
+  "role": "devsecops-engineer",
+  "level": "advanced",
+  "title": {
+    "ru": "Решение по ограниченному выпуску и откату",
+    "en": "Canary release and rollback decision"
+  },
+  "brief": {
+    "ru": "На вымышленной платформе опубликована ограниченная версия. Сопоставьте показатели старой и новой версий, защитные проверки, пропуски наблюдения и готовность отката. Примите решение из регламента, без выполнения изменений.",
+    "en": "A fictional platform has deployed a limited canary version. Compare old and new metrics, defensive checks, telemetry gaps, and rollback readiness. Decide under policy without executing changes."
+  },
+  "minutes": 75,
+  "artifacts": [
+    {
+      "id": "E01",
+      "kind": "document",
+      "label": {
+        "ru": "Релиз",
+        "en": "Release identities"
+      },
+      "content": "stable=ART-A canary=ART-B change=CH-99; approved rollout 10%; independent measurement windows: stable 09:00–09:10 UTC, canary 10:00–10:10 UTC; these request counts are not a measurement of rollout traffic share"
+    },
+    {
+      "id": "E02",
+      "kind": "policy",
+      "label": {
+        "ru": "Регламент",
+        "en": "Policy"
+      },
+      "content": "P1 canary request error_rate <= 1.0% of all requests. P2 canary p95 <= stable p95 + 20 ms. P3 all 10 mandatory protection checks PASS. P4 telemetry >= 98% expected windows. If P1 or P3 fails: ROLLBACK; else any failure: HOLD; all pass: EXPAND."
+    },
+    {
+      "id": "E03",
+      "kind": "logs",
+      "label": {
+        "ru": "Базовая версия",
+        "en": "Stable metrics"
+      },
+      "content": "window=09:00–09:10 UTC; ART-A requests=2000 errors=10 p95_ms=180"
+    },
+    {
+      "id": "E04",
+      "kind": "logs",
+      "label": {
+        "ru": "Ограниченная версия",
+        "en": "Canary metrics"
+      },
+      "content": "window=10:00–10:10 UTC; ART-B requests=500 errors=15 p95_ms=195"
+    },
+    {
+      "id": "E05",
+      "kind": "tests",
+      "label": {
+        "ru": "Защитные проверки",
+        "en": "Protection checks"
+      },
+      "content": "ART-B expected=10 PASS=9 FAIL=1 failed=G7"
+    },
+    {
+      "id": "E06",
+      "kind": "proof",
+      "label": {
+        "ru": "Сведения G7",
+        "en": "G7 details"
+      },
+      "content": "G7 check=diagnostic_data_minimization; actual=unexpected extra field; expected=allowlisted fields only"
+    },
+    {
+      "id": "E07",
+      "kind": "logs",
+      "label": {
+        "ru": "Охват телеметрии",
+        "en": "Telemetry coverage"
+      },
+      "content": "ART-B expected_windows=100 received_windows=97"
+    },
+    {
+      "id": "E08",
+      "kind": "test-results",
+      "label": {
+        "ru": "Готовность отката",
+        "en": "Rollback readiness"
+      },
+      "content": "RB-4 last rehearsal PASS; target ART-A matches stable; estimate_min=12; owner OPS-4"
+    },
+    {
+      "id": "E09",
+      "kind": "owner",
+      "label": {
+        "ru": "Распределение",
+        "en": "Ownership"
+      },
+      "content": "release=REL-1; rollback=OPS-4; G7=APP-5; telemetry=OBS-7"
+    },
+    {
+      "id": "E10",
+      "kind": "rules",
+      "label": {
+        "ru": "После решения",
+        "en": "After decision"
+      },
+      "content": "T1 verify restored stable digest, service metrics and 10/10 protection results; retain old and canary evidence. No automatic promotion on partial data."
+    }
+  ],
+  "stages": [
+    {
+      "title": {
+        "ru": "Сравнение показателей",
+        "en": "Metric comparison"
+      },
+      "tasks": [
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Доля ошибок стабильной версии, проценты без знака.",
+            "en": "Stable error rate, percent without symbol."
+          },
+          "expected": "0.5",
+          "feedback": {
+            "ru": "10/2000×100=0.5.",
+            "en": "10/2000×100=0.5."
+          },
+          "id": "s1-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Доля ошибок ограниченной версии в процентах.",
+            "en": "Canary error rate in percent."
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "15/500×100=3.",
+            "en": "15/500×100=3."
+          },
+          "id": "s1-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Прирост p95 в миллисекундах.",
+            "en": "p95 increase in milliseconds."
+          },
+          "expected": "15",
+          "feedback": {
+            "ru": "195−180=15.",
+            "en": "195−180=15."
+          },
+          "id": "s1-3"
+        }
+      ],
+      "id": "stage-1"
+    },
+    {
+      "title": {
+        "ru": "Защитные проверки",
+        "en": "Protection checks"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID неуспешной проверки.",
+            "en": "Failed check ID."
+          },
+          "expected": "G7",
+          "feedback": {
+            "ru": "G7 выявила лишнее поле.",
+            "en": "G7 found an extra field."
+          },
+          "id": "s2-1"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Охват наблюдения в процентах.",
+            "en": "Telemetry coverage in percent."
+          },
+          "expected": "97",
+          "feedback": {
+            "ru": "97/100×100=97.",
+            "en": "97/100×100=97."
+          },
+          "id": "s2-2"
+        },
+        {
+          "kind": "number",
+          "prompt": {
+            "ru": "Число обязательных требований, которые провалены.",
+            "en": "Number of mandatory failed requirements."
+          },
+          "expected": "3",
+          "feedback": {
+            "ru": "P1, P3, P4; P2 проходит.",
+            "en": "P1, P3, P4; P2 passes."
+          },
+          "id": "s2-3"
+        }
+      ],
+      "id": "stage-2"
+    },
+    {
+      "title": {
+        "ru": "Состояние и решение",
+        "en": "State and decision"
+      },
+      "tasks": [
+        {
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Артефакты политики, метрик новинки и защитных проверок. Ровно три ID.",
+            "en": "Policy, canary metrics, protection checks. Exactly three IDs."
+          },
+          "expected": "E02,E04,E05",
+          "feedback": {
+            "ru": "P1 и P3 независимо требуют отката.",
+            "en": "P1 and P3 independently require rollback."
+          },
+          "id": "s3-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "Код решения из регламента.",
+            "en": "Decision code from policy."
+          },
+          "expected": "ROLLBACK",
+          "feedback": {
+            "ru": "Не HOLD: P1 и P3 провалены.",
+            "en": "Not HOLD: P1 and P3 failed."
+          },
+          "id": "s3-2"
+        }
+      ],
+      "id": "stage-3"
+    },
+    {
+      "title": {
+        "ru": "План передачи",
+        "en": "Handoff plan"
+      },
+      "tasks": [
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID целевого digest отката.",
+            "en": "Rollback target digest label."
+          },
+          "expected": "ART-A",
+          "feedback": {
+            "ru": "Подтверждено в RB-4.",
+            "en": "Confirmed by RB-4."
+          },
+          "id": "s4-1"
+        },
+        {
+          "kind": "text",
+          "prompt": {
+            "ru": "ID владельца отката.",
+            "en": "Rollback owner ID."
+          },
+          "expected": "OPS-4",
+          "feedback": {
+            "ru": "Владелец из E08/E09.",
+            "en": "Owner in E08/E09."
+          },
+          "id": "s4-2"
+        }
+      ],
+      "id": "stage-4"
+    }
+  ],
+  "report": {
+    "ru": "Составьте записку о состоянии ограниченного выпуска. Сравните доли ошибок с указанием знаменателей и изменение p95 между независимыми окнами, не используя соотношение числа запросов как долю трафика выката. Оцените защитные проверки и охват телеметрии отдельно от производительности. Классифицируйте требования, примените предусмотренный приоритет решений и укажите ответственных. Обоснуйте готовность предусмотренного плана восстановления, если он требуется, но не утверждайте, что он уже выполнен. Самопроверка: сохранены обе выборки, указан критерий результата и нет предположения, что конкретная защитная проверка вызвала изменение метрик.",
+    "en": "Prepare a canary release decision memo. Compare error shares with denominators and the p95 change across independent windows; do not use request-count ratios as rollout traffic share. Review protection checks and telemetry coverage separately from performance. Classify requirements, apply the specified decision precedence, and identify accountable owners. Support readiness of the recovery plan if relevant, without claiming it has already been executed. Self-check: both datasets are retained, outcome criteria are specified, and no assumption is made that a particular protection check caused the metric change."
+  }
+}

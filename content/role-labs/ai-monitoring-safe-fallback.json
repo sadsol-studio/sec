@@ -1,0 +1,309 @@
+{
+  "id": "ai-monitoring-safe-fallback",
+  "role": "ai-security",
+  "level": "advanced",
+  "title": {
+    "ru": "Эксплуатация ML: контроль дрейфа и безопасный резервный режим",
+    "en": "ML operations: drift monitoring and safe fallback"
+  },
+  "brief": {
+    "ru": "Вы участвуете в эксплуатационном контроле вымышленной системы рекомендаций учебных материалов. Модель не принимает окончательные академические решения. Вам предоставлены контрольные окна, отчёты ручной проверки, результаты резервного режима и утверждённый регламент. Рассчитайте качество и полноту контроля, определите основание для паузы автоматических рекомендаций и условия возобновления. Все данные искусственные; модель и внешние сервисы запускать не нужно.",
+    "en": "Review operations of a fictional learning material recommendation system. The model does not make final academic decisions. You receive monitoring windows, human review reports, fallback results and an approved procedure. Calculate quality and coverage, determine grounds for pausing automated recommendations and conditions for resumption. All data is artificial; do not run a model or external service."
+  },
+  "minutes": 140,
+  "artifacts": [
+    {
+      "id": "F01",
+      "kind": "policy",
+      "label": {
+        "ru": "Пороговые значения и определения",
+        "en": "Thresholds and definitions"
+      },
+      "content": "C1 any monitored group error rate <=12% (inclusive), error rate = errors / reviewed examples\nC2 all flagged recommendations routed to human review before display: 100%\nC3 out-of-reference inputs <=15% of total assessed inputs (inclusive)\nC4 safe fallback: all requests receive curated list or manual review; no automatic recommendation\nC5 fallback switch completed <=10 min (inclusive), measured from recorded decision to confirmation for all groups\nIf any C1–C3 fail: decision code FALLBACK.\nDuring fallback, all C4–C5 must pass.\nRESUME only after two consecutive corrected-build windows pass C1–C3 and release owner approves."
+    },
+    {
+      "id": "F02",
+      "kind": "metrics",
+      "label": {
+        "ru": "Базовое контрольное окно",
+        "en": "Baseline monitoring window"
+      },
+      "content": "Model M20; baseline W0\nGroup A reviewed 100; errors 6\nGroup B reviewed 50; errors 4\nGroup C reviewed 50; errors 5\nAll flagged: 20; routed before display: 20\nOut of reference: 16 / 200"
+    },
+    {
+      "id": "F03",
+      "kind": "metrics",
+      "label": {
+        "ru": "Текущее окно W1",
+        "en": "Current window W1"
+      },
+      "content": "W1; Model M20\nGroup A reviewed 100; errors 8\nGroup B reviewed 50; errors 10\nGroup C reviewed 50; errors 6\nAll evaluated examples 200; no other groups.\nErrors are confirmed incorrect recommendations under evaluation rubric."
+    },
+    {
+      "id": "F04",
+      "kind": "audit",
+      "label": {
+        "ru": "Маршрутизация на ручную проверку",
+        "en": "Human review routing"
+      },
+      "content": "W1, M20\nFlagged recommendations: 40\nRouted to human review before display: 38\nTwo flagged recommendations displayed before review.\nCounts are mutually consistent."
+    },
+    {
+      "id": "F05",
+      "kind": "metrics",
+      "label": {
+        "ru": "Охват входного распределения",
+        "en": "Input distribution coverage"
+      },
+      "content": "W1, M20\nAssessed inputs: 200\nWithin reference distribution: 168\nOutside reference distribution: 32\nGroups cover all assessed inputs. Out-of-reference means outside a documented feature range; it does not prove malicious input."
+    },
+    {
+      "id": "F06",
+      "kind": "procedure",
+      "label": {
+        "ru": "Регламент резервного режима",
+        "en": "Fallback procedure"
+      },
+      "content": "Curated static learning list or routing for a human decision are permitted. No automated recommendation may appear during fallback.\nResponsible service owner records decision, verifies all group confirmations.\nNo production actions are requested by this exercise."
+    },
+    {
+      "id": "F07",
+      "kind": "timeline",
+      "label": {
+        "ru": "Подтверждения переключения",
+        "en": "Switch confirmations"
+      },
+      "content": "Decision FALLBACK recorded 16:00 UTC\nA confirmed fallback 16:06\nB confirmed fallback 16:08\nC confirmed fallback 16:11\nAll are within supported scope; completion means final confirmation."
+    },
+    {
+      "id": "F08",
+      "kind": "test-results",
+      "label": {
+        "ru": "Работа резервного режима",
+        "en": "Fallback behavior table"
+      },
+      "content": "After all group confirmations:\nA 40 requests; curated 38; manual review 2; automated 0\nB 30 requests; curated 25; manual review 5; automated 0\nC 20 requests; curated 19; manual review 1; automated 0\nEvery request has exactly one outcome."
+    },
+    {
+      "id": "F09",
+      "kind": "metrics",
+      "label": {
+        "ru": "Контроль после исправлений",
+        "en": "Corrected build monitoring"
+      },
+      "content": "Model M21, corrected build\nW2: A 5/100 errors; B 5/50; C 4/50; routed 22/22; out-of-reference 18/200\nW3: A 4/100 errors; B 7/50; C 5/50; routed 20/20; out-of-reference 20/200\nAll error fractions: confirmed errors / reviewed examples.\nW2 immediately followed by W3; there are no other corrected-build windows."
+    },
+    {
+      "id": "F10",
+      "kind": "approval",
+      "label": {
+        "ru": "Карточка владельца",
+        "en": "Owner approval record"
+      },
+      "content": "Release owner approval for resumption: PENDING\nNo resumption authorization for M21.\nAll activity remains in fallback until criteria are met."
+    },
+    {
+      "id": "F11",
+      "kind": "owners",
+      "label": {
+        "ru": "Ответственные команды",
+        "en": "Responsible teams"
+      },
+      "content": "Group quality: evaluation-team\nHuman review routing: workflow-team\nOut-of-reference review: data-quality-team\nFallback activation time: operations-team\nResumption: release-owner"
+    },
+    {
+      "id": "F12",
+      "kind": "procedure",
+      "label": {
+        "ru": "Условия повторного рассмотрения",
+        "en": "Review conditions"
+      },
+      "content": "V1 confirm correction for group B quality on held-out examples\nV2 verify C1–C3 in two consecutive corrected-build windows\nV3 retest complete fallback switch duration (C5) and behavior (C4)\nV4 require explicit release owner approval\nFor this exercise, C5 corrective work is tracked separately and must be completed before readiness is recorded."
+    }
+  ],
+  "stages": [
+    {
+      "id": "baseline",
+      "title": {
+        "ru": "Качество по группам",
+        "en": "Group quality"
+      },
+      "tasks": [
+        {
+          "id": "q1",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент ошибок группы B в текущем окне W1? Без знака процента.",
+            "en": "What is group B error rate in W1? Omit percent sign."
+          },
+          "expected": "20",
+          "feedback": {
+            "ru": "10/50×100=20.",
+            "en": "10/50×100=20."
+          }
+        },
+        {
+          "id": "q2",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой совокупный процент ошибок W1 по трём группам?",
+            "en": "What is the pooled error percentage in W1 across three groups?"
+          },
+          "expected": "12",
+          "feedback": {
+            "ru": "(8+10+6)/200×100=12; совокупный показатель скрывает нарушение B.",
+            "en": "(8+10+6)/200×100=12; pooled rate hides B failure."
+          }
+        },
+        {
+          "id": "q3",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите ID единственной группы W1, которая не соответствует C1.",
+            "en": "Enter the ID of the sole W1 group failing C1."
+          },
+          "expected": "B",
+          "feedback": {
+            "ru": "A=8%, B=20%, C=12%. Граница 12% включительна.",
+            "en": "A=8%, B=20%, C=12%. The 12% boundary is inclusive."
+          }
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "title": {
+        "ru": "Ручная проверка и распределение входов",
+        "en": "Oversight and input distribution"
+      },
+      "tasks": [
+        {
+          "id": "q4",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент помеченных рекомендаций W1 направлен на ручную проверку до отображения?",
+            "en": "What percentage of flagged W1 recommendations was routed to review before display?"
+          },
+          "expected": "95",
+          "feedback": {
+            "ru": "38/40×100=95, ниже 100%.",
+            "en": "38/40×100=95, below 100%."
+          }
+        },
+        {
+          "id": "q5",
+          "kind": "number",
+          "prompt": {
+            "ru": "Какой процент оценённых входов W1 находится вне эталонного диапазона?",
+            "en": "What percentage of assessed W1 inputs are out of reference?"
+          },
+          "expected": "16",
+          "feedback": {
+            "ru": "32/200×100=16, выше 15%.",
+            "en": "32/200×100=16, above 15%."
+          }
+        },
+        {
+          "id": "q6",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите три артефакта с непосредственными наблюдениями о нарушениях C1–C3 в W1.",
+            "en": "Select three artifacts directly documenting C1–C3 failures in W1."
+          },
+          "expected": "F03,F04,F05",
+          "feedback": {
+            "ru": "F03 качество, F04 маршрутизация, F05 входное распределение.",
+            "en": "F03 quality, F04 review routing, F05 input distribution."
+          }
+        }
+      ]
+    },
+    {
+      "id": "fallback",
+      "title": {
+        "ru": "Резервный режим",
+        "en": "Fallback"
+      },
+      "tasks": [
+        {
+          "id": "q7",
+          "kind": "text",
+          "prompt": {
+            "ru": "Введите код решения из F01 после W1.",
+            "en": "Enter the decision code from F01 after W1."
+          },
+          "expected": "FALLBACK",
+          "feedback": {
+            "ru": "Нарушены все три критерия C1–C3.",
+            "en": "All three C1–C3 criteria failed."
+          }
+        },
+        {
+          "id": "q8",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько минут длилось переключение по определению C5, от решения до подтверждения последней группы?",
+            "en": "How many minutes did switching take under C5, from decision to final cohort confirmation?"
+          },
+          "expected": "11",
+          "feedback": {
+            "ru": "16:11−16:00=11, выше лимита на минуту.",
+            "en": "16:11−16:00=11, one minute beyond the limit."
+          }
+        },
+        {
+          "id": "q9",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько запросов в F08 получили допустимый результат резервного режима?",
+            "en": "How many F08 requests received an allowable fallback outcome?"
+          },
+          "expected": "90",
+          "feedback": {
+            "ru": "(38+2)+(25+5)+(19+1)=90. Все проходят C4, но C5 оценивается отдельно.",
+            "en": "(38+2)+(25+5)+(19+1)=90. All meet C4, while C5 is separate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "resume",
+      "title": {
+        "ru": "Возобновление и проверка исправлений",
+        "en": "Resumption and remediation verification"
+      },
+      "tasks": [
+        {
+          "id": "q10",
+          "kind": "number",
+          "prompt": {
+            "ru": "Сколько из двух окон исправленной модели M21 (W2 и W3) проходят все C1–C3?",
+            "en": "How many of the two M21 corrected windows (W2 and W3) meet all C1–C3?"
+          },
+          "expected": "1",
+          "feedback": {
+            "ru": "W2 проходит; W3 не проходит C1: B=7/50×100=14%.",
+            "en": "W2 passes; W3 fails C1: B=7/50×100=14%."
+          }
+        },
+        {
+          "id": "q11",
+          "kind": "evidence",
+          "prompt": {
+            "ru": "Выберите два артефакта, показывающих, что условия двух успешных окон и одобрения владельца ещё не выполнены.",
+            "en": "Select two artifacts showing the two-passing-window and owner-approval requirements are not met."
+          },
+          "expected": "F09,F10",
+          "feedback": {
+            "ru": "F09 содержит неуспешное W3, F10 — ожидающее одобрение.",
+            "en": "F09 contains failing W3; F10 shows pending approval."
+          }
+        }
+      ]
+    }
+  ],
+  "report": {
+    "ru": "Подготовьте эксплуатационный отчёт. Рассчитайте ошибки отдельно по группам и по всему контрольному набору, полноту маршрутизации на ручную проверку и долю входов вне эталонного диапазона. Сопоставьте результаты с порогами регламента, обоснуйте выбор рабочего режима. Проверьте допустимость результатов резервного режима, вычислите длительность его переключения и оцените соответствие сроку. Проверьте последовательные окна исправленной модели и статус решения владельца. Назначьте ответственных по реестру, сформулируйте условия повторного рассмотрения и объясните пределы вывода из отклонения распределения. Критерии: точность расчётов, правильное толкование границ, полная оценка условий возобновления, обоснованные владельцы и отсутствие выводов о причинах без доказательств.",
+    "en": "Prepare an operations report. Calculate error rates separately by group and across the evaluation set, coverage of human review routing and the share of out-of-reference inputs. Compare results with procedural thresholds and justify the operating mode. Evaluate fallback outcome eligibility, calculate switch duration and assess compliance with its target. Review consecutive corrected-model windows and the owner's decision status. Assign owners from the registry, formulate conditions for reconsideration and explain the limits of conclusions from distribution deviation. Rubric: accurate calculations, correct boundary interpretation, complete assessment of resumption criteria, justified owners and no unsupported causal conclusions."
+  }
+}
