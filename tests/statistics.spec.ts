@@ -20,5 +20,16 @@ test("actual lesson completion creates history and weekly goal persists", async 
   await page.getByRole("button", {name: "Save weekly goal"}).click();
   await expect(page.getByText("Weekly goal saved")).toBeVisible();
   await page.reload();
+  await expect(page.getByLabel("Weekly goal (minutes)")).toBeEnabled({timeout:15000});
   await expect(page.getByLabel("Weekly goal (minutes)")).toHaveValue("90");
+});
+test("a verified security case contributes to independent exercise count and history",async({page})=>{
+ await page.goto('/ru/courses/security-foundations/security-assets');
+ const section=page.getByRole('region',{name:'Разбор ситуации'});
+ for(const name of ['Список записей и расписание занятий','Уточнить владельца и разрешённые действия','Доступ только по назначенной роли']) await section.getByLabel(name,{exact:true}).check();
+ await section.getByRole('button',{name:'Проверить',exact:true}).click();await expect(section.getByRole('status')).toContainText('3 / 3');
+ await page.goto('/ru/profile');
+ const stat=page.locator('.study-stats .stat-grid>div').filter({hasText:'Самостоятельных задач'});
+ await expect(stat.locator('strong')).toHaveText('1',{timeout:15000});
+ await expect(page.getByRole('link',{name:'Самостоятельная работа зачтена: Активы и границы ответственности'})).toBeVisible();
 });

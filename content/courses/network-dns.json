@@ -1,0 +1,1109 @@
+{
+  "id": "network-dns",
+  "direction": "network",
+  "requires": [
+    "network-transport"
+  ],
+  "module": "network-dns-module",
+  "modules": [
+    {
+      "id": "network-dns-module",
+      "title": {
+        "ru": "DNS и наблюдаемость разрешения имён",
+        "en": "DNS and resolution observability"
+      },
+      "lessons": [
+        "dns-resolver",
+        "dns-ttl",
+        "dns-status",
+        "dns-observability"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "DNS и наблюдаемость разрешения имён",
+    "en": "DNS and resolution observability"
+  },
+  "track": {
+    "ru": "DNS и наблюдаемость разрешения имён",
+    "en": "DNS and resolution observability"
+  },
+  "summary": {
+    "ru": "Имена, кеш, записи и оценка зафиксированных исходов.",
+    "en": "Names, caching, records and review of prepared outcomes."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "DNS Name Resolution — Data Communication / Computer Networks",
+        "en": "DNS Name Resolution — Data Communication / Computer Networks"
+      },
+      "author": "Rolf Winter, Augsburg University of Applied Sciences",
+      "href": "https://www.youtube.com/watch?v=1y7_WuGOLLM",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "RFC 1034 — Domain Names: Concepts and Facilities",
+        "en": "RFC 1034 — Domain Names: Concepts and Facilities"
+      },
+      "author": "IETF / IAB",
+      "href": "https://www.rfc-editor.org/rfc/rfc1034",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "dns-resolver",
+      "title": {
+        "ru": "Доменные имена и разрешение",
+        "en": "Domains and resolution"
+      },
+      "summary": {
+        "ru": "Проследите, как имя учебного сервиса превращается в адрес.",
+        "en": "Trace how a fictional service name resolves to an address."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "1y7_WuGOLLM",
+          "title": {
+            "ru": "DNS Name Resolution — Data Communication / Computer Networks",
+            "en": "DNS Name Resolution — Data Communication / Computer Networks"
+          },
+          "author": "Rolf Winter, Augsburg University of Applied Sciences",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Проследите, как имя учебного сервиса превращается в адрес.",
+            "en": "Trace how a fictional service name resolves to an address."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Имя и адрес",
+            "en": "Name and address"
+          },
+          "text": {
+            "ru": "IP-адрес предназначен для доставки сетевого трафика, но человеку удобнее запоминать имена. DNS (Domain Name System) хранит записи о доменных именах. Имя service.example не является самим сервером и может ссылаться на один или несколько адресов, которые меняются при переносе службы. DNS-запись и сетевое соединение — отдельные шаги.",
+            "en": "An IP address supports network packet delivery, but people find names easier to remember. The Domain Name System (DNS) stores records for domain names. A name such as service.example is not the server itself and may refer to one or several addresses that change when the service moves. A DNS record and the subsequent network connection are distinct steps."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Иерархия и роли",
+            "en": "Hierarchy and roles"
+          },
+          "text": {
+            "ru": "Программы обычно обращаются к настроенному резолверу. Он ищет ответ последовательно в распределённой системе либо использует сохранённый результат. Авторитетный сервер отвечает за записи своей зоны. Разделение ролей помогает понять, что ответ из кеша и ответ источника могут отличаться по времени, даже если оба обслуживают корректный процесс разрешения имени.",
+            "en": "Applications normally query a configured resolver. It obtains a response through the distributed naming system or uses a retained result. Authoritative servers are responsible for records in their zone. Separating roles helps explain why a cached answer and the authoritative answer may differ in time while both follow legitimate resolution behavior."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Представление ответа",
+            "en": "Reading the answer"
+          },
+          "text": {
+            "ru": "Учебная запись A содержит IPv4-адрес, AAAA — IPv6, CNAME указывает другое доменное имя. Записи MX используются для маршрутизации почты, а не как адрес веб-приложения. При разборе результата сначала проверьте имя и тип записи. Затем отдельно установите, есть ли нужный сервис по полученному адресу и подтверждает ли TLS его идентичность.",
+            "en": "An A record contains an IPv4 address, AAAA an IPv6 address and CNAME a different domain name. MX records specify mail routing rather than a web application address. When reviewing results, first check the queried name and record type. Separately establish whether the intended service is available at that address and whether TLS confirms its identity."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Нарисуйте путь запроса: приложение, резолвер, авторитетный сервер, ответ, соединение. Составьте таблицу из четырёх типов записей A/AAAA/CNAME/MX с примером и назначением. Используйте только адреса из учебных карточек и домен example.",
+            "en": "Draw the resolution path: application, resolver, authoritative server, answer and connection. Create a four-record table A/AAAA/CNAME/MX with example and purpose. Use only the fictional records and example domain."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dns-resolver-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Учебная зона",
+              "en": "Fictional zone"
+            },
+            "content": {
+              "ru": "portal.example A 192.0.2.10; portal.example AAAA 2001:db8::10; mail.example A 192.0.2.20",
+              "en": "portal.example A 192.0.2.10; portal.example AAAA 2001:db8::10; mail.example A 192.0.2.20"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Запрос",
+              "en": "Query"
+            },
+            "content": {
+              "ru": "Клиенту нужен адрес IPv4 портала",
+              "en": "Client needs portal IPv4 address"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какой тип нужен?",
+              "en": "Which type is needed?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "MX",
+                  "en": "MX"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "AAAA",
+                  "en": "AAAA"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "A описывает IPv4.",
+              "en": "A describes IPv4."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Какой результат относится к порталу?",
+              "en": "Which result is the portal?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "192.0.2.20",
+                  "en": "192.0.2.20"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "192.0.2.10",
+                  "en": "192.0.2.10"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "2001:db8::20",
+                  "en": "2001:db8::20"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Имя и тип A совпадают.",
+              "en": "Name and A record match."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что доказывает результат DNS?",
+              "en": "What does a DNS answer establish?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Что сайт безопасен",
+                  "en": "That the website is secure"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Что TLS проверен",
+                  "en": "That TLS is verified"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Ответ по запрошенному имени, но не наличие/идентичность службы",
+                  "en": "Answer for the name, not service presence/identity"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "TLS и доступность проверяются отдельно.",
+              "en": "TLS and availability are separate checks."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что отвечает за записи зоны?",
+          "en": "What is responsible for a zone’s records?"
+        },
+        "choices": [
+          {
+            "ru": "Авторитетный сервер",
+            "en": "Authoritative server"
+          },
+          {
+            "ru": "Редактор текста",
+            "en": "Text editor"
+          },
+          {
+            "ru": "Браузерная вкладка",
+            "en": "Browser tab"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Авторитетный сервер обслуживает зону.",
+          "en": "Authoritative server serves the zone."
+        }
+      }
+    },
+    {
+      "id": "dns-ttl",
+      "title": {
+        "ru": "Кеширование и время жизни записей",
+        "en": "Caching and record lifetime"
+      },
+      "summary": {
+        "ru": "Вычислите срок действия записи при согласованном изменении адреса.",
+        "en": "Calculate cached record expiry during an authorized address change."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "dns-resolver"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "1y7_WuGOLLM",
+          "title": {
+            "ru": "DNS Name Resolution — Data Communication / Computer Networks",
+            "en": "DNS Name Resolution — Data Communication / Computer Networks"
+          },
+          "author": "Rolf Winter, Augsburg University of Applied Sciences",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Вычислите срок действия записи при согласованном изменении адреса.",
+            "en": "Calculate cached record expiry during an authorized address change."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Зачем кеш",
+            "en": "Why caching matters"
+          },
+          "text": {
+            "ru": "Для многих запросов повторное получение одного ответа из распределённой DNS-системы создаёт лишнюю работу. Резолвер может сохранить ответ на ограниченное время, указанное TTL (Time To Live). В учебной модели срок измеряется секундами от момента получения записи; после истечения срока запись требуется обновить у соответствующего источника.",
+            "en": "Repeatedly retrieving the same answer from distributed DNS creates extra work. A resolver may retain an answer for a bounded Time To Live (TTL). In our simplified model lifetime is measured in seconds from receipt; after expiry the record must be refreshed from the appropriate source."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Изменение во времени",
+            "en": "Change over time"
+          },
+          "text": {
+            "ru": "Предположим, источник сначала выдаёт адрес X, затем в момент 120 секунд переходит на Y. Клиентский кеш мог сохранить X до изменения с TTL 300 секунд. Пока срок не истёк, нормальное использование кеша не означает, что изменение было отменено. Сравнивайте время получения, исходную длительность, текущее время и версию записи на источнике.",
+            "en": "Suppose the source initially returns address X and switches to Y at second 120. A client cache may retain X from before the change with a TTL of 300 seconds. Before expiry, normal cache behavior does not mean the change was reverted. Compare receipt time, original lifetime, current time and the record version at the source."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка согласованного изменения",
+            "en": "Authorized change verification"
+          },
+          "text": {
+            "ru": "При планировании переезда службы важно учитывать сохранённые ранее ответы и доступность обоих разрешённых адресов во время перехода. Укажите ожидаемое состояние, окно проверки и ответственный источник сведений. TTL не даёт точной гарантии поведения всех клиентов: учитывайте особенности резолверов и приложений, не обещайте мгновенного распространения.",
+            "en": "A service migration should account for previously retained answers and availability at authorized addresses during transition. Define desired state, verification window and responsible evidence source. TTL does not provide an exact guarantee for every client: resolver and application behavior can vary, so avoid promising instant convergence."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Рассчитайте момент первоначального истечения для трёх отдельных кешей: получение 0/TTL 60; получение 40/TTL 300; получение 100/TTL 120. Источник выдаёт X до t=80, затем Y. Для каждого кеша рассмотрите только запросы не раньше его первого получения из списка t=30, 100, 220, 340. На каждом запросе в момент срока или после него получите новую запись с тем же TTL. Запишите адрес, источник (кеш или обновление) и новый момент истечения; укажите, какие сведения необходимы для проверки реального перехода.",
+            "en": "Calculate the initial expiry for three independent caches: receipt 0/TTL 60; receipt 40/TTL 300; receipt 100/TTL 120. The source returns X before t=80 and Y from t=80. For each cache consider only queries at or after its initial receipt from t=30, 100, 220, 340. At each query at or after expiry, fetch a new record with the same TTL. Record address, origin (cache or refresh) and new expiry; explain what evidence a real transition requires."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dns-ttl-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Запись",
+              "en": "Record"
+            },
+            "content": {
+              "ru": "t=20: адрес X, TTL=300; источник переходит на Y при t=120",
+              "en": "t=20: address X, TTL=300; source changes to Y at t=120"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Запросы",
+              "en": "Queries"
+            },
+            "content": {
+              "ru": "t=100, t=200, t=320",
+              "en": "t=100, t=200, t=320"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Когда истекает запись?",
+              "en": "When does the cached record expire?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "320",
+                  "en": "320"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "300",
+                  "en": "300"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "120",
+                  "en": "120"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "20+300=320.",
+              "en": "20+300=320."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Какой адрес возможен при t=200 в модели?",
+              "en": "Which address may appear at t=200 in the model?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Y обязательно",
+                  "en": "Definitely Y"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "X из действительного кеша",
+                  "en": "X from valid cache"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Ни один",
+                  "en": "None"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "200 меньше 320, кеш ещё действует.",
+              "en": "200 < 320, cache remains valid."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что сделать при t=320?",
+              "en": "What occurs at t=320?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Хранить X без срока",
+                  "en": "Keep X indefinitely"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Считать инцидентом",
+                  "en": "Declare incident"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Обновить ответ в модели",
+                  "en": "Refresh in the model"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Достигнут предел TTL.",
+              "en": "TTL boundary reached."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Означает ли устаревающий действительный кеш нарушение?",
+          "en": "Is valid older cache evidence of a violation?"
+        },
+        "choices": [
+          {
+            "ru": "Не обязательно; в модели это нормальное поведение до истечения TTL",
+            "en": "Not necessarily; expected in the model until expiry"
+          },
+          {
+            "ru": "Всегда да",
+            "en": "Always"
+          },
+          {
+            "ru": "Проверка невозможна",
+            "en": "Cannot evaluate"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Время и источник дают контекст.",
+          "en": "Time and source provide context."
+        }
+      },
+      "interactive": "dns-cache"
+    },
+    {
+      "id": "dns-status",
+      "title": {
+        "ru": "Коды результата и диагностические записи",
+        "en": "Response codes and diagnostic records"
+      },
+      "summary": {
+        "ru": "Разберите подготовленные DNS-записи и отделите отсутствие имени от ошибки разрешения.",
+        "en": "Distinguish missing names from resolution failure in prepared records."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "dns-ttl"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "1y7_WuGOLLM",
+          "title": {
+            "ru": "DNS Name Resolution — Data Communication / Computer Networks",
+            "en": "DNS Name Resolution — Data Communication / Computer Networks"
+          },
+          "author": "Rolf Winter, Augsburg University of Applied Sciences",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Разберите подготовленные DNS-записи и отделите отсутствие имени от ошибки разрешения.",
+            "en": "Distinguish missing names from resolution failure in prepared records."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Разные исходы",
+            "en": "Different outcomes"
+          },
+          "text": {
+            "ru": "При запросе имя может успешно разрешиться, не существовать или не получить ответа вследствие ошибки сервиса. NOERROR — код успешного выполнения запроса, но ответ может не содержать запись нужного типа. NXDOMAIN сообщает об отсутствии имени в ответе DNS; SERVFAIL обозначает невозможность успешно завершить обработку. Тайм-аут отличается от этих кодов: ответ не получен в установленное время.",
+            "en": "Name queries may resolve successfully, refer to a nonexistent name, or fail because a service cannot complete resolution. NOERROR means successful handling, although an answer might not contain the requested record type. NXDOMAIN indicates nonexistence of the name in the DNS response; SERVFAIL indicates processing failure. Timeout differs because no answer arrived in the specified time."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Контекст записи",
+            "en": "Record context"
+          },
+          "text": {
+            "ru": "Полезные поля: время UTC, имя, тип, код, число ответов, источник события и длительность. Для задачи диагностики сравните одинаковые имена и типы в близком временном интервале. Не смешивайте ошибку DNS с ошибкой подключения после успешного разрешения. Учитывайте, что один журнал может отражать только часть клиентских запросов.",
+            "en": "Useful fields include UTC time, name, type, code, answer count, event source and elapsed time. During diagnosis compare identical names and types over nearby intervals. Do not conflate DNS failure with connection failure after successful resolution. A particular log may represent only some client requests."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Доказательство и дальнейший вопрос",
+            "en": "Evidence and follow-up"
+          },
+          "text": {
+            "ru": "Один SERVFAIL показывает конкретный неудачный результат, а не обязательно инцидент или причину. Сравните другие зафиксированные результаты и сведения о плановых изменениях. При повторяющихся ошибках назначьте ответственного за проверку службы разрешения и запросите доступное подтверждение состояния. Сохраните идентификаторы и время; вывод о причинах формулируйте после появления доказательств.",
+            "en": "One SERVFAIL establishes an unsuccessful result, not necessarily an incident or its root cause. Compare other recorded outcomes and scheduled changes. If failures repeat, assign a resolution-service owner and request available status evidence. Retain identifiers and timestamps; establish causes only when support exists."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Сделайте таблицу E1–E4 с временем, именем, фактом о DNS, фактом о подключении и неизвестной причиной. Выделите два вопроса ответственному за резолвер и два вопроса ответственному за веб-сервис. Не объявляйте причину подтверждённой без доказательств.",
+            "en": "Create an E1–E4 table with time, name, DNS fact, connection fact and unknown cause. Draft two questions for the resolver owner and two for the web service owner. Do not classify a cause as verified without evidence."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dns-status-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Логи",
+              "en": "Logs"
+            },
+            "content": {
+              "ru": "E1 10:00 portal.example A NOERROR 1; E2 10:01 catalog.example A NXDOMAIN 0; E3 10:02 portal.example A SERVFAIL 0",
+              "en": "E1 10:00 portal.example A NOERROR 1; E2 10:01 catalog.example A NXDOMAIN 0; E3 10:02 portal.example A SERVFAIL 0"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Сервис",
+              "en": "Service"
+            },
+            "content": {
+              "ru": "E4 10:03 portal.example A NOERROR 1, затем HTTP-соединение недоступно",
+              "en": "E4 10:03 portal.example A NOERROR 1, then HTTP connection unavailable"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какой код обозначает отсутствие имени?",
+              "en": "Which code indicates name nonexistence?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "NXDOMAIN",
+                  "en": "NXDOMAIN"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "SERVFAIL",
+                  "en": "SERVFAIL"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "NOERROR",
+                  "en": "NOERROR"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "NXDOMAIN — результат об отсутствии имени.",
+              "en": "NXDOMAIN indicates name nonexistence."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Как классифицировать E3?",
+              "en": "How classify E3?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Успех",
+                  "en": "Success"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Ошибка разрешения, причина неизвестна",
+                  "en": "Resolution failure, cause unknown"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Подтверждённая атака",
+                  "en": "Confirmed attack"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Факт обработки отделён от причины.",
+              "en": "Processing outcome is separate from cause."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что означает E4?",
+              "en": "What is E4?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Имя не разрешилось",
+                  "en": "Name failed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Сайт точно защищён",
+                  "en": "Site definitely secure"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Имя разрешено, отдельно ошибка подключения",
+                  "en": "Name resolved; connection failed separately"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "В журналах зафиксированы два разных этапа.",
+              "en": "Logs show two distinct stages."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Всегда ли NOERROR содержит A-запись?",
+          "en": "Does NOERROR always contain an A answer?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, ответ может не содержать нужный тип",
+            "en": "No, requested type may be absent"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Код и количество записей анализируются отдельно.",
+          "en": "Status code and record count must be evaluated separately."
+        }
+      }
+    },
+    {
+      "id": "dns-observability",
+      "title": {
+        "ru": "Защитные требования DNS и наблюдаемость",
+        "en": "DNS defensive requirements and observability"
+      },
+      "summary": {
+        "ru": "Сопоставьте источники записи, разрешения и показатели доступности.",
+        "en": "Reconcile record sources, authorization and availability indicators."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "dns-status"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "1y7_WuGOLLM",
+          "title": {
+            "ru": "DNS Name Resolution — Data Communication / Computer Networks",
+            "en": "DNS Name Resolution — Data Communication / Computer Networks"
+          },
+          "author": "Rolf Winter, Augsburg University of Applied Sciences",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сопоставьте источники записи, разрешения и показатели доступности.",
+            "en": "Reconcile record sources, authorization and availability indicators."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Ответственность за записи",
+            "en": "Record ownership"
+          },
+          "text": {
+            "ru": "DNS-записи сервиса относятся к инфраструктуре, поэтому назначьте владельца зон и ограничьте права изменений. Управляйте изменениями через согласованные версии и фиксируйте источник, время и результат. Для разрешённых настроек ведите эталон: имя, тип, ожидаемое значение и область. Если используется несколько служб, определяйте полномочия отдельно.",
+            "en": "DNS records belong to infrastructure, so assign zone owners and restrict record changes. Manage changes through approved versions and capture source, time and outcome. Maintain an approved baseline of name, type, expected value and scope. Where multiple services exist, establish authority separately."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка целостности ответа",
+            "en": "Response integrity"
+          },
+          "text": {
+            "ru": "DNSSEC добавляет механизм проверки подлинности происхождения DNS-данных и их целостности при установленной цепочке доверия; он не скрывает запросы и не заменяет TLS приложения. Шифрование транспортного обмена с резолвером решает другую задачу. Для проекта фиксируйте, какие свойства необходимы и какие подтверждаются конкретной проверкой.",
+            "en": "DNSSEC adds origin authentication and integrity verification for DNS data under a configured chain of trust; it does not conceal queries or replace application TLS. Encryption of transport to a resolver serves a different purpose. For a project, document required properties and which are supported by a particular verification."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Наблюдение и решение",
+            "en": "Observation and decision"
+          },
+          "text": {
+            "ru": "При несовпадении ожидаемой записи и наблюдаемой сначала проверьте время, версию, актуальность кеша и подтверждение изменения владельцем. Зафиксируйте факты для дальнейшего расследования. В штатном процессе отслеживайте долю неудачных разрешений, длительность и незапланированные изменения, разделяя по имени и источнику. Эталон следует обновлять только при согласованной смене конфигурации.",
+            "en": "When a record differs from the approved baseline, first review time, version, cache validity and owner approval. Retain facts for investigation. During normal operations track unsuccessful resolution rate, latency and unplanned changes, grouped by name and source. Update the baseline only following authorized configuration changes."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте отчёт о наблюдении S2: эталон, факт, неизвестные данные, запрос владельцу зоны, учёт TTL и ожидаемая сверка. Рассчитайте долю ошибок с знаменателем, добавьте метрику времени ответа. Опишите три защитных требования: права изменения, соответствие эталону, подтверждённое состояние разрешения.",
+            "en": "Prepare a report for S2 with baseline, fact, unknowns, zone-owner question, TTL context and expected recheck. Calculate failure rate with denominator and add a response-time metric. Specify three protective requirements: change authorization, baseline conformance and verified resolution status."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dns-observability-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Эталон",
+              "en": "Baseline"
+            },
+            "content": {
+              "ru": "portal.example A 192.0.2.10 v7, утверждён owner-01",
+              "en": "portal.example A 192.0.2.10 v7, approved by owner-01"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Наблюдение",
+              "en": "Observation"
+            },
+            "content": {
+              "ru": "S1 10:00 192.0.2.10; S2 10:05 192.0.2.11, состояние согласования v8 неизвестно; всего 20 запросов, 2 ошибки",
+              "en": "S1 10:00 192.0.2.10; S2 10:05 192.0.2.11, v8 approval unknown; 20 queries, 2 errors"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что подтверждено по S2?",
+              "en": "What is established for S2?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отличие от эталона v7",
+                  "en": "Difference from v7 baseline"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Доказанная атака",
+                  "en": "Proven attack"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Эталон гарантированно изменился",
+                  "en": "Baseline definitely updated"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Требуются сведения о версии и согласовании.",
+              "en": "Version and approval evidence remains needed."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Доля ошибок?",
+              "en": "Failure rate?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "20%",
+                  "en": "20%"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "10%",
+                  "en": "10%"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "2%",
+                  "en": "2%"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "2/20 = 0,1.",
+              "en": "2/20 = 0.1."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какое свойство относится к DNSSEC?",
+              "en": "DNSSEC property?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Шифрование всего трафика",
+                  "en": "Encrypt all traffic"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Проверка пароля пользователя",
+                  "en": "User password validation"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Проверка происхождения и целостности DNS-данных",
+                  "en": "DNS data origin authentication and integrity"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Это отличается от конфиденциальности транспорта.",
+              "en": "Different from transport confidentiality."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Заменяет ли DNSSEC TLS приложения?",
+          "en": "Does DNSSEC replace application TLS?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "DNS и приложение имеют разные защитные свойства.",
+          "en": "DNS and application protections differ."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "network-dns-project",
+    "title": {
+      "ru": "Вымышленный переход DNS v7 → v8",
+      "en": "Fictional DNS migration v7 → v8"
+    },
+    "summary": {
+      "ru": "Подготовьте карту разрешения и план проверки согласованного изменения.",
+      "en": "Prepare a resolution map and authorized-change verification plan."
+    },
+    "steps": [
+      {
+        "ru": "Постройте схему разрешения.",
+        "en": "Map resolution."
+      },
+      {
+        "ru": "Рассчитайте кеш и время перехода.",
+        "en": "Calculate caching and transition timing."
+      },
+      {
+        "ru": "Разберите E1–E4.",
+        "en": "Review E1–E4."
+      },
+      {
+        "ru": "Оформите наблюдение S2 и критерии проверки.",
+        "en": "Document S2 and verification criteria."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Фиксированная учебная зона example, адреса 192.0.2.0/24 и 2001:db8::/32, времена и логи.",
+        "en": "Fixed example zone, documentation addresses 192.0.2.0/24 and 2001:db8::/32, times and logs."
+      },
+      "deliverables": {
+        "ru": "Схема, расчёты TTL, журнал разборов и требования защиты.",
+        "en": "Diagram, TTL computations, evidence review and defensive requirements."
+      },
+      "criteria": {
+        "ru": "Имя и тип не смешаны; тайм-аут и коды различаются; расчёт TTL корректен; факт отделён от гипотезы.",
+        "en": "Name and type distinguished; timeout and response codes distinguished; TTL accurate; facts separated from hypotheses."
+      },
+      "lessons": [
+        "dns-resolver",
+        "dns-ttl",
+        "dns-status",
+        "dns-observability"
+      ]
+    }
+  }
+}

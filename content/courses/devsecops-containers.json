@@ -1,0 +1,1111 @@
+{
+  "id": "devsecops-containers",
+  "direction": "devsecops",
+  "requires": [
+    "devsecops-supply-chain",
+    "linux-foundations",
+    "network-routing"
+  ],
+  "module": "devsecops-containers-module",
+  "modules": [
+    {
+      "id": "devsecops-containers-module",
+      "title": {
+        "ru": "Контейнеры и защитные политики",
+        "en": "Containers and protective policies"
+      },
+      "lessons": [
+        "container-image-runtime",
+        "container-storage-network",
+        "container-policy",
+        "container-release-check"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Контейнеры и защитные политики",
+    "en": "Containers and protective policies"
+  },
+  "track": {
+    "ru": "Контейнеры и защитные политики",
+    "en": "Containers and protective policies"
+  },
+  "summary": {
+    "ru": "Артефакт, запуск, тома, сеть, лимиты и проверяемый выпуск.",
+    "en": "Artifact, runtime, volumes, network, bounds and verifiable release."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "CNCF — Securing Kubernetes: Best practices and effective strategies",
+        "en": "CNCF — Securing Kubernetes: Best practices and effective strategies"
+      },
+      "author": "Cloud Native Computing Foundation",
+      "href": "https://www.youtube.com/watch?v=b4xNAlVsdxg",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "Kubernetes Pod Security Standards",
+        "en": "Kubernetes Pod Security Standards"
+      },
+      "author": "Kubernetes project",
+      "href": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "container-image-runtime",
+      "title": {
+        "ru": "Образ, процесс и граница контейнера",
+        "en": "Image, process and container boundary"
+      },
+      "summary": {
+        "ru": "Отделите сборку образа от конфигурации запущенного процесса; определите минимальные полномочия.",
+        "en": "Separate image assembly from running process configuration and identify least privilege."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "b4xNAlVsdxg",
+          "title": {
+            "ru": "CNCF — Securing Kubernetes: Best practices and effective strategies",
+            "en": "CNCF — Securing Kubernetes: Best practices and effective strategies"
+          },
+          "author": "Cloud Native Computing Foundation",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=b4xNAlVsdxg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Отделите сборку образа от конфигурации запущенного процесса; определите минимальные полномочия.",
+            "en": "Separate image assembly from running process configuration and identify least privilege."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Образ и контейнер",
+            "en": "Image and container"
+          },
+          "text": {
+            "ru": "Образ — подготовленный артефакт приложения и его окружения. Контейнер — экземпляр, запускаемый из образа с конкретной конфигурацией, сетью, томами и ограничениями. Два контейнера одного образа могут работать с разными полномочиями. Поэтому инвентарь образа, идентичность артефакта и фактическую конфигурацию запуска проверяют раздельно.",
+            "en": "An image is a prepared artifact containing an application and its runtime environment. A container is an instance started from an image with specific configuration, networking, volumes and constraints. Two containers based on the same image may run with different authority. Image composition, artifact identity and runtime configuration therefore need separate verification."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Изоляция и полномочия",
+            "en": "Isolation and authority"
+          },
+          "text": {
+            "ru": "Контейнеры обычно используют ядро хостовой ОС совместно, а технологии изоляции ограничивают видимость и доступ процессов. Это не абсолютная граница безопасности. Запускайте приложение с отдельной непривилегированной идентичностью, ограничивайте доступ к ресурсам и системным операциям в соответствии с задачей. Для высокочувствительных компонентов определите требования к дополнительной изоляции.",
+            "en": "Containers commonly share the host OS kernel while isolation mechanisms constrain processes and their view of resources. This is not an absolute security boundary. Run applications with dedicated unprivileged identity and constrain access to resources and system operations according to need. For highly sensitive components, specify stronger isolation requirements."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Область изменения",
+            "en": "Change scope"
+          },
+          "text": {
+            "ru": "При обновлении образа сверяйте источник и точную версию, проверяйте совместимость с настройками запуска, а не только успешную сборку. Изменение параметра изоляции может повлиять на приложение, поэтому сформулируйте положительные и отрицательные проверки заранее. Укажите, что будет считаться допустимой работой, какие права недопустимы и как подтвердить состояние.",
+            "en": "When updating an image, reconcile its origin and exact version and check compatibility with runtime settings rather than just a successful build. Changing isolation parameters can affect the application; specify positive and negative checks in advance. Define legitimate work, forbidden access and how to verify state."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте две таблицы: образ (идентификатор, состав, источник, результат проверки) и запуск (пользователь, доступные данные, сеть, лимиты, доказательство). Сравните A–C. Напишите четыре условия для нормальной работы и четыре ограничения; укажите тест для каждого.",
+            "en": "Create two tables: image (identity, composition, origin, review result) and runtime (user, accessible data, network, limits, evidence). Compare A–C. Write four intended behavior and four restrictive requirements, each with a corresponding check."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "container-image-runtime-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "portal-web читает собственные статические файлы и передаёт запросы API; административный доступ к хосту не нужен",
+              "en": "portal-web reads its own static content and forwards API requests; no host admin requirement"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Карточки запуска",
+              "en": "Launch records"
+            },
+            "content": {
+              "ru": "A: образ P42, service user, ограниченный доступ; B: тот же P42, административные полномочия; C: P43, состав не проверен",
+              "en": "A: image P42, service user, restricted access; B: same P42, administrative privileges; C: P43, composition unverified"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какой запуск соответствует указанным полномочиям?",
+              "en": "Which launch matches required privileges?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "C без проверки",
+                  "en": "C without review"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "У A права соответствуют назначению.",
+              "en": "A grants function-appropriate authority."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Почему B отличается от A?",
+              "en": "Why is B different from A?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Из-за цвета",
+                  "en": "Color"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Конфигурация запуска изменила полномочия",
+                  "en": "Runtime configuration changed authority"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Образы точно разные",
+                  "en": "Images necessarily differ"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Образ тот же; режим запуска отличается.",
+              "en": "Same image, different runtime configuration."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что нужно по C?",
+              "en": "What is needed for C?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Доверять имени",
+                  "en": "Trust name"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Повысить права",
+                  "en": "Elevate authority"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Сверить новый артефакт и обязательные проверки",
+                  "en": "Verify new artifact and required controls"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Состав P43 неизвестен.",
+              "en": "P43 composition is unknown."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Одинаковый образ гарантирует одинаковые права запущенных экземпляров?",
+          "en": "Does the same image guarantee identical runtime authority?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Права задаёт также конфигурация запуска.",
+          "en": "Runtime configuration also establishes authority."
+        }
+      }
+    },
+    {
+      "id": "container-storage-network",
+      "title": {
+        "ru": "Тома, сеть и ограничения ресурсов",
+        "en": "Volumes, network and resource limits"
+      },
+      "summary": {
+        "ru": "Сопоставьте назначение службы с необходимыми ресурсами.",
+        "en": "Relate the service function to required resources."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "container-image-runtime"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "b4xNAlVsdxg",
+          "title": {
+            "ru": "CNCF — Securing Kubernetes: Best practices and effective strategies",
+            "en": "CNCF — Securing Kubernetes: Best practices and effective strategies"
+          },
+          "author": "Cloud Native Computing Foundation",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=b4xNAlVsdxg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сопоставьте назначение службы с необходимыми ресурсами.",
+            "en": "Relate the service function to required resources."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Файловая область",
+            "en": "File boundaries"
+          },
+          "text": {
+            "ru": "Приложению доступны файлы образа и подключённые volumes. Доступ на запись требуется лишь там, где служба сохраняет необходимые результаты. Для неизменяемых ресурсов используйте режим чтения согласно назначению. Не подключайте широкие каталоги хоста по удобству: это увеличивает объём доступных данных и последствия ошибок. Описывайте каждый том с владельцем и целью.",
+            "en": "Applications can access image files and mounted volumes. Write access is needed only where necessary results are stored. Use read-only access for immutable resources as appropriate. Avoid mounting broad host directories for convenience, because that expands accessible data and error impact. Document the purpose and owner of each volume."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сетевой контур",
+            "en": "Network boundaries"
+          },
+          "text": {
+            "ru": "Службе обычно нужны несколько определённых потоков, например вход от прокси и обращение к базе по назначенной операции. Политика сети ограничивает сообщения по направлению и назначению согласно архитектуре. Сетевое разрешение не заменяет авторизацию API. Проверьте штатные связи и запрет лишних потоков, сопоставляя результаты с согласованной схемой.",
+            "en": "A service typically needs a few specific flows, such as ingress from a proxy and connections to a database for intended work. Network policy constrains interactions by direction and destination according to architecture. Network access does not replace API authorization. Verify intended connections and denied unnecessary flows against approved design."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Ресурсные лимиты",
+            "en": "Resource bounds"
+          },
+          "text": {
+            "ru": "Ограничения процессора, памяти и хранения уменьшают влияние несоответствующего поведения на соседние компоненты. Лимиты должны отражать реальную потребность приложения и измерения допустимой нагрузки. Слишком маленький предел может вызывать отказ нормальной работы, а слишком большой не достигает цели изоляции. Установите метрики и проверку штатного режима после изменений.",
+            "en": "CPU, memory and storage bounds reduce the effect of unexpected behavior on neighboring components. Limits should reflect application requirements and measurements of legitimate work. Too little capacity can disrupt normal use; an excessive bound may not achieve isolation goals. Establish monitoring and verify ordinary operation after changes."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте конфигурационную матрицу для web: том, операции, поток, направление, ресурсный предел, основание. Для каждого ограничения добавьте штатный тест и тест недопустимого состояния на предоставленной модели. Сформулируйте метрики, при которых нужен пересмотр лимита.",
+            "en": "Build a web configuration matrix: volume, operations, flow, direction, resource bound and rationale. For each restriction add a legitimate check and an invalid-state check on the supplied model. Specify metrics that warrant reviewing limits."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "container-storage-network-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Потребности",
+              "en": "Workload needs"
+            },
+            "content": {
+              "ru": "web читает config и assets; пишет только temp; вход proxy; выход API; рекомендовано 256 MiB",
+              "en": "web reads config and assets; writes only temp; ingress proxy; egress API; recommended 256 MiB"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Снимок",
+              "en": "Snapshot"
+            },
+            "content": {
+              "ru": "config read-write; temp read-write; сеть any; память без установленного лимита",
+              "en": "config read-write; temp read-write; network any; memory limit unspecified"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как изменить config?",
+              "en": "What change for config?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Только чтение",
+                  "en": "Read-only"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Удалить без проверки",
+                  "en": "Delete unreviewed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Оставить запись всем",
+                  "en": "Write for all"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Функции записи config нет в требованиях.",
+              "en": "Config writes are not required."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Какие потоки оставить?",
+              "en": "Which flows should remain?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Все",
+                  "en": "All"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "proxy→web и web→API",
+                  "en": "proxy→web and web→API"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Никаких",
+                  "en": "None"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Штатные соединения сохраняются.",
+              "en": "Intended connections remain."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что означает неизвестный лимит?",
+              "en": "What does unspecified limit mean?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отличная изоляция",
+                  "en": "Excellent isolation"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Лимит 256 подтверждён",
+                  "en": "256 limit verified"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Предел ещё не установлен или не проверен",
+                  "en": "Bound not established or unverified"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Отсутствие доказательства не подтверждает защиту.",
+              "en": "Missing evidence cannot prove protection."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какая задача у ресурсного ограничения?",
+          "en": "What is a resource bound for?"
+        },
+        "choices": [
+          {
+            "ru": "Ограничивать влияние потребления на соседние службы",
+            "en": "Constrain consumption impact on neighboring services"
+          },
+          {
+            "ru": "Разрешать все файлы",
+            "en": "Allow all files"
+          },
+          {
+            "ru": "Заменять проверку пользователя",
+            "en": "Replace identity checks"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Лимиты относятся к доступности и изоляции ресурсов.",
+          "en": "Bounds concern availability and resource isolation."
+        }
+      }
+    },
+    {
+      "id": "container-policy",
+      "title": {
+        "ru": "Контроль защитной конфигурации",
+        "en": "Workload protective configuration review"
+      },
+      "summary": {
+        "ru": "Проверьте требования к непривилегированному запуску и ограничениям конфигурации.",
+        "en": "Review unprivileged execution and configuration restrictions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "container-storage-network"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "b4xNAlVsdxg",
+          "title": {
+            "ru": "CNCF — Securing Kubernetes: Best practices and effective strategies",
+            "en": "CNCF — Securing Kubernetes: Best practices and effective strategies"
+          },
+          "author": "Cloud Native Computing Foundation",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=b4xNAlVsdxg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Проверьте требования к непривилегированному запуску и ограничениям конфигурации.",
+            "en": "Review unprivileged execution and configuration restrictions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Политика запуска",
+            "en": "Runtime policy"
+          },
+          "text": {
+            "ru": "В оркестраторе декларация описывает желаемые свойства запуска, а механизм допуска проверяет их перед применением. В Kubernetes Pod Security Standards описаны профили разной строгости; для обычных приложений необходима отдельная оценка подходящего профиля и дополнительных локальных правил. Исторические механизмы из старых лекций не следует переносить без проверки актуальной документации.",
+            "en": "An orchestrator declaration specifies desired execution properties, and an admission mechanism checks them before application. Kubernetes Pod Security Standards define profiles of different strictness; ordinary application workloads need evaluation of the suitable profile and extra local rules. Historical mechanisms in old lectures should be compared with current documentation."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Явные ограничения",
+            "en": "Explicit restrictions"
+          },
+          "text": {
+            "ru": "Пусть учебный портал требует непривилегированный запуск, отсутствие дополнительных административных полномочий, ограниченный доступ к файловой системе и установленный предел ресурсов. Эти требования независимы: одно выполненное условие не доказывает другое. Проверка должна учитывать все компоненты рабочей нагрузки, а не только первый найденный процесс.",
+            "en": "Suppose the fictional portal requires nonprivileged execution, no added administrative authority, bounded filesystem access and defined resource limits. These are independent requirements, so satisfying one does not establish the others. Review all workload components rather than only the first process."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Допуск и исключения",
+            "en": "Admission and exceptions"
+          },
+          "text": {
+            "ru": "Если обязательное поле отсутствует либо значение нарушает правило, сохраните конкретную причину отказа. Исправьте декларацию в отдельном изменении и проверьте, что приложение продолжает выполнять штатные действия. Исключение возможно только через утверждённый процесс с областью, владельцем, сроком и доказательствами. Отсутствующее правило не объявляйте успешной проверкой.",
+            "en": "When a mandatory attribute is missing or violates policy, record the precise rejection reason. Correct the declaration in a separate change and verify that legitimate behavior remains. Exceptions require an authorized process with scope, owner, expiry and evidence. Do not treat a missing rule as a successful check."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте таблицу W1–W3 с четырьмя статусами pass/fail/unknown и итоговым решением. Напишите версию исправленной политики W2 и запрос доказательства W3. Проверьте, что изменение не препятствует необходимой работе портала.",
+            "en": "Prepare a W1–W3 table with four pass/fail/unknown field statuses and final decision. Write a corrected W2 policy and an evidence request for W3. Verify the change preserves the portal’s intended function."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "container-policy-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Политика P4",
+              "en": "Policy P4"
+            },
+            "content": {
+              "ru": "nonroot=true; additional privileges=none; root filesystem read-only; memory limit set",
+              "en": "nonroot=true; additional privileges=none; root filesystem read-only; memory limit set"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Конфигурация",
+              "en": "Configuration"
+            },
+            "content": {
+              "ru": "W1: user service, privilege none, fs read-only, memory 256; W2: user service, privilege elevated, fs read-only, memory 256; W3: user service, privilege none, fs read-only, memory unknown",
+              "en": "W1: user service, privilege none, fs read-only, memory 256; W2: user service, privilege elevated, fs read-only, memory 256; W3: user service, privilege none, fs read-only, memory unknown"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какую запись можно допустить по P4?",
+              "en": "Which record meets P4?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "W1",
+                  "en": "W1"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "W2",
+                  "en": "W2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "W3",
+                  "en": "W3"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "У W1 все четыре обязательных свойства подтверждены.",
+              "en": "W1 has all four required properties confirmed."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Причина отказа W2?",
+              "en": "W2 rejection reason?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет имени",
+                  "en": "Missing name"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Дополнительные полномочия",
+                  "en": "Additional authority"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Лимит слишком известен",
+                  "en": "Limit known"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Нарушено отдельное защитное свойство.",
+              "en": "A distinct protective property fails."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Статус W3?",
+              "en": "W3 status?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Допущено",
+                  "en": "Allowed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Лимит проверен",
+                  "en": "Limit verified"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удержать: неизвестное обязательное условие",
+                  "en": "Hold: mandatory unknown"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Неизвестное не равно успеху.",
+              "en": "Unknown is not pass."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Сколько обязательных условий можно игнорировать для выпуска P4?",
+          "en": "How many mandatory P4 conditions may be ignored?"
+        },
+        "choices": [
+          {
+            "ru": "Ни одного",
+            "en": "None"
+          },
+          {
+            "ru": "Одно",
+            "en": "One"
+          },
+          {
+            "ru": "Все",
+            "en": "All"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Допуск требует каждого условия.",
+          "en": "Admission requires every condition."
+        }
+      },
+      "interactive": "container-policy"
+    },
+    {
+      "id": "container-release-check",
+      "title": {
+        "ru": "Выпуск и наблюдение workload",
+        "en": "Workload rollout and observation"
+      },
+      "summary": {
+        "ru": "Подготовьте решение о выпуске, проверку штатной работы и восстановление.",
+        "en": "Prepare a rollout decision, legitimate behavior review and recovery."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "container-policy"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "b4xNAlVsdxg",
+          "title": {
+            "ru": "CNCF — Securing Kubernetes: Best practices and effective strategies",
+            "en": "CNCF — Securing Kubernetes: Best practices and effective strategies"
+          },
+          "author": "Cloud Native Computing Foundation",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=b4xNAlVsdxg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Подготовьте решение о выпуске, проверку штатной работы и восстановление.",
+            "en": "Prepare a rollout decision, legitimate behavior review and recovery."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Связь результата и версии",
+            "en": "Binding outcome to version"
+          },
+          "text": {
+            "ru": "При переносе workload в эксплуатацию нужно сверить проверенный образ и точную декларацию запуска. Запись о прохождении политики привязывают к версии конфигурации. Если образ совпадает, но изменились полномочия или сеть, прежний результат не подтверждает новую конфигурацию. Аналогично проверенный шаблон не доказывает, что именно он используется.",
+            "en": "On rollout, reconcile the reviewed image and exact execution declaration. A policy result must be linked to configuration version. When image identity remains unchanged but permissions or network change, prior evidence does not validate the new configuration. A reviewed template likewise does not establish actual running state."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка в эксплуатации",
+            "en": "Operational verification"
+          },
+          "text": {
+            "ru": "Сверьте статус процесса, необходимые связи и потребление ресурсов при обычной работе. Используйте заранее установленные пороги, а не произвольные оценки после события. Сохраняйте идентификаторы версии, время и результат; проверяйте наличие обязательной телеметрии. При отклонении известите владельца и выполните согласованную процедуру.",
+            "en": "Check process status, necessary connections and resource usage during normal operation. Use predefined thresholds rather than ratings invented after observing an event. Retain version identity, timestamp and outcome; verify required telemetry is present. On deviation, notify the owner and follow the approved procedure."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Откат и изменение",
+            "en": "Rollback and change"
+          },
+          "text": {
+            "ru": "План восстановления должен указывать проверенную предыдущую версию, условия совместимости данных и разрешённый переход. Откат не должен незаметно возвращать нарушение обязательных защитных требований. Если старая версия не удовлетворяет текущей политике, используйте согласованный ограниченный режим или исправленный артефакт; решение принадлежит ответственному владельцу.",
+            "en": "A recovery plan identifies a verified prior version, data compatibility conditions and authorized transition. Rollback must not silently reintroduce mandatory control violations. If the old version fails current policy, use an approved restricted mode or corrected artifact; the responsible owner decides."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте релизный пакет R10: идентификаторы артефакта и декларации, результат P4, тест функции, метрики, критерий остановки, владелец. Опишите действия при C11 unknown, R9 fail и подтверждённой C10 pass. Не предполагается выполнять команды против настоящих систем.",
+            "en": "Prepare the R10 release evidence: artifact and declaration IDs, P4 result, function test, metrics, stop condition and owner. Describe decisions for C11 unknown, R9 fail and verified C10 pass. No operations on real systems are required."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "container-release-check-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Кандидат",
+              "en": "Candidate"
+            },
+            "content": {
+              "ru": "R10 image A10 config C10 P4 pass; production показывает A10 C11, проверка C11 отсутствует",
+              "en": "R10 image A10 config C10 P4 pass; production shows A10 C11, no C11 evidence"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Откат",
+              "en": "Rollback"
+            },
+            "content": {
+              "ru": "R9 image A9 config C9: P4 fail",
+              "en": "R9 image A9 config C9: P4 fail"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какой факт установлен?",
+              "en": "What is established?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "C11 не совпадает с проверенной C10",
+                  "en": "C11 differs from reviewed C10"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "C11 прошла P4",
+                  "en": "C11 passed P4"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "A10 неизвестен",
+                  "en": "A10 unknown"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Конфигурации отличаются.",
+              "en": "Configurations differ."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно ли автоматически откатить R9?",
+              "en": "Can R9 be automatically restored?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Да всегда",
+                  "en": "Always"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Нет: P4 fail, требуется согласованное решение",
+                  "en": "No: P4 failed; authorized decision needed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить данные",
+                  "en": "Delete data"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Возврат может восстановить нарушение.",
+              "en": "Rollback may restore the violation."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что подтвердить для допуска?",
+              "en": "What supports admission?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Только имя",
+                  "en": "Name only"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только версию образа",
+                  "en": "Image version only"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Точную конфигурацию, политику и штатную работу",
+                  "en": "Exact configuration, policy and legitimate operation"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Доказательство связывает все три свойства.",
+              "en": "Evidence binds all three properties."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Достаточно ли проверить только образ?",
+          "en": "Is checking the image alone sufficient?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, запуск и защитная конфигурация тоже имеют значение",
+            "en": "No, runtime and configuration also matter"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Точный результат зависит от конфигурации.",
+          "en": "Actual outcome depends on configuration."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "devsecops-containers-project",
+    "title": {
+      "ru": "Выпуск workload R10",
+      "en": "Workload R10 rollout"
+    },
+    "summary": {
+      "ru": "Подготовьте проверяемый пакет выпуска и решение об откате.",
+      "en": "Prepare verifiable release evidence and rollback decision."
+    },
+    "steps": [
+      {
+        "ru": "Инвентарь и конфигурация workload.",
+        "en": "Workload inventory and configuration."
+      },
+      {
+        "ru": "Матрица томов, потоков и лимитов.",
+        "en": "Volume, flow and resource matrix."
+      },
+      {
+        "ru": "Проверки P4.",
+        "en": "P4 checks."
+      },
+      {
+        "ru": "Решение R10 и восстановление.",
+        "en": "R10 decision and recovery."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Фиксированные карточки конфигураций W1–W3 и версий R9/R10.",
+        "en": "Fixed W1–W3 configuration and R9/R10 version records."
+      },
+      "deliverables": {
+        "ru": "Матрица требований, критерии, статус и релизное решение.",
+        "en": "Requirements matrix, criteria, status and release decision."
+      },
+      "criteria": {
+        "ru": "Непривилегированный режим, необходимые потоки, изоляция, подтверждённые артефакт и конфигурация; неизвестное блокирует обязательный допуск.",
+        "en": "Unprivileged mode, intended connections, isolation, verified artifact and config; unknown mandatory controls block admission."
+      },
+      "lessons": [
+        "container-image-runtime",
+        "container-storage-network",
+        "container-policy",
+        "container-release-check"
+      ]
+    }
+  }
+}

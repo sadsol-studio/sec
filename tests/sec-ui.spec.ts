@@ -178,3 +178,57 @@ test('SBOM reviewed work persists across reloading and language changes',async({
  await expect(after.getByLabel('training-api version',{exact:true})).toHaveValue('2.1.0');
  await expect(after.getByRole('status')).toContainText('1 / 4');
 });
+test('written task is in practice, saves bilingual draft and does not claim automatic mastery',async({page})=>{
+ await page.goto('/ru/courses/grc-risk-management/grc-risk-register');
+ const section=page.locator('#lesson-practice .written-practice');await expect(section).toBeVisible();
+ const answer=section.getByRole('textbox',{name:'Ваше решение'});
+ await answer.fill('R1 = 9; R2 = 2; R3 — требуется оценить вероятность.');
+ await section.getByRole('button',{name:'Сохранить черновик',exact:true}).click();
+ await expect(section.getByRole('status')).toContainText('Сохранено');
+ await page.goto('/en/courses/grc-risk-management/grc-risk-register');
+ const restored=page.locator('#lesson-practice .written-practice');
+ await expect(restored.getByRole('textbox',{name:'Your solution'})).toHaveValue('R1 = 9; R2 = 2; R3 — требуется оценить вероятность.');
+ await expect(restored).toContainText('Self-review');
+ await expect(restored).not.toContainText('Passed independently');
+});
+test('risk register preserves unknown likelihood and grades all nine cells',async({page})=>{
+ await page.goto('/ru/courses/grc-risk-management/grc-risk-register');
+ const lab=page.locator('.risk-register');await expect(lab).toBeVisible();
+ for(const [id,l,i,score] of [['R1','3','3','9'],['R2','2','1','2'],['R3','1','3','3']]){
+  await lab.getByLabel(id+' Вероятность',{exact:true}).selectOption(l);await lab.getByLabel(id+' Воздействие',{exact:true}).selectOption(i);await lab.getByLabel(id+' Приоритет',{exact:true}).selectOption(score);
+ }
+ await lab.getByRole('button',{name:'Проверить реестр'}).click();await expect(lab.getByRole('status')).toContainText('7 / 9');
+ await lab.getByLabel('R3 Вероятность',{exact:true}).selectOption('unknown');await lab.getByLabel('R3 Приоритет',{exact:true}).selectOption('unknown');
+ await lab.getByRole('button',{name:'Проверить реестр'}).click();await expect(lab.getByRole('status')).toContainText('9 / 9');
+});
+test('DNS cache scenario grades exact expiration and retains a completed prediction',async({page})=>{
+ await page.goto('/ru/courses/network-dns/dns-ttl');
+ const lab=page.locator('.dns-cache');await expect(lab).toBeVisible();
+ for(const [time,answer] of [[100,'X'],[200,'X'],[319,'Y'],[320,'Y'],[321,'Y']])await lab.getByLabel('Ответ в t='+time,{exact:true}).selectOption(String(answer));
+ await lab.getByRole('button',{name:'Проверить ответы'}).click();await expect(lab.getByRole('status')).toContainText('4 / 5');
+ await lab.getByLabel('Ответ в t=319',{exact:true}).selectOption('X');
+ await lab.getByRole('button',{name:'Проверить ответы'}).click();await expect(lab.getByRole('status')).toContainText('5 / 5');
+ await page.goto('/en/courses/network-dns/dns-ttl');
+ await expect(page.locator('.dns-cache').getByRole('status')).toContainText('5 / 5');
+});
+test('practice catalog separates written assignments from programming and labs',async({page})=>{
+ await page.goto('/ru/practice?course=grc-risk-management&type=written');
+ await expect(page.getByRole('heading',{name:'Управление рисками и контролями',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Самостоятельная работа',exact:true})).toHaveCount(4);
+ await expect(page.getByRole('link',{name:'Интерактивная лаборатория',exact:true})).toHaveCount(0);
+ await page.getByLabel('Тип задания').selectOption('lab');
+ await expect(page.getByRole('link',{name:'Интерактивная лаборатория',exact:true})).toHaveCount(1);
+ await expect(page.getByRole('link',{name:'Самостоятельная работа',exact:true})).toHaveCount(0);
+});
+test('container policy editor checks every container, flags JSON errors and preserves reviewed config',async({page})=>{
+ await page.goto('/ru/courses/devsecops-containers/container-policy');
+ const lab=page.locator('.container-policy');await expect(lab).toBeVisible();
+ const editor=lab.getByRole('textbox',{name:'Конфигурация Pod (JSON)'});
+ const original=JSON.parse(await editor.inputValue());
+ await lab.getByRole('button',{name:'Проверить конфигурацию'}).click();
+ await expect(lab.getByRole('status')).toContainText('8 / 10');
+ await editor.fill('{');await lab.getByRole('button',{name:'Проверить конфигурацию'}).click();await expect(lab.getByRole('status')).toContainText('Проверьте синтаксис JSON');
+ original.spec.containers[0].securityContext.runAsNonRoot=true;original.spec.containers[1].securityContext.allowPrivilegeEscalation=false;
+ const corrected=JSON.stringify(original,null,2);await editor.fill(corrected);await lab.getByRole('button',{name:'Проверить конфигурацию'}).click();await expect(lab.getByRole('status')).toContainText('10 / 10');
+ await page.reload();await expect(lab.getByRole('textbox',{name:'Конфигурация Pod (JSON)'})).toHaveValue(corrected,{timeout:15000});
+});

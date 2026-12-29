@@ -1,0 +1,1120 @@
+{
+  "id": "security-engineering-design",
+  "direction": "security-engineering",
+  "requires": [
+    "appsec-web-foundations",
+    "network-http-tls",
+    "devsecops-fundamentals"
+  ],
+  "module": "security-engineering-design-module",
+  "modules": [
+    {
+      "id": "security-engineering-design-module",
+      "title": {
+        "ru": "Инженерия защищённых систем",
+        "en": "Secure systems engineering"
+      },
+      "lessons": [
+        "engineering-boundaries",
+        "engineering-invariants",
+        "engineering-design-decisions",
+        "engineering-verification"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Инженерия защищённых систем",
+    "en": "Secure systems engineering"
+  },
+  "track": {
+    "ru": "Инженерия защищённых систем",
+    "en": "Secure systems engineering"
+  },
+  "summary": {
+    "ru": "Границы доверия, свойства, ADR, устойчивость и трассировка.",
+    "en": "Trust boundaries, invariants, ADR, resilience and traceability."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "MIT 6.858 — Introduction, Threat Models",
+        "en": "MIT 6.858 — Introduction, Threat Models"
+      },
+      "author": "MIT OpenCourseWare / Nickolai Zeldovich",
+      "href": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "Secure Software Development Framework 1.1",
+        "en": "Secure Software Development Framework 1.1"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "usage": "reference"
+    },
+    {
+      "id": "source-architecture-video",
+      "title": {
+        "ru": "MIT 6.858 Spring 2020 — Security architecture",
+        "en": "MIT 6.858 Spring 2020 — Security architecture"
+      },
+      "author": "Nickolai Zeldovich, MIT",
+      "href": "https://www.youtube.com/watch?v=NOY01nuR5Tg",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "engineering-boundaries",
+      "title": {
+        "ru": "Архитектура и границы доверия",
+        "en": "Architecture and trust boundaries"
+      },
+      "summary": {
+        "ru": "На примере учебного сервиса определите активы, потоки и места проверки доверия.",
+        "en": "Identify assets, flows and trust checks in a fictional service."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction, Threat Models",
+            "en": "MIT 6.858 — Introduction, Threat Models"
+          },
+          "author": "MIT OpenCourseWare / Nickolai Zeldovich",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "На примере учебного сервиса определите активы, потоки и места проверки доверия.",
+            "en": "Identify assets, flows and trust checks in a fictional service."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Компоненты и потоки",
+            "en": "Components and flows"
+          },
+          "text": {
+            "ru": "Архитектурная схема описывает работающие части системы и взаимодействия между ними. Для веб-портала это браузер, API, база, хранилище файлов, службы фона и операторский интерфейс. На схеме стрелки обозначают не просто связь, а конкретные данные и операции. Для каждой стрелки полезно установить направление, владельца данных и условие допустимого обращения.",
+            "en": "An architecture diagram describes system components and their interactions. A portal might contain a browser, API, database, file store, background services and operator interface. Arrows should represent specific data and operations, not merely connectivity. Identify direction, data owner and conditions for a permitted interaction on each edge."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Граница доверия",
+            "en": "Trust boundary"
+          },
+          "text": {
+            "ru": "Граница доверия возникает там, где изменяется уровень полномочий или ответственности. Браузер пользователя находится вне контроля серверной службы; входящие данные считаются недоверенными до проверки. Отдельная служба может иметь свою идентичность, поэтому внутренний сетевой адрес не означает право на любые операции. Проверьте требования на переходах, включая возврат информации и обработку отказа.",
+            "en": "A trust boundary exists where authority or responsibility changes. The user browser is outside server control; incoming data remain untrusted until validated. A separate service may have its own identity, so an internal address does not grant all operations. Check requirements at crossings, including returned information and failure handling."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Схема как рабочий документ",
+            "en": "Diagram as a working artifact"
+          },
+          "text": {
+            "ru": "Не пытайтесь сразу рисовать каждый библиотечный вызов. Начните с наиболее важных активов и потоков, затем уточняйте границы по цели проверки. Зафиксируйте неизвестные соединения и источники данных. Включите в дизайн способы подтверждения полномочий, ограничения данных и журналирования. При изменении компонентов обновите схему вместе с требованиями и тестами.",
+            "en": "Do not begin by diagramming every library call. Start with important assets and flows, then refine boundaries according to the review objective. Record unknown connections and sources. Include identity checks, data constraints and logging in the design. When components change, update the diagram along with requirements and tests."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Нарисуйте схему из пяти компонентов и не менее шести потоков учебного портала. Для каждой стрелки укажите данные, направление, доверие, необходимые права и проверяемый результат; отдельно пометьте неизвестные связи.",
+            "en": "Draw a five-component diagram and at least six data flows of the fictional portal. For each arrow specify data, direction, trust, required authority and verifiable outcome; separately mark unknown connections."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "engineering-boundaries-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Потоки",
+              "en": "Flows"
+            },
+            "content": {
+              "ru": "F1 browser→API: профиль; F2 API→DB: запрос записи; F3 worker→storage: файл",
+              "en": "F1 browser→API: profile; F2 API→DB: record query; F3 worker→storage: file"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Владельцы",
+              "en": "Ownership"
+            },
+            "content": {
+              "ru": "API знает пользователя; DB доверяет выделенной идентичности API; worker обрабатывает только свой job",
+              "en": "API knows user; DB trusts dedicated API identity; worker processes its assigned job"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Где проверять вход пользователя?",
+              "en": "Where validate user input?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "На API до допустимых операций",
+                  "en": "At API before permitted operations"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только в браузере",
+                  "en": "Browser only"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "После сохранения",
+                  "en": "After storage"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Ограничения проверяет доверенная сторона.",
+              "en": "Trusted side enforces constraints."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что значит выделенная идентичность API?",
+              "en": "What does dedicated API identity mean?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Всем доступно",
+                  "en": "Everyone has access"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отдельно определённый субъект с конкретными правами",
+                  "en": "Distinct principal with defined permissions"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "База не требует контроля",
+                  "en": "Database needs no controls"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Идентичность позволяет ограничить действие.",
+              "en": "Identity permits scoped authority."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какой предел у worker?",
+              "en": "What is the worker boundary?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Весь архив",
+                  "en": "Entire archive"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Все пользователи",
+                  "en": "Every user"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только назначенный job и ресурсы",
+                  "en": "Assigned job and resources"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Полномочия соответствуют функции.",
+              "en": "Authority matches function."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Означает ли внутренний адрес автоматическое доверие?",
+          "en": "Does an internal address establish trust automatically?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Проверка полномочий остаётся отдельным требованием.",
+          "en": "Authorization remains a separate requirement."
+        }
+      }
+    },
+    {
+      "id": "engineering-invariants",
+      "title": {
+        "ru": "Защитные свойства и инварианты",
+        "en": "Security properties and invariants"
+      },
+      "summary": {
+        "ru": "Переведите цель защиты в проверяемые свойства системы.",
+        "en": "Translate security goals into testable system properties."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "engineering-boundaries"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 Spring 2020 — Security architecture",
+            "en": "MIT 6.858 Spring 2020 — Security architecture"
+          },
+          "author": "Nickolai Zeldovich, MIT",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Переведите цель защиты в проверяемые свойства системы.",
+            "en": "Translate security goals into testable system properties."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Свойство вместо лозунга",
+            "en": "Properties over slogans"
+          },
+          "text": {
+            "ru": "Фраза «система безопасна» не указывает, что проверять. Защитное свойство задаёт измеримое поведение. Для личных документов: только владелец или явно уполномоченная роль может читать запись. Для платежей: одна подтверждённая операция меняет баланс ровно один раз. Инвариант — условие, которое должно сохраняться при разных допустимых последовательностях действий.",
+            "en": "Saying a system is secure does not specify what to verify. A security property states measurable behavior. For private documents, only the owner or an explicitly authorized role may read a record. For payments, a confirmed operation changes a balance exactly once. An invariant is a condition preserved across permissible sequences of actions."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Состояния и переходы",
+            "en": "States and transitions"
+          },
+          "text": {
+            "ru": "Опишите состояния объекта, например draft, submitted, approved и revoked. Для каждого перехода определите субъект, исходные условия, новое состояние и возможный отказ. Если запрос повторяется или прерывается, рассмотрите результат повторной обработки. Не все свойства связаны с данными напрямую: сохранение доступности и восстановления тоже требует заранее определённых пределов.",
+            "en": "Describe object states such as draft, submitted, approved and revoked. For each transition identify principal, precondition, next state and possible refusal. Consider repeated or interrupted operations. Not every property concerns data directly: availability and recovery also require previously established bounds."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяемое требование",
+            "en": "Verifiable requirement"
+          },
+          "text": {
+            "ru": "Тест фиксирует исходное состояние, законный или недопустимый переход и ожидаемый результат. Для отказа проверяйте неизменность данных, для разрешения — сохранение валидного нового состояния. Если требование относится к сроку, укажите граничные значения. Храните матрицу требований и тестов рядом с архитектурным решением, обновляя их при изменениях.",
+            "en": "A test specifies initial state, permitted or invalid transition and expected outcome. For denial check unchanged data; for allowance check the valid new state. If a requirement concerns time, define boundaries. Keep a requirement-test matrix alongside the architectural decision and update both with changes."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте таблицу переходов для четырёх состояний и двух ролей: допустимые действия, предварительные условия, новое состояние, причины отказа. Добавьте три теста повторного действия и ровно определите ожидаемое состояние.",
+            "en": "Build a transition table for four states and two roles: allowed actions, preconditions, next state and denial reasons. Add three repeat-action tests and define the exact expected state."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "engineering-invariants-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Состояния",
+              "en": "States"
+            },
+            "content": {
+              "ru": "draft → submitted (владелец), submitted → approved (редактор), approved → revoked (редактор)",
+              "en": "draft → submitted (owner), submitted → approved (editor), approved → revoked (editor)"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "События",
+              "en": "Events"
+            },
+            "content": {
+              "ru": "T1 owner submit draft; T2 owner approve submitted; T3 editor revoke approved",
+              "en": "T1 owner submit draft; T2 owner approve submitted; T3 editor revoke approved"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что ожидается для T1?",
+              "en": "What is expected for T1?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "submitted",
+                  "en": "submitted"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "revoked",
+                  "en": "revoked"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "error",
+                  "en": "error"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Переход разрешён.",
+              "en": "Transition permitted."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что следует проверить у T2?",
+              "en": "What to verify for T2?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Создание нового объекта",
+                  "en": "New object"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отказ и неизменность submitted",
+                  "en": "Refusal and unchanged submitted"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "approved",
+                  "en": "approved"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "У владельца нет права approve.",
+              "en": "Owner has no approve authority."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что ожидается для T3?",
+              "en": "What is expected for T3?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "draft",
+                  "en": "draft"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "submitted",
+                  "en": "submitted"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "revoked",
+                  "en": "revoked"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Это разрешённый переход редактора.",
+              "en": "This is a permitted editor transition."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что проверять при отказе изменения?",
+          "en": "What to verify on a denied state change?"
+        },
+        "choices": [
+          {
+            "ru": "Что состояние не изменилось",
+            "en": "State remains unchanged"
+          },
+          {
+            "ru": "Только текст кнопки",
+            "en": "Button text only"
+          },
+          {
+            "ru": "Цвет ссылки",
+            "en": "Link color"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Инвариант защищает состояние, а не только представление.",
+          "en": "Invariant protects state, not presentation."
+        }
+      }
+    },
+    {
+      "id": "engineering-design-decisions",
+      "title": {
+        "ru": "Решения, компромиссы и отказоустойчивость",
+        "en": "Decisions, tradeoffs and resilience"
+      },
+      "summary": {
+        "ru": "Сравните решения по границам полномочий, доступности и доказательствам.",
+        "en": "Compare design options for authority boundaries, availability and evidence."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "engineering-invariants"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 Spring 2020 — Security architecture",
+            "en": "MIT 6.858 Spring 2020 — Security architecture"
+          },
+          "author": "Nickolai Zeldovich, MIT",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сравните решения по границам полномочий, доступности и доказательствам.",
+            "en": "Compare design options for authority boundaries, availability and evidence."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Архитектурное решение",
+            "en": "Architecture decision"
+          },
+          "text": {
+            "ru": "Запись архитектурного решения (ADR) содержит проблему, контекст, варианты, выбор и последствия. Защитное решение следует связывать с требованиями и рисками. Например, выделить служебную идентичность для чтения материалов вместо совместного административного аккаунта. Сравните не только удобство реализации, но и область доступных ресурсов, восстановление и трудоёмкость поддержки.",
+            "en": "An architecture decision record (ADR) describes problem, context, options, choice and consequences. Relate security decisions to requirements and risk. For example, choose a dedicated read identity instead of a shared administrative account. Compare implementation effort with accessible resource scope, recovery and maintenance."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Управляемое поведение при отказе",
+            "en": "Managed failure behavior"
+          },
+          "text": {
+            "ru": "При недоступности источника полномочий возникает вопрос: как сохранить безопасность, не создавая ненужного простоя? Для изменяющей операции, требующей проверки доступа, неизвестное право обычно означает отказ; для публичного материала можно использовать заранее проверенную копию, если требования позволяют. Разные режимы должны быть определены в дизайне, проверены и наблюдаемы.",
+            "en": "When an authority source is unavailable, design must preserve protection without unnecessary outage. For a state-changing action requiring authorization, unverified access should generally deny; public material may use a previously verified cache if requirements allow. Distinct failure modes need explicit design, testing and observability."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Восстановление по требованиям",
+            "en": "Recovery requirements"
+          },
+          "text": {
+            "ru": "Время восстановления и допустимая потеря данных определяются воздействием на деятельность. Уточните цель RTO (время восстановления) и RPO (допустимое окно потери данных), способ резервирования и тест восстановления. Если новая система зависит от внешнего компонента, включите его отказ в сценарии. Не считайте резервную копию готовностью к восстановлению без проверки.",
+            "en": "Recovery time and tolerable data loss depend on business impact. Specify RTO and RPO objectives, backup method and restore test. If the system depends on an external component, include its failure in scenarios. Backup existence does not establish recovery readiness without validation."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Сделайте ADR из двух вариантов для учебного портала, учитывая доступ, простоту, отказ и восстановление. Опишите минимум четыре сценария: штатная работа, недоступный источник прав, недоступная БД, устаревшая копия. Для каждого задайте безопасное поведение и критерий успешного восстановления.",
+            "en": "Write an ADR comparing two portal designs in terms of access, simplicity, failure and recovery. Describe at least four scenarios: normal operation, unavailable authorization, unavailable database, stale cache. For each give safe behavior and recovery acceptance criteria."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "engineering-design-decisions-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Требования",
+              "en": "Requirements"
+            },
+            "content": {
+              "ru": "Публичный каталог допускает актуальный проверенный кеш; приватный update только после доступа",
+              "en": "Public catalog allows verified recent cache; private update only after access verification"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Отказ",
+              "en": "Failure"
+            },
+            "content": {
+              "ru": "Сервис принятия решений о доступе недоступен; кеш публичного каталога есть",
+              "en": "Access decision service unavailable; public catalog cache available"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что делать с приватным update?",
+              "en": "What about private update?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отказать без изменения",
+                  "en": "Deny without change"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Разрешить без проверки",
+                  "en": "Allow without review"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить данные",
+                  "en": "Delete data"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Неизвестное право не является разрешением.",
+              "en": "Unverified authority is not permission."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Какая возможность у каталога?",
+              "en": "What about public catalog?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Только отключить всё",
+                  "en": "Disable all"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Выдать актуальную проверенную копию",
+                  "en": "Serve a verified recent cache"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Показать приватные данные",
+                  "en": "Serve private data"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Публичный режим допускает подтверждённый кеш.",
+              "en": "Public mode permits verified caching."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что доказывает восстановление?",
+              "en": "What demonstrates recovery?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Наличие каталога копий",
+                  "en": "Backup list"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Цвет метрики",
+                  "en": "Metric color"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Успешное восстановление с измеренным RTO/RPO",
+                  "en": "Successful restore with measured RTO/RPO"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Нужен проверяемый результат.",
+              "en": "A verified outcome is required."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что помогает понять последствия выбора?",
+          "en": "What documents consequences of a choice?"
+        },
+        "choices": [
+          {
+            "ru": "ADR с вариантами и контекстом",
+            "en": "ADR with options and context"
+          },
+          {
+            "ru": "Только имя технологии",
+            "en": "Technology name only"
+          },
+          {
+            "ru": "Логотип",
+            "en": "Logo"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Решение связывает выбор с требованиями.",
+          "en": "Decision connects choice to requirements."
+        }
+      }
+    },
+    {
+      "id": "engineering-verification",
+      "title": {
+        "ru": "Верификация требований и работа системы",
+        "en": "Requirements verification and operation"
+      },
+      "summary": {
+        "ru": "Соберите трассировку требований до реализации, тестов и наблюдения.",
+        "en": "Trace requirements to implementation, testing and observation."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "engineering-design-decisions"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction, Threat Models",
+            "en": "MIT 6.858 — Introduction, Threat Models"
+          },
+          "author": "MIT OpenCourseWare / Nickolai Zeldovich",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Соберите трассировку требований до реализации, тестов и наблюдения.",
+            "en": "Trace requirements to implementation, testing and observation."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Трассировка",
+            "en": "Traceability"
+          },
+          "text": {
+            "ru": "Назовите каждое защитное требование стабильным идентификатором. Для него укажите компонент, реализацию, тест и ожидаемую запись результата. Тогда после изменения конкретной службы можно определить связанные проверки. Трассировка не означает, что все риски закрыты: она показывает, какие выбранные свойства действительно проверялись.",
+            "en": "Assign every security requirement a stable identity. Record component, implementation, check and expected evidence. When a component changes, identify associated tests. Traceability does not imply all risk is addressed; it shows which selected properties were actually verified."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разные уровни доказательств",
+            "en": "Evidence at different levels"
+          },
+          "text": {
+            "ru": "Модульная проверка подтверждает отдельную функцию. Интеграционная проверяет взаимодействие компонентов. Системная оценивает состояние целого сценария. Для критичного права нужны не только вычисление решения внутри функции, но и подтверждение применения решения на границе сервиса. Защитное свойство требует подходящего уровня проверки.",
+            "en": "A unit check validates one function. An integration check validates component interaction. A system check evaluates end-to-end behavior. A critical permission needs more than correct decision logic; evidence must show it is enforced at the service boundary. The chosen check level should fit the security property."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "После релиза",
+            "en": "After release"
+          },
+          "text": {
+            "ru": "Операционные метрики и журналы дополняют проверки. Заранее решите, какие сигналы означают отклонение: число отказов, время восстановления, несогласованные изменения либо отсутствие обязательного журнала. Связывайте событие с версией, условиями и решением человека. При изменении требования обновляйте тест и подтверждённое состояние.",
+            "en": "Operational metrics and logs supplement tests. Decide in advance which signals indicate deviations: denial counts, recovery time, unauthorized configuration changes or missing required logs. Associate the event with version, conditions and human decision. When requirements change, update tests and verified status."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте матрицу трассировки из шести требований: описание, компонент, механизм, тип проверки, исход, доказательство и владелец. На P1–P3 оформите статус и решение о выпуске. Добавьте три операционных метрики и критерии, при которых нужно повторить проверку.",
+            "en": "Prepare a six-requirement traceability matrix: description, component, mechanism, test type, outcome, evidence and owner. Record P1–P3 status and release decision. Add three operational metrics and conditions triggering re-verification."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "engineering-verification-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Матрица",
+              "en": "Matrix"
+            },
+            "content": {
+              "ru": "P1 права: unit pass, integration pending; P2 восстановление: system pass; P3 журнал: system fail",
+              "en": "P1 access: unit pass, integration pending; P2 recovery: system pass; P3 logs: system fail"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Gate",
+              "en": "Gate"
+            },
+            "content": {
+              "ru": "Обязательны P1, P2, P3",
+              "en": "P1, P2 and P3 mandatory"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что остаётся неизвестным по P1?",
+              "en": "What is unverified for P1?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Интеграционное применение",
+                  "en": "Integration enforcement"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Результат unit",
+                  "en": "Unit result"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Имя свойства",
+                  "en": "Requirement identity"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Проверка функции не подтверждает взаимодействие.",
+              "en": "Unit check does not establish integration."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Какой результат P3?",
+              "en": "P3 status?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Успех",
+                  "en": "Success"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Подтверждённая ошибка",
+                  "en": "Verified failure"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Неизвестно",
+                  "en": "Unknown"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "System fail сообщает о нарушении.",
+              "en": "System failure establishes a deviation."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какое решение по gate?",
+              "en": "Gate decision?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Выпустить",
+                  "en": "Release"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Удалить условия",
+                  "en": "Delete criteria"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удержать до исправления и проверки",
+                  "en": "Hold pending remediation and testing"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Обязательные свойства должны подтверждаться.",
+              "en": "Mandatory properties require verification."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Может ли unit pass заменить неподтверждённое интеграционное требование?",
+          "en": "Can unit pass replace an unverified integration requirement?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Доказательства разных уровней не взаимозаменяемы.",
+          "en": "Evidence at different levels is not interchangeable."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "security-engineering-design-project",
+    "title": {
+      "ru": "Архитектурное ревью портала",
+      "en": "Portal architecture review"
+    },
+    "summary": {
+      "ru": "Соберите проект проверяемой системы.",
+      "en": "Assemble a verifiable system design."
+    },
+    "steps": [
+      {
+        "ru": "Схема и границы.",
+        "en": "Diagram and boundaries."
+      },
+      {
+        "ru": "Модель состояний и инварианты.",
+        "en": "State model and invariants."
+      },
+      {
+        "ru": "ADR, отказ и восстановление.",
+        "en": "ADR, failure and recovery."
+      },
+      {
+        "ru": "Трассировка и gate.",
+        "en": "Traceability and gate."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Карточки компонентов, переходов, отказов и P1–P3.",
+        "en": "Component, transition, failure and P1–P3 records."
+      },
+      "deliverables": {
+        "ru": "Схема, таблица переходов, ADR, матрица и решение.",
+        "en": "Diagram, transition table, ADR, verification matrix and decision."
+      },
+      "criteria": {
+        "ru": "Границы ясны; свойства проверяемы; отказы сохраняют требования; неизвестные проверки не выданы за пройденные.",
+        "en": "Boundaries explicit; properties testable; failure behavior preserves requirements; unknown checks not reported as passed."
+      },
+      "lessons": [
+        "engineering-boundaries",
+        "engineering-invariants",
+        "engineering-design-decisions",
+        "engineering-verification"
+      ]
+    }
+  }
+}

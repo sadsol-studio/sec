@@ -8,7 +8,7 @@ const port=Number(process.env.SADSOL_STATIC_TEST_PORT || 4180);
 const apiPort=process.env.SADSOL_STATIC_TEST_API_PORT ? Number(process.env.SADSOL_STATIC_TEST_API_PORT) : null;
 const root=resolve(process.env.SADSOL_STATIC_TEST_ROOT || "build/client");
 const type = { ".html":"text/html; charset=utf-8", ".data":"text/x-script", ".js":"text/javascript", ".mjs":"text/javascript",
-  ".css":"text/css", ".wasm":"application/wasm", ".json":"application/json", ".zip":"application/zip",
+  ".css":"text/css", ".xml":"application/xml", ".txt":"text/plain; charset=utf-8", ".wasm":"application/wasm", ".json":"application/json", ".zip":"application/zip",
   ".svg":"image/svg+xml", ".woff":"font/woff", ".woff2":"font/woff2", ".ttf":"font/ttf", ".csv":"text/csv",
   ".webmanifest":"application/manifest+json", ".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg" };
 const runtime=/^\/runtime\/pyodide\/0\.29\.3\/(pyodide\.js|pyodide\.asm\.js|pyodide\.asm\.wasm|pyodide-lock\.json|python_stdlib\.zip)$/;

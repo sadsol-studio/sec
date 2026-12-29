@@ -42,6 +42,7 @@ export function StudyStatistics({ locale, state }: { locale: Locale; state: Lear
   const ru = locale === "ru";
   const [minutes, setMinutes] = useState(String(state.progress.weeklyMinutes ?? ""));
   const [message, setMessage] = useState("");
+  useEffect(()=>{if(state.ready)setMinutes(String(state.progress.weeklyMinutes??""))},[state.ready,state.accountId,state.progress.weeklyMinutes]);
   const { studyDays, history } = state.progress;
   const totalSeconds = Object.values(studyDays).reduce((sum, value) => sum + value, 0);
   const now = new Date();
@@ -49,12 +50,18 @@ export function StudyStatistics({ locale, state }: { locale: Locale; state: Lear
   const week = Object.entries(studyDays).filter(([day]) => day >= localDay(monday) && day <= localDay(now)).reduce((sum,[,seconds]) => sum+seconds,0);
   const days = Array.from({length: 91}, (_,i) => {const date = new Date(now); date.setDate(now.getDate() - 90 + i); return localDay(date);});
   const projects = catalog.filter((course) => course.project?.exercise && exerciseProgress(state.progress, course.project.exercise.id).independent);
-  const exercises = catalog.flatMap((course) => course.lessons).flatMap(lesson => [lesson.exercise, lesson.transfer]).filter(exercise => exercise && exerciseProgress(state.progress, exercise.id).independent);
+  function exerciseIds(lesson:typeof catalog[number]["lessons"][number]){
+    const ids=[lesson.exercise?.id,lesson.transfer?.id,lesson.casePractice?.id,...(lesson.sqlPractice??[]).map(task=>task.id)].filter((id):id is string=>Boolean(id));
+    if(lesson.interactive==="supply-review"||lesson.interactive==="risk-register"||lesson.interactive==="container-policy")ids.push(lesson.id+"-lab");
+    if(lesson.interactive==="dns-cache")ids.push(lesson.id+"-cache-1",lesson.id+"-cache-2");
+    return ids;
+  }
+  const exercises = [...new Set(catalog.flatMap(course=>course.lessons.flatMap(exerciseIds)))].filter(id=>exerciseProgress(state.progress,id).independent);
   const passed = catalog.flatMap((course) => course.lessons).filter((lesson) => state.progress.passed.includes(lesson.id)).length;
   const mastered = evaluateSkills(state.progress).filter((skill) => skill.status === "verified").length;
   function eventInfo(target: string) {
     for (const course of catalog) {
-      const lesson = course.lessons.find((lesson) => lesson.id === target || lesson.exercise?.id === target || lesson.transfer?.id === target);
+      const lesson = course.lessons.find((lesson) => lesson.id === target || exerciseIds(lesson).includes(target));
       if (lesson) return { title: lesson.title[locale], path: catalogLessonPath(course.id, lesson.id) };
       if (course.project?.exercise?.id === target) return { title: course.project.title[locale], path: projectPath(course.id, course.project.id) };
     }

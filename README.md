@@ -9,8 +9,8 @@ A bilingual learning platform developed by [sadsol.](https://sadsol.ru/). Securi
 ## Learning experience
 
 - Russian and English lessons, open lectures with attributed sources, prerequisite-aware career routes, diagnostics and weekly study plans.
-- Interactive local work: synthetic SOC event triage, network segmentation, subnet, transport and certificate review; access matrices; detection quality comparison; secure release gates; a four-component SBOM reconciliation exercise; local SHA-256 checks; parameterized SQLite queries, safe DOM text rendering, SOC SQL, Python and an educational terminal.
-- Knowledge checks, evidence-based scenario assessments, projects with acceptance criteria, a skill profile, review scheduling and exportable progress.
+- Interactive local work: synthetic SOC event triage, network segmentation, subnet, transport and certificate review; access matrices; detection quality comparison; secure release gates; a four-component SBOM reconciliation exercise; DNS cache and TTL; risk register scoring; local workload JSON policy review; local SHA-256 checks; parameterized SQLite queries, safe DOM text rendering, SOC SQL, Python and an educational terminal.
+- Knowledge checks, evidence-based scenario assessments, saved written assignments and self-review, projects with acceptance criteria, a skill profile, review scheduling and exportable progress.
 - Separate guest and account progress. No student-supplied code executes on the application server. Security exercises use fictional data, prepared records, and defensive controls; they never interact with live targets.
 
 ## Architecture
@@ -38,7 +38,9 @@ npx playwright test --config playwright.sec.config.ts
 npm run build
 ```
 
-The original engine's ML-specific tests are retained as upstream reference. The sec browser suite is being expanded to cover every transferable workflow; full release verification is not yet claimed.
+For a static guest-only smoke test after building: `npm run prepare:static`, then generate local SEO for an explicitly approved origin using `node scripts/prepare-seo.mjs --origin=https://sec.example.com` and run `npx playwright test --config playwright.sec.static.config.ts`. Production deployment files remain draft until the domain and release are approved.
+
+The default `npm test` runs the sec-specific unit and browser suite. Original engine tests are retained as upstream reference (`npm run test:upstream`); some refer to removed ML routes and are not claimed to pass for sec. Remaining transferable workflows still need release verification.
 
 ## Curriculum and contributions
 

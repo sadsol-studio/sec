@@ -7,7 +7,7 @@ import { loader as authGet, action as authAction } from "./auth-route";
 import { loader as progressGet, action as progressAction } from "./progress-route";
 import { maxBackupBytes } from "../progress/data";
 
-const port = Number(process.env.SADSOL_API_PORT || "4174");
+const port = Number(process.env.SADSOL_API_PORT || "4175");
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Invalid SADSOL_API_PORT");
 const configuredOrigin = process.env.SADSOL_APP_ORIGIN;
 let origin = `http://127.0.0.1:${port}`;

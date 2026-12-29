@@ -74,7 +74,7 @@ const lessonSchema = z.strictObject({
   blocks: z.array(blockSchema).min(1),
   exercise: exerciseSchema.optional(),
   casePractice: casePracticeSchema.optional(),
-  interactive:z.enum(["subnet","segmentation","soc-console","release-gate","secure-input","transport","tls-review","access-matrix","detection-quality","byte-model","hash-check","supply-review"]).optional(),
+  interactive:z.enum(["subnet","segmentation","soc-console","release-gate","secure-input","transport","tls-review","access-matrix","detection-quality","byte-model","hash-check","supply-review","risk-register","dns-cache","container-policy"]).optional(),
   transfer: exerciseSchema.optional(),
   sqlPractice: z.array(sqlPracticeSchema).min(2).max(4).optional(),
   quiz: z.strictObject({
