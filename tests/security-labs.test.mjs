@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { securityLabs, evaluateLab } from '../app/content/security-labs.ts';
 
 test('all professional priority tracks have distinct multi-stage cases',()=>{
- for(const track of ['soc','security-audit','devsecops']){
+ for(const track of ['soc','security-audit','devsecops','appsec','network','red-team','purple-team']){
   const cases=securityLabs.filter(x=>x.track===track);
   assert.ok(cases.length>=2,track);
   for(const c of cases){assert.ok(c.steps.length>=3);assert.ok(c.artifacts.length>=3);}
