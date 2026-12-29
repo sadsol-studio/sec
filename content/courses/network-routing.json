@@ -1,0 +1,1022 @@
+{
+  "id": "network-routing",
+  "direction": "network",
+  "module": "network-routing-module",
+  "requires": [
+    "network-addressing"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Маршрутизация, коммутация и DNS",
+    "en": "Routing, switching and DNS"
+  },
+  "track": {
+    "ru": "Сети и протоколы",
+    "en": "Networks and protocols"
+  },
+  "summary": {
+    "ru": "Читаем маршруты, VLAN и параметры соединения; разделяем причину сбоя по слоям.",
+    "en": "Read routing, VLAN and client settings; distinguish failure causes by layer."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "network-routing-module",
+      "title": {
+        "ru": "Маршрутизация, коммутация и DNS",
+        "en": "Routing, switching and DNS"
+      },
+      "lessons": [
+        "network-route-choice",
+        "network-switching-vlan",
+        "network-dns-dhcp",
+        "network-nat-path"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-internet",
+      "title": {
+        "ru": "CS50 Business — Implementing the Internet",
+        "en": "CS50 Business — Implementing the Internet"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/business/weeks/5/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-packets",
+      "title": {
+        "ru": "MIT 6.02 — Packet Switching",
+        "en": "MIT 6.02 — Packet Switching"
+      },
+      "author": "Hari Balakrishnan, MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-17-packet-switching/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-routing",
+      "title": {
+        "ru": "MIT 6.02 — Network Routing",
+        "en": "MIT 6.02 — Network Routing"
+      },
+      "author": "Hari Balakrishnan, MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-19-network-routing-without-failures/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "network-route-choice",
+      "title": {
+        "ru": "Маршруты и следующий узел",
+        "en": "Routes and next hop"
+      },
+      "summary": {
+        "ru": "Объясняем пересылку между подсетями и выбор наиболее конкретного маршрута.",
+        "en": "Explain forwarding across subnets and longest-prefix route selection."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "2QxgN2ugcMY",
+          "title": {
+            "ru": "MIT 6.02 — Network Routing",
+            "en": "MIT 6.02 — Network Routing"
+          },
+          "author": "Hari Balakrishnan, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-19-network-routing-without-failures/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции обратите внимание на граф узлов и стоимость пути. Отделите поиск пути от пересылки конкретного пакета по таблице.",
+            "en": "Focus on network graph and path cost. Distinguish computing paths from forwarding a packet using a table."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Таблица маршрутов",
+            "en": "Routing table"
+          },
+          "text": {
+            "ru": "Маршрутизатор хранит маршруты к сетям назначения и соответствующие следующие узлы или выходные интерфейсы. При пересылке пакета он сопоставляет IP назначения с префиксами маршрутов. Наиболее длинный совпадающий префикс конкретнее, чем широкий; например, для 192.0.2.74 маршрут /26 имеет приоритет перед /24, если оба применимы. Маршрут по умолчанию /0 используется, когда более конкретного совпадения нет. Это не означает, что любой трафик автоматически разрешён: фильтрация и политика применяются отдельно.",
+            "en": "A router stores routes to destination prefixes and corresponding next hops or outgoing interfaces. It compares packet destination against route prefixes. The longest matching prefix is more specific than a broad one. For 192.0.2.74, a matching /26 takes precedence over /24. A default /0 route is used when no more specific entry matches. This does not authorize all traffic; filtering and policy apply separately."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Выбор пути и метрика",
+            "en": "Path selection and metrics"
+          },
+          "text": {
+            "ru": "Маршруты могут быть заданными оператором или вычисленными протоколом. При нескольких маршрутах к одному префиксу выбор зависит от политики, административного предпочтения и метрики конкретной реализации. В учебной таблице условие и метрика заданы явно. Не сравнивайте только количество узлов без определения стоимости: каналы могут иметь разную задержку или пропускную способность. Схема сети, таблица и время наблюдения нужны для объяснения выбранного пути.",
+            "en": "Routes may be configured by the operator or computed by a routing protocol. Multiple routes to the same prefix are selected according to policy, administrative preference and implementation-specific metrics. Our training table states criteria explicitly. Do not equate hop count with cost without defining the metric; links may differ in latency or capacity. A topology, table and observation time explain path selection."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Пересылка и защита",
+            "en": "Forwarding and protection"
+          },
+          "text": {
+            "ru": "В каждом шаге маршрутизатор принимает решение локально, поэтому петли и ошибочные записи возможны. IP ограничивает жизнь пакета счётчиком переходов; это защита от бесконечного обращения. Для диагностики по предоставленной схеме ищите совпавший префикс, следующий узел, дальнейшее направление и политику. Если таблица неверна, зафиксируйте различие между требованием и наблюдением; изменение реальной конфигурации требует согласованной процедуры.",
+            "en": "Routers decide locally at each hop, allowing potential loops and incorrect routes. IP limits packet lifetime using a hop counter, preventing endless circulation. For a supplied topology, identify matching prefix, next hop, subsequent path and policy. If a table is incorrect, document differences from requirements; operational changes require an approved procedure."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-route-choice-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Таблица маршрутов R1",
+              "en": "R1 routing table"
+            },
+            "content": {
+              "ru": "192.0.2.0/24 → R2\n192.0.2.64/26 → R3\n198.51.100.0/24 → R4\n0.0.0.0/0 → R0",
+              "en": "192.0.2.0/24 → R2\n192.0.2.64/26 → R3\n198.51.100.0/24 → R4\n0.0.0.0/0 → R0"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Назначения",
+              "en": "Destinations"
+            },
+            "content": {
+              "ru": "192.0.2.74, 192.0.2.20, 203.0.113.5",
+              "en": "192.0.2.74, 192.0.2.20, 203.0.113.5"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "specific",
+            "question": {
+              "ru": "Каков следующий узел для 192.0.2.74?",
+              "en": "What is the next hop for 192.0.2.74?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "R2",
+                  "en": "R2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "R3",
+                  "en": "R3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "R0",
+                  "en": "R0"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "/26 является самым конкретным совпадением.",
+              "en": "/26 is the most specific matching prefix."
+            }
+          },
+          {
+            "id": "other",
+            "question": {
+              "ru": "Каков R1 next hop для 192.0.2.20?",
+              "en": "What is R1’s next hop for 192.0.2.20?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "R2",
+                  "en": "R2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "R3",
+                  "en": "R3"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": ".20 находится вне .64/26, но входит в /24.",
+              "en": ".20 is outside .64/26 but in the /24."
+            }
+          },
+          {
+            "id": "default",
+            "question": {
+              "ru": "Что выберет таблица для 203.0.113.5?",
+              "en": "What does the table select for 203.0.113.5?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "R4",
+                  "en": "R4"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "R0",
+                  "en": "R0"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Другого совпадения нет, используется /0.",
+              "en": "No more specific match exists; /0 applies."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Гарантирует ли маршрут разрешение соединения?",
+          "en": "Does a route guarantee that a connection is authorized?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, нужен также контроль доступа",
+            "en": "No, access controls also apply"
+          },
+          {
+            "ru": "Да, если есть маршрут /0",
+            "en": "Yes, if a default route exists"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Пересылка и разрешение — отдельные решения.",
+          "en": "Forwarding and authorization are separate decisions."
+        }
+      }
+    },
+    {
+      "id": "network-switching-vlan",
+      "title": {
+        "ru": "Локальные сегменты и VLAN",
+        "en": "Local segments and VLANs"
+      },
+      "summary": {
+        "ru": "Разделяем канальные домены и необходимость межсетевой политики.",
+        "en": "Separate link-layer domains and the need for inter-zone policy."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-route-choice"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "9HCUnJB9ovk",
+          "title": {
+            "ru": "MIT 6.02 — Packet Switching",
+            "en": "MIT 6.02 — Packet Switching"
+          },
+          "author": "Hari Balakrishnan, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-17-packet-switching/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на локальные каналы, кадры и очереди. Представьте несколько независимых сегментов, связанные маршрутизатором.",
+            "en": "Focus on local links, frames and queues. Imagine independent segments connected by a router."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Логическое разделение",
+            "en": "Logical separation"
+          },
+          "text": {
+            "ru": "VLAN — логическое разделение Ethernet-сети на отдельные канальные домены. Узлы одной VLAN могут обмениваться кадрами в границах этой зоны согласно конфигурации, а между VLAN требуется маршрутизация. VLAN упрощают проектирование и управление, но одно название сегмента не является гарантией изоляции. Необходимо знать, какие интерфейсы относятся к зонам, где выполняется межсетевое взаимодействие и какая политика разрешает потоки.",
+            "en": "A VLAN is a logical division of an Ethernet network into separate link-layer domains. Hosts within a VLAN can exchange frames according to configuration; traffic between VLANs requires routing. VLANs simplify design and administration, but a segment label alone is not a security guarantee. Know interface membership, inter-zone routing points and flow policy."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Схема зон",
+            "en": "Zone design"
+          },
+          "text": {
+            "ru": "Выделите зоны по назначению и необходимым связям, например рабочие места, приложение, данные и администрирование. Политика описывает кто, куда, по какому сервису и по какой причине может обращаться. Если приложение обслуживает пользователей и читает базу, это не означает, что рабочие места должны напрямую связываться с базой. Зафиксируйте запрещённые пути вместе с разрешёнными, а затем выбирайте реализацию.",
+            "en": "Define zones by function and required relationships: office, application, data and administration. Policy specifies source, destination, service and reason. If an app serves users and reads a database, office workstations do not automatically need direct access to the database. Specify denied as well as allowed paths before choosing implementation."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Применение и проверка",
+            "en": "Enforcement and validation"
+          },
+          "text": {
+            "ru": "При наличии маршрутов между сегментами проверьте, что соответствующий механизм фильтрации реализует требования. Используйте подготовленную таблицу требований и контрольные записи о разрешениях/запретах. Если ожидаемый запрет не подтверждается, формулируйте конкретное расхождение, влияние и проверяемое исправление. Не открывайте неопределённые разрешения для удобства диагностики; это изменит условия работы и может увеличить риск.",
+            "en": "With inter-segment routes present, verify that filtering implements requirements. Use a prepared policy table and observed allow/deny records. If a required denial is not enforced, describe exact discrepancy, impact and verifiable remediation. Do not create unspecified permits for convenient troubleshooting; that changes the environment and may increase risk."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-switching-vlan-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Зоны",
+              "en": "Zones"
+            },
+            "content": {
+              "ru": "VLAN 10 = Office, VLAN 20 = App, VLAN 30 = Data",
+              "en": "VLAN 10 = Office, VLAN 20 = App, VLAN 30 = Data"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "Office → App: HTTPS. App → Data: SQL. Office → Data: deny.",
+              "en": "Office → App: HTTPS. App → Data: SQL. Office → Data: deny."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Наблюдение",
+              "en": "Observation"
+            },
+            "content": {
+              "ru": "Маршруты между VLAN настроены; контроль разрешений не проверялся.",
+              "en": "Inter-VLAN routes exist; flow enforcement not reviewed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "route",
+            "question": {
+              "ru": "Чем связываются разные канальные сегменты?",
+              "en": "What connects different link-layer segments?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Маршрутизацией",
+                  "en": "Routing"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Одинаковым названием VLAN",
+                  "en": "Same VLAN name"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Межсетевое взаимодействие требует маршрутизации.",
+              "en": "Inter-network communication requires routing."
+            }
+          },
+          {
+            "id": "require",
+            "question": {
+              "ru": "Какой поток лишний по требованиям?",
+              "en": "Which flow is unnecessary under requirements?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Office → App HTTPS",
+                  "en": "Office → App HTTPS"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Office → Data SQL",
+                  "en": "Office → Data SQL"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Рабочие места используют приложение.",
+              "en": "Office workstations use the application."
+            }
+          },
+          {
+            "id": "claim",
+            "question": {
+              "ru": "Что доказывает наличие маршрута?",
+              "en": "What does route presence prove?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Наличие пути пересылки, не решение о праве доступа",
+                  "en": "Forwarding path, not authorization decision"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Работа всех защитных мер",
+                  "en": "All controls are effective"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Механизм фильтрации проверяется отдельно.",
+              "en": "Filtering is validated separately."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какую информацию должна содержать матрица потоков?",
+          "en": "What should a flow matrix contain?"
+        },
+        "choices": [
+          {
+            "ru": "Источник, назначение, сервис, решение и основание",
+            "en": "Source, destination, service, decision and rationale"
+          },
+          {
+            "ru": "Только номер VLAN",
+            "en": "VLAN number only"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Матрица позволяет проверять правила на соответствие потребности.",
+          "en": "A matrix supports checking policy against business needs."
+        }
+      }
+    },
+    {
+      "id": "network-dns-dhcp",
+      "title": {
+        "ru": "DNS, DHCP и настройки клиента",
+        "en": "DNS, DHCP and client settings"
+      },
+      "summary": {
+        "ru": "Отделяем разрешение имени, получение адреса и доставку; диагностируем по предоставленным записям.",
+        "en": "Separate name resolution, configuration and delivery using supplied records."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-switching-vlan"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите основные функции DNS и DHCP. Выпишите, какие задачи решает каждый механизм и какая информация нужна клиенту.",
+            "en": "Identify DNS and DHCP functions. List what each mechanism solves and what configuration a client needs."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Зачем нужен DNS",
+            "en": "Why DNS exists"
+          },
+          "text": {
+            "ru": "Пользователь использует доменное имя, а сеть доставляет пакеты по адресам. DNS — распределённая система имён, которая помогает получить запись, например A для IPv4 или AAAA для IPv6. Результаты могут кэшироваться на время TTL. Отказ разрешения имени отличается от отсутствия маршрута или ошибки приложения. При диагностике фиксируйте запрошенное имя, тип записи, ответ, время и источник; сравнивайте с утверждённой конфигурацией.",
+            "en": "Users use domain names while networks deliver packets to addresses. DNS is a distributed naming system that helps obtain records such as A for IPv4 or AAAA for IPv6. Results may be cached for their TTL. Name resolution failure differs from missing routing or an application error. Record queried name, type, response, time and source; compare with approved configuration."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Настройки DHCP",
+            "en": "DHCP configuration"
+          },
+          "text": {
+            "ru": "DHCP может предоставить клиенту IP-адрес, префикс/маску, шлюз, DNS и срок аренды. Клиенту для межсетевой связи нужна согласованная конфигурация: адрес внутри своего сегмента, корректная маска и подходящий шлюз. Неверный параметр способен нарушить связь, хотя кабель и приложение исправны. Изучая журнал аренды, не путайте сетевую конфигурацию с правом пользователя на данные.",
+            "en": "DHCP can assign client IP address, prefix/mask, gateway, DNS and lease time. Inter-network communication needs coherent settings: address in its segment, correct prefix and suitable gateway. An incorrect setting can break connectivity even when the link and app work. Lease records do not prove a user’s access permission."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Диагностическое разделение",
+            "en": "Diagnostic distinction"
+          },
+          "text": {
+            "ru": "Если запись имени верна, это ещё не доказывает доступность сервиса. Если известен адрес, но нет маршрута, DNS не решит проблему доставки. Если маршрут и соединение доступны, приложение всё равно может отклонить запрос по правилам. Разделяйте причины по слоям и не заменяйте факт предположением. В учебной работе сравним заранее записанные результаты: никаких вызовов реального DNS для задания не требуется.",
+            "en": "A correct name record does not prove service availability. If the address is known but route is missing, DNS cannot solve delivery. Even with routing and connection available, an app may reject a request by policy. Separate causes by layer rather than replacing evidence with guesses. Training compares prepared results and does not require live DNS queries."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-dns-dhcp-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Аренда",
+              "en": "Lease"
+            },
+            "content": {
+              "ru": "DHCP: 192.0.2.74/26, gateway .65, DNS=resolver-1",
+              "en": "DHCP: 192.0.2.74/26, gateway .65, DNS=resolver-1"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Ответ DNS",
+              "en": "DNS response"
+            },
+            "content": {
+              "ru": "portal.example.test A 198.51.100.20, TTL 300",
+              "en": "portal.example.test A 198.51.100.20, TTL 300"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Наблюдение",
+              "en": "Observation"
+            },
+            "content": {
+              "ru": "Учебный результат: имя разрешено, маршрут есть, приложение ответило 403 по политике.",
+              "en": "Training result: name resolved, route exists, application returned policy denial (403)."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "lease",
+            "question": {
+              "ru": "За что отвечает приведённая аренда DHCP?",
+              "en": "What does the DHCP lease provide?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Параметры сетевого подключения",
+                  "en": "Network configuration"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Пароль приложения",
+                  "en": "Application password"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Аренда задаёт настройки сети.",
+              "en": "A lease supplies network settings."
+            }
+          },
+          {
+            "id": "dns",
+            "question": {
+              "ru": "Что показывает A-запись?",
+              "en": "What does the A record show?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "198.51.100.20 как IPv4-адрес имени",
+                  "en": "198.51.100.20 as the name’s IPv4 address"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Разрешение читать закрытые данные",
+                  "en": "Permission to read restricted data"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Разрешение имени не даёт объектных полномочий.",
+              "en": "Name resolution grants no object permissions."
+            }
+          },
+          {
+            "id": "status",
+            "question": {
+              "ru": "Что означает 403 в заданном контексте?",
+              "en": "What does 403 mean in the supplied context?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Ошибка DNS",
+                  "en": "DNS failure"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Приложение получило запрос, но политика отказала",
+                  "en": "Application reached; policy denied the request"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Здесь доступность сети и разрешение имени подтверждены.",
+              "en": "Network reachability and name resolution are given."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему TTL DNS важен при проверке изменения адреса?",
+          "en": "Why does DNS TTL matter when reviewing an address change?"
+        },
+        "choices": [
+          {
+            "ru": "Старый ответ может оставаться в кэше некоторое время",
+            "en": "Old answer may remain cached temporarily"
+          },
+          {
+            "ru": "TTL определяет пароль",
+            "en": "TTL determines password"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Кэширование может объяснять временное различие.",
+          "en": "Caching can explain temporary differences."
+        }
+      }
+    },
+    {
+      "id": "network-nat-path",
+      "title": {
+        "ru": "NAT и наблюдение потоков",
+        "en": "NAT and flow observation"
+      },
+      "summary": {
+        "ru": "Сравниваем одну передачу до и после адресного преобразования, учитываем границы и неопределённость.",
+        "en": "Compare flow records across address translation and account for boundaries and uncertainty."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-dns-dhcp"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на частные адреса, NAT и роль маршрутизатора. Составьте схему, где адрес виден до и после границы.",
+            "en": "Focus on private addresses, NAT and routing. Draw address visibility before and after the boundary."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Перевод адресов",
+            "en": "Address translation"
+          },
+          "text": {
+            "ru": "NAT меняет сетевые адреса, а в некоторых вариантах и транспортные порты при пересечении границы. Это позволяет связывать разные адресные пространства и экономить доступные адреса. Для обратного потока соответствие должно быть известно. В журнале на внутреннем интерфейсе и внешней стороне могут быть разные значения, хотя запись относится к одному процессу. Сам факт NAT не подтверждает, что нежелательный поток запрещён.",
+            "en": "NAT changes network addresses, and in some variants transport ports, across a boundary. It connects address spaces and may conserve address resources. Reverse flow needs a known mapping. Logs on internal and external interfaces can show different values for the same process. NAT alone does not establish that undesired flows are denied."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Корреляция с учётом преобразования",
+            "en": "Correlation across translation"
+          },
+          "text": {
+            "ru": "Для анализа сравните время, исходящую и входящую зону, исходное и преобразованное значения, идентификатор потока и результат фильтрации. Один внешний адрес может соответствовать многим внутренним потокам, поэтому не приписывайте активность конкретному пользователю только по адресу. При недостающей записи сохраните неопределённость и укажите, какой источник позволил бы подтвердить соответствие.",
+            "en": "Compare time, input/output zone, original and translated values, flow ID and filtering outcome. Many internal flows can share one outward address, so do not attribute user activity solely by that address. When mapping evidence is missing, state the uncertainty and what source could corroborate."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Защитные требования",
+            "en": "Protection requirements"
+          },
+          "text": {
+            "ru": "Системная защита соединяет маршрутизацию, ограничения потоков, аутентификацию, доступ к объектам и наблюдаемость. Непредусмотренный прямой доступ к данным не становится приемлемым лишь потому, что отображаемый адрес другой. Описывайте требования по назначению: офис обращается к приложению, приложение к базе; другие потоки запрещаются без отдельного разрешения. Для проверки используйте синтетическую схему и ожидаемые наблюдаемые результаты.",
+            "en": "System protection combines routing, flow restrictions, authentication, object authorization and observability. An unnecessary direct database path does not become acceptable because addresses look different. Describe policy by purpose: office to app, app to database; other paths require explicit authorization. Validate against the synthetic diagram and expected results."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-nat-path-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Внутренняя запись",
+              "en": "Internal record"
+            },
+            "content": {
+              "ru": "flow=F17 source=10.10.0.12 destination=198.51.100.21 time=09:00Z",
+              "en": "flow=F17 source=10.10.0.12 destination=198.51.100.21 time=09:00Z"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Граничная запись",
+              "en": "Boundary record"
+            },
+            "content": {
+              "ru": "flow=F17 translated-source=192.0.2.9 destination=198.51.100.21 outcome=allow",
+              "en": "flow=F17 translated-source=192.0.2.9 destination=198.51.100.21 outcome=allow"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Другой поток",
+              "en": "Other flow"
+            },
+            "content": {
+              "ru": "flow=F18 translated-source=192.0.2.9 destination=198.51.100.22",
+              "en": "flow=F18 translated-source=192.0.2.9 destination=198.51.100.22"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "correlation",
+            "question": {
+              "ru": "Какие записи явно связаны идентификатором?",
+              "en": "Which records explicitly share an identifier?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "F17 внутри и F17 на границе",
+                  "en": "Internal F17 and boundary F17"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "F17 и F18 только из-за общего адреса",
+                  "en": "F17 and F18 due to shared address"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Идентификатор потока предоставляет связь, которой нет у общего адреса.",
+              "en": "Flow ID provides a link absent from address sharing alone."
+            }
+          },
+          {
+            "id": "translation",
+            "question": {
+              "ru": "Какое значение преобразовано в F17?",
+              "en": "Which value was translated in F17?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Источник",
+                  "en": "Source"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Назначение",
+                  "en": "Destination"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Изменился source, назначение сохранилось.",
+              "en": "Source changed; destination was preserved."
+            }
+          },
+          {
+            "id": "control",
+            "question": {
+              "ru": "Доказывает ли наличие NAT контроль всех соединений?",
+              "en": "Does NAT prove enforcement of all connections?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, проверяется отдельная политика",
+                  "en": "No, verify separate policy"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Преобразование адресов не заменяет требования доступа.",
+              "en": "Translation does not replace access requirements."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему нельзя сопоставлять пользователя только по одному публичному IP?",
+          "en": "Why not attribute a user solely by one outward IP?"
+        },
+        "choices": [
+          {
+            "ru": "Многие внутренние потоки могут иметь общий внешний адрес",
+            "en": "Multiple internal flows may share an outward address"
+          },
+          {
+            "ru": "IP является полноценным паролем",
+            "en": "IP is a full password"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Для атрибуции нужен контекст и подтверждённая идентичность.",
+          "en": "Attribution requires context and verified identity."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "network-routing-project",
+    "title": {
+      "ru": "Разбор маршрутов учебной сети",
+      "en": "Training network routing review"
+    },
+    "summary": {
+      "ru": "Составьте документ связности и отличите маршрутизацию от авторизации.",
+      "en": "Produce a connectivity document and distinguish routing from authorization."
+    },
+    "steps": [
+      {
+        "ru": "Нарисуйте три зоны с маршрутами и шлюзами.",
+        "en": "Draw three zones, routes and gateways."
+      },
+      {
+        "ru": "Для пяти заданных адресов вычислите совпавший маршрут и следующий узел.",
+        "en": "For five supplied addresses calculate matched route and next hop."
+      },
+      {
+        "ru": "Добавьте DNS/DHCP-таблицу и отметьте отличия управления адресами и правами.",
+        "en": "Add DNS/DHCP table and distinguish address management from permissions."
+      },
+      {
+        "ru": "Разберите один учебный поток до/после NAT.",
+        "en": "Analyze one synthetic flow before/after NAT."
+      },
+      {
+        "ru": "Перечислите нужные и запрещённые связи между зонами.",
+        "en": "List required and denied inter-zone paths."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Используйте документы и диапазоны из уроков. Все схемы гипотетические.",
+        "en": "Use lesson documents and ranges; all diagrams are fictional."
+      },
+      "deliverables": {
+        "ru": "Схема сети, таблица маршрутов, таблица DNS/DHCP, запись потока и матрица доступа.",
+        "en": "Network diagram, routing and DNS/DHCP tables, flow record and access matrix."
+      },
+      "criteria": {
+        "ru": "Выбран наиболее конкретный маршрут; не перепутаны DNS, шлюз, NAT и права. Каждое утверждение имеет источник.",
+        "en": "Longest matching route selected; DNS, gateway, NAT and permissions remain distinct. Every statement has evidence."
+      },
+      "lessons": [
+        "network-route-choice",
+        "network-switching-vlan",
+        "network-dns-dhcp",
+        "network-nat-path"
+      ]
+    }
+  }
+}

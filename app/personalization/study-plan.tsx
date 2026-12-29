@@ -6,30 +6,11 @@ import type { StudyPlan } from "../progress/data";
 
 const goals = {
   foundations: { en: "Learn the foundations", ru: "Освоить основы" },
-  evaluation: { en: "Evaluate models", ru: "Научиться оценивать модели" },
-  implementation: { en: "Implement a model", ru: "Реализовать модель" },
+  evaluation: { en: "Assess security risks", ru: "Научиться оценивать риски" },
+  implementation: { en: "Design and verify controls", ru: "Проектировать и проверять защиту" },
 } as const;
 
-const questions = [
-  {
-    en: "What does x stand for in a model written as ŷ = wx + b?",
-    ru: "Что означает x в записи модели ŷ = wx + b?",
-    options: [{ en: "The feature", ru: "Признак" }, { en: "The prediction", ru: "Предсказание" }],
-    answer: 0,
-  },
-  {
-    en: "What is the mean squared error for residuals 1 and 3?",
-    ru: "Чему равна средняя квадратичная ошибка для остатков 1 и 3?",
-    options: [{ en: "10", ru: "10" }, { en: "5", ru: "5" }],
-    answer: 1,
-  },
-  {
-    en: "When should you use a held-out test set for a final comparison?",
-    ru: "Когда использовать отложенную тестовую выборку для итогового сравнения?",
-    options: [{ en: "During training", ru: "Во время обучения" }, { en: "After training", ru: "После обучения" }],
-    answer: 1,
-  },
-];
+const questions=course.lessons.slice(0,3).map(lesson=>({...lesson.quiz.question,options:lesson.quiz.choices,answer:lesson.quiz.answer}));
 
 export function recommendLesson(plan: StudyPlan) {
   const sequence = plan.goal === "evaluation" ? [1, 2] : [0, 1, 2];
@@ -65,7 +46,7 @@ export function StudyPlanner({ locale, state }: { locale: Locale; state: Learnin
   return (
     <section className="plain-panel" aria-labelledby="study-planner">
       <h2 id="study-planner">{ru ? "Входная диагностика" : "Starting assessment"}</h2>
-      <p>{ru ? "Пока диагностика оценивает только готовность к линейной регрессии. Для обучения с нуля откройте курс Python." : "This assessment currently covers linear regression only. Start with the Python course if you are new to programming."}</p>
+      <p>{ru ? "Диагностика проверяет начальные понятия информационной безопасности." : "This assessment checks basic information security concepts."}</p>
       {recommended && plan && <div className="plan-result">
         <h3>{ru ? "Следующий рекомендуемый урок" : "Recommended next lesson"}</h3>
         <p>{goals[plan.goal][locale]} · {plan.diagnostic.filter(Boolean).length}/3 {ru ? "верных ответов" : "correct answers"}</p>

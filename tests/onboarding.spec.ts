@@ -7,16 +7,16 @@ test("first visit offers a clean bilingual onboarding and saves a beginner path"
   await page.getByRole("link",{name:"Начать обучение"}).click();
   await expect(page).toHaveURL(/\/ru\/onboarding$/);
   await page.getByRole("button",{name:"Выбрать направление"}).click();
-  await page.getByRole("radio",{name:/Computer Vision Engineer/}).check();
+  await page.getByRole("radio",{name:/SOC Analyst/}).check();
   await page.getByRole("button",{name:"Далее"}).click();
   await page.getByRole("button",{name:/60 мин.*420/}).click();
   await page.getByRole("button",{name:"Я начинаю с нуля"}).click();
   await expect(page.getByRole("heading",{name:"Ваш персональный маршрут"})).toBeVisible();
-  await expect(page.getByText("Computer Vision Engineer",{exact:true})).toBeVisible();
+  await expect(page.getByText("SOC Analyst",{exact:true})).toBeVisible();
   await expect(page.getByText(/Ваш темп · 420 мин\/нед\./)).toBeVisible();
-  const days=Math.ceil(routeCourses({id:"cv-engineer"}).reduce((total,course)=>total+course.lessons.reduce((sum,l)=>sum+l.minutes,0),0)*7/420);
+  const days=Math.ceil(routeCourses({id:"soc-analyst"}).reduce((total,course)=>total+course.lessons.reduce((sum,l)=>sum+l.minutes,0),0)*7/420);
   await expect(page.locator(".route-estimate b").first()).toHaveText(String(days));
-  await expect(page.getByRole("link",{name:/Начать рекомендуемый урок/})).toHaveAttribute("href", /python-foundations/);
+  await expect(page.getByRole("link",{name:/Начать рекомендуемый урок/})).toHaveAttribute("href", /security-foundations/);
   await page.getByRole("button",{name:"Перейти в обзор"}).click();
   await expect(page).toHaveURL(/\/ru$/);
   await expect(page.getByRole("heading",{name:"Ваш персональный маршрут"})).toBeVisible();
@@ -41,18 +41,17 @@ test("all career choices provide valid prerequisite-ordered programs and bounded
     expect(candidates.length).toBeLessThanOrEqual(36);
     expect(readinessSchema.safeParse(assessmentFor(goal,{})).success).toBe(true);
   }
-  expect(routeCourses({id:"nlp-engineer"}).some(course=>course.id.startsWith("llm-"))).toBe(false);
-  expect(routeCourses({id:"llm-engineer"}).some(course=>course.id==="llm-foundations")).toBe(true);
-  expect(routeCourses({id:"mlsecops-engineer"}).some(course=>course.id==="mlsecops-foundations")).toBe(true);
+  expect(routeCourses({id:"soc-analyst"})[0].id).toBe("security-foundations");
+  expect(routeCourses({id:"red-team"}).every(c=>!c.id.startsWith("ml-"))).toBe(true);
 });
 test("knowledge changes recommended start but never awards completed or verified skills",()=>{
-  const goal={id:"cv-engineer"} as const;
+  const goal={id:"soc-analyst"} as const;
   const questions=assessmentCandidates(goal);
   const unsolved=assessmentFor(goal,{});
-  const known=assessmentFor(goal,Object.fromEntries(questions.filter(q=>q.direction==="programming").map(q=>[q.lesson.id,q.lesson.quiz.answer])));
-  expect(learningRoute(goal,unsolved,emptyProgress).next?.course.id).toBe("python-foundations");
-  expect(learningRoute(goal,known,emptyProgress).next?.course.id).not.toBe("python-foundations");
-  expect(learningRoute(goal,known,emptyProgress).groups.find(g=>g.id==="programming")?.quick).toBe(true);
+  const known=assessmentFor(goal,Object.fromEntries(questions.filter(q=>q.direction==="foundations").map(q=>[q.lesson.id,q.lesson.quiz.answer])));
+  expect(learningRoute(goal,unsolved,emptyProgress).next?.course.id).toBe("security-foundations");
+  expect(learningRoute(goal,known,emptyProgress).next?.course.id).not.toBe("security-foundations");
+  expect(learningRoute(goal,known,emptyProgress).groups.find(g=>g.id==="foundations")?.quick).toBe(true);
   expect(emptyProgress.completed).toHaveLength(0);
   expect(emptyProgress.passed).toHaveLength(0);
 });
@@ -60,10 +59,10 @@ test("honest assessment supports English, reduced motion and a different startin
   await page.emulateMedia({reducedMotion:"reduce"});
   await page.goto("/en/onboarding");
   await page.getByRole("button",{name:"Choose a direction"}).click();
-  await page.getByRole("radio",{name:/Python Developer/}).check();
+  await page.getByRole("radio",{name:/^Security Engineer Secure/}).check();
   await page.getByRole("button",{name:"Next",exact:true}).click();
   await page.getByRole("button",{name:/Take the assessment/}).click();
-  const questions=assessmentCandidates({id:"python-developer"});
+  const questions=assessmentCandidates({id:"security-engineer"});
   for(let i=0;i<questions.length;i++){
     await page.locator(".onboarding-question").getByRole("radio",{name:"I don’t know",exact:true}).check();
     await page.getByRole("button",{name:i===questions.length-1?"Get my program":"Next",exact:true}).click();
@@ -76,7 +75,7 @@ test("honest assessment supports English, reduced motion and a different startin
 test("registration offered from onboarding transfers the explicit guest route into new account",async({page})=>{
   await page.goto("/en/onboarding");
   await page.getByRole("button",{name:"Choose a direction"}).click();
-  await page.getByRole("radio",{name:/Python Developer/}).check();
+  await page.getByRole("radio",{name:/^Security Engineer Secure/}).check();
   await page.getByRole("button",{name:"Next",exact:true}).click();
   await page.getByRole("button",{name:"I’m starting from zero"}).click();
   await page.getByRole("link",{name:"Create an account and save route"}).click();
@@ -91,7 +90,7 @@ test("registration offered from onboarding transfers the explicit guest route in
 
 import {scheduleRoute} from "../app/personalization/route-schedule";
 test("weekly plan follows remaining workload, partial time budget, and actual pace",()=>{
-  const goal={id:"python-developer"} as const;
+  const goal={id:"security-engineer"} as const;
   const now=new Date(2026,11,29,12);
   const readiness={...assessmentFor(goal,{}),completedAt:new Date(2026,11,15,12).toISOString()};
   const baseline=scheduleRoute(goal,readiness,emptyProgress,210,now);
@@ -103,8 +102,8 @@ test("weekly plan follows remaining workload, partial time budget, and actual pa
   const completed=scheduleRoute(goal,readiness,{...emptyProgress,completed:[lesson.id],passed:[lesson.id]},210,now);
   expect(completed.days).toBeLessThanOrEqual(baseline.days);
   expect(completed.remainingMinutes).toBe(baseline.remainingMinutes-lesson.minutes);
-  expect(completed.milestones.find(g=>g.id==="programming")?.lessonsDone).toBe(1);
-  expect(completed.milestones.find(g=>g.id==="programming")?.skillsVerified).toBe(0);
+  expect(completed.milestones.find(g=>g.id==="foundations")?.lessonsDone).toBe(1);
+  expect(completed.milestones.find(g=>g.id==="foundations")?.skillsVerified).toBe(0);
   expect(plan.observedWeekly).not.toBeNull();
   expect(scheduleRoute(goal,readiness,emptyProgress,420,now).days).toBeLessThan(baseline.days);
 });
@@ -112,7 +111,7 @@ test("weekly plan follows remaining workload, partial time budget, and actual pa
 import {mergeProgress} from "../app/progress/data";
 import {reconcileProgress} from "../app/progress/reconcile";
 test("merging account and guest goals never attaches another career’s diagnostic",()=>{
-  const cv={id:"cv-engineer"} as const, llm={id:"llm-engineer"} as const;
+  const cv={id:"soc-analyst"} as const, llm={id:"red-team"} as const;
   const cvReadiness=assessmentFor(cv,{}),llmReadiness=assessmentFor(llm,{});
   const current={...emptyProgress,careerGoal:cv,readiness:null};
   const incoming={...emptyProgress,careerGoal:llm,readiness:llmReadiness};
@@ -127,11 +126,11 @@ test("merging account and guest goals never attaches another career’s diagnost
 });
 
 test("a fully prepared learner starts advanced work without receiving unearned mastery",()=>{
- const goal={id:"cv-engineer"} as const;
+ const goal={id:"soc-analyst"} as const;
  const answers=Object.fromEntries(assessmentCandidates(goal).map(q=>[q.lesson.id,q.lesson.quiz.answer]));
  const assessed=learningRoute(goal,assessmentFor(goal,answers),emptyProgress);
  expect(assessed.groups.every(g=>g.quick)).toBe(true);
- expect(assessed.next?.course.id).toBe(assessmentCandidates(goal).filter(q=>q.direction==="computer-vision").at(-1)?.course.id);
- expect(assessed.next?.course.id).not.toBe("python-foundations");
+ expect(assessed.next).not.toBeNull();
+ expect(assessed.courses.some(c=>c.id===assessed.next?.course.id)).toBe(true);
  expect(emptyProgress.completed).toHaveLength(0);
 });

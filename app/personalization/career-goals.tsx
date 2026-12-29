@@ -15,13 +15,13 @@ export function CareerGoals({ locale, state }: { locale: Locale; state: Learning
   const ru = locale === "ru";
   const saved = state.progress.careerGoal;
   const personalized=Boolean(saved&&state.progress.readiness?.goal===saved.id);
-  const [goal, setGoal] = useState<GoalId>(saved?.id ?? "ml-engineer");
+  const [goal, setGoal] = useState<GoalId>(saved?.id ?? "soc-analyst");
   const [title, setTitle] = useState(saved?.id === "custom" ? saved.title : "");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const route: DirectionId[] = saved ? effectiveDirections(saved) : effectiveDirections({id:"ml-engineer"});
+  const route: DirectionId[] = saved ? effectiveDirections(saved) : effectiveDirections({id:"soc-analyst"});
   const evaluated = evaluateSkills(state.progress);
-  const selectedCourses = routeCourses(saved ?? {id:"ml-engineer"});
+  const selectedCourses = routeCourses(saved ?? {id:"soc-analyst"});
   const nextByProgress = selectedCourses
     .find((course) => course.lessons.some((lesson) => !state.progress.completed.includes(lesson.id) || !state.progress.passed.includes(lesson.id) || (lesson.exercise && evaluated.some((skill) => skill.exerciseId === lesson.exercise?.id && skill.status !== "verified"))));
 

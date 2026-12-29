@@ -22,13 +22,14 @@ function buildSkills(): Skill[] {
     const current: string[] = [];
     for (const lesson of course.lessons) {
       const prerequisites = [...new Set([...required, ...lesson.prerequisites.flatMap((id) => lessonSkills.get(id) ?? [])])];
-      if (!lesson.exercise) {
+      const exerciseId=lesson.exercise?.id??lesson.casePractice?.id;
+      if (!exerciseId) {
         lessonSkills.set(lesson.id, prerequisites);
         continue;
       }
-      const known = legacy[lesson.exercise.id];
-      const id = known?.id ?? `${lesson.exercise.id}-skill`;
-      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId: lesson.exercise.id, transferId: lesson.transfer?.id, requires: prerequisites });
+      const known = legacy[exerciseId];
+      const id = known?.id ?? `${exerciseId}-skill`;
+      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId, transferId: lesson.transfer?.id, requires: prerequisites });
       current.push(id);
       lessonSkills.set(lesson.id, [id]);
     }
@@ -44,7 +45,7 @@ export function validateSkills(entries: Skill[]) {
   const lessons = new Map(catalog.flatMap((course) => course.lessons.map((lesson) => [lesson.id, lesson] as const)));
   for (const skill of entries) {
     const lesson = lessons.get(skill.lessonId);
-    if (earlier.has(skill.id) || skill.requires.some((id) => !earlier.has(id)) || lesson?.exercise?.id !== skill.exerciseId || lesson?.transfer?.id !== skill.transferId) {
+    if (earlier.has(skill.id) || skill.requires.some((id) => !earlier.has(id)) || (lesson?.exercise?.id??lesson?.casePractice?.id) !== skill.exerciseId || lesson?.transfer?.id !== skill.transferId) {
       throw new Error(`Invalid skill graph or evidence: ${skill.id}`);
     }
     earlier.add(skill.id);

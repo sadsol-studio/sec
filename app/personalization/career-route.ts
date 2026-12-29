@@ -3,24 +3,21 @@ import { directionIdForCourse, directions, type DirectionId } from "../content/d
 import type { CareerGoal, Progress, ReadinessAssessment } from "../progress/data";
 import type { Locale } from "../content/course-schema";
 type GoalId = Exclude<CareerGoal["id"],"custom">;
-const base: DirectionId[] = ["programming","mathematics","machine-learning"];
-const sharedDeep: DirectionId[] = [...base,"deep-learning"];
+const base: DirectionId[] = ["foundations","programming"];
 export const careerGoals: Record<GoalId,{title:string; description:{ru:string;en:string}; directions:DirectionId[]}> = {
-  "ml-engineer": {title:"ML Engineer",description:{ru:"Прогнозирование, модели и полный цикл ML",en:"Prediction, models and the ML lifecycle"},directions:[...sharedDeep,"ml-systems"]},
-  "data-scientist": {title:"Data Scientist",description:{ru:"Анализ данных, статистика и эксперименты",en:"Data analysis, statistics and experiments"},directions:[...base,"time-series"]},
-  "cv-engineer": {title:"Computer Vision Engineer",description:{ru:"Изображения, видео и распознавание",en:"Images, video and recognition"},directions:[...sharedDeep,"computer-vision","ml-systems"]},
-  "nlp-engineer": {title:"NLP Engineer",description:{ru:"Текст, токенизация и языковые модели",en:"Text, tokenization and language models"},directions:[...sharedDeep,"nlp-llm"]},
-  "llm-engineer": {title:"LLM Engineer",description:{ru:"Трансформеры, языковые модели и RAG",en:"Transformers, language models and RAG"},directions:[...sharedDeep,"nlp-llm","ml-systems","ml-research"]},
-  "deep-learning-engineer": {title:"Deep Learning Engineer",description:{ru:"Нейронные сети, PyTorch и архитектуры",en:"Neural networks, PyTorch and architectures"},directions:[...sharedDeep,"ml-systems"]},
-  "rl-engineer": {title:"Reinforcement Learning Engineer",description:{ru:"Агенты, среды и обучение с подкреплением",en:"Agents, environments and reinforcement learning"},directions:[...sharedDeep,"reinforcement-learning"]},
-  "audio-engineer": {title:"Audio & Speech ML Engineer",description:{ru:"Звук, распознавание и синтез речи",en:"Audio, speech recognition and synthesis"},directions:[...sharedDeep,"audio-speech"]},
-  "forecasting-engineer": {title:"Forecasting Engineer",description:{ru:"Временные ряды и прогнозирование",en:"Time series and forecasting"},directions:[...sharedDeep,"time-series"]},
-  "recsys-engineer": {title:"Recommender Systems Engineer",description:{ru:"Ранжирование, рекомендации и поиск",en:"Ranking, recommendations and retrieval"},directions:[...sharedDeep,"recommendation"]},
-  "mlops-engineer": {title:"MLOps Engineer",description:{ru:"Деплой, мониторинг и инфраструктура",en:"Deployment, monitoring and infrastructure"},directions:[...base,"ml-systems"]},
-  "mlsecops-engineer": {title:"MLSecOps Engineer",description:{ru:"Надёжность, безопасность и ответственная эксплуатация моделей",en:"Reliability, security and responsible ML operations"},directions:[...base,"ml-systems"]},
-  "ai-researcher": {title:"AI Researcher",description:{ru:"Воспроизведение исследований и эксперименты",en:"Research reproduction and experiments"},directions:[...sharedDeep,"ml-research"]},
-  "python-developer": {title:"Python Developer",description:{ru:"Язык Python, инструменты, алгоритмы и данные",en:"Python, tools, algorithms and data"},directions:["programming"]},
-  "ml-mathematics": {title:"ML Mathematics",description:{ru:"Математический фундамент машинного обучения",en:"Mathematical foundations for ML"},directions:["programming","mathematics"]},
+  "pentest-auditor":{title:"Pentest / Security Audit",description:{ru:"Анализ требований, доказательства и проверка защитных изменений",en:"Requirements analysis, evidence and defensive remediation checks"},directions:[...base,"network","security-audit","appsec"]},
+  "red-team":{title:"Red Team",description:{ru:"Согласованные учения, моделирование угроз и оценка защиты",en:"Authorized exercises, threat modeling and defense evaluation"},directions:[...base,"network","security-audit","red-team"]},
+  "soc-analyst":{title:"SOC Analyst",description:{ru:"Журналы, триаж, обнаружение и реагирование",en:"Logs, triage, detection and incident response"},directions:[...base,"network","soc","dfir"]},
+  "blue-team":{title:"Blue Team",description:{ru:"Защита инфраструктуры, мониторинг и реагирование",en:"Infrastructure protection, monitoring and response"},directions:[...base,"network","soc","dfir","security-engineering"]},
+  "purple-team":{title:"Purple Team",description:{ru:"Сопоставление учебных сценариев и качества обнаружения",en:"Exercise scenarios and detection quality"},directions:[...base,"network","red-team","soc","purple-team"]},
+  "devsecops-engineer":{title:"DevSecOps Engineer",description:{ru:"Безопасный выпуск, CI/CD, секреты и инфраструктура",en:"Secure releases, CI/CD, secrets and infrastructure"},directions:[...base,"network","devsecops","appsec","cloud"]},
+  "appsec-engineer":{title:"AppSec Engineer",description:{ru:"Защита веб-приложений, API и исходного кода",en:"Protect web apps, APIs and source code"},directions:[...base,"network","appsec","crypto"]},
+  "network-security":{title:"Network Security Engineer",description:{ru:"Сети, сегментация, телеметрия и контроль потоков",en:"Networks, segmentation, telemetry and flow control"},directions:[...base,"network","soc"]},
+  "dfir-analyst":{title:"DFIR Analyst",description:{ru:"Артефакты, расследование, временная линия и восстановление",en:"Artifacts, investigation, timelines and recovery"},directions:[...base,"network","soc","dfir"]},
+  "cloud-security":{title:"Cloud Security Engineer",description:{ru:"IAM, облачные границы, безопасные конфигурации",en:"IAM, cloud boundaries and secure configuration"},directions:[...base,"network","cloud","devsecops"]},
+  "grc-analyst":{title:"GRC Analyst",description:{ru:"Риски, политики, контроль и аудит",en:"Risk, policies, controls and audit"},directions:[...base,"grc","security-audit"]},
+  "security-engineer":{title:"Security Engineer",description:{ru:"Архитектура защиты и проверка требований",en:"Secure architecture and requirements verification"},directions:[...base,"network","appsec","devsecops","crypto","security-engineering"]},
+  "ai-security":{title:"AI Security Engineer",description:{ru:"Безопасная интеграция моделей и контроль данных",en:"Safe model integration and data governance"},directions:[...base,"network","appsec","ai-security"]}
 };
 export function goalTitle(goal:CareerGoal){return goal.id==="custom"?goal.title:careerGoals[goal.id].title;}
 export function routeDirections(goal:CareerGoal){return goal.id==="custom"?base:careerGoals[goal.id].directions;}
@@ -28,8 +25,6 @@ export function routeCourses(goal:CareerGoal){
   const route = routeDirections(goal);
   const selected = new Set(catalog.filter(course=>{
     if(!route.includes(directionIdForCourse(course.direction)!))return false;
-    if(goal.id==="nlp-engineer"&&course.id.startsWith("llm-"))return false;
-    if(course.id==="mlsecops-foundations"&&goal.id!=="mlsecops-engineer")return false;
     return true;
   }).map(course=>course.id));
   // Include explicit dependencies even if a prerequisite is outside the chosen directions.
@@ -82,15 +77,9 @@ export function learningRoute(goal:CareerGoal, readiness:ReadinessAssessment|nul
   // Assessment informs a starting point but keeps the prerequisite-ordered route visible.
   // A fully answered diagnostic should not send an advanced learner back to variables.
   // Recommend a capstone-level lesson in the chosen specialization without marking prerequisites complete.
-  const focus:Partial<Record<CareerGoal["id"],DirectionId>>={
-    "cv-engineer":"computer-vision","nlp-engineer":"nlp-llm","llm-engineer":"nlp-llm",
-    "rl-engineer":"reinforcement-learning","audio-engineer":"audio-speech","forecasting-engineer":"time-series",
-    "recsys-engineer":"recommendation","data-scientist":"machine-learning","deep-learning-engineer":"deep-learning",
-    "ml-engineer":"ml-systems","mlops-engineer":"ml-systems","mlsecops-engineer":"ml-systems",
-    "ai-researcher":"ml-research","python-developer":"programming","ml-mathematics":"mathematics",
-  };
+  const focus:Partial<Record<CareerGoal["id"],DirectionId>>={"pentest-auditor": "appsec", "red-team": "red-team", "soc-analyst": "dfir", "blue-team": "security-engineering", "purple-team": "purple-team", "devsecops-engineer": "cloud", "appsec-engineer": "crypto", "network-security": "soc", "dfir-analyst": "dfir", "cloud-security": "devsecops", "grc-analyst": "security-audit", "security-engineer": "security-engineering", "ai-security": "ai-security"};
   const advanced=valid&&groups.every(group=>group.quick)
-    ? [...candidates].reverse().find(q=>q.direction===(focus[goal.id]??"machine-learning")&&q.level==="advanced")
+    ? [...candidates].reverse().find(q=>q.direction===(focus[goal.id]??"foundations")&&q.level==="advanced")
     : undefined;
   const applied=advanced?remaining.find(item=>item.lesson.id===advanced.lesson.id)??remaining.find(item=>item.course.id===advanced.course.id):undefined;
   const next=weak??applied??remaining[0]??null;

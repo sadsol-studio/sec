@@ -58,6 +58,13 @@ export const sqlPracticeSchema = z.strictObject({
 });
 export type SqlPractice = z.infer<typeof sqlPracticeSchema>;
 
+export const casePracticeSchema = z.strictObject({
+  id, title:enRu, brief:enRu,
+  artifacts:z.array(z.strictObject({id,label:enRu,content:enRu})).min(2).max(12),
+  steps:z.array(z.strictObject({id,question:enRu,choices:z.array(z.strictObject({id,label:enRu})).min(2).max(6),correct:id,explanation:enRu}).refine(step=>new Set(step.choices.map(c=>c.id)).size===step.choices.length&&step.choices.some(c=>c.id===step.correct),"Case answer must reference a unique choice")).min(3).max(12),
+}).refine(task=>new Set(task.steps.map(step=>step.id)).size===task.steps.length&&new Set(task.artifacts.map(artifact=>artifact.id)).size===task.artifacts.length,"Case step and artifact IDs must be unique");
+export type CasePractice = z.infer<typeof casePracticeSchema>;
+
 const lessonSchema = z.strictObject({
   id,
   minutes: z.number().int().positive(),
@@ -66,6 +73,8 @@ const lessonSchema = z.strictObject({
   prerequisites: z.array(id),
   blocks: z.array(blockSchema).min(1),
   exercise: exerciseSchema.optional(),
+  casePractice: casePracticeSchema.optional(),
+  interactive:z.enum(["subnet","segmentation","soc-console"]).optional(),
   transfer: exerciseSchema.optional(),
   sqlPractice: z.array(sqlPracticeSchema).min(2).max(4).optional(),
   quiz: z.strictObject({

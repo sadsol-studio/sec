@@ -1,0 +1,1268 @@
+{
+  "id": "network-addressing",
+  "direction": "network",
+  "module": "network-addressing-module",
+  "requires": [
+    "security-foundations"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Сетевой фундамент и IP-адресация",
+    "en": "Network foundations and IP addressing"
+  },
+  "track": {
+    "ru": "Сети и протоколы",
+    "en": "Networks and protocols"
+  },
+  "summary": {
+    "ru": "Сетевые уровни, IPv4/IPv6, CIDR, кадры и локальные границы.",
+    "en": "Network layers, IPv4/IPv6, CIDR, frames and local boundaries."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "network-addressing-module",
+      "title": {
+        "ru": "Сетевой фундамент и IP-адресация",
+        "en": "Network foundations and IP addressing"
+      },
+      "lessons": [
+        "network-layers",
+        "network-ipv4",
+        "network-cidr",
+        "network-ipv6",
+        "network-local-link"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-internet",
+      "title": {
+        "ru": "CS50 Business — Implementing the Internet",
+        "en": "CS50 Business — Implementing the Internet"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/business/weeks/5/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-packets",
+      "title": {
+        "ru": "MIT 6.02 — Packet Switching",
+        "en": "MIT 6.02 — Packet Switching"
+      },
+      "author": "Hari Balakrishnan, MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-17-packet-switching/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "network-layers",
+      "title": {
+        "ru": "Сеть, пакет и уровни",
+        "en": "Networks, packets and layers"
+      },
+      "summary": {
+        "ru": "Разбираемся, что происходит между отправителем и получателем при передаче сообщения.",
+        "en": "Understand what happens between sender and receiver when a message travels."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "9HCUnJB9ovk",
+          "title": {
+            "ru": "MIT 6.02 — Packet Switching",
+            "en": "MIT 6.02 — Packet Switching"
+          },
+          "author": "Hari Balakrishnan, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-17-packet-switching/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите в лекции объяснение пакетной коммутации и задержки. Нарисуйте передачу одного сообщения в виде нескольких пакетов.",
+            "en": "Find the explanation of packet switching and latency. Sketch one message divided into multiple packets."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Сеть как набор связей",
+            "en": "A network is a set of links"
+          },
+          "text": {
+            "ru": "Компьютеры передают данные через физические или беспроводные каналы. Чтобы взаимодействовать, они используют протокол — согласованный набор правил представления и обмена. Сообщение приложения может быть разбито на части, которые передаются через сеть. Пакет содержит служебную информацию, например адрес назначения, и полезную нагрузку. Промежуточные устройства пересылают пакеты, не обязанные понимать смысл текста приложения.",
+            "en": "Computers exchange data via physical or wireless links using protocols: agreed rules for representing and exchanging messages. An application message may be divided into pieces sent across the network. A packet contains control information such as destination and a payload. Forwarding devices need not understand the application message."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Уровни и инкапсуляция",
+            "en": "Layers and encapsulation"
+          },
+          "text": {
+            "ru": "На уровне приложения существуют HTTP и DNS. Транспортный уровень обеспечивает взаимодействие процессов, например TCP или UDP. Сетевой уровень IP доставляет пакеты по адресам. Канальный уровень обеспечивает передачу кадра по локальному сегменту, а физический — перенос битов. При отправке каждый уровень добавляет подходящую служебную информацию; получатель разбирает её в обратном порядке. Это упрощает проектирование: изменение одного канала не требует менять формат всех приложений.",
+            "en": "Application protocols include HTTP and DNS. Transport connects processes, for example TCP or UDP. IP on the network layer addresses packets. The link layer transfers frames across a local segment and the physical layer carries bits. At sending, each layer adds relevant control information; the receiver processes it in reverse order. This separation allows links to change without rewriting every application protocol."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Что измеряют",
+            "en": "What to measure"
+          },
+          "text": {
+            "ru": "Пропускная способность — объём данных за единицу времени, задержка — время прохождения, потери — доля сообщений, не доставленных в выбранных условиях. Они не взаимозаменяемы. При заполнении очереди задержка увеличивается, даже если физический канал имеет высокую скорость. Для диагностики фиксируйте единицы измерения, интервал и место наблюдения. В упражнении достаточно анализировать записи наблюдений; сетевой обмен с внешними адресами не выполняется.",
+            "en": "Throughput is data per unit time, latency is elapsed delivery time, and loss is the share of messages not delivered under stated conditions. They are not interchangeable. Queue buildup increases delay even on a high-speed link. Record units, interval and measurement point. Exercises use observation records rather than communicating with outside addresses."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-layers-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Приложение",
+              "en": "Application"
+            },
+            "content": {
+              "ru": "Учебный клиент запрашивает страницу. HTTP описывает запрос и ответ.",
+              "en": "Training client requests a page. HTTP describes request and response."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Транспорт",
+              "en": "Transport"
+            },
+            "content": {
+              "ru": "TCP связывает процессы клиента и сервиса. IP доставляет пакеты.",
+              "en": "TCP connects the client and service processes. IP addresses packets."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Канал",
+              "en": "Link"
+            },
+            "content": {
+              "ru": "На сегменте A очередь увеличилась; исходящие кадры задерживаются.",
+              "en": "Queue grows on segment A; outgoing frames are delayed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "http",
+            "question": {
+              "ru": "На каком уровне определяются методы запроса?",
+              "en": "Which layer defines request methods?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Приложение",
+                  "en": "Application"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Физический",
+                  "en": "Physical"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "HTTP — прикладной протокол.",
+              "en": "HTTP is an application protocol."
+            }
+          },
+          {
+            "id": "ip",
+            "question": {
+              "ru": "Какой уровень принимает решение о доставке по IP-адресу?",
+              "en": "Which layer handles delivery by IP address?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Приложение",
+                  "en": "Application"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Сетевой",
+                  "en": "Network"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "IP использует сетевой уровень.",
+              "en": "IP belongs to the network layer."
+            }
+          },
+          {
+            "id": "queue",
+            "question": {
+              "ru": "Что непосредственно растёт в наблюдаемой очереди?",
+              "en": "What grows directly due to queuing?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Задержка",
+                  "en": "Latency"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Размер IP-адреса",
+                  "en": "IP address length"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Данные дольше ждут отправки.",
+              "en": "Data waits longer for transmission."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "В чём польза разделения уровней?",
+          "en": "Why separate protocol layers?"
+        },
+        "choices": [
+          {
+            "ru": "Можно изменять нижний уровень независимо от логики приложения",
+            "en": "Lower layers can change independently of application logic"
+          },
+          {
+            "ru": "Каждый пакет обязан понимать смысл страницы",
+            "en": "Every packet must understand page content"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Уровни скрывают друг от друга детали реализации.",
+          "en": "Layers hide implementation details from one another."
+        }
+      }
+    },
+    {
+      "id": "network-ipv4",
+      "title": {
+        "ru": "IPv4 и двоичная запись",
+        "en": "IPv4 and binary representation"
+      },
+      "summary": {
+        "ru": "Читаем IPv4-адрес и понимаем, какая часть относится к сети.",
+        "en": "Read IPv4 addresses and understand the network portion."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-layers"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите объяснение IP-адресов и связи адреса с доставкой пакетов. Выпишите четыре октета одного учебного адреса.",
+            "en": "Find the explanation of IP addresses and packet delivery. Write down the four octets of a training address."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Бит, байт, октет",
+            "en": "Bits, bytes and octets"
+          },
+          "text": {
+            "ru": "IPv4-адрес — 32-битное значение, которое обычно пишут четырьмя десятичными октетами через точку. Октет содержит 8 бит и принимает значения от 0 до 255. Например, 192.0.2.10 содержит октеты 192, 0, 2 и 10. Чтобы перевести 10 в двоичную запись, используйте веса 128, 64, 32, 16, 8, 4, 2 и 1: 8+2 = 00001010. Адрес не является паролем, удостоверением личности пользователя или указанием конкретного приложения.",
+            "en": "An IPv4 address is a 32-bit value normally written as four dotted decimal octets. An octet contains 8 bits and ranges from 0 to 255. For example, 192.0.2.10 has octets 192, 0, 2 and 10. Convert 10 using weights 128,64,32,16,8,4,2,1: 8+2 = 00001010. An address is not a password, proof of user identity or a specific application identifier."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Префикс",
+            "en": "Prefix"
+          },
+          "text": {
+            "ru": "Префикс CIDR — число первых битов, относящихся к сети, например /24 означает 24 сетевых бита, а оставшиеся 8 — часть адресного пространства внутри этой сети. /26 оставляет 6 бит, то есть 2⁶=64 адреса. Сеть определяется комбинацией адреса и префикса. Два совпадающих октета не обязательно означают одну сеть: сравнение зависит от префикса. В локальной диагностике указывайте адрес вместе с маской или префиксом.",
+            "en": "The CIDR prefix is the number of leading network bits: /24 has 24 network bits and 8 remaining bits for the subnet space. /26 leaves 6 bits, so 2^6 = 64 addresses. Network membership depends on the address and prefix together. Matching two octets does not necessarily mean the same network. Include both address and prefix when documenting membership."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Допустимые записи",
+            "en": "Valid records"
+          },
+          "text": {
+            "ru": "Адрес 192.0.2.10 корректен по синтаксису; 192.0.2.256 нет, поскольку октет больше 255. Префикс IPv4 должен быть целым числом от 0 до 32. В адресных планах различайте диапазон всей подсети и адреса, обычно используемые узлами. В учебных примерах используем документационные диапазоны, а не работающие адреса организаций.",
+            "en": "192.0.2.10 is syntactically valid; 192.0.2.256 is not because an octet exceeds 255. IPv4 prefix length is an integer from 0 to 32. Address plans distinguish the whole subnet range from addresses typically assigned to hosts. We use documentation ranges rather than organizations’ live addresses."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-ipv4-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Карточка А",
+              "en": "Card A"
+            },
+            "content": {
+              "ru": "192.0.2.10/26",
+              "en": "192.0.2.10/26"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Карточка B",
+              "en": "Card B"
+            },
+            "content": {
+              "ru": "192.0.2.256/24",
+              "en": "192.0.2.256/24"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Карточка C",
+              "en": "Card C"
+            },
+            "content": {
+              "ru": "198.51.100.7/33",
+              "en": "198.51.100.7/33"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "valid",
+            "question": {
+              "ru": "Какая запись корректна по формату IPv4/CIDR?",
+              "en": "Which entry is valid IPv4/CIDR syntax?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "C",
+                  "en": "C"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Октеты находятся между 0 и 255, префикс между 0 и 32.",
+              "en": "Octets are in 0..255 and prefix is in 0..32."
+            }
+          },
+          {
+            "id": "bits",
+            "question": {
+              "ru": "Сколько бит остаётся после префикса /26?",
+              "en": "How many bits remain after /26?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "6",
+                  "en": "6"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "26",
+                  "en": "26"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "8",
+                  "en": "8"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "32−26=6.",
+              "en": "32−26=6."
+            }
+          },
+          {
+            "id": "size",
+            "question": {
+              "ru": "Сколько адресов во всём блоке /26?",
+              "en": "How many addresses are in the entire /26 block?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "26",
+                  "en": "26"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "64",
+                  "en": "64"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "128",
+                  "en": "128"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "2⁶=64; адреса узлов — отдельный вопрос.",
+              "en": "2^6=64; usable host addresses are a separate question."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему адрес IP сам по себе не является идентичностью пользователя?",
+          "en": "Why is an IP address not a user identity?"
+        },
+        "choices": [
+          {
+            "ru": "Адрес обозначает сетевой интерфейс/место доставки, а не проверенные полномочия",
+            "en": "It describes network location/delivery, not verified authority"
+          },
+          {
+            "ru": "Адрес всегда состоит из одного имени",
+            "en": "An address always consists of one name"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Аутентификация должна выполняться отдельно.",
+          "en": "Authentication is a separate decision."
+        }
+      }
+    },
+    {
+      "id": "network-cidr",
+      "title": {
+        "ru": "Подсети и границы CIDR",
+        "en": "Subnets and CIDR boundaries"
+      },
+      "summary": {
+        "ru": "Рассчитываем диапазоны и выбираем правильный сегмент в учебной топологии.",
+        "en": "Calculate ranges and locate addresses in a training topology."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-ipv4"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Вспомните, как IP и маршрутизация отделяют локальную сеть от других сетей. Посчитайте диапазоны в лаборатории после видео.",
+            "en": "Recall how IP and routing distinguish local and remote networks. Calculate ranges in the lab after viewing."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Блоки адресов",
+            "en": "Address blocks"
+          },
+          "text": {
+            "ru": "У /26 шаг в последнем октете 64: 192.0.2.0/26 покрывает .0–.63, 192.0.2.64/26 — .64–.127, .128/26 — .128–.191, .192/26 — .192–.255. Для адреса .74 делим 74 на 64, берём целую часть 1 и умножаем обратно на 64; начало равно .64, конец .127. Для других префиксов используйте правило размера блока 2^(32−prefix) и округление полного числового адреса вниз до границы блока.",
+            "en": "For /26 the last-octet step is 64: 192.0.2.0/26 spans .0–.63, .64/26 spans .64–.127, .128/26 spans .128–.191 and .192/26 spans .192–.255. For .74, floor(74/64)=1, multiply by 64, yielding .64; the end is .127. For other prefixes use the block size 2^(32−prefix) and round the full numeric address down to the block boundary."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Адрес сети и назначение",
+            "en": "Network and assignment"
+          },
+          "text": {
+            "ru": "Для обычной IPv4-подсети с префиксом /26 начальный адрес — адрес сети, последний — широковещательный; обычно узлам назначают .65–.126 в блоке .64/26. Сети /31 и /32 имеют особые назначения, поэтому правило «минус два» нельзя автоматически применять ко всем префиксам. В плане храните отдельно адрес сети, интервал, шлюз и назначение сегмента. Не делайте вывод о доступе только из принадлежности подсети: доступ определяют маршрутизация и политика.",
+            "en": "For an ordinary /26 IPv4 subnet, the first address denotes the network and the last is broadcast; hosts commonly use .65–.126 in .64/26. /31 and /32 have special uses, so “subtract two” is not universal. Record network address, interval, gateway and purpose separately. Membership does not guarantee reachability; routing and policy determine access."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка расчёта",
+            "en": "Verification"
+          },
+          "text": {
+            "ru": "Проверяйте начало, конец, адрес непосредственно до и после границы. Например, .63 принадлежит .0/26, а .64 больше не принадлежит, хотя разница всего единица. Сравнение можно повторить в интерактивном калькуляторе ниже. Подсеть, маска и исключение из использования определяют адресный план, но не заменяют контроль авторизации приложения.",
+            "en": "Test the first and last address and the values immediately outside boundaries. E.g. .63 belongs to .0/26; .64 does not, despite a difference of one. Verify using the interactive calculator below. Subnet, prefix and exclusions define the plan but not application authorization."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-cidr-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Сегмент A",
+              "en": "Segment A"
+            },
+            "content": {
+              "ru": "192.0.2.0/26, шлюз .1",
+              "en": "192.0.2.0/26, gateway .1"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Сегмент B",
+              "en": "Segment B"
+            },
+            "content": {
+              "ru": "192.0.2.64/26, шлюз .65",
+              "en": "192.0.2.64/26, gateway .65"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Узлы",
+              "en": "Hosts"
+            },
+            "content": {
+              "ru": "A: .10, B: .74; ошибочная попытка назначения .127",
+              "en": "A: .10, B: .74; invalid intended assignment .127"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "membership",
+            "question": {
+              "ru": "В каком сегменте находится .74?",
+              "en": "Which segment contains .74?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": ".74 находится в интервале .64–.127.",
+              "en": ".74 is in the .64–.127 range."
+            }
+          },
+          {
+            "id": "broadcast",
+            "question": {
+              "ru": "Почему .127 обычно не назначают обычному узлу сегмента B?",
+              "en": "Why is .127 normally not assigned to a host in B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Это широковещательный адрес данного /26",
+                  "en": "It is the broadcast address for this /26"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Он уже находится в A",
+                  "en": "It belongs to A"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Последний адрес блока /26 имеет особое назначение.",
+              "en": "The last address in the /26 has a special purpose."
+            }
+          },
+          {
+            "id": "next",
+            "question": {
+              "ru": "Какой адрес шлюза указан для B?",
+              "en": "Which gateway is specified for B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": ".1",
+                  "en": ".1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": ".65",
+                  "en": ".65"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": ".127",
+                  "en": ".127"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Шлюз .65 находится в том же сегменте B.",
+              "en": "Gateway .65 is in the same segment B."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "К какому блоку /26 относится 192.0.2.130?",
+          "en": "Which /26 block contains 192.0.2.130?"
+        },
+        "choices": [
+          {
+            "ru": "192.0.2.64/26",
+            "en": "192.0.2.64/26"
+          },
+          {
+            "ru": "192.0.2.128/26",
+            "en": "192.0.2.128/26"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "130 входит в .128–.191.",
+          "en": "130 is within .128–.191."
+        }
+      },
+      "interactive": "subnet"
+    },
+    {
+      "id": "network-ipv6",
+      "title": {
+        "ru": "IPv6, локальные и публичные зоны",
+        "en": "IPv6, local and public zones"
+      },
+      "summary": {
+        "ru": "Читаем IPv6 в сокращённой форме и не путаем адресацию с правами доступа.",
+        "en": "Read compressed IPv6 and distinguish addressing from access rights."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-cidr"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на причины перехода к IPv6 и разницу между адресами внутри локальной инфраструктуры и публичной доставкой.",
+            "en": "Focus on why IPv6 exists and the distinction between local and public delivery."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "128 бит и нотация",
+            "en": "128 bits and notation"
+          },
+          "text": {
+            "ru": "IPv6-адрес состоит из 128 бит, представленных восемью группами по четыре шестнадцатеричных цифры. В каждой группе начальные нули можно опустить; одну непрерывную последовательность нулевых групп разрешается заменить ::. Например, 2001:0db8:0000:0000:0000:0000:0000:002a сокращается до 2001:db8::2a. Символ :: можно использовать только один раз, иначе полная запись неоднозначна. Документационный префикс 2001:db8::/32 предназначен для примеров.",
+            "en": "An IPv6 address has 128 bits, represented as eight groups of four hexadecimal digits. Leading zeros within a group can be dropped; one continuous run of zero groups may be replaced by ::. For example, 2001:0db8:0000:0000:0000:0000:0000:002a becomes 2001:db8::2a. :: can occur only once to avoid ambiguity. The documentation prefix 2001:db8::/32 is reserved for examples."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Типы зон",
+            "en": "Address spaces"
+          },
+          "text": {
+            "ru": "Префикс также определяет область IPv6-сети. Link-local адреса действуют на локальном канале и не маршрутизируются как обычные глобальные адреса. У IPv4 существуют частные диапазоны для внутренних объединений, а также публично маршрутизируемые адреса. Перевод адресов NAT может изменять представление потока на границе. Наличие частного адреса или NAT само по себе не гарантирует безопасности: отдельная политика должна определять разрешённые направления.",
+            "en": "A prefix also defines IPv6 network membership. Link-local addresses operate on a local link and are not routed as ordinary global addresses. IPv4 includes private ranges for internal networks as well as globally routable addresses. NAT may change flow representation at a boundary. Private addressing or NAT alone does not guarantee security: explicit policy must define permitted paths."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Двойной стек",
+            "en": "Dual stack"
+          },
+          "text": {
+            "ru": "В инфраструктуре могут одновременно существовать IPv4 и IPv6. Инвентарь, журналирование и политика доступа должны охватывать оба, иначе проверка одной версии даёт неполное представление. В таблицах фиксируйте семейство адреса, префикс, зону и владельца. Сравнивайте канонические представления, а не строки с разным количеством нулей. Не используйте адрес как доказательство личности или полномочий.",
+            "en": "Infrastructure can support IPv4 and IPv6 concurrently. Inventory, logging and access policy must cover both; reviewing one family produces incomplete evidence. Record address family, prefix, zone and owner. Compare canonical representations rather than strings with different zeros. Do not treat addresses as proof of identity or authority."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-ipv6-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Инвентарь 1",
+              "en": "Inventory 1"
+            },
+            "content": {
+              "ru": "2001:db8:0:0:0:0:0:2a",
+              "en": "2001:db8:0:0:0:0:0:2a"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Инвентарь 2",
+              "en": "Inventory 2"
+            },
+            "content": {
+              "ru": "2001:db8::2a",
+              "en": "2001:db8::2a"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "Проверка доступа охватывает IPv4; IPv6 пока не проверен.",
+              "en": "Access policy review covers IPv4; IPv6 not yet reviewed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "same",
+            "question": {
+              "ru": "Одна ли это запись адреса?",
+              "en": "Are these representations of the same address?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да, различается сжатие нулей",
+                  "en": "Yes, only zero compression differs"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, сокращённая запись означает другой адрес",
+                  "en": "No, compressed version means a different address"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Группы нулей сжаты корректно.",
+              "en": "Zero groups are compressed correctly."
+            }
+          },
+          {
+            "id": "size",
+            "question": {
+              "ru": "Сколько бит содержит IPv6?",
+              "en": "How many bits are in IPv6?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "32",
+                  "en": "32"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "128",
+                  "en": "128"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "8 групп × 16 бит = 128.",
+              "en": "8 groups × 16 bits = 128."
+            }
+          },
+          {
+            "id": "scope",
+            "question": {
+              "ru": "Что означает непроверенный IPv6?",
+              "en": "What does unreviewed IPv6 mean?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Гарантированное нарушение",
+                  "en": "Guaranteed violation"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Пробел проверки, требующий отдельной оценки",
+                  "en": "Review gap requiring separate assessment"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Отсутствие проверки не доказывает ни защиту, ни нарушение.",
+              "en": "Missing evidence proves neither safety nor failure."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Доказывает ли NAT запрет всех лишних потоков?",
+          "en": "Does NAT prove all undesirable flows are denied?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, нужно проверять политику доступа",
+            "en": "No, verify access policy"
+          },
+          {
+            "ru": "Да всегда",
+            "en": "Yes, always"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Адресное преобразование и политика доступа решают разные задачи.",
+          "en": "Address translation and access policy serve different purposes."
+        }
+      }
+    },
+    {
+      "id": "network-local-link",
+      "title": {
+        "ru": "Кадры, MAC и локальная доставка",
+        "en": "Frames, MAC and local delivery"
+      },
+      "summary": {
+        "ru": "Отличаем локальный сегмент и пересылку по сети, читаем учебную таблицу связей.",
+        "en": "Distinguish local delivery from network forwarding and read a synthetic link table."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-ipv6"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "9HCUnJB9ovk",
+          "title": {
+            "ru": "MIT 6.02 — Packet Switching",
+            "en": "MIT 6.02 — Packet Switching"
+          },
+          "author": "Hari Balakrishnan, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-17-packet-switching/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите, как служебные заголовки позволяют пересылать сообщения. Сравните адрес локальной передачи и конечное назначение IP.",
+            "en": "Observe how headers support forwarding. Compare the local delivery address with the final IP destination."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Кадр и MAC-адрес",
+            "en": "Frame and MAC address"
+          },
+          "text": {
+            "ru": "В Ethernet кадр передаётся по локальному сегменту и содержит канальные адреса. Коммутатор принимает решения о пересылке кадров в рамках сегмента. MAC-адрес помогает определить интерфейс на этом канале, но не является личностью пользователя и может меняться. IP-адрес описывает сетевое назначение. При пересылке через маршрутизатор локальные канальные адреса на разных участках изменяются, а обычное IP-назначение сохраняется.",
+            "en": "Ethernet frames carry link addresses on a local segment. A switch forwards frames within that segment. A MAC address identifies an interface on that link but is not user identity and may change. IP refers to the network destination. When forwarding via routers, link addresses differ across hops while ordinary IP destination stays the same."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сопоставление адресов",
+            "en": "Address resolution"
+          },
+          "text": {
+            "ru": "Для отправки в локальном IPv4-сегменте узлу может понадобиться сопоставление IP и канального адреса; эту функцию выполняет ARP. IPv6 использует Neighbor Discovery. Если назначение находится вне локальной подсети, канальная доставка направляется локальному шлюзу, а IP-получатель остаётся конечным узлом. При разборе данных держите эти поля раздельно. Устаревшее сопоставление, ошибка конфигурации или изменение устройства может объяснить несоответствие; одной записи недостаточно для вывода об инциденте.",
+            "en": "For local IPv4 delivery a node may need to resolve an IP address to a link address; ARP serves that purpose. IPv6 uses Neighbor Discovery. If a destination is outside the subnet, local delivery targets the gateway while the IP destination remains the remote host. Keep those fields separate. Stale mappings, configuration errors or device changes can explain discrepancies; one record does not establish an incident."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Учебный разбор",
+            "en": "Training analysis"
+          },
+          "text": {
+            "ru": "В таблице указаны заранее записанные сопоставления. Для диагностики определите сегмент, IP-назначение, следующий локальный получатель и источник данных. Если сопоставление не совпадает с инвентарём, сохраните запись и уточните время, утверждённые изменения и владельца; не изменяйте конфигурацию по догадке. Так закладывается привычка опираться на доказательства.",
+            "en": "A prepared table contains observed mappings. Determine segment, IP destination, next local receiver and data source. If a mapping disagrees with inventory, preserve evidence and clarify time, approved changes and owner; do not change a configuration based on a guess. This builds evidence-driven analysis."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-local-link-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Узел",
+              "en": "Host"
+            },
+            "content": {
+              "ru": "desk-1: 192.0.2.10/26; gateway 192.0.2.1",
+              "en": "desk-1: 192.0.2.10/26; gateway 192.0.2.1"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Удалённый сервис",
+              "en": "Remote service"
+            },
+            "content": {
+              "ru": "service-1: 192.0.2.80/26",
+              "en": "service-1: 192.0.2.80/26"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Инвентарь",
+              "en": "Inventory"
+            },
+            "content": {
+              "ru": "192.0.2.1 → local-gateway-interface. Запись получена в учебной топологии.",
+              "en": "192.0.2.1 → local-gateway-interface. Record from training topology."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "destination",
+            "question": {
+              "ru": "Какой IP назначения у пакета desk-1 к service-1?",
+              "en": "What is the destination IP of a packet from desk-1 to service-1?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "192.0.2.1",
+                  "en": "192.0.2.1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "192.0.2.80",
+                  "en": "192.0.2.80"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "IP назначения указывает конечный сервис.",
+              "en": "Destination IP identifies the final service."
+            }
+          },
+          {
+            "id": "local",
+            "question": {
+              "ru": "Какой локальный получатель нужен на первом сегменте?",
+              "en": "Which local receiver is needed on the first segment?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Локальный шлюз .1",
+                  "en": "Local gateway .1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Удалённый сервис без маршрутизации",
+                  "en": "Remote service without routing"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Пакет в другую подсеть отправляют через шлюз.",
+              "en": "Packets to another subnet go through the gateway."
+            }
+          },
+          {
+            "id": "identity",
+            "question": {
+              "ru": "Доказывает ли MAC-адрес личность пользователя?",
+              "en": "Does a MAC address prove user identity?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да, всегда",
+                  "en": "Yes, always"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, это адрес интерфейса на соответствующем канале",
+                  "en": "No, it identifies a link interface"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Личность проверяется на другом уровне.",
+              "en": "Identity verification occurs separately."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что обычно делает коммутатор Ethernet?",
+          "en": "What does an Ethernet switch normally do?"
+        },
+        "choices": [
+          {
+            "ru": "Пересылает кадры в сегменте",
+            "en": "Forwards frames in a segment"
+          },
+          {
+            "ru": "Проверяет пароль пользователя приложения",
+            "en": "Verifies the application password"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Коммутация не заменяет аутентификацию.",
+          "en": "Switching is not authentication."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "network-addressing-project",
+    "title": {
+      "ru": "План адресации учебного офиса",
+      "en": "Training office address plan"
+    },
+    "summary": {
+      "ru": "Соберите адресный план двух зон и проверьте границы.",
+      "en": "Create an address plan for two zones and verify boundaries."
+    },
+    "steps": [
+      {
+        "ru": "Разбейте документационный блок 192.0.2.0/24 на четыре /26.",
+        "en": "Divide the documentation block 192.0.2.0/24 into four /26s."
+      },
+      {
+        "ru": "Выберите по два допустимых адреса узлов в двух зонах и шлюзы.",
+        "en": "Select two usable host addresses and gateways in two zones."
+      },
+      {
+        "ru": "Проверьте начало, конец и соседние адреса каждой зоны в калькуляторе.",
+        "en": "Verify beginning, end and adjacent addresses for each zone in the calculator."
+      },
+      {
+        "ru": "Нарисуйте локальный кадр и IP-пакет при межсетевой доставке; укажите следующий локальный получатель.",
+        "en": "Draw local frame and IP packet for an inter-subnet delivery; identify next local receiver."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Используйте только документационный диапазон и условия уроков.",
+        "en": "Use the documentation range and lesson requirements only."
+      },
+      "deliverables": {
+        "ru": "Таблица CIDR, диапазоны, выбранные шлюзы, схемы и результаты граничных проверок.",
+        "en": "CIDR table, ranges, gateways, diagram and boundary tests."
+      },
+      "criteria": {
+        "ru": "Все диапазоны непересекающиеся, шлюзы принадлежат нужному сегменту, граничные адреса верно определены. MAC и IP не перепутаны.",
+        "en": "Ranges are non-overlapping, gateways belong to their subnets, boundary checks are correct. MAC and IP are not confused."
+      },
+      "lessons": [
+        "network-ipv4",
+        "network-cidr",
+        "network-ipv6",
+        "network-local-link"
+      ]
+    }
+  }
+}

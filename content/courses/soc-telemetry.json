@@ -1,0 +1,1300 @@
+{
+  "id": "soc-telemetry",
+  "direction": "soc",
+  "module": "soc-telemetry-module",
+  "requires": [
+    "security-foundations",
+    "network-addressing",
+    "sql-data"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "SOC: телеметрия и триаж",
+    "en": "SOC: telemetry and triage"
+  },
+  "track": {
+    "ru": "SOC / Blue Team",
+    "en": "SOC / Blue Team"
+  },
+  "summary": {
+    "ru": "От структуры журналов и UTC до сортировки сигналов и передачи расследования.",
+    "en": "From event fields and UTC normalization to alert triage and case handoff."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "soc-telemetry-module",
+      "title": {
+        "ru": "SOC: телеметрия и триаж",
+        "en": "SOC: telemetry and triage"
+      },
+      "lessons": [
+        "soc-role",
+        "soc-event-fields",
+        "soc-utc",
+        "soc-signals",
+        "soc-case-record"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-soc-overview",
+      "title": {
+        "ru": "Microsoft Sentinel — overview webinar",
+        "en": "Microsoft Sentinel — overview webinar"
+      },
+      "author": "Microsoft Security Community",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources#module-1-get-started-with-microsoft-sentinel",
+      "usage": "reference"
+    },
+    {
+      "id": "source-soc-day",
+      "title": {
+        "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+        "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+      },
+      "author": "Microsoft Security Community",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources#module-16-handling-incidents",
+      "usage": "reference"
+    },
+    {
+      "id": "source-soc-investigate",
+      "title": {
+        "ru": "Incident investigation in Microsoft Defender",
+        "en": "Incident investigation in Microsoft Defender"
+      },
+      "author": "Microsoft Security",
+      "href": "https://www.youtube.com/watch?v=BnZBVm8ZGsY",
+      "usage": "reference"
+    },
+    {
+      "id": "nist-incident",
+      "title": {
+        "ru": "NIST SP 800-61 Rev. 3 — Incident Response",
+        "en": "NIST SP 800-61 Rev. 3 — Incident Response"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "usage": "reference"
+    },
+    {
+      "id": "ms-siem",
+      "title": {
+        "ru": "Microsoft Sentinel — SIEM overview",
+        "en": "Microsoft Sentinel — SIEM overview"
+      },
+      "author": "Microsoft",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/overview/",
+      "usage": "reference"
+    },
+    {
+      "id": "ms-query",
+      "title": {
+        "ru": "Query logs in Microsoft Sentinel",
+        "en": "Query logs in Microsoft Sentinel"
+      },
+      "author": "Microsoft",
+      "href": "https://learn.microsoft.com/en-us/training/modules/query-logs-azure-sentinel/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "soc-role",
+      "title": {
+        "ru": "SOC: люди, процессы и инструменты",
+        "en": "SOC: people, process and tooling"
+      },
+      "summary": {
+        "ru": "Понимаем роль SOC и цепочку от события до решения.",
+        "en": "Understand the role of a SOC and the chain from event to decision."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "7An7BB-CcQI",
+          "title": {
+            "ru": "Microsoft Sentinel — overview webinar",
+            "en": "Microsoft Sentinel — overview webinar"
+          },
+          "author": "Microsoft Security Community",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources#module-1-get-started-with-microsoft-sentinel"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите фрагмент о сборе и анализе событий. Видеолекция показывает конкретный продукт; выпишите общие функции, которые полезны независимо от поставщика.",
+            "en": "Find the part on event collection and analysis. The webinar shows a specific product; write down functions that are useful independently of vendor."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Роль центра мониторинга",
+            "en": "The role of a security operations center"
+          },
+          "text": {
+            "ru": "SOC — команда и процесс наблюдения за безопасностью организации. Аналитики изучают сигналы, уточняют контекст, оценивают приоритет, передают подтверждённые инциденты ответственным и поддерживают качество обнаружения. SIEM (Security Information and Event Management) собирает и связывает записи; EDR наблюдает за конечными точками; система заявок хранит расследование. Название инструмента не заменяет проверку его данных. SOC работает с владельцами систем, службой поддержки, инженерами и руководителем реагирования.",
+            "en": "A SOC is a team and process for monitoring organizational security. Analysts review signals, refine context, prioritize, hand confirmed incidents to responsible parties and maintain detection quality. SIEM collects and links records; EDR observes endpoints; a case system tracks investigations. A tool name does not validate its data. SOC works with system owners, support, engineers and incident response leads."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "От наблюдения к решению",
+            "en": "From observation to decision"
+          },
+          "text": {
+            "ru": "Типичный поток: источник формирует событие, сборщик принимает его, нормализатор преобразует поля, правило обнаруживает условие и формирует оповещение. Аналитик сопоставляет записи и контекст, заводит или обновляет инцидент, назначает следующий шаг. Содержание сигнала не равно доказательству ущерба. Убедитесь, что источник работает, время согласовано, поля читаются, событие не дублировано. Ведение карточки помогает нескольким людям согласованно работать по сменам.",
+            "en": "A typical flow: a source emits an event, collection receives it, normalization maps fields and a rule evaluates a condition to produce an alert. An analyst correlates evidence and context, opens or updates an incident and assigns the next action. An alert is not proof of harm. Verify source availability, consistent time, field parsing and duplicates. Case records support handoffs between shifts."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Роль и полномочия",
+            "en": "Role and authority"
+          },
+          "text": {
+            "ru": "Анализ с разрешёнными журналами отличается от изменения системы. Даже важное оповещение не даёт аналитикам универсального разрешения останавливать службы. В согласованной процедуре должны быть роли, полномочия, критерии эскалации и исключения; действия, влияющие на доступность, оцениваются вместе с владельцем. В учебной практике используем синтетические события и проверяем решения, не воздействуя на действующие системы.",
+            "en": "Reviewing authorized logs differs from changing a system. A high-priority alert does not grant universal authority to stop services. Procedures define roles, permissions, escalation thresholds and exceptions; operational impact should be assessed with the owner. Training uses synthetic events and decision checks without affecting live systems."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-role-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Поток данных",
+              "en": "Data flow"
+            },
+            "content": {
+              "ru": "auth service → event collector → SIEM analytics → alert → ticket",
+              "en": "auth service → event collector → SIEM analytics → alert → ticket"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Роли",
+              "en": "Roles"
+            },
+            "content": {
+              "ru": "Аналитик проверяет доказательства. Владелец системы согласует изменение режима работы.",
+              "en": "Analyst verifies evidence. System owner authorizes operational changes."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Сигнал",
+              "en": "Signal"
+            },
+            "content": {
+              "ru": "Одно оповещение: вход с неизвестного устройства, состояние не подтверждено.",
+              "en": "One alert: sign-in from unknown device, status unverified."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "source",
+            "question": {
+              "ru": "Где находится исходная запись о входе?",
+              "en": "Where is the original sign-in record produced?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "В auth service",
+                  "en": "In auth service"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только в тикете",
+                  "en": "Only in the ticket"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Тикет фиксирует работу, а событие исходит от системы.",
+              "en": "The ticket records investigation; the source emits the event."
+            }
+          },
+          {
+            "id": "action",
+            "question": {
+              "ru": "Что сделать первым с новым сигналом?",
+              "en": "What is the initial action for the alert?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Отключить службы без согласования",
+                  "en": "Disable services without authorization"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Уточнить данные и контекст, открыть карточку проверки",
+                  "en": "Clarify data and context, open an investigation record"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Необходимо проверить сигнал и полномочия до воздействия.",
+              "en": "Validate the signal and authority before making changes."
+            }
+          },
+          {
+            "id": "owner",
+            "question": {
+              "ru": "Кто согласует изменение режима важной службы?",
+              "en": "Who authorizes operational changes to a critical service?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Ответственный владелец по регламенту",
+                  "en": "Responsible owner under procedure"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Любой наблюдатель",
+                  "en": "Any observer"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Влияние должно быть согласованным.",
+              "en": "Impact must be coordinated."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Каково главное назначение SIEM?",
+          "en": "What is the primary role of SIEM?"
+        },
+        "choices": [
+          {
+            "ru": "Сбор и анализ событий и сигналов",
+            "en": "Collect and analyze events and alerts"
+          },
+          {
+            "ru": "Перевод текстов",
+            "en": "Translate text"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "SIEM объединяет наблюдения для анализа безопасности.",
+          "en": "SIEM unifies observations for security analysis."
+        }
+      }
+    },
+    {
+      "id": "soc-event-fields",
+      "title": {
+        "ru": "Структура событий и качество журналов",
+        "en": "Event structure and log quality"
+      },
+      "summary": {
+        "ru": "Читаем поля записи и проверяем, чего не хватает для обоснованного вывода.",
+        "en": "Read event fields and identify what is missing for a supported conclusion."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-role"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "7An7BB-CcQI",
+          "title": {
+            "ru": "Microsoft Sentinel — overview webinar",
+            "en": "Microsoft Sentinel — overview webinar"
+          },
+          "author": "Microsoft Security Community",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources#module-1-get-started-with-microsoft-sentinel"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите, как разные источники поступают в систему мониторинга. Запишите поля, нужные для сопоставления событий.",
+            "en": "Observe different sources entering monitoring. Write down the fields needed to correlate events."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Событие как запись",
+            "en": "An event as a record"
+          },
+          "text": {
+            "ru": "Событие может содержать время, идентификатор, источник, субъект, действие, объект, результат, длительность и дополнительные атрибуты. Например, вход может иметь user_id, device_id, status и session_id; HTTP-операция — request_id, маршрут и код результата. Нормализация приводит разные поля к общим понятиям (actor, target, action, outcome), сохраняя происхождение. Если поле отсутствует, не подставляйте предположение как значение.",
+            "en": "An event may include timestamp, ID, source, actor, action, object, outcome, duration and extra attributes. A login may have user_id, device_id, status and session_id; HTTP operations may have request_id, route and result code. Normalization maps source-specific fields to common concepts such as actor, target, action and outcome while retaining origin. Do not invent missing values."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Качество источника",
+            "en": "Source quality"
+          },
+          "text": {
+            "ru": "Журнал полезен, когда его запись полна, своевременна, защищена от неподтверждённых изменений, доступна уполномоченной группе и имеет известный срок хранения. Проверяйте, действительно ли сборщик получает данные, нет ли разрывов и дубликатов. Нулевое число событий может означать отсутствие активности, но может означать сбой сбора. Сравнивайте мониторинг самого источника, ожидаемый объём и контрольные события.",
+            "en": "A useful log is sufficiently complete, timely, protected from unauthorized modifications, accessible to authorized staff and retained for a defined period. Check whether the collector receives records without gaps or duplicates. Zero events may mean no activity or ingestion failure. Compare source health, expected volume and control events."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Минимизация чувствительных данных",
+            "en": "Sensitive data minimization"
+          },
+          "text": {
+            "ru": "Записывайте то, что позволяет расследовать событие, без ненужного содержимого, паролей, токенов или полных документов. Публичный отчёт может содержать обобщённые идентификаторы и метрики, тогда как исходная запись остаётся в ограниченном хранилище. В примерах этой платформы используются вымышленные идентификаторы. Для работы с реальными персональными данными нужна утверждённая политика организации.",
+            "en": "Log what supports investigation without unnecessary payloads, passwords, tokens or full documents. Reports may use generalized identifiers and metrics while raw records remain in restricted storage. All platform examples use fictional IDs. Real personal data requires the organization’s approved policy."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-event-fields-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Auth record",
+              "en": "Auth record"
+            },
+            "content": {
+              "ru": "event=A12; actor=user-07; device=workstation-4; result=deny; time=09:14Z; session=unknown",
+              "en": "event=A12; actor=user-07; device=workstation-4; result=deny; time=09:14Z; session=unknown"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Collector",
+              "en": "Collector"
+            },
+            "content": {
+              "ru": "auth journal received A12 twice; both copies have the same original event ID.",
+              "en": "auth journal received A12 twice; both copies have the same original event ID."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Источник B",
+              "en": "Source B"
+            },
+            "content": {
+              "ru": "file-service last heartbeat 08:55Z; no records after 09:00Z",
+              "en": "file-service last heartbeat 08:55Z; no records after 09:00Z"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "field",
+            "question": {
+              "ru": "Как обозначить отсутствующий session_id?",
+              "en": "How should missing session_id be represented?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Неизвестно, уточнить по другому источнику",
+                  "en": "Unknown, clarify with another source"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Придумать session-1",
+                  "en": "Invent session-1"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Нельзя превращать догадку в поле данных.",
+              "en": "A guess must not become a data value."
+            }
+          },
+          {
+            "id": "duplicate",
+            "question": {
+              "ru": "Сколько уникальных событий A12 зафиксировано?",
+              "en": "How many unique A12 events are observed?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Два",
+                  "en": "Two"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Одно",
+                  "en": "One"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Одинаковый исходный ID указывает на дубликат в этой записи.",
+              "en": "Same original ID indicates a duplicate in this example."
+            }
+          },
+          {
+            "id": "gap",
+            "question": {
+              "ru": "Что означает отсутствие file-service после потери heartbeat?",
+              "en": "What does no file-service data after lost heartbeat mean?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Это пробел сбора, состояние источника нужно проверить",
+                  "en": "Ingestion gap; source health needs checking"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Инциденты точно отсутствовали",
+                  "en": "No incidents definitely occurred"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Отсутствие телеметрии не доказывает отсутствие активности.",
+              "en": "Missing telemetry does not prove no activity."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какое поле наиболее надёжно связывает повторно полученную копию одного события?",
+          "en": "Which field best links an ingested duplicate of one source event?"
+        },
+        "choices": [
+          {
+            "ru": "Стабильный исходный event ID",
+            "en": "Stable source event ID"
+          },
+          {
+            "ru": "Цвет строки",
+            "en": "Row color"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Стабильный идентификатор сохраняет происхождение.",
+          "en": "A stable ID preserves origin."
+        }
+      }
+    },
+    {
+      "id": "soc-utc",
+      "title": {
+        "ru": "Время и нормализация событий",
+        "en": "Timestamps and event normalization"
+      },
+      "summary": {
+        "ru": "Приводим время к общей шкале и учитываем неполноту временной линии.",
+        "en": "Normalize clocks to a common reference and account for timeline uncertainty."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-event-fields"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "HloK6Ay4h1M",
+          "title": {
+            "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+            "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+          },
+          "author": "Microsoft Security Community",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources#module-16-handling-incidents"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Во время просмотра найдите временную линию расследования. Обратите внимание, зачем группировать относящиеся к одному случаю записи.",
+            "en": "Find the investigation timeline and observe why related records are grouped."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Единая шкала времени",
+            "en": "A common reference clock"
+          },
+          "text": {
+            "ru": "События одного процесса могут поступить от систем в разных часовых поясах. UTC — удобная единая шкала. Запись 12:10:00+03:00 соответствует 09:10:00Z: из местного времени вычитается смещение. Сохраняйте и исходную отметку, и нормализованную. У даты может быть граница суток, поэтому преобразовывайте полный timestamp с датой и зоной.",
+            "en": "Events from one process may originate in different time zones. UTC is a useful common reference. 12:10:00+03:00 equals 09:10:00Z: subtract the offset from local time. Retain original and normalized values. A date boundary can be crossed; convert complete timestamps including date and offset."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Время события и время поступления",
+            "en": "Event time and arrival time"
+          },
+          "text": {
+            "ru": "Журнал может появиться позже фактического события из-за буферизации, очередей и задержек передачи. Временная линия строится по времени события, а время поступления помогает диагностировать сбор. Если часы устройства не синхронизированы, отмечайте неопределённость и ищите идентификаторы запроса, сессии или подтверждённое событие по другому источнику. Совпадение времени не доказывает причинную связь.",
+            "en": "Logs may arrive after the actual event due to buffering, queues and transfer delays. Build timelines by event time; arrival time helps diagnose ingestion. If a device clock is unsynchronized, annotate uncertainty and use request/session IDs or corroborating sources. Temporal proximity alone does not establish causality."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяемая цепочка",
+            "en": "A verifiable chain"
+          },
+          "text": {
+            "ru": "Запишите, откуда пришло каждое событие, как преобразовано время, какой идентификатор связывает соседние записи и где остаётся разрыв. Не сортируйте лексикографически локальные timestamps с разными смещениями, пока не приведёте к единой шкале. В отчёте выделяйте наблюдаемое, интерпретацию и необходимые уточнения. Такой подход помогает передавать расследование между сменами.",
+            "en": "Record every event’s source, time conversion, cross-record identifier and remaining gaps. Do not sort local timestamps with different offsets lexicographically before normalization. In the report separate observed events, interpretation and remaining questions. The approach supports shift handoff."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-utc-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Запись A",
+              "en": "Record A"
+            },
+            "content": {
+              "ru": "2026-06-12T12:10:18+03:00 actor=learner-1 request=aa1 auth=success",
+              "en": "2026-06-12T12:10:18+03:00 actor=learner-1 request=aa1 auth=success"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Запись B",
+              "en": "Record B"
+            },
+            "content": {
+              "ru": "2026-06-12T09:10:19Z request=aa1 result=denied",
+              "en": "2026-06-12T09:10:19Z request=aa1 result=denied"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Запись C",
+              "en": "Record C"
+            },
+            "content": {
+              "ru": "event 09:10:05Z arrived 09:10:24Z; request=bb2",
+              "en": "event 09:10:05Z arrived 09:10:24Z; request=bb2"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "normalize",
+            "question": {
+              "ru": "Какое нормализованное время у A?",
+              "en": "What is the normalized time of A?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "09:10:18Z",
+                  "en": "09:10:18Z"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "15:10:18Z",
+                  "en": "15:10:18Z"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Вычитаем +03:00.",
+              "en": "Subtract +03:00."
+            }
+          },
+          {
+            "id": "order",
+            "question": {
+              "ru": "Какая запись произошла первой по времени события?",
+              "en": "Which record occurred first by event time?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "C",
+                  "en": "C"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "09:10:05 раньше 09:10:18 и 09:10:19.",
+              "en": "09:10:05 precedes 09:10:18 and 09:10:19."
+            }
+          },
+          {
+            "id": "link",
+            "question": {
+              "ru": "Какую дополнительную связь имеют A и B?",
+              "en": "What additional link connects A and B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Общий request=aa1",
+                  "en": "Shared request=aa1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только похожие цифры времени",
+                  "en": "Only similar timestamps"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Идентификатор запроса сильнее простого совпадения времени.",
+              "en": "A request ID is stronger than temporal coincidence."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему позднее поступление записи не означает позднее событие?",
+          "en": "Why does late ingestion not imply a late event?"
+        },
+        "choices": [
+          {
+            "ru": "Запись может задержаться в очереди передачи",
+            "en": "Log can be delayed in a collection queue"
+          },
+          {
+            "ru": "Часы всегда идеальны",
+            "en": "Clocks are always perfect"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Различайте event time и ingestion time.",
+          "en": "Distinguish event time and ingestion time."
+        }
+      }
+    },
+    {
+      "id": "soc-signals",
+      "title": {
+        "ru": "Сигналы, события и контекст",
+        "en": "Signals, events and context"
+      },
+      "summary": {
+        "ru": "Сравниваем сигнал с известной активностью и оцениваем уверенность.",
+        "en": "Compare alerts with known activity and assess confidence."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-utc"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Incident investigation in Microsoft Defender",
+            "en": "Incident investigation in Microsoft Defender"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=BnZBVm8ZGsY"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на сущности и связанное доказательство в интерфейсе. Запишите, какие поля помогают выбрать гипотезу для проверки.",
+            "en": "Observe entities and associated evidence in the interface. Write down fields that help identify a hypothesis to investigate."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Оповещение не приговор",
+            "en": "An alert is not a verdict"
+          },
+          "text": {
+            "ru": "Правило обычно проверяет условие: например, вход с неизвестного устройства в защищаемый сервис. Оповещение означает, что условие выполнено, а не что доказана компрометация. Возможны регламентная замена устройства, ошибка инвентаризации или несанкционированное действие. Аналитик различает точность технического правила и достоверность выводов о ситуации. Для подтверждения полезны независимые связанные источники.",
+            "en": "A rule evaluates a condition, e.g. a sign-in to a protected service from an unknown device. An alert means the condition matched, not that compromise was proved. Approved device replacement, inventory error or unauthorized activity are all possible. An analyst distinguishes rule correctness from the confidence of situational conclusions. Independent related sources can corroborate."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Триаж",
+            "en": "Triage"
+          },
+          "text": {
+            "ru": "Triage — первичная сортировка по важности и состоянию проверки. Оцените критичность актива, потенциальное влияние, тип действия, подтверждённые артефакты, известные изменения и неопределённость. Назначьте ответственного и следующий запрос к разрешённому источнику данных. Одинаковые сигналы могут иметь разный приоритет: отказ в демонстрационном портале не равен успешному неразрешённому входу в критичный сервис.",
+            "en": "Triage is initial prioritization and classification by investigation state. Consider asset criticality, potential impact, action type, corroborating evidence, known changes and uncertainty. Assign an owner and next authorized evidence query. Similar signals can have different priorities: a denial in a training portal is not the same as an unauthorized successful sign-in to a critical service."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Контекст без лишних данных",
+            "en": "Context without unnecessary data"
+          },
+          "text": {
+            "ru": "Инвентарь, журнал утверждённых изменений, политика доступа и идентификаторы запросов помогают уточнить сигнал. Сохраняйте минимально необходимое. Если связь между событиями не доказана, обозначайте её как гипотезу. Отметка «неизвестно, требуется сверка» предпочтительнее категоричного неподтверждённого вывода. В лаборатории ниже можно отфильтровать события, составить временную линию и назначить приоритет.",
+            "en": "Inventory, approved changes, access policy and request identifiers help validate alerts. Retain only necessary details. If events are not confirmed to be related, mark a hypothesis. “Unknown, requires corroboration” is preferable to an unsupported categorical conclusion. The lab below offers event filtering, timeline construction and priority assignment."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-signals-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Сигнал A",
+              "en": "Alert A"
+            },
+            "content": {
+              "ru": "Демонстрационная группа: одна отклонённая операция; правило сработало.",
+              "en": "Demo class: one denied operation; rule matched."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Сигнал B",
+              "en": "Alert B"
+            },
+            "content": {
+              "ru": "Закрытый финансовый раздел: успешный вход с неизвестного устройства; запись об утверждённом изменении отсутствует.",
+              "en": "Restricted finance section: successful entry from unknown device; no approved change record."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Контекст C",
+              "en": "Context C"
+            },
+            "content": {
+              "ru": "06:00–07:00 запланировано обновление одного тестового сервиса.",
+              "en": "06:00–07:00 approved update of a test service."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "priority",
+            "question": {
+              "ru": "Какой сигнал приоритетно уточнить?",
+              "en": "Which alert warrants priority review?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "C всегда является инцидентом",
+                  "en": "C is always an incident"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "B связан с успешным действием на закрытом активе и неясным контекстом.",
+              "en": "B concerns a successful action against a restricted asset with unknown context."
+            }
+          },
+          {
+            "id": "evidence",
+            "question": {
+              "ru": "Что необходимо проверить для B?",
+              "en": "What should be checked for B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Инвентарь устройства и сессии, разрешённые изменения",
+                  "en": "Device/session inventory and approved changes"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Предположить, что всё хорошо",
+                  "en": "Assume all is well"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Связанные источники повышают достоверность решения.",
+              "en": "Corroborating sources improve confidence."
+            }
+          },
+          {
+            "id": "status",
+            "question": {
+              "ru": "Каков статус B до сверки?",
+              "en": "What is B’s status pending corroboration?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Подтверждённая утечка всех данных",
+                  "en": "Confirmed disclosure of all data"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Приоритетная проверка, гипотеза пока не подтверждена",
+                  "en": "Priority review, hypothesis not confirmed"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Тревожное событие не доказывает ущерб.",
+              "en": "A concerning event does not establish harm."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что означает высокий приоритет сигнала?",
+          "en": "What does high alert priority mean?"
+        },
+        "choices": [
+          {
+            "ru": "Нужно быстрее проверить и скоординировать действия",
+            "en": "Review and coordinate promptly"
+          },
+          {
+            "ru": "Можно немедленно делать что угодно",
+            "en": "Any action is immediately authorized"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Приоритет не расширяет полномочия.",
+          "en": "Priority does not expand authority."
+        }
+      },
+      "interactive": "soc-console"
+    },
+    {
+      "id": "soc-case-record",
+      "title": {
+        "ru": "Карточка расследования и передача смены",
+        "en": "Investigation case and shift handoff"
+      },
+      "summary": {
+        "ru": "Создаём краткую проверяемую карточку и фиксируем решение.",
+        "en": "Create a concise verifiable ticket and record the decision."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-signals"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "HloK6Ay4h1M",
+          "title": {
+            "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+            "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+          },
+          "author": "Microsoft Security Community",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources#module-16-handling-incidents"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите, как результаты расследования оформляются в интерфейсе. Сформулируйте независимый от продукта шаблон карточки.",
+            "en": "Observe how investigation results are recorded. Formulate a vendor-neutral case template."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Карточка дела",
+            "en": "Case record"
+          },
+          "text": {
+            "ru": "В карточке должны быть стабильный ID, источник сигнала, время UTC, описание затронутого актива, факты, гипотезы, приоритет, статус, владелец и следующий шаг. Доказательства прикладывают в разрешённое хранилище и связывают ссылкой, а не бездумно копируют в общую переписку. Изменения состояния записываются так, чтобы сохранялась история решения.",
+            "en": "A case includes stable ID, alert source, UTC time, affected asset, facts, hypotheses, priority, status, owner and next action. Attach evidence in an authorized store and reference it rather than indiscriminately copying it into shared chat. Record status changes to preserve decision history."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Статусы",
+            "en": "Statuses"
+          },
+          "text": {
+            "ru": "Удобный минимальный процесс: новый, на проверке, подтверждён, не подтвердился, закрыт после мер. Статус подтверждения устанавливается на основе достаточных доказательств, не только уровня тревожности. При закрытии укажите основание и меры профилактики повторения. Если дальнейшая проверка невозможна, обозначьте ограничения и согласованный способ решения.",
+            "en": "A minimal workflow: new, investigating, confirmed, not corroborated, closed after actions. Confirmation depends on sufficient evidence, not alert severity alone. On closure, record basis and recurrence prevention. If further validation is impossible, state limitations and the agreed decision path."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Передача между сменами",
+            "en": "Shift handoff"
+          },
+          "text": {
+            "ru": "На передаче другому аналитику укажите состояние, что уже проверено, чего не хватает, возможный ущерб, срок следующей проверки и ответственного. Используйте конкретные идентификаторы артефактов и целевое действие, а не «проверь ещё». Сохраните возможность восстановить цепочку решения без передачи ненужной приватной информации. В проекте курса оформите карточку на основе учебной консоли.",
+            "en": "A handoff includes status, what has been verified, missing context, potential impact, next review time and owner. Use concrete artifact IDs and next actions rather than “look again.” Preserve the decision trail without unnecessary private information. The course project uses the training console to write a case record."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-case-record-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Карточка",
+              "en": "Ticket"
+            },
+            "content": {
+              "ru": "ID P-42, время 09:14Z, источник auth, актив finance, результат success; устройство не в инвентаре.",
+              "en": "ID P-42, time 09:14Z, source auth, asset finance, outcome success; device absent from inventory."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Проверка",
+              "en": "Review"
+            },
+            "content": {
+              "ru": "Согласованного изменения не найдено; принадлежность устройства ещё не подтверждена.",
+              "en": "No approved change found; device ownership not confirmed."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Передача",
+              "en": "Handoff"
+            },
+            "content": {
+              "ru": "Владелец finance, следующая проверка инвентаря и журнала сессий.",
+              "en": "Finance owner, next review device inventory and session logs."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "status",
+            "question": {
+              "ru": "Какой статус соответствует имеющимся данным?",
+              "en": "Which state matches available evidence?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "На проверке",
+                  "en": "Investigating"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Закрыт как ложный",
+                  "en": "Closed as false"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Важный сигнал остаётся непроверенным.",
+              "en": "An important signal remains unverified."
+            }
+          },
+          {
+            "id": "report",
+            "question": {
+              "ru": "Какое утверждение корректно?",
+              "en": "Which statement is accurate?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Вход подтверждён технически, полномочия устройства неизвестны",
+                  "en": "Technical success observed, device authority unknown"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Компрометация всех документов доказана",
+                  "en": "Compromise of every document is established"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Известен вход, а не дальнейший результат.",
+              "en": "Sign-in is observed, downstream consequences are not."
+            }
+          },
+          {
+            "id": "handoff",
+            "question": {
+              "ru": "Какой следующий шаг конкретен и проверяем?",
+              "en": "Which next action is concrete and verifiable?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Сверить устройство/сессию по утверждённому источнику и записать результат",
+                  "en": "Correlate device/session against approved sources and record outcome"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Просто подождать без владельца",
+                  "en": "Wait without assigning an owner"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Чёткое действие поддерживает непрерывность расследования.",
+              "en": "A concrete task supports continuity."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какой элемент позволяет сменщику быстро продолжить работу?",
+          "en": "What lets the next analyst resume efficiently?"
+        },
+        "choices": [
+          {
+            "ru": "Ссылка на конкретное доказательство и назначенный следующий шаг",
+            "en": "Concrete evidence reference and assigned next action"
+          },
+          {
+            "ru": "Только эмоциональная оценка",
+            "en": "Only emotional assessment"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Передача должна быть воспроизводимой и деловой.",
+          "en": "Handoff should be reproducible and operational."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "soc-telemetry-project",
+    "title": {
+      "ru": "Первая смена аналитика",
+      "en": "First analyst shift"
+    },
+    "summary": {
+      "ru": "Разберите учебные события и передайте подтверждённый набор выводов.",
+      "en": "Review synthetic events and hand off a justified evidence set."
+    },
+    "steps": [
+      {
+        "ru": "Отфильтруйте записи учебной консоли по источнику и результату.",
+        "en": "Filter training console records by source and outcome."
+      },
+      {
+        "ru": "Составьте временную линию не менее пяти связанных событий.",
+        "en": "Create a timeline of at least five related events."
+      },
+      {
+        "ru": "Отдельно укажите пробелы телеметрии и возможные регламентные объяснения.",
+        "en": "List telemetry gaps and possible approved explanations separately."
+      },
+      {
+        "ru": "Определите три приоритетных сигнала, статус и следующий разрешённый шаг.",
+        "en": "Prioritize three alerts, set status and next authorized action."
+      },
+      {
+        "ru": "Оформите карточку расследования и передачу на следующую смену.",
+        "en": "Write an investigation record and shift handoff."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Используйте вымышленные данные SOC-консоли и артефакты курса.",
+        "en": "Use synthetic SOC console data and course artifacts."
+      },
+      "deliverables": {
+        "ru": "UTC-временная линия, таблица приоритетов, карточка расследования и следующий ответственный.",
+        "en": "UTC timeline, priority table, investigation ticket and next owner."
+      },
+      "criteria": {
+        "ru": "Наличие источника каждого факта, разграничение факта и гипотезы, корректная работа с дубликатами и пропусками, безопасные действия по процедуре.",
+        "en": "Sources for each fact, separation of evidence and hypothesis, correct treatment of duplicates/gaps, authorized response decisions."
+      },
+      "lessons": [
+        "soc-event-fields",
+        "soc-utc",
+        "soc-signals",
+        "soc-case-record"
+      ]
+    }
+  }
+}

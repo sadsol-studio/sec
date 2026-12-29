@@ -30,3 +30,31 @@ test('network exercise allows required paths and rejects prohibited ones',async(
  await page.getByLabel('Администрирование → Приложение · Maintenance',{exact:true}).check();
  await page.getByRole('button',{name:'Проверить правила',exact:true}).click();await expect(page.getByRole('status')).toContainText('6 / 6');
 });
+test('security curriculum starts with foundations and exposes security careers not ML',async({page})=>{
+ await page.goto('/ru/home');await expect(page.getByRole('heading',{name:'Информационная безопасность с нуля',exact:true})).toBeVisible();
+ await page.goto('/en/courses');await expect(page.getByRole('link',{name:'Security foundations'})).toBeVisible();await expect(page.getByRole('link',{name:'Linear regression'})).toHaveCount(0);
+ await page.goto('/ru/paths');await expect(page.getByRole('option',{name:'SOC Analyst'})).toBeAttached();await expect(page.getByRole('option',{name:'Red Team'})).toBeAttached();await expect(page.getByRole('option',{name:'ML Engineer'})).toHaveCount(0);
+});
+test('intro lesson has a full case, saves evidence only after grading',async({page})=>{
+ await page.goto('/ru/courses/security-foundations/security-assets');await expect(page.getByRole('heading',{name:'Активы и границы ответственности'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Разбор ситуации'})).toBeVisible();
+ const section=page.getByRole('region',{name:'Разбор ситуации'});await expect(section.getByRole('button',{name:'Проверить',exact:true})).toBeDisabled();
+ await section.getByLabel('Список записей и расписание занятий',{exact:true}).check();await section.getByLabel('Уточнить владельца и разрешённые действия',{exact:true}).check();await section.getByLabel('Доступ только по назначенной роли',{exact:true}).check();
+ await section.getByRole('button',{name:'Проверить',exact:true}).click();await expect(section.getByRole('status')).toContainText('3 / 3');
+ await page.reload();await expect(section.getByRole('status')).toContainText('3 / 3');
+});
+test('a subnet lesson embeds the calculator and validates boundary membership',async({page})=>{
+ await page.goto('/ru/courses/network-addressing/network-cidr');
+ await expect(page.getByRole('heading',{name:'Подсети и границы CIDR'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Принадлежность подсети'})).toBeVisible();
+ await page.getByLabel('Адрес',{exact:true}).fill('192.0.2.63');await page.getByLabel('Подсеть',{exact:true}).fill('192.0.2.0/26');await page.getByRole('button',{name:'Вычислить'}).click();await expect(page.locator('.security-lab-result[role=status]')).toContainText('Принадлежит');
+ await page.getByLabel('Адрес',{exact:true}).fill('192.0.2.64');await page.getByRole('button',{name:'Вычислить'}).click();await expect(page.locator('.security-lab-result[role=status]')).toContainText('Не принадлежит');
+});
+test('SOC console filters synthetic records and grades triage with evidence',async({page})=>{
+ await page.goto('/ru/laboratory');await page.getByRole('button',{name:'SOC-консоль',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Журнал событий'})).toBeVisible();
+ await page.getByLabel('Поиск событий').fill('finance-07');await expect(page.locator('.soc-event-row')).toHaveCount(2);await page.getByLabel('Поиск событий').fill('');
+ for(const id of ['A01','A02','A07','A09','F03','C02'])await page.getByLabel(`Выбрать ${id}`,{exact:true}).check();
+ await page.getByLabel('Приоритет: Отказ входа analyst-03',{exact:true}).selectOption('review');await page.getByLabel('Приоритет: Сессия finance-07',{exact:true}).selectOption('urgent');await page.getByLabel('Приоритет: Резервирование архива',{exact:true}).selectOption('routine');
+ await page.getByRole('button',{name:'Проверить триаж'}).click();await expect(page.locator('.soc-grade[role=status]')).toContainText('7 / 7');
+});
