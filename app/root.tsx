@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import "@fontsource-variable/inter";
 import "./styles.css";
 
-const initializeTheme = `try {const value = localStorage.getItem("sadsol.ml.theme"); if (value === "dark" || value === "light") document.documentElement.dataset.theme = value;} catch {}`;
+const initializeTheme = `try {const value = localStorage.getItem("sadsol.sec.theme"); if (value === "dark" || value === "light") document.documentElement.dataset.theme = value;} catch {}`;
 
 export function headers() {
   return {
@@ -22,6 +22,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
+        <link rel="icon" type="image/svg+xml" href="/sec-mark.svg" />
         <link rel="manifest" href="/site.webmanifest" />
         <meta name="theme-color" content="#181818" />
         <Links />

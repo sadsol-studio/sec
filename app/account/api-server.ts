@@ -138,7 +138,7 @@ const server = createServer({
 server.maxHeadersCount = 64;
 server.maxRequestsPerSocket = 100;
 server.listen(port, "127.0.0.1", () => {
-  console.info(`sadsol. ml API on 127.0.0.1:${port}`);
+  console.info(`sadsol. sec API on 127.0.0.1:${port}`);
 });
 function shutdown() {
   server.close(() => process.exit(0));

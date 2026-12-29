@@ -28,7 +28,7 @@ export function useAccount() {
   useEffect(() => {
     void refresh();
     function onStorage(event: StorageEvent) {
-      if (event.key === "sadsol.ml.session") void refresh();
+      if (event.key === "sadsol.sec.session") void refresh();
     }
     window.addEventListener("storage", onStorage);
     window.addEventListener("online", refresh);
@@ -49,6 +49,6 @@ export async function accountRequest(path: string, body: object) {
 
 export function broadcastSession() {
   try {
-    localStorage.setItem("sadsol.ml.session", crypto.randomUUID());
+    localStorage.setItem("sadsol.sec.session", crypto.randomUUID());
   } catch {}
 }

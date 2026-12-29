@@ -37,7 +37,7 @@ function WorkshopTaskView({task,index,locale,attempt,loaded,kind,onChange}:{task
 
 export function WorkshopPractice({tasks,scopeId,locale,accountId,courseLevel=false}:{tasks:readonly WorkshopTask[];scopeId:string;locale:Locale;accountId:string|null;courseLevel?:boolean}){
   const ru=locale==="ru";
-  const key=`sadsol.ml.workshop.v1:${accountId??"guest"}:${scopeId}`;
+  const key=`sadsol.sec.workshop.v1:${accountId??"guest"}:${scopeId}`;
   const [attempts,setAttempts]=useState<Attempts>({});
   const [loaded,setLoaded]=useState(false),[saveError,setSaveError]=useState(false);
   // Shell and Git exercises use their dedicated terminal; SQL uses SQLite, not Python.

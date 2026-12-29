@@ -8,7 +8,7 @@ import { PythonPlots } from "./python-plots";
 import "./challenges-lab.css";
 
 type Draft = { code:string; report:string; score?:ChallengeScore; output?:string; scoredCode?:string };
-const STORAGE_PREFIX="sadsol-ml-challenges-v1:";
+const STORAGE_PREFIX="sadsol-sec-challenges-v1:";
 function readDrafts(storageKey:string):Record<string,Draft> {
   try {
     const value:unknown=JSON.parse(localStorage.getItem(storageKey)??"{}");

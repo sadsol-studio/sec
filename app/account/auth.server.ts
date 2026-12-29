@@ -35,7 +35,7 @@ function localSecret(path: string) {
 }
 
 async function startAuth(origin: string, configuredSecret: string | undefined) {
-  const dbPath = resolve(process.env.SADSOL_DATABASE_PATH || ".data/learning.sqlite");
+  const dbPath = resolve(process.env.SADSOL_DATABASE_PATH || ".data/sec-learning.sqlite");
   mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 });
   const secret = configuredSecret ?? localSecret(dbPath);
   const database = new DatabaseSync(dbPath);
@@ -47,7 +47,7 @@ async function startAuth(origin: string, configuredSecret: string | undefined) {
     secret,
     trustedOrigins: [origin],
     rateLimit: { enabled: true, max: 100, window: 60 },
-    advanced: { useSecureCookies: origin.startsWith("https:") },
+    advanced: { cookiePrefix: "sadsol-sec", useSecureCookies: origin.startsWith("https:") },
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 12,
@@ -62,8 +62,8 @@ async function startAuth(origin: string, configuredSecret: string | undefined) {
           await nodemailer.createTransport(process.env.SADSOL_SMTP_URL!).sendMail({
             from: process.env.SADSOL_MAIL_FROM,
             to: user.email,
-            subject: "sadsol. ml password reset",
-            text: `Reset your sadsol. ml password / Восстановление пароля: ${url}`,
+            subject: "sadsol. sec password reset",
+            text: `Reset your sadsol. sec password / Восстановление пароля: ${url}`,
           });
         },
       } : {}),

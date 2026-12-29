@@ -27,7 +27,7 @@ export function useLearningState(accountId: string | null = null) {
       if (active) setStorageError(true);
     });
     try {
-      const theme = localStorage.getItem("sadsol.ml.theme");
+      const theme = localStorage.getItem("sadsol.sec.theme");
       if (theme === "light" || theme === "dark") setTheme(theme);
     } catch {}
     return () => {
@@ -180,7 +180,7 @@ export function useLearningState(accountId: string | null = null) {
     setTheme(value);
     document.documentElement.dataset.theme = value;
     try {
-      localStorage.setItem("sadsol.ml.theme", value);
+      localStorage.setItem("sadsol.sec.theme", value);
     } catch {}
   }
 

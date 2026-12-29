@@ -2,8 +2,8 @@ import Dexie, { liveQuery, type Table } from "dexie";
 import { reconcileProgress } from "./reconcile";
 import { emptyProgress, mergeProgress, progressSchema, readLegacyProgress, type Progress } from "./data";
 
-const legacyKey = "sadsol.ml.progress.v1";
-const fallbackKey = "sadsol.ml.progress.v2";
+const legacyKey = "sadsol.sec.progress.v1";
+const fallbackKey = "sadsol.sec.progress.v2";
 type Record = { key: string; progress: Progress; synced?: Progress; revision?: number };
 type SyncState = { progress: Progress; synced: Progress; revision: number };
 type Update = (previous: Progress) => Progress;
@@ -20,7 +20,7 @@ class LearningDatabase extends Dexie {
   records!: Table<Record, Record["key"]>;
 
   constructor() {
-    super("sadsol-ml");
+    super("sadsol-sec");
     this.version(1).stores({ records: "key" });
   }
 }

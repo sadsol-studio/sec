@@ -64,7 +64,7 @@ export type ReviewSchedule=z.infer<typeof scheduleSchema>;
 export type ReviewOutcome=z.infer<typeof outcomeSchema>;
 type Origin=z.infer<typeof originSchema>;
 export const emptyReviewSchedule:ReviewSchedule={version:1,records:[]};
-export function reviewStorageKey(accountId:string|null){return `sadsol.ml.review.v1:${accountId===null?"guest":`account:${encodeURIComponent(accountId)}`}`;}
+export function reviewStorageKey(accountId:string|null){return `sadsol.sec.review.v1:${accountId===null?"guest":`account:${encodeURIComponent(accountId)}`}`;}
 export function questionForReview(id:string){return questionMap.get(id);}
 export function reviewQuestionsForLesson(id:string){return ["quiz","extra","practice"].map(k=>questionMap.get(`${k}:${id}`)).filter((q):q is ReviewQuestion=>Boolean(q));}
 export function parseReviewSchedule(raw:string|null):ReviewSchedule {

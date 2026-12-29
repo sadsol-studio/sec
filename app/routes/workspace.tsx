@@ -83,10 +83,10 @@ function pageTitle(page: Page, locale: Locale, courseId?: string | null, lessonI
 }
 
 export function meta({ data: value }: Route.MetaArgs) {
-  if (!value) return [{ title: "sadsol. ml" }, { name: "robots", content: "noindex" }];
+  if (!value) return [{ title: "sadsol. sec" }, { name: "robots", content: "noindex" }];
   const title = pageTitle(value.page, value.locale, value.courseId, value.lessonId);
   return [
-    { title: `${title} · sadsol. ml` },
+    { title: `${title} · sadsol. sec` },
     ...(value.page === "profile" || value.page === "account" || value.page === "settings" || value.page === "" ? [{ name: "robots", content: "noindex" }] : []),
   ];
 }

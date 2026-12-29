@@ -68,7 +68,7 @@ export function DataLab({locale}:{locale:Locale}) {
     <details><summary>{ru?"Импортировать код из блокнота":"Import code from a notebook"}</summary><NotebookImport locale={locale} onImport={setSource} disabled={busy}/></details>
     <details><summary>{ru?"Справка по графикам":"Plotting help"}</summary>
       <p><code>plot([(x,y), ...], kind="scatter", title="...", xlabel="...", ylabel="...")</code></p><p><code>kind="line"</code> · <code>kind="bar"</code></p><p><code>histogram(values, bins=10, title="...")</code></p>
-      <p>{ru?"Встроенные функции sadsol. ml: до 6 графиков по 200 точек. Для полного Matplotlib скачайте блокнот и откройте его в локальном Python или Colab.":"Built-in sadsol. ml functions: up to 6 charts of 200 points. For full Matplotlib, download the notebook and open it in local Python or Colab."}</p><a href="https://colab.research.google.com/" target="_blank" rel="noreferrer">Google Colab</a>
+      <p>{ru?"Встроенные функции sadsol. sec: до 6 графиков по 200 точек. Для полного Matplotlib скачайте блокнот и откройте его в локальном Python или Colab.":"Built-in sadsol. sec functions: up to 6 charts of 200 points. For full Matplotlib, download the notebook and open it in local Python or Colab."}</p><a href="https://colab.research.google.com/" target="_blank" rel="noreferrer">Google Colab</a>
     </details>
   </section>
 }

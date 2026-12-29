@@ -129,7 +129,7 @@ export async function importNotebook(file: File): Promise<NotebookCell[]> {
   return cellsSchema.parse(cells);
 }
 
-const LOCAL_PLOT_HELPER = `# sadsol. ml local plotting adapter; matplotlib is required.
+const LOCAL_PLOT_HELPER = `# sadsol. sec local plotting adapter; matplotlib is required.
 # The exported notebook runs these functions locally, not on the platform.
 def plot(points, kind="scatter", title="", xlabel="", ylabel=""):
     import matplotlib.pyplot as plt

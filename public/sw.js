@@ -1,5 +1,5 @@
 /* Cache public course materials only. Account and sync requests always use the network. */
-const CACHE_PREFIX = "sadsol-ml-public-";
+const CACHE_PREFIX = "sadsol-sec-public-";
 const CACHE = CACHE_PREFIX + "v4";
 const STATIC = /^\/(assets|media|datasets)\//;
 const RUNTIME = /^\/runtime\/pyodide\/0\.29\.3\/[A-Za-z0-9_.-]+$/;

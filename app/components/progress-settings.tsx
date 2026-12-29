@@ -22,7 +22,7 @@ export function ProgressSettings({ locale, state }: { locale: Locale; state: Lea
       try {
         const link = document.createElement("a");
         link.href = url;
-        link.download = "sadsol-ml-progress.json";
+        link.download = "sadsol-sec-progress.json";
         link.click();
       } finally {
         setTimeout(() => URL.revokeObjectURL(url), 1000);

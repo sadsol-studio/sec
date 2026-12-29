@@ -74,8 +74,8 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
     return (
       <>
         <div className="sidebar-top">
-          <Link className="wordmark" to={`${base}/home`} onClick={() => dialog.current?.close()} aria-label="sadsol. ml">
-            <strong>sadsol.</strong><span>ml</span>
+          <Link className="wordmark" to={`${base}/home`} onClick={() => dialog.current?.close()} aria-label="sadsol. sec">
+            <strong>sadsol.</strong><span>sec</span>
           </Link>
         </div>
         <nav className="nav-links" aria-label={ru ? "Учебное пространство" : "Workspace"}>
