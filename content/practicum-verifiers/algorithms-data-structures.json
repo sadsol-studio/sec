@@ -1,0 +1,84 @@
+{
+  "lessonId": "algorithms-data-structures-practicum",
+  "mode": "browser",
+  "title": {
+    "ru": "Итоговая работа",
+    "en": "Final assessment"
+  },
+  "instructions": {
+    "ru": "Реализуйте build_index(rows) для строк (ID, категория, значение), get_id(index,id), get_range(index,low,high) и baseline(rows,low,high). Последняя запись заменяет предыдущую, диапазон включительный; ответ — ID по (значение,ID). Пустой или обратный диапазон даёт пустой список.",
+    "en": "Implement build_index(rows) of (ID, category, value), get_id, get_range and baseline. Last record wins; inclusive range; IDs sorted by (value,ID), reversed range empty."
+  },
+  "exercise": {
+    "id": "algorithms-data-structures-practicum-final",
+    "title": {
+      "ru": "Реализация и проверка",
+      "en": "Implementation and testing"
+    },
+    "description": {
+      "ru": "Реализуйте build_index(rows) для строк (ID, категория, значение), get_id(index,id), get_range(index,low,high) и baseline(rows,low,high). Последняя запись заменяет предыдущую, диапазон включительный; ответ — ID по (значение,ID). Пустой или обратный диапазон даёт пустой список.",
+      "en": "Implement build_index(rows) of (ID, category, value), get_id, get_range and baseline. Last record wins; inclusive range; IDs sorted by (value,ID), reversed range empty."
+    },
+    "starter": "def build_index(rows):\n    pass\ndef get_id(index,ident):\n    pass\ndef get_range(index,low,high):\n    pass\ndef baseline(rows,low,high):\n    pass\n",
+    "solution": "from bisect import bisect_left,bisect_right\ndef build_index(rows):\n    by_id={}\n    for ident,category,val in rows: by_id[ident]=(category,val)\n    ordered=sorted((v,i) for i,(c,v) in by_id.items())\n    return by_id,ordered\ndef get_id(index,ident):\n    return index[0].get(ident)\ndef get_range(index,low,high):\n    if low>high:return []\n    arr=index[1]; a=bisect_left(arr,(low,float('-inf'))); b=bisect_right(arr,(high,float('inf')))\n    return [i for v,i in arr[a:b]]\ndef baseline(rows,low,high):\n    d={}\n    for i,c,v in rows:d[i]=v\n    return [i for v,i in sorted((v,i) for i,v in d.items() if low<=v<=high)]\n",
+    "hint": {
+      "ru": "Разбейте программу на функции, затем проверьте каждый этап на своём наборе.",
+      "en": "Separate functions and verify each stage on your own fixture."
+    },
+    "explanation": {
+      "ru": "Результат проверяется целиком, включая пограничные входы.",
+      "en": "The complete result is verified, including edge cases."
+    },
+    "checks": [
+      {
+        "label": {
+          "ru": "Замена записи",
+          "en": "Replace record"
+        },
+        "expression": "get_id(build_index([(1,'a',2),(1,'b',9),(2,'a',2)]),1)==('b',9)"
+      },
+      {
+        "label": {
+          "ru": "Отсутствующий ID",
+          "en": "Missing ID"
+        },
+        "expression": "get_id(build_index([]),9) is None"
+      },
+      {
+        "label": {
+          "ru": "Диапазон и одинаковые значения",
+          "en": "Range and ties"
+        },
+        "expression": "get_range(build_index([(5,'a',2),(3,'b',2),(1,'a',1),(2,'b',3)]),1,2)==[1,3,5]"
+      },
+      {
+        "label": {
+          "ru": "Пустой диапазон",
+          "en": "Empty range"
+        },
+        "expression": "get_range(build_index([(1,'a',2)]),3,2)==[] and get_range(build_index([]),0,3)==[]"
+      },
+      {
+        "label": {
+          "ru": "Обработка дубликатов",
+          "en": "Duplicate records"
+        },
+        "expression": "get_range(build_index([(1,'a',2),(1,'a',5),(2,'b',2)]),2,2)==[2]"
+      },
+      {
+        "label": {
+          "ru": "Сравнение со сканированием 120 записей",
+          "en": "Compare with scan, 120 rows"
+        },
+        "expression": "all(get_range(build_index([(i,str(i%4),(i*7)%31) for i in range(1,121)]),a,b)==baseline([(i,str(i%4),(i*7)%31) for i in range(1,121)],a,b) for a,b in [(0,30),(1,1),(3,9),(32,40)])"
+      },
+      {
+        "label": {
+          "ru": "Сравнение на 1000 записях",
+          "en": "Compare on 1000 rows"
+        },
+        "expression": "get_range(build_index([(i,'x',i%17) for i in range(1000)]),3,5)==[i for v,i in sorted((i%17,i) for i in range(1000) if 3<=i%17<=5)]"
+      }
+    ]
+  }
+}

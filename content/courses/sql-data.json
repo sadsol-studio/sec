@@ -31,6 +31,16 @@
         "sql-data-windows",
         "sql-data-indexes"
       ]
+    },
+    {
+      "id": "sql-data-practicum-module",
+      "title": {
+        "ru": "Практикум",
+        "en": "Practicum"
+      },
+      "lessons": [
+        "sql-data-practicum"
+      ]
     }
   ],
   "release": "0.1.0",
@@ -2537,6 +2547,141 @@
           ]
         }
       ]
+    },
+    {
+      "id": "sql-data-practicum",
+      "kind": "practicum",
+      "title": {
+        "ru": "Практикум: аналитические запросы к заказам",
+        "en": "Practicum: order analytics queries"
+      },
+      "summary": {
+        "ru": "Сформируйте проверяемый аналитический отчёт SQL по нескольким связанным таблицам.",
+        "en": "Build a reproducible SQL analytics report across related tables."
+      },
+      "minutes": 150,
+      "prerequisites": [
+        "sql-data-indexes"
+      ],
+      "blocks": [
+        {
+          "id": "sql-data-practicum-guide",
+          "type": "theory",
+          "heading": {
+            "ru": "Задание и рабочий план",
+            "en": "Assignment and workflow"
+          },
+          "text": {
+            "ru": "В практикуме вы работаете с учебным магазином. Таблица orders содержит идентификатор заказа, имя условного клиента и статус, а items — идентификатор заказа и стоимость каждой позиции. Заказ может содержать несколько позиций, быть отменённым или не иметь ни одной позиции. Руководителю нужен отчёт об общей стоимости выполненных заказов по клиентам и список записей без позиций. Важно не задваивать суммы, не включать отмены и правильно обрабатывать отсутствующие связи.\n\nВспомните первичные и внешние ключи, GROUP BY, JOIN, LEFT JOIN и NULL. Начните с просмотра двух таблиц отдельно. По маленькой таблице вручную отметьте все выполненные заказы, затем перечислите их стоимости. Выполните запрос соединения без группировки и посмотрите число строк до и после. Затем добавьте фильтр статуса и группировку по клиенту. Отдельно получите список завершённых заказов без позиций. Для него требуется сохранять строки левой таблицы, даже если в правой подходящих строк нет. Если суммируете отсутствующие значения, отдельно решите, где должен быть NULL, а где ноль, и объясните выбор.\n\nПосле встроенных проверок самостоятельно добавьте в копию базы клиентов D и E, завершённый заказ D с тремя позициями, отменённый заказ E и завершённый заказ E без позиций. Используйте отдельный скрипт создания и наполнения SQLite, чтобы повторный запуск начинался с одинаковых исходных данных. Сформируйте общий отчёт, список пустых заказов, число заказов и позиций по статусу. Сверьте две строки отчёта вручную. Экспортируйте результаты в CSV. Подготовьте SQL-файл, таблицу результатов и короткий вывод о том, почему простой INNER JOIN не подходит для поиска заказа без позиций. Не модифицируйте исходные таблицы аналитическими SELECT.",
+            "en": "You are working with a training shop. The orders table contains the order ID, fictional customer and status, and items contains order ID and price of each line item. An order may have several line items, be canceled or have no items. The manager needs total completed revenue by customer and a list of orders missing items. Do not duplicate totals, include canceled orders, or mishandle absent relationships.\n\nRecall primary/foreign keys, GROUP BY, JOIN, LEFT JOIN and NULL. Inspect both tables separately. On the tiny fixture manually identify all completed orders and list their line amounts. Join without grouping and compare row counts before and after. Add a status filter and group by customer. Separately find completed orders with no items. Preserve the left-table rows even when no matching row exists. If aggregating missing values, decide explicitly whether NULL or zero is appropriate.\n\nAfter browser checks, add fictional customers D and E to a copied database: one completed D order with three items, one canceled E order, and one completed E order without items. Use a separate SQLite creation and seed script so every rerun starts from the same input. Generate total revenue, missing-item list, and counts of orders and items by status. Verify two report rows manually. Export to CSV, submit the SQL scripts and results table, and explain why an ordinary inner join cannot find orders without items. Do not modify source tables with analytical SELECT statements. Include the exact expected result shape and an example of a duplicate line-item situation."
+          }
+        }
+      ],
+      "quiz": {
+        "question": {
+          "ru": "Как сохранить заказ, у которого нет позиций?",
+          "en": "How do you preserve an order without line items?"
+        },
+        "choices": [
+          {
+            "ru": "LEFT JOIN от orders к items",
+            "en": "LEFT JOIN from orders to items"
+          },
+          {
+            "ru": "INNER JOIN",
+            "en": "INNER JOIN"
+          },
+          {
+            "ru": "Удалить все NULL",
+            "en": "Delete every NULL"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "LEFT JOIN сохраняет строки левой таблицы.",
+          "en": "LEFT JOIN preserves left-hand rows."
+        }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-data-practicum-revenue",
+          "title": {
+            "ru": "Агрегат выручки",
+            "en": "Revenue aggregate"
+          },
+          "description": {
+            "ru": "Верните customer и total для выполненных заказов с позициями, сортируйте по customer.",
+            "en": "Return customer and total of completed orders with items, sorted by customer."
+          },
+          "setup": "CREATE TABLE orders(id INTEGER PRIMARY KEY, customer TEXT, status TEXT); CREATE TABLE items(order_id INTEGER, amount INTEGER); INSERT INTO orders VALUES (1,\"A\",\"done\"),(2,\"B\",\"cancel\"),(3,\"A\",\"done\"),(4,\"C\",\"done\"); INSERT INTO items VALUES (1,10),(1,20),(2,30),(3,5);",
+          "starter": "SELECT -- TODO\n",
+          "solution": "SELECT o.customer, SUM(i.amount) AS total FROM orders o JOIN items i ON o.id=i.order_id WHERE o.status='done' GROUP BY o.customer ORDER BY o.customer;",
+          "hint": {
+            "ru": "Соедините позиции по id заказа, отфильтруйте статус, затем сгруппируйте.",
+            "en": "Join by order ID, filter status, then group."
+          },
+          "explanation": {
+            "ru": "Суммируются отдельные позиции завершённых заказов.",
+            "en": "Only line items from completed orders are summed."
+          },
+          "checks": [
+            {
+              "label": {
+                "ru": "Выручка по клиентам",
+                "en": "Revenue by customer"
+              },
+              "columns": [
+                "customer",
+                "total"
+              ],
+              "rows": [
+                [
+                  "A",
+                  35
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sql-data-practicum-missing",
+          "title": {
+            "ru": "Заказ без позиций",
+            "en": "Order with no line items"
+          },
+          "description": {
+            "ru": "Верните id завершённых заказов, для которых нет строк items. Столбец id, сортировка по id.",
+            "en": "Return id of completed orders without any items. Column id, sort by id."
+          },
+          "setup": "CREATE TABLE orders(id INTEGER PRIMARY KEY, customer TEXT, status TEXT); CREATE TABLE items(order_id INTEGER, amount INTEGER); INSERT INTO orders VALUES (1,\"A\",\"done\"),(2,\"B\",\"cancel\"),(3,\"A\",\"done\"),(4,\"C\",\"done\"); INSERT INTO items VALUES (1,10),(1,20),(2,30),(3,5);",
+          "starter": "SELECT -- TODO\n",
+          "solution": "SELECT o.id AS id FROM orders o LEFT JOIN items i ON o.id=i.order_id WHERE o.status='done' AND i.order_id IS NULL ORDER BY o.id;",
+          "hint": {
+            "ru": "Используйте LEFT JOIN и проверку NULL для отсутствия строки.",
+            "en": "Use LEFT JOIN and a NULL test for absent rows."
+          },
+          "explanation": {
+            "ru": "Отсутствие позиции у заказа 4 возвращает NULL после LEFT JOIN.",
+            "en": "Order 4 has a NULL match after the left join."
+          },
+          "checks": [
+            {
+              "label": {
+                "ru": "Нет позиций",
+                "en": "No items"
+              },
+              "columns": [
+                "id"
+              ],
+              "rows": [
+                [
+                  4
+                ]
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "project": {
@@ -2565,6 +2710,26 @@
       {
         "en": "In a local SQLite database run the SQL statements directly; use the browser SQL exercises for query autograding. The optional Python feature-export check is only a separate representation exercise, not a substitute for SQL.",
         "ru": "В локальной SQLite выполните настоящие SQL-инструкции напрямую; используйте браузерные SQL-задания для автопроверки запросов. Необязательная Python-проверка выгрузки признаков — только отдельное упражнение представления, а не замена SQL."
+      },
+      {
+        "ru": "Опишите сущности, первичные и внешние ключи, правила NULL и допустимые статусы; создайте схему и наполните тестовые данные с помощью отдельного SQL-файла.",
+        "en": "Describe entities, primary/foreign keys, NULL policy and accepted statuses; create the schema and seed data in a separate SQL file."
+      },
+      {
+        "ru": "Проверьте не менее четырёх запросов: оборот по месяцу, топ товаров, клиенты без заказов, число отмен. Сверьте первый запрос с ручным расчётом на двух заказах.",
+        "en": "Check at least four queries: turnover by month, top items, customers without orders, cancellations. Validate the first query manually on two orders."
+      },
+      {
+        "ru": "Для JOIN проверьте количество строк до и после соединения и не суммируйте стоимость заказа несколько раз из-за его позиций.",
+        "en": "Check row counts before and after JOIN; do not multiply order totals by line-item count."
+      },
+      {
+        "ru": "Добавьте индекс на поле, используемое в фильтре/соединении, и сравните план EXPLAIN QUERY PLAN. Не обещайте ускорения на крошечном наборе без измерения.",
+        "en": "Add an index on a filtered or joined column, compare EXPLAIN QUERY PLAN. Do not promise speedup on tiny data without measurement."
+      },
+      {
+        "ru": "Экспортируйте результат аналитического запроса в CSV и проверьте его соответствие типам и агрегатам.",
+        "en": "Export one analytics result to CSV and validate its types and aggregate totals."
       }
     ],
     "exercise": {
@@ -2613,16 +2778,16 @@
     },
     "brief": {
       "data": {
-        "ru": "Создайте customers (1,2,3) и orders: клиент 1 — 50 и 30 за разные ISO-даты, клиент 2 — 40, клиент 3 без заказов. Отдельно проверьте заказ с неизвестным ID на учебной выборке.",
-        "en": "Create customers (1,2,3) and orders: customer 1 has 50 and 30 on different ISO dates, customer 2 has 40, customer 3 has none. Test an unknown-customer order separately."
+        "ru": "Создайте customers (1,2,3) и orders: клиент 1 — 50 и 30 за разные ISO-даты, клиент 2 — 40, клиент 3 без заказов. Отдельно проверьте заказ с неизвестным ID на учебной выборке.\n\nДобавьте в исходную учебную базу 5 заказов с двумя позициями, 3 отменённых заказа и клиента без заказов. Используйте только собственную SQLite-базу и SQL-команды из уроков; сохраните seed-скрипт.",
+        "en": "Create customers (1,2,3) and orders: customer 1 has 50 and 30 on different ISO dates, customer 2 has 40, customer 3 has none. Test an unknown-customer order separately.\n\nAdd five two-item orders, three canceled orders and one customer without orders to the instructional database. Use your own SQLite database and SQL from the lessons; retain a seed script."
       },
       "deliverables": {
-        "ru": "Файл schema.sql, запрос features.sql, CSV с ID, количеством, суммой, средним и последней датой; запрос накопительных сумм и результат EXPLAIN QUERY PLAN.",
-        "en": "schema.sql, features.sql, CSV with ID/count/sum/mean/latest date, running-total query and EXPLAIN QUERY PLAN result."
+        "ru": "Файл schema.sql, запрос features.sql, CSV с ID, количеством, суммой, средним и последней датой; запрос накопительных сумм и результат EXPLAIN QUERY PLAN.\n\nschema.sql, seed.sql, analytics.sql с комментариями, результаты запросов, изображение или текст схемы и README для воспроизведения.",
+        "en": "schema.sql, features.sql, CSV with ID/count/sum/mean/latest date, running-total query and EXPLAIN QUERY PLAN result.\n\nschema.sql, seed.sql, commented analytics.sql, query results, schema diagram/text and reproducible README."
       },
       "criteria": {
-        "ru": "Ровно три строки, суммы 80,40,0; последний клиент имеет NULL для среднего и даты. LEFT JOIN не теряет клиентов, внешний ключ и проверка суммы рилитают.",
-        "en": "Exactly three rows with totals 80,40,0; no-order customer has NULL mean/date. LEFT JOIN preserves customers and constraints reject invalid data."
+        "ru": "Ровно три строки, суммы 80,40,0; последний клиент имеет NULL для среднего и даты. LEFT JOIN не теряет клиентов, внешний ключ и проверка суммы рилитают.\n\nОтдельные исходные таблицы не изменены аналитическими SELECT. Агрегаты не задваиваются, отмены и отсутствие заказов обработаны явно.",
+        "en": "Exactly three rows with totals 80,40,0; no-order customer has NULL mean/date. LEFT JOIN preserves customers and constraints reject invalid data.\n\nAnalytical SELECT operations do not modify source tables. Aggregates are not duplicated; canceled orders and no-order customers are handled explicitly."
       },
       "lessons": [
         "sql-data-windows",

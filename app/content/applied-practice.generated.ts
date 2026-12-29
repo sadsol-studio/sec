@@ -23,6 +23,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "ai-security-foundations-practicum": {
+    "course": "ai-security-foundations",
+    "count": 4,
+    "minutes": 60
+  },
   "algorithms-data-structures-complexity": {
     "course": "algorithms-data-structures",
     "count": 1,
@@ -63,6 +68,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "algorithms-data-structures-practicum": {
+    "course": "algorithms-data-structures",
+    "count": 3,
+    "minutes": 45
+  },
   "api-schema": {
     "course": "appsec-api-security",
     "count": 3,
@@ -83,6 +93,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 27
   },
+  "appsec-api-security-practicum": {
+    "course": "appsec-api-security",
+    "count": 4,
+    "minutes": 60
+  },
   "appsec-regression-matrix": {
     "course": "appsec-defensive-regression",
     "count": 2,
@@ -102,6 +117,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "appsec-defensive-regression",
     "count": 1,
     "minutes": 9
+  },
+  "appsec-defensive-regression-practicum": {
+    "course": "appsec-defensive-regression",
+    "count": 4,
+    "minutes": 60
   },
   "appsec-boundaries": {
     "course": "appsec-web-foundations",
@@ -128,6 +148,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 27
   },
+  "appsec-web-foundations-practicum": {
+    "course": "appsec-web-foundations",
+    "count": 4,
+    "minutes": 60
+  },
   "auditcap-scope": {
     "course": "audit-capstone",
     "count": 3,
@@ -148,6 +173,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 30
   },
+  "audit-capstone-practicum": {
+    "course": "audit-capstone",
+    "count": 4,
+    "minutes": 52
+  },
   "audit-config-baseline": {
     "course": "audit-config-review",
     "count": 2,
@@ -167,6 +197,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "audit-config-review",
     "count": 3,
     "minutes": 30
+  },
+  "audit-config-review-practicum": {
+    "course": "audit-config-review",
+    "count": 4,
+    "minutes": 52
   },
   "audit-scope": {
     "course": "audit-methodology",
@@ -193,6 +228,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 30
   },
+  "audit-methodology-practicum": {
+    "course": "audit-methodology",
+    "count": 4,
+    "minutes": 52
+  },
   "bash-formatting": {
     "course": "bash-foundations",
     "count": 2,
@@ -212,6 +252,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "bash-foundations",
     "count": 2,
     "minutes": 16
+  },
+  "bash-foundations-practicum": {
+    "course": "bash-foundations",
+    "count": 4,
+    "minutes": 60
   },
   "cloud-storage-classification": {
     "course": "cloud-boundary-controls",
@@ -233,6 +278,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 27
   },
+  "cloud-boundary-controls-practicum": {
+    "course": "cloud-boundary-controls",
+    "count": 4,
+    "minutes": 48
+  },
   "cloud-responsibility": {
     "course": "cloud-identity",
     "count": 3,
@@ -252,6 +302,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "cloud-identity",
     "count": 3,
     "minutes": 27
+  },
+  "cloud-identity-practicum": {
+    "course": "cloud-identity",
+    "count": 4,
+    "minutes": 48
   },
   "recovery-objectives": {
     "course": "cloud-recovery",
@@ -273,6 +328,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 27
   },
+  "cloud-recovery-practicum": {
+    "course": "cloud-recovery",
+    "count": 4,
+    "minutes": 48
+  },
   "crypto-message-mac": {
     "course": "crypto-applied-controls",
     "count": 2,
@@ -293,6 +353,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 27
   },
+  "crypto-applied-controls-practicum": {
+    "course": "crypto-applied-controls",
+    "count": 4,
+    "minutes": 48
+  },
   "crypto-hash": {
     "course": "crypto-foundations",
     "count": 2,
@@ -312,6 +377,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "crypto-foundations",
     "count": 3,
     "minutes": 27
+  },
+  "crypto-foundations-practicum": {
+    "course": "crypto-foundations",
+    "count": 4,
+    "minutes": 48
   },
   "developer-tools-shell": {
     "course": "developer-tools",
@@ -348,6 +418,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "developer-tools-practicum": {
+    "course": "developer-tools",
+    "count": 4,
+    "minutes": 60
+  },
   "container-image-runtime": {
     "course": "devsecops-containers",
     "count": 3,
@@ -367,6 +442,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "devsecops-containers",
     "count": 3,
     "minutes": 24
+  },
+  "devsecops-containers-practicum": {
+    "course": "devsecops-containers",
+    "count": 4,
+    "minutes": 48
   },
   "devsecops-life-cycle": {
     "course": "devsecops-fundamentals",
@@ -393,6 +473,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "devsecops-fundamentals-practicum": {
+    "course": "devsecops-fundamentals",
+    "count": 4,
+    "minutes": 48
+  },
   "iac-intent-state": {
     "course": "devsecops-iac",
     "count": 3,
@@ -412,6 +497,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "devsecops-iac",
     "count": 1,
     "minutes": 8
+  },
+  "devsecops-iac-practicum": {
+    "course": "devsecops-iac",
+    "count": 4,
+    "minutes": 48
   },
   "supply-sbom": {
     "course": "devsecops-supply-chain",
@@ -433,6 +523,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "devsecops-supply-chain-practicum": {
+    "course": "devsecops-supply-chain",
+    "count": 4,
+    "minutes": 48
+  },
   "dfir-inventory": {
     "course": "dfir-evidence",
     "count": 3,
@@ -452,6 +547,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "dfir-evidence",
     "count": 3,
     "minutes": 24
+  },
+  "dfir-evidence-practicum": {
+    "course": "dfir-evidence",
+    "count": 4,
+    "minutes": 48
   },
   "dfir-clock-correction": {
     "course": "dfir-timeline",
@@ -473,6 +573,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "dfir-timeline-practicum": {
+    "course": "dfir-timeline",
+    "count": 4,
+    "minutes": 48
+  },
   "digital-bits": {
     "course": "digital-foundations",
     "count": 2,
@@ -492,6 +597,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "digital-foundations",
     "count": 3,
     "minutes": 27
+  },
+  "digital-foundations-practicum": {
+    "course": "digital-foundations",
+    "count": 4,
+    "minutes": 48
   },
   "privacy-purpose": {
     "course": "digital-privacy",
@@ -523,6 +633,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 9
   },
+  "digital-privacy-practicum": {
+    "course": "digital-privacy",
+    "count": 4,
+    "minutes": 48
+  },
   "grc-assets": {
     "course": "grc-risk-management",
     "count": 3,
@@ -542,6 +657,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "grc-risk-management",
     "count": 3,
     "minutes": 27
+  },
+  "grc-risk-management-practicum": {
+    "course": "grc-risk-management",
+    "count": 4,
+    "minutes": 60
   },
   "iam-inventory": {
     "course": "iam-engineering",
@@ -573,6 +693,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "iam-engineering-practicum": {
+    "course": "iam-engineering",
+    "count": 4,
+    "minutes": 48
+  },
   "identity-authn": {
     "course": "identity-access",
     "count": 3,
@@ -593,6 +718,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 27
   },
+  "identity-access-practicum": {
+    "course": "identity-access",
+    "count": 4,
+    "minutes": 48
+  },
   "linux-paths": {
     "course": "linux-foundations",
     "count": 2,
@@ -612,6 +742,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "linux-foundations",
     "count": 2,
     "minutes": 16
+  },
+  "linux-foundations-practicum": {
+    "course": "linux-foundations",
+    "count": 4,
+    "minutes": 48
   },
   "malware-evidence-intake": {
     "course": "malware-analysis",
@@ -643,6 +778,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 10
   },
+  "malware-analysis-practicum": {
+    "course": "malware-analysis",
+    "count": 4,
+    "minutes": 60
+  },
   "mobile-platform-boundaries": {
     "course": "mobile-security",
     "count": 1,
@@ -667,6 +807,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "mobile-security",
     "count": 1,
     "minutes": 8
+  },
+  "mobile-security-practicum": {
+    "course": "mobile-security",
+    "count": 4,
+    "minutes": 60
   },
   "network-layers": {
     "course": "network-addressing",
@@ -693,6 +838,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "network-addressing-practicum": {
+    "course": "network-addressing",
+    "count": 4,
+    "minutes": 60
+  },
   "dns-resolver": {
     "course": "network-dns",
     "count": 3,
@@ -712,6 +862,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "network-dns",
     "count": 3,
     "minutes": 24
+  },
+  "network-dns-practicum": {
+    "course": "network-dns",
+    "count": 4,
+    "minutes": 60
   },
   "network-flow-fields": {
     "course": "network-flow-analysis",
@@ -733,6 +888,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "network-flow-analysis-practicum": {
+    "course": "network-flow-analysis",
+    "count": 4,
+    "minutes": 60
+  },
   "http-exchange": {
     "course": "network-http-tls",
     "count": 3,
@@ -752,6 +912,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "network-http-tls",
     "count": 3,
     "minutes": 24
+  },
+  "network-http-tls-practicum": {
+    "course": "network-http-tls",
+    "count": 4,
+    "minutes": 60
   },
   "network-route-choice": {
     "course": "network-routing",
@@ -773,6 +938,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "network-routing-practicum": {
+    "course": "network-routing",
+    "count": 4,
+    "minutes": 60
+  },
   "transport-ports": {
     "course": "network-transport",
     "count": 3,
@@ -792,6 +962,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "network-transport",
     "count": 3,
     "minutes": 24
+  },
+  "network-transport-practicum": {
+    "course": "network-transport",
+    "count": 4,
+    "minutes": 60
   },
   "ot-systems-and-assets": {
     "course": "ot-ics-security",
@@ -818,6 +993,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "ot-ics-security-practicum": {
+    "course": "ot-ics-security",
+    "count": 4,
+    "minutes": 60
+  },
   "purplelab-design": {
     "course": "purple-exercise-workshop",
     "count": 3,
@@ -838,6 +1018,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 30
   },
+  "purple-exercise-workshop-practicum": {
+    "course": "purple-exercise-workshop",
+    "count": 4,
+    "minutes": 52
+  },
   "purple-collaboration": {
     "course": "purple-team-validation",
     "count": 3,
@@ -857,6 +1042,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "purple-team-validation",
     "count": 3,
     "minutes": 30
+  },
+  "purple-team-validation-practicum": {
+    "course": "purple-team-validation",
+    "count": 4,
+    "minutes": 52
   },
   "python-variables": {
     "course": "python-foundations",
@@ -928,6 +1118,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "python-foundations-practicum": {
+    "course": "python-foundations",
+    "count": 3,
+    "minutes": 45
+  },
   "red-team-rules": {
     "course": "red-team-exercises",
     "count": 3,
@@ -947,6 +1142,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "red-team-exercises",
     "count": 3,
     "minutes": 30
+  },
+  "red-team-exercises-practicum": {
+    "course": "red-team-exercises",
+    "count": 4,
+    "minutes": 52
   },
   "arch-context": {
     "course": "security-architecture",
@@ -973,6 +1173,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 9
   },
+  "security-architecture-practicum": {
+    "course": "security-architecture",
+    "count": 4,
+    "minutes": 48
+  },
   "capstone-design": {
     "course": "security-capstone",
     "count": 3,
@@ -993,6 +1198,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "security-capstone-practicum": {
+    "course": "security-capstone",
+    "count": 4,
+    "minutes": 52
+  },
   "engineering-boundaries": {
     "course": "security-engineering-design",
     "count": 3,
@@ -1012,6 +1222,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "security-engineering-design",
     "count": 3,
     "minutes": 27
+  },
+  "security-engineering-design-practicum": {
+    "course": "security-engineering-design",
+    "count": 4,
+    "minutes": 52
   },
   "security-assets": {
     "course": "security-foundations",
@@ -1048,6 +1263,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 27
   },
+  "security-foundations-practicum": {
+    "course": "security-foundations",
+    "count": 4,
+    "minutes": 48
+  },
   "detection-hypotheses": {
     "course": "soc-detection-quality",
     "count": 3,
@@ -1067,6 +1287,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "soc-detection-quality",
     "count": 3,
     "minutes": 24
+  },
+  "soc-detection-quality-practicum": {
+    "course": "soc-detection-quality",
+    "count": 4,
+    "minutes": 48
   },
   "incident-triage": {
     "course": "soc-incident-response",
@@ -1088,6 +1313,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 3,
     "minutes": 24
   },
+  "soc-incident-response-practicum": {
+    "course": "soc-incident-response",
+    "count": 4,
+    "minutes": 48
+  },
   "soc-queue-triage": {
     "course": "soc-investigations",
     "count": 2,
@@ -1108,6 +1338,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "soc-investigations-practicum": {
+    "course": "soc-investigations",
+    "count": 4,
+    "minutes": 48
+  },
   "soc-sql-filter": {
     "course": "soc-sql",
     "count": 2,
@@ -1127,6 +1362,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "soc-sql",
     "count": 2,
     "minutes": 16
+  },
+  "soc-sql-practicum": {
+    "course": "soc-sql",
+    "count": 4,
+    "minutes": 48
   },
   "soc-role": {
     "course": "soc-telemetry",
@@ -1152,6 +1392,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "soc-telemetry",
     "count": 3,
     "minutes": 24
+  },
+  "soc-telemetry-practicum": {
+    "course": "soc-telemetry",
+    "count": 4,
+    "minutes": 48
   },
   "sql-data-schema": {
     "course": "sql-data",
@@ -1188,6 +1433,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "sql-data-practicum": {
+    "course": "sql-data",
+    "count": 3,
+    "minutes": 45
+  },
   "th-intel-requirements": {
     "course": "threat-intelligence-hunting",
     "count": 1,
@@ -1218,6 +1468,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "count": 1,
     "minutes": 8
   },
+  "threat-intelligence-hunting-practicum": {
+    "course": "threat-intelligence-hunting",
+    "count": 4,
+    "minutes": 48
+  },
   "vm-inventory": {
     "course": "vulnerability-management",
     "count": 1,
@@ -1247,6 +1502,11 @@ export const appliedPracticeIndex:Record<string,{course:string;count:number;minu
     "course": "vulnerability-management",
     "count": 1,
     "minutes": 10
+  },
+  "vulnerability-management-practicum": {
+    "course": "vulnerability-management",
+    "count": 4,
+    "minutes": 52
   }
 };
 const courseLoaders:Record<string,()=>Promise<Record<string,AppliedTask[]>>>={"ai-security-foundations":()=>import("../../content/lesson-practice/ai-security-foundations.json").then(m=>m.default as unknown as Record<string,AppliedTask[]>),

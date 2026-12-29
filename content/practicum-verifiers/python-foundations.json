@@ -1,0 +1,77 @@
+{
+  "lessonId": "python-foundations-practicum",
+  "mode": "browser",
+  "title": {
+    "ru": "Итоговая работа",
+    "en": "Final assessment"
+  },
+  "instructions": {
+    "ru": "Напишите process(lines), возвращающую totals (источник: кортеж элементов, секунд, отношения их сумм), valid (количество корректных) и errors (список пар: номер строки с 1 и причина format/number/range). Вход — список CSV-строк без заголовка. Отклоните пустое имя, неверное число, NaN/inf, отрицательные элементы и неположительное время.",
+    "en": "Implement process(lines) returning totals (source: items, seconds, ratio of sums), valid count, errors list of (1-based line, format/number/range). Input is headerless CSV strings. Reject empty name, invalid number, NaN/inf, negative items and nonpositive time."
+  },
+  "exercise": {
+    "id": "python-foundations-practicum-final",
+    "title": {
+      "ru": "Реализация и проверка",
+      "en": "Implementation and testing"
+    },
+    "description": {
+      "ru": "Напишите process(lines), возвращающую totals (источник: кортеж элементов, секунд, отношения их сумм), valid (количество корректных) и errors (список пар: номер строки с 1 и причина format/number/range). Вход — список CSV-строк без заголовка. Отклоните пустое имя, неверное число, NaN/inf, отрицательные элементы и неположительное время.",
+      "en": "Implement process(lines) returning totals (source: items, seconds, ratio of sums), valid count, errors list of (1-based line, format/number/range). Input is headerless CSV strings. Reject empty name, invalid number, NaN/inf, negative items and nonpositive time."
+    },
+    "starter": "def process(lines):\n    # TODO: validate, aggregate, retain errors and compute rates\n    pass\n",
+    "solution": "import math\ndef process(lines):\n    totals, errors = {}, []\n    valid = 0\n    for i, line in enumerate(lines, 1):\n        parts = line.split(',')\n        if len(parts)!=3 or not parts[0].strip():\n            errors.append((i,'format')); continue\n        name=parts[0].strip()\n        try: items,secs=map(float,parts[1:])\n        except ValueError: errors.append((i,'number')); continue\n        if not math.isfinite(items) or not math.isfinite(secs):\n            errors.append((i,'number')); continue\n        if items<0 or secs<=0:\n            errors.append((i,'range')); continue\n        prev=totals.get(name,(0,0));totals[name]=(prev[0]+items,prev[1]+secs);valid+=1\n    return {'totals':{k:(a,b,a/b) for k,(a,b) in totals.items()},'valid':valid,'errors':errors}\n",
+    "hint": {
+      "ru": "Разбейте программу на функции, затем проверьте каждый этап на своём наборе.",
+      "en": "Separate functions and verify each stage on your own fixture."
+    },
+    "explanation": {
+      "ru": "Результат проверяется целиком, включая пограничные входы.",
+      "en": "The complete result is verified, including edge cases."
+    },
+    "checks": [
+      {
+        "label": {
+          "ru": "Измерения",
+          "en": "Measurements"
+        },
+        "expression": "process(['A,4,2','B,6,3','A,2,1','B,0,0','C,bad,2'])=={'totals':{'A':(6,3,2),'B':(6,3,2)},'valid':3,'errors':[(4,'range'),(5,'number')]}"
+      },
+      {
+        "label": {
+          "ru": "Отношение сумм, не среднее скоростей",
+          "en": "Ratio of sums"
+        },
+        "expression": "process(['A,1,1','A,9,3'])['totals']['A']==(10,4,2.5)"
+      },
+      {
+        "label": {
+          "ru": "Дробные значения",
+          "en": "Fractional values"
+        },
+        "expression": "process([' A ,1.5,.5',' A ,2.5,1.5'])['totals']['A']==(4,2,2)"
+      },
+      {
+        "label": {
+          "ru": "Формат и диапазон",
+          "en": "Format and range"
+        },
+        "expression": "process(['','x,3',' ,2,3','a,-1,2','a,2,-1','a,NaN,1'])['errors']==[(1,'format'),(2,'format'),(3,'format'),(4,'range'),(5,'range'),(6,'number')]"
+      },
+      {
+        "label": {
+          "ru": "Пустой вход и только ошибочные записи",
+          "en": "Empty and invalid input"
+        },
+        "expression": "process([])=={'totals':{},'valid':0,'errors':[]} and process(['bad'])['valid']==0"
+      },
+      {
+        "label": {
+          "ru": "Проверка двадцати записей",
+          "en": "Twenty-row fixture"
+        },
+        "expression": "process(['A,2,1']*10+['B,3,2']*5+['bad']*5)=={'totals':{'A':(20,10,2),'B':(15,10,1.5)},'valid':15,'errors':[(i,'format') for i in range(16,21)]}"
+      }
+    ]
+  }
+}

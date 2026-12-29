@@ -15,6 +15,8 @@ const titles={
   "developer-tools-shell":{en:"Terminal and filesystem",ru:"Терминал и файловая система"},
   "developer-tools-pipeline":{en:"Filter text with a pipeline",ru:"Фильтрация текста конвейером"},
   "developer-tools-git":{en:"Version a training project",ru:"Версионирование учебного проекта"},
+  "developer-tools-practicum":{en:"Validated report and Git history",ru:"Проверяемый отчёт и история Git"},
+  "bash-foundations-practicum":{en:"Quality check log report",ru:"Отчёт по журналу проверок"},
 };
 export function TerminalPractice(props:Props){
   if(!hasTerminalPractice(props.lessonId))return null;

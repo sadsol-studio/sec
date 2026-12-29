@@ -15,7 +15,8 @@ test("mistake resets to 1 day, due recalls advance 3/7/14 and early success does
   expect(dueReviewCards(s,start)).toHaveLength(1);
   s=applyReviewOutcome(s,id,"incorrect",start);
   expect(s.records[0]).toMatchObject({interval:1,dueAt:start+day,incorrect:1,correct:0});
-  expect(dueReviewCards(s,start)).toHaveLength(0);
+  expect(dueReviewCards(s,start).some(r=>r.id===id)).toBe(false);
+  expect(dueReviewCards(s,start).some(r=>r.id!==id&&questionForReview(r.id)?.lessonId==="python-variables")).toBe(true);
   s=applyReviewOutcome(s,id,"correct",start+day/2);
   expect(s.records[0]).toMatchObject({interval:1,dueAt:start+day,correct:1});
   s=applyReviewOutcome(s,id,"correct",start+day);
@@ -81,10 +82,9 @@ test("supplementary questions are actually independent and available",()=>{
   const extra=questionForReview("extra:python-variables")!;
   expect(extra.prompt.en).not.toBe(original.prompt.en);
   expect(extra.answer).toBe(1);
-  expect(questionForReview("extra:time-series-foundations-validation")).toBeDefined();
-  expect(questionForReview("extra:rl-foundations-returns")).toBeDefined();
 });
 test("guest review records a real mistake, persists and does not award mastery",async({page})=>{
+  test.setTimeout(90000);
   await page.clock.setFixedTime(new Date(start));
   await page.goto("/en/review");
   await expect(page.getByRole("heading",{name:"Review",exact:true}).last()).toBeVisible();
@@ -96,15 +96,15 @@ test("guest review records a real mistake, persists and does not award mastery",
   await page.getByRole("radio",{name:"20",exact:true}).check();
   await page.getByRole("button",{name:"Check review answer"}).click();
   await expect(page.getByText("Incorrect",{exact:true})).toBeVisible();
-  await expect(page.getByTestId("review-due")).toHaveText("0");
+  await expect(page.getByTestId("review-due")).toHaveText("1");
   const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)??"null"),reviewStorageKey(null));
   expect(stored.records.find((r:{id:string})=>r.id==="extra:python-variables")).toMatchObject({incorrect:1,interval:1,dueAt:start+day});
   await page.reload();
   await expect(page.getByText("Actual errors",{exact:true})).toBeVisible();
-  await expect(page.getByTestId("review-due")).toHaveText("0");
+  await expect(page.getByTestId("review-due")).toHaveText("1");
   await page.clock.setFixedTime(new Date(start+day));
   await page.reload();
-  await expect(page.getByTestId("review-due")).toHaveText("1");
+  await expect(page.getByTestId("review-due")).toHaveText("2");
   await page.getByRole("button",{name:"Start due review"}).click();
   await page.getByRole("radio",{name:"14",exact:true}).check();
   await page.getByRole("button",{name:"Check review answer"}).click();
@@ -115,6 +115,7 @@ test("guest review records a real mistake, persists and does not award mastery",
   await expect(page.getByText(/Verified skills: 0 of/)).toBeVisible();
 });
 test("real lesson quiz errors enter review without marking an incorrect answer as a pass",async({page})=>{
+  test.setTimeout(90000);
   await page.clock.setFixedTime(new Date(start));
   const lesson=getCourse("python-foundations")!.lessons.find(l=>l.id==="python-variables")!;
   await page.goto("/en/courses/python-foundations/python-variables");

@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWED_IMPORTS = {"math","statistics","collections","random","re","cmath","csv","io","unicodedata","pathlib","json","hashlib","itertools","functools","operator","heapq","bisect","datetime","decimal","fractions","string","typing"}
+ALLOWED_IMPORTS = {"math","statistics","collections","random","re","cmath","csv","io","unicodedata","pathlib","json","hashlib","hmac","itertools","functools","operator","heapq","bisect","datetime","decimal","fractions","string","typing"}
 BANNED_CALLS = {"eval","exec","compile","__import__","getattr","setattr","globals","locals","open","input","breakpoint"}
 HARNESS = r"""
 import contextlib,io,json,sys

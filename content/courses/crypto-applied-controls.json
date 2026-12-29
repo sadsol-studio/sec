@@ -20,6 +20,16 @@
         "crypto-key-lifecycle",
         "crypto-design-review"
       ]
+    },
+    {
+      "id": "crypto-applied-controls-practicum-module",
+      "title": {
+        "ru": "Практикум",
+        "en": "Practicum"
+      },
+      "lessons": [
+        "crypto-applied-controls-practicum"
+      ]
     }
   ],
   "release": "1.0.0",
@@ -1294,6 +1304,327 @@
           "en": "Mechanism must match the specific goal."
         }
       }
+    },
+    {
+      "id": "crypto-applied-controls-practicum",
+      "kind": "practicum",
+      "minutes": 150,
+      "title": {
+        "ru": "Практикум: аутентичность и состояние версии ключа",
+        "en": "Practicum: authenticity and key-version status"
+      },
+      "summary": {
+        "ru": "Проверьте синтетические статусы HMAC, права, версии ключей и решение по сообщению.",
+        "en": "Validate synthetic HMAC, authorization, key-version and message decision statuses."
+      },
+      "prerequisites": [
+        "crypto-design-review"
+      ],
+      "blocks": [
+        {
+          "id": "crypto-applied-controls-practicum-guide-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Условия применения",
+            "en": "Usage conditions"
+          },
+          "text": {
+            "ru": "Вспомните уроки о MAC, доверии к подписи и жизненном цикле ключа. HMAC использует общий секрет для проверки подлинности и целостности сообщения в рамках установленного контекста. Полученный PASS не является автоматическим разрешением операции: право, актуальность контекста и допустимость версии ключа проверяются отдельно. В этом практикуме предоставлены только искусственные статусы проверок и идентификаторы версий, реальные ключи отсутствуют. Не нужно генерировать метки для чужого сообщения, подбирать секрет или обращаться к сервису. Из карточки политики выпишите все обязательные условия допуска. Выполните пример HMAC на двух фиксированных учебных строках и явно вымышленном ключевом материале fixture_key. Он не является реальным секретом; пример не выполняет операций с сервисом и не подменяет контроль доступа.",
+            "en": "Review MAC, signature trust and key lifecycle lessons. HMAC uses a shared secret to verify message authenticity and integrity in an established context. PASS is not automatic action authorization: permission, context freshness, and key-version validity remain separate. This practicum supplies synthetic verification statuses and version identifiers only, not real keys. Do not generate tags for someone else’s message, search secrets or contact a service. Extract all mandatory acceptance conditions from the policy card. Run the HMAC example on two fixed training strings and explicitly fictional fixture_key material. It is not a real secret; the example never operates on a service and does not replace access control."
+          }
+        },
+        {
+          "id": "crypto-applied-controls-practicum-guide-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Версии и доверие",
+            "en": "Versions and trust"
+          },
+          "text": {
+            "ru": "Составьте реестр ключевых версий с назначением и состоянием. Активная версия предусмотрена для новых сообщений, историческая — только для специально описанного чтения архива, отозванная не допускается. Не путайте имя ключа со значением секрета. Для подписи требуется проверенное происхождение открытого ключа; даже корректный результат подписи не выдаёт роль и не разрешает действие. Сформулируйте точные проверки, в том числе отсутствие допуска при неизвестной версии. Если метка совпала, но контекст неизвестен, текущая операция не подтверждена по всем условиям.",
+            "en": "Create a registry of key versions with purpose and state. Active version serves new messages, historical only explicitly specified archive reads, revoked not accepted. Do not confuse key identifier with secret value. Signature verification requires validated provenance of public key; even a valid signature does not confer a role or authorize an operation. State precise checks including rejection for unknown versions. If tag matches but context is unknown, current operation is not verified against every condition."
+          }
+        },
+        {
+          "id": "crypto-applied-controls-practicum-guide-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Отчёт",
+            "en": "Report"
+          },
+          "text": {
+            "ru": "Для каждого учебного сообщения отметьте версии, MAC, полномочия, контекст и итог. Присвойте PASS только строкам, где все требования подтверждены. При явном FAIL укажите причину отказа, при UNKNOWN назовите недостающее доказательство; ни одно из этих состояний не допускает действие. Для ротации сформируйте план согласования: новая активная версия, обработка архивов, запрет отозванной, критерии проверки и безопасный возврат к разрешённому состоянию. Не предлагайте использовать ключ после отзыва. Укажите ответственного за решение, а сами изменения оставьте неприменёнными.",
+            "en": "For each training message record version, MAC, authorization, context and decision. Assign PASS only if all requirements are verified. For explicit FAIL, record refusal reason; for UNKNOWN, identify missing evidence; neither permits execution. For rotation prepare a reviewed plan: new active version, archive handling, revoked-version exclusion, verification criteria and safe return to an approved state. Do not propose using revoked keys. Identify decision owner and leave changes unapplied."
+          }
+        },
+        {
+          "id": "crypto-applied-controls-practicum-own-fixture",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import hashlib, hmac\nfixture_key = b\"training-fixture-not-a-real-secret\"\nmessage = b\"training-record-v1\"\nreference = hmac.new(fixture_key, message, hashlib.sha256).digest()\nsame = hmac.new(fixture_key, b\"training-record-v1\", hashlib.sha256).digest()\nchanged = hmac.new(fixture_key, b\"training-record-v2\", hashlib.sha256).digest()\nprint(len(reference))\nprint(hmac.compare_digest(reference, same))\nprint(hmac.compare_digest(reference, changed))",
+          "expectedOutput": "32\nTrue\nFalse"
+        }
+      ],
+      "casePractice": {
+        "id": "crypto-applied-controls-practicum-case",
+        "title": {
+          "ru": "Практикум: аутентичность и состояние версии ключа",
+          "en": "Practicum: authenticity and key-version status"
+        },
+        "brief": {
+          "ru": "Проверьте синтетические статусы HMAC, права, версии ключей и решение по сообщению.",
+          "en": "Validate synthetic HMAC, authorization, key-version and message decision statuses."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "A1: Политика",
+              "en": "A1: Policy"
+            },
+            "content": {
+              "ru": "Новые сообщения: key ACTIVE, MAC PASS, permission PASS, context PASS.",
+              "en": "New messages: key ACTIVE, MAC PASS, permission PASS, context PASS."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "A2: Версии",
+              "en": "A2: Versions"
+            },
+            "content": {
+              "ru": "K1 historical archive read only; K2 ACTIVE; K3 REVOKED; K4 UNKNOWN.",
+              "en": "K1 historical archive read only; K2 ACTIVE; K3 REVOKED; K4 UNKNOWN."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "A3: Сообщения",
+              "en": "A3: Messages"
+            },
+            "content": {
+              "ru": "M1 K2 PASS/PASS/PASS; M2 K2 PASS/FAIL/PASS; M3 K3 PASS/PASS/PASS; M4 K2 PASS/PASS/UNKNOWN.",
+              "en": "M1 K2 PASS/PASS/PASS; M2 K2 PASS/FAIL/PASS; M3 K3 PASS/PASS/PASS; M4 K2 PASS/PASS/UNKNOWN."
+            }
+          },
+          {
+            "id": "artifact-4",
+            "label": {
+              "ru": "A4: Подпись",
+              "en": "A4: Signature"
+            },
+            "content": {
+              "ru": "R1 signature PASS, public key TRUSTED, action permission UNKNOWN.",
+              "en": "R1 signature PASS, public key TRUSTED, action permission UNKNOWN."
+            }
+          },
+          {
+            "id": "artifact-5",
+            "label": {
+              "ru": "A5: Архив",
+              "en": "A5: Archive"
+            },
+            "content": {
+              "ru": "K1 отмечен как историческая версия для чтения; права чтения отдельно не предоставлены.",
+              "en": "K1 marked historical for archive read; read permission not independently supplied."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какая версия для новых сообщений?",
+              "en": "Which version for new messages?"
+            },
+            "choices": [
+              {
+                "id": "choice-a",
+                "label": {
+                  "ru": "K2",
+                  "en": "K2"
+                }
+              },
+              {
+                "id": "choice-b",
+                "label": {
+                  "ru": "K3",
+                  "en": "K3"
+                }
+              }
+            ],
+            "correct": "choice-a",
+            "explanation": {
+              "ru": "K2 ACTIVE.",
+              "en": "K2 ACTIVE."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Единственное допущенное сообщение?",
+              "en": "Only accepted message?"
+            },
+            "choices": [
+              {
+                "id": "choice-b",
+                "label": {
+                  "ru": "M2",
+                  "en": "M2"
+                }
+              },
+              {
+                "id": "choice-a",
+                "label": {
+                  "ru": "M1",
+                  "en": "M1"
+                }
+              }
+            ],
+            "correct": "choice-a",
+            "explanation": {
+              "ru": "Все требования M1 подтверждены.",
+              "en": "All M1 requirements confirmed."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что блокирует M2?",
+              "en": "What blocks M2?"
+            },
+            "choices": [
+              {
+                "id": "choice-a",
+                "label": {
+                  "ru": "Право FAIL",
+                  "en": "Permission FAIL"
+                }
+              },
+              {
+                "id": "choice-b",
+                "label": {
+                  "ru": "MAC FAIL",
+                  "en": "MAC FAIL"
+                }
+              }
+            ],
+            "correct": "choice-a",
+            "explanation": {
+              "ru": "MAC PASS не выдаёт право.",
+              "en": "MAC PASS grants no permission."
+            }
+          },
+          {
+            "id": "step-4",
+            "question": {
+              "ru": "Почему M3 нельзя допустить?",
+              "en": "Why reject M3?"
+            },
+            "choices": [
+              {
+                "id": "choice-b",
+                "label": {
+                  "ru": "Все статусы PASS, значит допустить",
+                  "en": "All statuses PASS therefore allow"
+                }
+              },
+              {
+                "id": "choice-a",
+                "label": {
+                  "ru": "K3 отозван",
+                  "en": "K3 revoked"
+                }
+              }
+            ],
+            "correct": "choice-a",
+            "explanation": {
+              "ru": "Состояние версии — отдельное условие.",
+              "en": "Version is a separate condition."
+            }
+          },
+          {
+            "id": "step-5",
+            "question": {
+              "ru": "Как обозначить итог M4?",
+              "en": "How label M4?"
+            },
+            "choices": [
+              {
+                "id": "choice-a",
+                "label": {
+                  "ru": "UNKNOWN, действие не допустить",
+                  "en": "UNKNOWN, action not accepted"
+                }
+              },
+              {
+                "id": "choice-b",
+                "label": {
+                  "ru": "PASS",
+                  "en": "PASS"
+                }
+              }
+            ],
+            "correct": "choice-a",
+            "explanation": {
+              "ru": "Контекст неизвестен.",
+              "en": "Context unknown."
+            }
+          },
+          {
+            "id": "step-6",
+            "question": {
+              "ru": "Разрешает ли R1 действие?",
+              "en": "Does R1 authorize action?"
+            },
+            "choices": [
+              {
+                "id": "choice-b",
+                "label": {
+                  "ru": "Да, key TRUSTED",
+                  "en": "Yes, key TRUSTED"
+                }
+              },
+              {
+                "id": "choice-a",
+                "label": {
+                  "ru": "Нет, право UNKNOWN",
+                  "en": "No, permission UNKNOWN"
+                }
+              }
+            ],
+            "correct": "choice-a",
+            "explanation": {
+              "ru": "Подпись и полномочия различны.",
+              "en": "Signature and authorization differ."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что обязательно помимо корректной метки?",
+          "en": "What is required beyond a correct tag?"
+        },
+        "choices": [
+          {
+            "ru": "Допустимая версия, право и контекст",
+            "en": "Allowed version, permission and context"
+          },
+          {
+            "ru": "Ничего",
+            "en": "Nothing"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Политика требует независимые проверки.",
+          "en": "Policy requires independent checks."
+        }
+      }
     }
   ],
   "project": {
@@ -1308,16 +1639,32 @@
     },
     "steps": [
       {
-        "ru": "Уточнить свойства и роли.",
-        "en": "Identify properties and roles."
+        "ru": "Опишите три учебных объекта — архив, сообщения, выпуски — и назначение криптографических свойств.",
+        "en": "Describe archive, messages, releases and required crypto properties."
       },
       {
-        "ru": "Проверить подготовленные записи, состояние ключей и границы доверия.",
-        "en": "Review prepared records, key status and trust boundaries."
+        "ru": "Создайте реестр K1,K2,K3,S2, состояния, допустимые сценарии, ответственные роли; без ключевых значений.",
+        "en": "Create K1,K2,K3,S2 registry with states, permitted uses and roles, no key material."
       },
       {
-        "ru": "Сформировать матрицу доказательств и план смены версии.",
-        "en": "Build evidence matrix and rotation plan."
+        "ru": "Сопоставьте четыре предоставленные записи со всеми обязательными проверками.",
+        "en": "Map four provided records against all mandatory checks."
+      },
+      {
+        "ru": "Отдельно оцените подпись, доверие к версии, полномочие действия и конфиденциальность архива.",
+        "en": "Separately assess signature, version trust, action authorization and archive confidentiality."
+      },
+      {
+        "ru": "Сформируйте план согласования новой версии и безопасного доступа к историческим данным; K3 исключён.",
+        "en": "Prepare approved-new-version plan and safe archive preservation; exclude K3."
+      },
+      {
+        "ru": "Опишите положительный и отрицательный контроль новой версии, запрет отозванной и допуск неизвестной как UNKNOWN.",
+        "en": "Specify allow/deny checks for new version, revoked exclusion and unknown as UNKNOWN."
+      },
+      {
+        "ru": "Сформируйте матрицу доказательств и критерии готовности, не меняя ни одной фактической записи.",
+        "en": "Build evidence matrix and readiness criteria without changing records."
       }
     ],
     "brief": {
@@ -1326,18 +1673,19 @@
         "en": "Archive requires confidentiality; API checks MAC under K2, old K1 historical, K3 revoked. Release signed by S2, trusted binding confirmed. Evidence: MAC PASS for allowed operation, MAC PASS for forbidden operation, unknown key, signature PASS with trusted key."
       },
       "deliverables": {
-        "ru": "Модель свойств, реестр ключевых версий, матрица решения по четырём записям, план ротации и критерии проверки.",
-        "en": "Property model, key version inventory, decision matrix for four records, rotation plan and verification criteria."
+        "ru": "Модель свойств, реестр ключевых версий, матрица решения по четырём записям, план ротации и критерии проверки. Добавьте контрольные статусы отдельных свойств и таблицу ротации.",
+        "en": "Property model, key version inventory, decision matrix for four records, rotation plan and verification criteria. Add independent property statuses and rotation table."
       },
       "criteria": {
-        "ru": "Корректная метка не меняет право доступа; неизвестное не подтверждено; K3 не применяется; подпись с доверенной привязкой не заменяет другие проверки.",
-        "en": "Matching tag does not change authorization; unknown unverified; K3 excluded; trusted signature does not replace other controls."
+        "ru": "Корректная метка не меняет право доступа; неизвестное не подтверждено; K3 не применяется; подпись с доверенной привязкой не заменяет другие проверки. PASS метки не подменяет полномочия; неизвестные и отозванные версии не допускаются.",
+        "en": "Matching tag does not change authorization; unknown unverified; K3 excluded; trusted signature does not replace other controls. Tag PASS does not substitute for authorization; unknown and revoked versions are excluded."
       },
       "lessons": [
         "crypto-message-mac",
         "crypto-signature-trust",
         "crypto-key-lifecycle",
-        "crypto-design-review"
+        "crypto-design-review",
+        "crypto-applied-controls-practicum"
       ]
     }
   }

@@ -1,0 +1,43 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {reviewQuestionsForCourse} from '../app/personalization/review-schedule';
+import type {Verifier} from '../app/practice/practicum-verifier';
+test('mobile cards recommend weak lesson and persist history',async({page})=>{
+ test.setTimeout(90000);
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/ru/review?course=security-foundations');
+ await expect(page.getByRole('heading',{name:'Карточки курса'})).toBeVisible();
+ await page.getByRole('combobox',{name:'Тип карточек'}).selectOption('problem');
+ await page.getByRole('button',{name:'Повторять этот курс'}).click();
+ const q=reviewQuestionsForCourse('security-foundations').find(x=>x.kind==='problem')!;
+ await expect(page.getByRole('heading',{name:q.prompt.ru,exact:true})).toBeVisible();
+ if(q.choices)await page.getByRole('radio',{name:q.choices.find(c=>c.ru!==q.shortAnswer?.ru)!.ru,exact:true}).check();
+ else await page.getByRole('textbox',{name:'Ваш ответ'}).fill('неверное значение');
+ await page.getByRole('button',{name:'Проверить ответ повторения'}).click();
+ await expect(page.getByText('Неверно',{exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Темы, которые стоит закрепить'})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Темы, которые стоит закрепить'})).toBeVisible();
+});
+test('case cannot be completed until both objective evidence and final report are checked',async({page})=>{
+ test.setTimeout(120000);
+ await page.setViewportSize({width:390,height:844});
+ const c=JSON.parse(readFileSync('content/courses/security-foundations.json','utf8'));
+ const lesson=c.lessons.find((l:{kind?:string})=>l.kind==='practicum');
+ const v=JSON.parse(readFileSync('content/practicum-verifiers/security-foundations.json','utf8')) as Extract<Verifier,{mode:'case'}>;
+ await page.goto('/ru/courses/security-foundations/'+lesson.id);
+ const main=page.locator('.case-practice'),final=page.getByRole('region',{name:'Итоговая проверка практикума'});
+ await expect(main).toBeVisible({timeout:90000});
+ await expect(final.getByRole('button',{name:'Проверить итог'})).toBeDisabled();
+ await expect(page.getByRole('button',{name:'Отметить урок пройденным'})).toBeDisabled();
+ for(const [i,s] of lesson.casePractice.steps.entries())await main.locator('fieldset').nth(i).getByText(s.choices.find((x:any)=>x.id===s.correct).label.ru,{exact:true}).click();
+ await main.getByRole('button',{name:'Проверить',exact:true}).click();
+ await expect(final.getByRole('button',{name:'Проверить итог'})).toBeEnabled();
+ for(const f of v.task.fields){const control=final.getByLabel(f.prompt.ru,{exact:false}).first();await control.fill(f.kind==='written'?'Сверил требования, наблюдения, область ответственности, подтверждённые и неизвестные защитные свойства. Описал условия повторной приёмки.':f.expected!);}
+ await final.getByRole('checkbox').check();
+ await final.getByRole('button',{name:'Проверить итог'}).click();
+ await expect(page.getByRole('button',{name:'Отметить урок пройденным'})).toBeEnabled();
+ await page.getByRole('button',{name:'Отметить урок пройденным'}).click();
+ await page.reload();
+ await expect(page.getByRole('button',{name:'Отметить как непройденный'})).toBeVisible();
+});

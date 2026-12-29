@@ -5,12 +5,13 @@ import type {LearningState} from '../learning-state';
 import {exerciseProgress} from '../progress/data';
 import {gradeAppliedTask} from '../practice/applied-practice';
 import './applied-practice.css';
+import {recordLessonPracticeOutcome} from '../personalization/review-schedule';
 type Draft={answers:Record<string,string>;checked:boolean;reviewed:boolean;revealed:boolean};
 function read(task:AppliedTask,value:string|null):Draft{
  const blank={answers:{},checked:false,reviewed:false,revealed:false};
  try{const d=JSON.parse(value??'null');if(!d||typeof d!=='object')return blank;return {answers:Object.fromEntries(task.fields.filter(f=>typeof d.answers?.[f.id]==='string').map(f=>[f.id,d.answers[f.id].slice(0,f.kind==='written'?2000:300)])),checked:d.checked===true,reviewed:d.reviewed===true,revealed:d.revealed===true};}catch{return blank}
 }
-function AppliedTaskCard({task,locale,state,index}:{task:AppliedTask;locale:Locale;state:LearningState;index:number}){
+function AppliedTaskCard({task,locale,state,index,lessonId}:{task:AppliedTask;locale:Locale;state:LearningState;index:number;lessonId?:string}){
  const ru=locale==='ru';const prior=exerciseProgress(state.progress,task.id);
  const key='sadsol.sec.applied.v1:'+encodeURIComponent(state.accountId??'guest')+':'+task.id;
  function persistLocal(value:Draft){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
@@ -22,6 +23,7 @@ function AppliedTaskCard({task,locale,state,index}:{task:AppliedTask;locale:Loca
   if(busy||!state.ready)return;
   const next={...draft,...overrides,checked:check||overrides?.checked===true||draft.checked};
   const result=gradeAppliedTask(task,next.answers);
+  if(check&&lessonId&&result.total>0)recordLessonPracticeOutcome(state.accountId,lessonId,result.passed);
   setDraft(next);persistLocal(next);setBusy(true);setError(false);
   try{
    // An objective pass is evidence from this task, not a verified free-form report.
@@ -43,8 +45,8 @@ function AppliedTaskCard({task,locale,state,index}:{task:AppliedTask;locale:Loca
  {error&&<p role="alert">{ru?'Не удалось сохранить. Повторите проверку.':'Could not save. Retry the check.'}</p>}
  </div></details>
 }
-export function AppliedPractice({tasks,locale,state}: {tasks:AppliedTask[];locale:Locale;state:LearningState}){
- return <section className="applied-practice"><h2>{locale==='ru'?'Дополнительные практические задачи':'Additional practical tasks'}</h2><div className="applied-list">{tasks.map((task,index)=><AppliedTaskCard key={task.id+':'+(state.accountId??'guest')} task={task} locale={locale} state={state} index={index}/>)}</div></section>
+export function AppliedPractice({tasks,locale,state,lessonId}: {tasks:AppliedTask[];locale:Locale;state:LearningState;lessonId?:string}){
+ return <section className="applied-practice"><h2>{locale==='ru'?'Дополнительные практические задачи':'Additional practical tasks'}</h2><div className="applied-list">{tasks.map((task,index)=><AppliedTaskCard key={task.id+':'+(state.accountId??'guest')} task={task} locale={locale} state={state} index={index} lessonId={lessonId}/>)}</div></section>
 }
 
 export function AppliedPracticeLoader({lessonId,locale,state}:{lessonId:string;locale:Locale;state:LearningState}){
@@ -52,5 +54,5 @@ export function AppliedPracticeLoader({lessonId,locale,state}:{lessonId:string;l
  useEffect(()=>{let active=true;setError(false);setTasks(null);loadAppliedPractice(lessonId).then(value=>{if(active)setTasks(value)},()=>{if(active)setError(true)});return()=>{active=false}},[lessonId]);
  if(error)return <p role="alert">{locale==="ru"?"Не удалось загрузить задачи. Обновите страницу.":"Could not load tasks. Reload the page."}</p>;
  if(!tasks)return <p>{locale==="ru"?"Загрузка задач…":"Loading tasks…"}</p>;
- return <AppliedPractice tasks={tasks} locale={locale} state={state}/>;
+ return <AppliedPractice tasks={tasks} locale={locale} state={state} lessonId={lessonId}/>;
 }

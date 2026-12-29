@@ -1,6 +1,6 @@
 /** A deliberately limited teaching simulator. Nothing in this module invokes a
  * shell, host filesystem, subprocess, network, or server endpoint. */
-export const TERMINAL_LESSONS = ["developer-tools-shell", "developer-tools-pipeline", "developer-tools-git", "linux-paths", "linux-log-filter", "bash-formatting"] as const;
+export const TERMINAL_LESSONS = ["developer-tools-shell", "developer-tools-pipeline", "developer-tools-git", "linux-paths", "linux-log-filter", "bash-formatting", "developer-tools-practicum", "bash-foundations-practicum"] as const;
 type TerminalLesson = typeof TERMINAL_LESSONS[number];
 type LocaleText = { en: string; ru: string };
 type Entry = { kind: "directory" } | { kind: "file"; text: string };
@@ -28,6 +28,8 @@ function initialFiles():Record<string,Entry>{
 export function createTerminalState(lesson:TerminalLesson):TerminalState {
   const files=initialFiles();
   if(lesson==="developer-tools-pipeline") files[HOME+"/sample.log"]={kind:"file",text:LOG};
+  if(lesson==="developer-tools-practicum") files[HOME+"/events.log"]={kind:"file",text:"accepted load\nrejected parse\naccepted clean\naccepted train\nrejected validation\naccepted save\n"};
+  if(lesson==="bash-foundations-practicum") files[HOME+"/quality.log"]={kind:"file",text:"PASS format\nFAIL schema\nPASS integrity\nWARN missing\nPASS tests\nFAIL fields\n"};
   if(lesson==="linux-log-filter") files[HOME+"/events.log"]={kind:"file",text:EVENTS_LOG};
   return {lesson,cwd:HOME,files,repo:null,evidence:[]};
 }
@@ -358,7 +360,23 @@ const bashFormatGoals:TerminalGoal[]=[
  {id:"format",title:text("Write two lines into summary.txt: Inventory Report and Status: ready.","Запишите в summary.txt две строки: Inventory Report и Status: ready."),hint:text('printf "%s\\n%s\\n" "Inventory Report" "Status: ready" > summary.txt','printf "%s\\n%s\\n" "Inventory Report" "Status: ready" > summary.txt'),check:s=>file(s,HOME+"/daily reports/summary.txt","Inventory Report\nStatus: ready\n")},
  {id:"read",title:text("Read summary.txt.","Прочитайте summary.txt."),hint:text("cat summary.txt","cat summary.txt"),check:s=>s.evidence.includes("cat:"+HOME+"/daily reports/summary.txt")},
 ];
+const reportPath=HOME+"/report",acceptedReport="accepted load\naccepted clean\naccepted train\naccepted save\n";
+const reportGoals:TerminalGoal[]=[
+ {id:"directory",title:text("Create the report directory and enter it.","Создайте каталог report и перейдите в него."),hint:text("mkdir report, then cd report","mkdir report, затем cd report"),check:s=>s.files[reportPath]?.kind==="directory"},
+ {id:"filter",title:text("Save the accepted records from the original log to accepted.log.","Сохраните принятые записи исходного журнала в accepted.log."),hint:text("From report, use grep with a literal prefix and ../events.log, redirect to accepted.log.","В report используйте grep для строк с префиксом accepted из ../events.log, перенаправив результат в accepted.log."),check:s=>file(s,reportPath+"/accepted.log",acceptedReport)&&file(s,HOME+"/events.log","accepted load\nrejected parse\naccepted clean\naccepted train\nrejected validation\naccepted save\n")},
+ {id:"count",title:text("Count accepted lines and inspect the saved result.","Подсчитайте принятые строки и прочитайте результат."),hint:text("cat accepted.log | wc -l > count.txt; then read count.txt with a separate command.","cat accepted.log | wc -l > count.txt; отдельной командой прочитайте count.txt."),check:s=>file(s,reportPath+"/count.txt","4\n")&&s.evidence.includes("cat:"+reportPath+"/count.txt")},
+ {id:"initial",title:text("Initialize Git in report; stage and commit both output files on main.","Инициализируйте Git в report; добавьте и закоммитьте оба выходных файла на main."),hint:text("git init; git add accepted.log; git add count.txt; inspect git diff --cached; then commit.","git init; git add accepted.log; git add count.txt; проверьте git diff --cached и выполните commit отдельными командами."),check:s=>{const r=s.repo;const c=r?.commits.find(x=>x.id===r.branches.main);return r?.root===reportPath&&c?.files["accepted.log"]===acceptedReport&&c.files["count.txt"]==="4\n"}},
+ {id:"branch",title:text("On experiment, commit a nonempty notes.txt describing the filter; inspect Git history.","В ветке experiment закоммитьте непустой notes.txt с описанием фильтра; проверьте историю Git."),hint:text("git switch -c experiment; write notes.txt, stage it, inspect diff, commit and use git log --oneline.","git switch -c experiment; запишите notes.txt, добавьте его, проверьте diff, закоммитьте и выполните git log --oneline."),check:s=>{const r=s.repo,head=r?.commits.find(c=>c.id===r.branches.experiment);return Boolean(r?.branch==="experiment"&&head?.parent===r.branches.main&&head?.files["notes.txt"]?.trim()&&isEqual(head.files,r.staged)&&isEqual(r.staged,workFiles(s,r))&&s.evidence.includes("git-viewed-log"))}},
+];
+const summaryPath=HOME+"/summary",failures="FAIL schema\nFAIL fields\n";
+const bashPracticumGoals:TerminalGoal[]=[
+ {id:"summarydir",title:text("Create the summary directory.","Создайте каталог summary."),hint:text("mkdir summary","mkdir summary"),check:s=>s.files[summaryPath]?.kind==="directory"},
+ {id:"summaryfilter",title:text("Save FAIL lines to summary/failures.txt without changing quality.log.","Сохраните строки FAIL в summary/failures.txt, не изменяя quality.log."),hint:text("Filter quality.log with grep, redirect to the specified file.","Отфильтруйте quality.log командой grep, перенаправьте вывод в заданный файл."),check:s=>file(s,summaryPath+"/failures.txt",failures)&&file(s,HOME+"/quality.log","PASS format\nFAIL schema\nPASS integrity\nWARN missing\nPASS tests\nFAIL fields\n")},
+ {id:"summarycount",title:text("Count failed rows into summary/failures-count.txt and read it.","Подсчитайте строки FAIL в summary/failures-count.txt и прочитайте результат."),hint:text("Pipe reading failures.txt into wc -l, then read the result.","Передайте содержимое failures.txt в wc -l через конвейер, затем прочитайте результат."),check:s=>file(s,summaryPath+"/failures-count.txt","2\n")&&s.evidence.includes("cat:"+summaryPath+"/failures-count.txt")},
+];
 export function terminalGoals(lesson:TerminalLesson):TerminalGoal[]{
+  if(lesson==="developer-tools-practicum")return reportGoals;
+  if(lesson==="bash-foundations-practicum")return bashPracticumGoals;
  if(lesson==="bash-formatting")return bashFormatGoals;
   if(lesson==="linux-paths")return linuxPathGoals;
   if(lesson==="linux-log-filter")return linuxLogGoals;

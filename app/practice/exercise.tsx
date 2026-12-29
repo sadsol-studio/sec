@@ -67,7 +67,7 @@ export function PythonExercise({ exercise, locale, state, alternate=false, onOut
     }
   }
 
-  const headingId = alternate ? "python-transfer-heading" : "python-exercise-heading";
+  const headingId = exercise.id+"-heading";
   return <section className="reader-section python-exercise" aria-labelledby={headingId}>
     <h2 id={headingId}>{title}</h2>
     <p>{description}</p>

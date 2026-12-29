@@ -22,3 +22,11 @@ test('Bash formatting practice uses quoted path and stable printf output',()=>{
  assert.deepEqual(terminalScore(state),{passed:4,total:4});
  assert.ok(terminalScore(run('bash-formatting',['mkdir daily','cd daily','echo ready > summary.txt'])).passed<4);
 });
+test('developer project practicum verifies actual local report and Git history',()=>{
+ const state=run('developer-tools-practicum',['mkdir report','cd report','grep "^accepted " ../events.log > accepted.log','cat accepted.log | wc -l > count.txt','cat count.txt','git init','git add accepted.log','git add count.txt','git diff --cached','git commit -m "Report"','git switch -c experiment','printf "filter accepted\\n" > notes.txt','git add notes.txt','git commit -m "Notes"','git log --oneline']);
+ assert.deepEqual(terminalScore(state),{passed:5,total:5});
+});
+test('Bash practicum filters a supplied local fixture and verifies the output count',()=>{
+ const state=run('bash-foundations-practicum',['mkdir summary','grep "^FAIL " quality.log > summary/failures.txt','cat summary/failures.txt | wc -l > summary/failures-count.txt','cat summary/failures-count.txt']);
+ assert.deepEqual(terminalScore(state),{passed:3,total:3});
+});

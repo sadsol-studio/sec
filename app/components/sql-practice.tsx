@@ -4,7 +4,7 @@ import {exerciseProgress} from "../progress/data";
 import type {LearningState} from "../learning-state";
 import type {SqlResult} from "../practice/sql-engine";
 import "./sql-practice.css";
-export function SqlTask({task,locale,state,onPass}:{task:SqlPractice;locale:Locale;state:LearningState;onPass?:(assisted:boolean)=>void}){
+export function SqlTask({task,locale,state,onPass,onOutcome}:{task:SqlPractice;locale:Locale;state:LearningState;onPass?:(assisted:boolean)=>void;onOutcome?:(correct:boolean)=>void}){
   const ru=locale==="ru", evidence=exerciseProgress(state.progress,task.id);
   const [query,setQuery]=useState(evidence.draft??task.starter),[result,setResult]=useState<SqlResult|null>(null),[checking,setChecking]=useState(false),[busy,setBusy]=useState(false),[revealed,setRevealed]=useState(evidence.revealed);
   const worker=useRef<Worker|null>(null),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -20,6 +20,7 @@ export function SqlTask({task,locale,state,onPass}:{task:SqlPractice;locale:Loca
     worker.current=current;
     current.onmessage=event=>{
       const data=event.data as SqlResult;setResult(data);finish();
+      if(check&&!data.error&&data.checks.length===task.checks.length)onOutcome?.(data.checks.every(Boolean));
       if(check&&!data.error&&data.checks.length===task.checks.length&&data.checks.every(Boolean)){
         const assisted=revealed||evidence.revealed;void state.updateExercise(task.id,assisted?{assisted:true}:{independent:true}).catch(()=>{});onPass?.(assisted);
       }
@@ -39,7 +40,7 @@ export function SqlTask({task,locale,state,onPass}:{task:SqlPractice;locale:Loca
     {evidence.independent&&<p className="sql-pass">{ru?"Самостоятельно зачтено":"Passed independently"}</p>}{evidence.assisted&&!evidence.independent&&<p className="sql-pass">{ru?"Зачтено с разбором":"Passed with solution"}</p>}
   </article>;
 }
-export function SqlPracticeLab({tasks,locale,state,legacyId}:{tasks:SqlPractice[];locale:Locale;state:LearningState;legacyId?:string}){
+export function SqlPracticeLab({tasks,locale,state,legacyId,onOutcome}:{tasks:SqlPractice[];locale:Locale;state:LearningState;legacyId?:string;onOutcome?:(correct:boolean)=>void}){
  const ru=locale==="ru";
- return <section className="sql-practice" aria-labelledby="sql-practice-heading"><h2 id="sql-practice-heading">{ru?"Практикум SQL":"SQL workshop"}</h2>{tasks.map(task=><SqlTask key={task.id} task={task} locale={locale} state={state} onPass={assisted=>{if(!legacyId)return;const others=tasks.filter(t=>t.id!==task.id).map(t=>exerciseProgress(state.progress,t.id));if(others.every(other=>other.independent||other.assisted)){const independent=!assisted&&others.every(other=>other.independent);void state.updateExercise(legacyId,independent?{independent:true}:{assisted:true}).catch(()=>{});}}}/>)}</section>;
+ return <section className="sql-practice" aria-labelledby="sql-practice-heading"><h2 id="sql-practice-heading">{ru?"Практикум SQL":"SQL workshop"}</h2>{tasks.map(task=><SqlTask key={task.id} task={task} locale={locale} state={state} onOutcome={onOutcome} onPass={assisted=>{if(!legacyId)return;const others=tasks.filter(t=>t.id!==task.id).map(t=>exerciseProgress(state.progress,t.id));if(others.every(other=>other.independent||other.assisted)){const independent=!assisted&&others.every(other=>other.independent);void state.updateExercise(legacyId,independent?{independent:true}:{assisted:true}).catch(()=>{});}}}/>)}</section>;
 }

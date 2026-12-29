@@ -32,6 +32,16 @@
         "http-proxy",
         "http-privacy"
       ]
+    },
+    {
+      "id": "network-http-tls-practicum-module",
+      "title": {
+        "ru": "Практикум",
+        "en": "Practicum"
+      },
+      "lessons": [
+        "network-http-tls-practicum"
+      ]
     }
   ],
   "sources": [
@@ -1323,6 +1333,306 @@
           "en": "HTTPS protects transit; storage needs separate controls."
         }
       }
+    },
+    {
+      "id": "network-http-tls-practicum",
+      "kind": "practicum",
+      "title": {
+        "ru": "Приёмка HTTPS и безопасного журнала",
+        "en": "HTTPS and safe-log acceptance"
+      },
+      "summary": {
+        "ru": "Сверьте TLS, HTTP, прокси и правила минимизации журнала.",
+        "en": "Reconcile TLS, HTTP, proxy and log-minimization policy."
+      },
+      "minutes": 165,
+      "prerequisites": [
+        "http-privacy"
+      ],
+      "blocks": [
+        {
+          "id": "network-http-tls-practicum-guide",
+          "type": "theory",
+          "heading": {
+            "ru": "Рабочий сценарий и отчёт",
+            "en": "Workflow and report"
+          },
+          "text": {
+            "ru": "Учебный портал публикует только внешний HTTPS через прокси, а приложение остаётся во внутреннем сегменте. Перед вами готовый синтетический пакет для приёмки версии v4. Вы не отправляете запросов и не устанавливаете соединений; рассматривайте записи как результаты ранее выполненных вымышленных проверок. В A1 описаны имена и роли, A2 содержит требования сертификата на фиксированный день оценки. Проверяйте отдельно соответствие имени, срок и доверенность цепочки. Положительный результат одной проверки не заменяет остальные. Сертификат другого имени может иметь действительный срок, но не соответствовать запрашиваемому узлу. В A3 сравните предоставленные строки и укажите, какое условие не соблюдено. Не пытайтесь выяснить фактическое состояние сети по документационным IP.\n\nВ A4 сопоставьте request ID между TLS и HTTP. Корректный сертификат не гарантирует HTTP 200; HTTP-код имеет собственный смысл и не устанавливает причину отказа без дополнительных сведений. Затем по A5 проверьте матрицу доступности: ожидаемый запрет внутреннего приложения так же важен, как успешный публичный путь. UNKNOWN фиксируйте открытым критерием. В A6 дан перечень имён полей журнала без значений. Выберите минимальный разрешённый набор, укажите лишние поля и объясните, почему журнал не должен содержать содержимое документов, сессий или пользовательских форм. Выполните четыре отдельные задачи на новых данных и подготовьте отчёт. Сохраните таблицу проверки каждого свойства с идентификатором источника, ожидаемым и фактическим результатом, ответственным и критерием повторной приёмки. Если обнаружено несовпадение, рекомендуйте исправить конкретное свойство и подтвердить неизменность других ограничений. Вывод остаётся предложением по учебному стенду, не изменением действующей конфигурации.",
+            "en": "The fictional portal publishes only external HTTPS via proxy; application stays internal. Review synthetic acceptance packet for v4. Do not send requests or connect; treat records as results of prior fictional checks. A1 describes names and roles, A2 certificate requirements at fixed assessment day. Separately verify name, validity period and chain trust. Passing one does not replace others. A certificate for another name may be valid yet not match requested host. Compare A3 rows and identify failing conditions. Do not try to discover actual network status using documentation addresses.\n\nCorrelate TLS and HTTP records in A4 by request ID. A valid certificate does not guarantee HTTP 200; codes have their own meaning and do not establish root cause without additional evidence. Review reachability matrix A5: required denial of internal application matters as much as successful public path. Record UNKNOWN as outstanding. A6 lists log fields with no values. Select permitted minimum, identify excess and explain why logs should exclude document, session or form contents. Complete four separate new-data tasks and write report. Preserve property-level table with evidence ID, expected and observed result, owner and reassessment criterion. If discrepancy exists, recommend correcting that property and confirming other restrictions remain intact. This is a decision proposal for synthetic environment, not a change to working configuration."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-http-tls-practicum-case",
+        "title": {
+          "ru": "Приёмка HTTPS и безопасного журнала",
+          "en": "HTTPS and safe-log acceptance"
+        },
+        "brief": {
+          "ru": "Проведите защитный анализ по артефактам A1–A6. Сначала составьте собственную таблицу наблюдений, затем пройдите шаги.",
+          "en": "Conduct defensive review using artifacts A1–A6. First build your observation table, then complete individual steps."
+        },
+        "artifacts": [
+          {
+            "id": "a1",
+            "label": {
+              "ru": "A1 · Схема",
+              "en": "A1 · Topology"
+            },
+            "content": {
+              "ru": "portal.example.test (192.0.2.10)=proxy; app.example.test (192.0.2.20)=internal app; owner TLS=platform; HTTP=app; access=network; logs=privacy",
+              "en": "portal.example.test (192.0.2.10)=proxy; app.example.test (192.0.2.20)=internal app; owner TLS=platform; HTTP=app; access=network; logs=privacy"
+            }
+          },
+          {
+            "id": "a2",
+            "label": {
+              "ru": "A2 · Требования TLS",
+              "en": "A2 · TLS requirements"
+            },
+            "content": {
+              "ru": "day=40; hostname=portal.example.test; cert valid if start<=40<=end AND exact name match AND trusted=yes.",
+              "en": "day=40; hostname=portal.example.test; cert valid if start<=40<=end AND exact name match AND trusted=yes."
+            }
+          },
+          {
+            "id": "a3",
+            "label": {
+              "ru": "A3 · Сертификаты",
+              "en": "A3 · Certificate records"
+            },
+            "content": {
+              "ru": "id,name,start,end,trusted\nT1,portal.example.test,20,50,yes\nT2,app.example.test,20,60,yes\nT3,portal.example.test,10,39,yes\nT4,portal.example.test,20,60,no",
+              "en": "id,name,start,end,trusted\nT1,portal.example.test,20,50,yes\nT2,app.example.test,20,60,yes\nT3,portal.example.test,10,39,yes\nT4,portal.example.test,20,60,no"
+            }
+          },
+          {
+            "id": "a4",
+            "label": {
+              "ru": "A4 · Фиктивный журнал",
+              "en": "A4 · Fictional log"
+            },
+            "content": {
+              "ru": "request,cert,tls,http\nR1,T1,ok,503\nR2,T1,ok,200\nR3,T2,fail,no-response",
+              "en": "request,cert,tls,http\nR1,T1,ok,503\nR2,T1,ok,200\nR3,T2,fail,no-response"
+            }
+          },
+          {
+            "id": "a5",
+            "label": {
+              "ru": "A5 · Матрица доступа",
+              "en": "A5 · Access matrix"
+            },
+            "content": {
+              "ru": "public->proxy expected ALLOW observed ALLOW\npublic->app expected DENY observed UNKNOWN\nproxy->app expected ALLOW observed ALLOW\nACCEPT only all match",
+              "en": "public->proxy expected ALLOW observed ALLOW\npublic->app expected DENY observed UNKNOWN\nproxy->app expected ALLOW observed ALLOW\nACCEPT only all match"
+            }
+          },
+          {
+            "id": "a6",
+            "label": {
+              "ru": "A6 · Схема журнала",
+              "en": "A6 · Log schema"
+            },
+            "content": {
+              "ru": "allowed=request_id,status,duration_ms,model_version\nobserved=request_id,status,duration_ms,cookie_value,document_body,model_version",
+              "en": "allowed=request_id,status,duration_ms,model_version\nobserved=request_id,status,duration_ms,cookie_value,document_body,model_version"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "cert",
+            "question": {
+              "ru": "Какой сертификат удовлетворяет A2?",
+              "en": "Which cert satisfies A2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "T1",
+                  "en": "T1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "T2",
+                  "en": "T2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "T4",
+                  "en": "T4"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Все три условия у T1 выполнены.",
+              "en": "T1 meets all three."
+            }
+          },
+          {
+            "id": "expired",
+            "question": {
+              "ru": "У какого сертификата только срок не соответствует?",
+              "en": "Which cert fails only date?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "T2",
+                  "en": "T2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "T3",
+                  "en": "T3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "T4",
+                  "en": "T4"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "T3 закончился на дне 39.",
+              "en": "T3 expired day 39."
+            }
+          },
+          {
+            "id": "http",
+            "question": {
+              "ru": "Какой запрос подтверждает TLS, но не успешную обработку?",
+              "en": "Which request confirms TLS but not successful handling?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "R2",
+                  "en": "R2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "R3",
+                  "en": "R3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "R1",
+                  "en": "R1"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "R1 ok и 503.",
+              "en": "R1 ok and 503."
+            }
+          },
+          {
+            "id": "access",
+            "question": {
+              "ru": "Достаточна ли A5 для ACCEPT?",
+              "en": "Is A5 sufficient for ACCEPT?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Нет",
+                  "en": "No"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Прямой запрет UNKNOWN.",
+              "en": "Direct denial UNKNOWN."
+            }
+          },
+          {
+            "id": "logs",
+            "question": {
+              "ru": "Сколько лишних полей A6?",
+              "en": "How many excess fields A6?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "1",
+                  "en": "1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "2",
+                  "en": "2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "4",
+                  "en": "4"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "cookie_value и document_body.",
+              "en": "cookie_value and document_body."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что означает проверка срока сертификата?",
+          "en": "What does certificate date check establish?"
+        },
+        "choices": [
+          {
+            "ru": "Только соблюдение временного условия",
+            "en": "Only date condition"
+          },
+          {
+            "ru": "Успех приложения и безопасность всей схемы",
+            "en": "Application success and full topology security"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Имя, цепочка и HTTP отдельно.",
+          "en": "Name, chain and HTTP separate."
+        }
+      }
     }
   ],
   "project": {
@@ -1337,36 +1647,53 @@
     },
     "steps": [
       {
-        "ru": "Разберите R-51 и R-72, перечислите факты и неизвестное.",
-        "en": "Review R-51 and R-72, listing facts and unknowns."
+        "ru": "Опишите внешние и внутренние роли.",
+        "en": "Identify public and internal roles."
       },
       {
-        "ru": "Проверьте четыре сертификата в учебной лаборатории.",
-        "en": "Review four certificates in the training lab."
+        "ru": "Сведите проверки имени, срока, цепочки по каждому сертификату.",
+        "en": "Tabulate name, date and chain per certificate."
       },
       {
-        "ru": "Составьте набор полей HTTP-журнала и критерии приёмки.",
-        "en": "Specify HTTP log fields and acceptance criteria."
+        "ru": "Свяжите TLS/HTTP записи, не смешивая причины и результаты.",
+        "en": "Correlate TLS/HTTP while separating causes and observations."
+      },
+      {
+        "ru": "Проверьте разрешённые и запрещённые потоки.",
+        "en": "Review allow and deny flows."
+      },
+      {
+        "ru": "Составьте минимальную схему журнала.",
+        "en": "Define minimal log schema."
+      },
+      {
+        "ru": "Предложите повторные проверки с владельцами и версиями.",
+        "en": "Propose retests with owners and versions."
+      },
+      {
+        "ru": "Сформируйте вывод приёмки и ограничения.",
+        "en": "Provide acceptance conclusion and limitations."
       }
     ],
     "brief": {
       "data": {
-        "ru": "Предоставленные записи, схема прокси и четыре сертификата.",
-        "en": "Supplied records, proxy diagram and four certificates."
+        "ru": "Предоставленные записи, схема прокси и четыре сертификата. Дополнительно используйте синтетические артефакты A1–A6 итогового практикума и новые данные самостоятельных задач; не используйте внешние системы.",
+        "en": "Supplied records, proxy diagram and four certificates. Also use fictional artifacts A1–A6 from final practicum and new applied-task data; do not contact external systems."
       },
       "deliverables": {
-        "ru": "Таблица проверок, схема потока, безопасный минимум журнала.",
-        "en": "Verification table, flow diagram and safe minimal log."
+        "ru": "Схема, таблица сертификатов и запросов, матрица доступа, сравнение схем журнала и план повторного контроля.",
+        "en": "Topology, certificate and request table, access matrix, log schema diff and retest plan."
       },
       "criteria": {
-        "ru": "Выводы не подменяют наблюдение первопричиной; три несоответствия сертификата распознаны; защищённые ресурсы не открываются напрямую; cookie и документ не попадают в журнал.",
-        "en": "Conclusions distinguish observations from causes; all three certificate failure cases recognized; protected services not exposed directly; cookie values and documents excluded from logs."
+        "ru": "Отдельные свойства проверены по исходным записям; прямой доступ не расширен; неизвестное отмечено; поля минимизированы. Выводы не подменяют наблюдение первопричиной; три несоответствия сертификата распознаны; защищённые ресурсы не открываются напрямую; cookie и документ не попадают в журнал.",
+        "en": "Check properties separately from evidence; direct access not widened; unknown noted; fields minimized. Conclusions distinguish observations from causes; all three certificate failure cases recognized; protected services not exposed directly; cookie values and documents excluded from logs."
       },
       "lessons": [
         "http-exchange",
         "tls-certificate",
         "http-proxy",
-        "http-privacy"
+        "http-privacy",
+        "network-http-tls-practicum"
       ]
     }
   }

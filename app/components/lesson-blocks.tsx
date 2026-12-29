@@ -65,11 +65,15 @@ function LectureLanguageVariants({ variants, locale }: { variants: YouTubeLectur
   </div>;
 }
 
+function TheoryInline({text}:{text:string}) {
+  return <>{text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part,index)=>part.startsWith("**")&&part.endsWith("**")?<strong key={index}>{part.slice(2,-2)}</strong>:part.startsWith("`")&&part.endsWith("`")?<code key={index}>{part.slice(1,-1)}</code>:part)}</>;
+}
+
 export function LessonBlocks({ blocks, locale }: { blocks: LessonBlock[]; locale: Locale }) {
   return <>{blocks.map((block,index) => {
     switch (block.type) {
       case "theory":
-        return <section id={block.id} key={block.id} className="reader-section"><h2>{block.heading[locale]}</h2><p>{block.text[locale]}</p></section>;
+        return <section id={block.id} key={block.id} className="reader-section"><h2>{block.heading[locale]}</h2>{block.text[locale].split(/\n+/).filter(line=>line.trim()).map((line,index)=>/^#{2,4}\s+/.test(line)?<h3 className="theory-subheading" key={index}>{line.replace(/^#{2,4}\s+/,"")}</h3>:<p className="theory-paragraph" key={index}><TheoryInline text={line}/></p>)}</section>;
       case "markdown":
         return <section id={block.id} key={block.id} className="reader-section lesson-markdown">
           <Markdown skipHtml disallowedElements={["img"]}>{block.text[locale]}</Markdown>

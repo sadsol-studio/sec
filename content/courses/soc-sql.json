@@ -33,6 +33,16 @@
         "soc-sql-context",
         "soc-sql-timeline"
       ]
+    },
+    {
+      "id": "soc-sql-practicum-module",
+      "title": {
+        "ru": "Практикум",
+        "en": "Practicum"
+      },
+      "lessons": [
+        "soc-sql-practicum"
+      ]
     }
   ],
   "sources": [
@@ -2629,6 +2639,476 @@
           ]
         }
       ]
+    },
+    {
+      "id": "soc-sql-practicum",
+      "kind": "practicum",
+      "title": {
+        "ru": "Практикум: отчёт по учебным событиям",
+        "en": "Practicum: synthetic event report"
+      },
+      "summary": {
+        "ru": "Составьте SQL-отчёт о смене по полностью синтетическим таблицам, сверяйте агрегацию и соединения, сохраняйте исходный снимок.",
+        "en": "Create a SQL shift report using synthetic tables, reconcile aggregation and joins, preserve the input snapshot."
+      },
+      "minutes": 160,
+      "prerequisites": [
+        "soc-sql-timeline"
+      ],
+      "blocks": [
+        {
+          "id": "soc-sql-practicum-guide",
+          "type": "theory",
+          "heading": {
+            "ru": "Порядок самостоятельной работы",
+            "en": "Independent workflow"
+          },
+          "text": {
+            "ru": "В этом практикуме вы получили таблицы вымышленной системы обслуживания и отдельный каталог владельцев. В уроках курса вы уже применяли SELECT, WHERE, GROUP BY, LEFT JOIN и окна. Теперь требуется собрать отчёт смены так, чтобы другой аналитик мог повторить запросы и проследить каждую цифру. Не подключайтесь к настоящим серверам: все записи ниже — учебные, а SQL выполняется только в собственной локальной SQLite либо браузерной учебной базе. Создайте две таблицы с перечисленными колонками и перенесите значения без изменения. Если поле session отсутствует, используйте SQL NULL, не строку \"NULL\". Числовые значения времени представлены целыми минутами относительно условного начала смены.\n\nНачните с проверки исходного количества строк, уникальности event_id и состава результатов. Затем запросом WHERE выделите отказанные операции в заданном полуинтервале, помня, что правая граница не входит. Группируйте по resource и считайте число событий, а не только число уникальных ресурсов. Для поиска отсутствующей session используйте IS NULL: обычное равенство с NULL не даёт истинного результата. При LEFT JOIN от events каталог владельцев может не содержать подходящего ресурса; эту строку необходимо сохранить и отметить недостающую информацию. Перед построением агрегатов проверьте, что каталог содержит не более одной записи на resource, иначе соединение изменит количество строк.\n\nДалее используйте сортировку, чтобы восстановить последовательность внутри отдельной session. При одинаковом времени вторичным ключом служит ID, как согласовано в политике. Не объединяйте отсутствующие session в один подтверждённый контекст. Для каждого утверждения отчёта сохраните текст SELECT, ожидаемый формат таблицы, соответствующие ID и фактическое число строк. После запросов повторите подсчёт исходных строк. Отведите 35 минут на структуру базы, 50 на запросы, 45 на дополнительные независимые задачи и оставшееся время на резюме. Отчёт разделяет факты, ограничения наблюдений и запросы владельцам. Наличие отказа не означает доказанный инцидент; вы только описываете предоставленные исходы и распределение.",
+            "en": "This practicum supplies fictional service events and a separate owner catalog. Earlier lessons covered SELECT, WHERE, GROUP BY, LEFT JOIN and window functions. Your task is to assemble a shift report another analyst can reproduce and reconcile. Do not connect to real servers: all rows are synthetic, and SQL runs only in your own local SQLite or the browser training database. Create the two tables with listed columns and copy values unchanged. Missing session means SQL NULL, not text \"NULL\". Times are integer minutes relative to the fictional shift start.\n\nStart by checking input row count, uniqueness of event_id and outcome categories. Use WHERE to identify denied operations in the stated half-open interval, excluding its right boundary. Group by resource and count events rather than unique resources only. Use IS NULL for missing session because equality with NULL is not true. With a LEFT JOIN originating from events, the owner catalog may omit a resource; preserve that row and mark missing context. Before building aggregates, verify the catalog has at most one row per resource or joins can expand event counts.\n\nThen sort records to reconstruct order within each session. A tie in time uses event ID as the agreed secondary ordering key. Do not merge missing sessions into one confirmed context. For every report claim retain SELECT text, expected result shape, related IDs and observed row counts. After queries, repeat the original row count check. Spend 35 minutes on database structure, 50 on queries, 45 on separate applied tasks and remaining time on a summary. The report separates facts, observation limitations and requests to owners. A denied operation does not establish an incident by itself; describe the supplied outcomes and distribution only."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-sql-practicum-case",
+        "title": {
+          "ru": "Практикум: отчёт по учебным событиям",
+          "en": "Practicum: synthetic event report"
+        },
+        "brief": {
+          "ru": "Составьте SQL-отчёт о смене по полностью синтетическим таблицам, сверяйте агрегацию и соединения, сохраняйте исходный снимок.",
+          "en": "Create a SQL shift report using synthetic tables, reconcile aggregation and joins, preserve the input snapshot."
+        },
+        "artifacts": [
+          {
+            "id": "events",
+            "label": {
+              "ru": "Журнал events",
+              "en": "Events log"
+            },
+            "content": {
+              "ru": "event_id,minute,resource,session,outcome\nA1,5,R1,S1,OK\nA2,10,R1,S1,DENIED\nA3,12,R2,S2,DENIED\nA4,14,R3,NULL,OK\nA5,15,R2,S2,DENIED\nA6,17,R1,S3,DENIED\nA7,20,R4,S4,OK\nA8,22,R4,S4,DENIED",
+              "en": "event_id,minute,resource,session,outcome\nA1,5,R1,S1,OK\nA2,10,R1,S1,DENIED\nA3,12,R2,S2,DENIED\nA4,14,R3,NULL,OK\nA5,15,R2,S2,DENIED\nA6,17,R1,S3,DENIED\nA7,20,R4,S4,OK\nA8,22,R4,S4,DENIED"
+            }
+          },
+          {
+            "id": "assets",
+            "label": {
+              "ru": "Каталог assets",
+              "en": "Asset catalog"
+            },
+            "content": {
+              "ru": "resource,owner\nR1,APP-Q\nR2,DATA-Q\nR4,OPS-Q",
+              "en": "resource,owner\nR1,APP-Q\nR2,DATA-Q\nR4,OPS-Q"
+            }
+          },
+          {
+            "id": "policy",
+            "label": {
+              "ru": "Правила отчёта",
+              "en": "Report policy"
+            },
+            "content": {
+              "ru": "Окно [10,20). Отбор outcome=DENIED. LEFT JOIN events→assets, одна строка владельца на ресурс. Сортировка minute,event_id. NULL session не устанавливает сессию.",
+              "en": "Window [10,20). Filter outcome=DENIED. LEFT JOIN events→assets, one owner row per resource. Sort by minute,event_id. NULL session does not establish a session."
+            }
+          },
+          {
+            "id": "mapping",
+            "label": {
+              "ru": "Описание схемы",
+              "en": "Schema specification"
+            },
+            "content": {
+              "ru": "events(event_id TEXT PRIMARY KEY, minute INTEGER, resource TEXT, session TEXT NULL, outcome TEXT)\nassets(resource TEXT PRIMARY KEY, owner TEXT NOT NULL)",
+              "en": "events(event_id TEXT PRIMARY KEY, minute INTEGER, resource TEXT, session TEXT NULL, outcome TEXT)\nassets(resource TEXT PRIMARY KEY, owner TEXT NOT NULL)"
+            }
+          },
+          {
+            "id": "queue",
+            "label": {
+              "ru": "Передача вопросов",
+              "en": "Handoff"
+            },
+            "content": {
+              "ru": "Нет владельца: catalog-review. Нет session: telemetry-review. Одни исходы операций не доказывают инцидент.",
+              "en": "Missing owner: catalog-review. Missing session: telemetry-review. Outcome rows alone do not prove incidents."
+            }
+          },
+          {
+            "id": "acceptance",
+            "label": {
+              "ru": "Контроль отчёта",
+              "en": "Report acceptance"
+            },
+            "content": {
+              "ru": "Сохраните текст запросов, упорядоченные строки, количество и ID источников. Исходные таблицы неизменны; только SELECT для чтения.",
+              "en": "Record query text, ordered rows, count, source identifiers. Preserve source tables; all queries read-only SELECT."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "base",
+            "question": {
+              "ru": "Сколько записей events?",
+              "en": "Number of events rows?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "7",
+                  "en": "7"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "8",
+                  "en": "8"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "9",
+                  "en": "9"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "A1–A8.",
+              "en": "A1–A8."
+            }
+          },
+          {
+            "id": "window",
+            "question": {
+              "ru": "Сколько DENIED в [10,20)?",
+              "en": "DENIED count in [10,20)?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "3",
+                  "en": "3"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "4",
+                  "en": "4"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "5",
+                  "en": "5"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "A2,A3,A5,A6; A8 за границей.",
+              "en": "A2,A3,A5,A6; A8 outside window."
+            }
+          },
+          {
+            "id": "group",
+            "question": {
+              "ru": "Какие ресурсы имеют ровно по два DENIED в окне?",
+              "en": "Which resources each have exactly two DENIED in window?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "R1 и R2",
+                  "en": "R1 and R2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только R1",
+                  "en": "R1 only"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "R2 и R4",
+                  "en": "R2 and R4"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "R1: A2,A6; R2: A3,A5.",
+              "en": "R1: A2,A6; R2: A3,A5."
+            }
+          },
+          {
+            "id": "null",
+            "question": {
+              "ru": "ID строки без session?",
+              "en": "Row without session?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A4",
+                  "en": "A4"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "A7",
+                  "en": "A7"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "A5",
+                  "en": "A5"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "A4 session=NULL.",
+              "en": "A4 session=NULL."
+            }
+          },
+          {
+            "id": "join",
+            "question": {
+              "ru": "Сколько строк после LEFT JOIN events→assets?",
+              "en": "Rows after events→assets LEFT JOIN?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "7",
+                  "en": "7"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "6",
+                  "en": "6"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "8",
+                  "en": "8"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Каталог однозначный, все события остаются.",
+              "en": "Unique catalog; all events preserved."
+            }
+          },
+          {
+            "id": "owner",
+            "question": {
+              "ru": "Какой ID события требует catalog-review?",
+              "en": "Which event ID requires catalog-review?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A2",
+                  "en": "A2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "A4",
+                  "en": "A4"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "A8",
+                  "en": "A8"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Для R3 нет строки assets.",
+              "en": "R3 absent from assets."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Чем подтвердить сохранение журнала после SELECT?",
+          "en": "How to verify source preservation after SELECT?"
+        },
+        "choices": [
+          {
+            "ru": "Повторить контроль количества строк и ID",
+            "en": "Recheck row count and IDs"
+          },
+          {
+            "ru": "Изменить журнал",
+            "en": "Modify source"
+          },
+          {
+            "ru": "Удалить неизвестные строки",
+            "en": "Delete unknown rows"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Исходник должен сохраниться.",
+          "en": "Original must stay unchanged."
+        }
+      },
+      "sqlPractice": [
+        {
+          "id": "soc-sql-practicum-window",
+          "title": {
+            "ru": "Отказы по окну",
+            "en": "Window denials"
+          },
+          "description": {
+            "ru": "Напишите SELECT event_id,minute для DENIED в [10,20), сортировка minute,event_id. Не меняйте таблицы.",
+            "en": "Select event_id,minute for DENIED in [10,20), order minute,event_id. Preserve tables."
+          },
+          "setup": "CREATE TABLE events(event_id TEXT PRIMARY KEY, minute INTEGER, resource TEXT, session TEXT, outcome TEXT); INSERT INTO events VALUES ('A1',5,'R1','S1','OK'),('A2',10,'R1','S1','DENIED'),('A3',12,'R2','S2','DENIED'),('A4',14,'R3',NULL,'OK'),('A5',15,'R2','S2','DENIED'),('A6',17,'R1','S3','DENIED'),('A7',20,'R4','S4','OK'),('A8',22,'R4','S4','DENIED'); CREATE TABLE assets(resource TEXT PRIMARY KEY,owner TEXT NOT NULL); INSERT INTO assets VALUES ('R1','APP-Q'),('R2','DATA-Q'),('R4','OPS-Q');",
+          "starter": "SELECT event_id,minute FROM events;",
+          "solution": "SELECT event_id,minute FROM events WHERE outcome='DENIED' AND minute>=10 AND minute<20 ORDER BY minute,event_id;",
+          "hint": {
+            "ru": "Используйте >= и <.",
+            "en": "Use >= and <."
+          },
+          "explanation": {
+            "ru": "SELECT не меняет исходные таблицы; сортировка задаёт порядок результата.",
+            "en": "SELECT preserves input; explicit ordering fixes result order."
+          },
+          "checks": [
+            {
+              "label": {
+                "ru": "Точный результат",
+                "en": "Exact result"
+              },
+              "columns": [
+                "event_id",
+                "minute"
+              ],
+              "rows": [
+                [
+                  "A2",
+                  10
+                ],
+                [
+                  "A3",
+                  12
+                ],
+                [
+                  "A5",
+                  15
+                ],
+                [
+                  "A6",
+                  17
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Журнал сохранён",
+                "en": "Source preserved"
+              },
+              "query": "SELECT COUNT(*) AS n FROM events",
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  8
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "soc-sql-practicum-owner",
+          "title": {
+            "ru": "Неизвестный владелец",
+            "en": "Missing owner"
+          },
+          "description": {
+            "ru": "Запросите event_id,resource событий, для которых assets не содержит владельца. LEFT JOIN от events, IS NULL, сортировка по event_id.",
+            "en": "Select event_id,resource for events without catalog owner. LEFT JOIN from events, IS NULL, order event_id."
+          },
+          "setup": "CREATE TABLE events(event_id TEXT PRIMARY KEY, minute INTEGER, resource TEXT, session TEXT, outcome TEXT); INSERT INTO events VALUES ('A1',5,'R1','S1','OK'),('A2',10,'R1','S1','DENIED'),('A3',12,'R2','S2','DENIED'),('A4',14,'R3',NULL,'OK'),('A5',15,'R2','S2','DENIED'),('A6',17,'R1','S3','DENIED'),('A7',20,'R4','S4','OK'),('A8',22,'R4','S4','DENIED'); CREATE TABLE assets(resource TEXT PRIMARY KEY,owner TEXT NOT NULL); INSERT INTO assets VALUES ('R1','APP-Q'),('R2','DATA-Q'),('R4','OPS-Q');",
+          "starter": "SELECT event_id,resource FROM events;",
+          "solution": "SELECT e.event_id,e.resource FROM events e LEFT JOIN assets a ON e.resource=a.resource WHERE a.owner IS NULL ORDER BY e.event_id;",
+          "hint": {
+            "ru": "После LEFT JOIN проверьте a.owner IS NULL.",
+            "en": "After LEFT JOIN check a.owner IS NULL."
+          },
+          "explanation": {
+            "ru": "SELECT не меняет исходные таблицы; сортировка задаёт порядок результата.",
+            "en": "SELECT preserves input; explicit ordering fixes result order."
+          },
+          "checks": [
+            {
+              "label": {
+                "ru": "Точный результат",
+                "en": "Exact result"
+              },
+              "columns": [
+                "event_id",
+                "resource"
+              ],
+              "rows": [
+                [
+                  "A4",
+                  "R3"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Журнал сохранён",
+                "en": "Source preserved"
+              },
+              "query": "SELECT COUNT(*) AS n FROM events",
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  8
+                ]
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "project": {
@@ -2643,16 +3123,36 @@
     },
     "steps": [
       {
-        "ru": "Сохраните запросы к интервалу, отказам и объёму исходных записей.",
-        "en": "Save queries for the interval, denials and source volume."
+        "ru": "Создайте локальную SQLite из исходных 9 событий и 4 ресурсов проекта. Сохраните snapshot и описание колонок.",
+        "en": "Construct local SQLite from original 9 events and 4 resources. Preserve snapshot and schema."
       },
       {
-        "ru": "Сопоставьте отказы с критичностью ресурсов и выделите s4.",
-        "en": "Match denials to asset criticality and isolate s4."
+        "ru": "Проверьте число записей и уникальность ID; явно используйте NULL для отсутствующих session.",
+        "en": "Verify row count and unique IDs; use SQL NULL for absent session."
       },
       {
-        "ru": "Сформулируйте вывод, ограничения и следующую проверку.",
-        "en": "State a finding, limitations and next check."
+        "ru": "Напишите SELECT с фильтрацией отказов и стабильной сортировкой; сохраните таблицу ID.",
+        "en": "Write a denied-event SELECT in stable order and retain ID table."
+      },
+      {
+        "ru": "Посчитайте общие и уникальные участники отказов, объясните разные знаменатели.",
+        "en": "Count total and distinct subjects of denials; explain denominators."
+      },
+      {
+        "ru": "Соедините events с assets через LEFT JOIN, найдите high-priority события по правилам курса и зафиксируйте неполные связи.",
+        "en": "LEFT JOIN events to assets; find high-priority events using course rules and record missing relationships."
+      },
+      {
+        "ru": "Составьте запрос по session для последовательности событий и отдельный запрос IS NULL; не считайте отсутствующий идентификатор общей сессией.",
+        "en": "Query ordering within a session and IS NULL separately; never treat unknown IDs as a shared session."
+      },
+      {
+        "ru": "Оформите восемь итоговых SELECT и таблицы результатов, приложите контроль неизменности исходника.",
+        "en": "Submit eight final SELECT queries and result tables with source-preservation proof."
+      },
+      {
+        "ru": "Подготовьте короткую записку с ID событий, проверенными фактами и запросами недостающих сведений. Не выходите за рамки предоставленной базы.",
+        "en": "Write a short note citing event IDs, confirmed facts and missing evidence requests. Do not exceed provided data scope."
       }
     ],
     "brief": {
@@ -2665,8 +3165,8 @@
         "en": "Eight SQL queries, result tables and a short report with event IDs."
       },
       "criteria": {
-        "ru": "4 отказа, 2 уникальных участника; E07 — high; s4 содержит E06/E07, оба denied; одна запись без session; исходный журнал сохранён.",
-        "en": "4 denials, 2 distinct actors; high-criticality E07; s4 includes E06/E07, both denied; one record without session; original log preserved."
+        "ru": "Восемь воспроизводимых SELECT, корректные границы и типы, источники неизменны, отдельные NULL и точные ID; отчёт не заявляет инцидент только по отказу. 4 отказа, 2 уникальных участника; E07 — high; s4 содержит E06/E07, оба denied; одна запись без session; исходный журнал сохранён.",
+        "en": "Eight reproducible SELECT queries, correct boundaries/types, untouched source, explicit NULL treatment and exact IDs; report does not infer incident merely from denial. 4 denials, 2 distinct actors; high-criticality E07; s4 includes E06/E07, both denied; one record without session; original log preserved."
       },
       "lessons": [
         "soc-sql-filter",

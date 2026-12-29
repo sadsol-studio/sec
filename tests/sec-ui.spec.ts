@@ -309,7 +309,7 @@ test('Bash output trace distinguishes single and double quotes across two varian
  await page.goto('/en/courses/bash-foundations/bash-variables');await expect(page.locator('.shell-trace').getByRole('status')).toContainText('2 / 2');
 });
 test('Bash formatting exercise is listed as terminal practice and accepts quoted paths',async({page})=>{
- await page.goto('/ru/practice?course=bash-foundations&type=code');await page.getByRole('link',{name:/Практика в терминале/}).click();
+ await page.goto('/ru/practice?course=bash-foundations&type=code');await page.getByRole('link',{name:/Практика в терминале/}).filter({hasText:'Практика в терминале'}).first().click();
  const lab=page.locator('#terminal-practice');await expect(lab).toBeVisible();
  const command=lab.getByLabel('Команда терминала',{exact:true});
  for(const line of ['pwd','ls','mkdir "daily reports"','cd "daily reports"','printf "%s\\n%s\\n" "Inventory Report" "Status: ready" > summary.txt','cat summary.txt']){

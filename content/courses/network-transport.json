@@ -32,6 +32,16 @@
         "transport-latency",
         "transport-service"
       ]
+    },
+    {
+      "id": "network-transport-practicum-module",
+      "title": {
+        "ru": "Практикум",
+        "en": "Practicum"
+      },
+      "lessons": [
+        "network-transport-practicum"
+      ]
     }
   ],
   "sources": [
@@ -1361,6 +1371,341 @@
           "en": "Application outcomes need separate verification."
         }
       }
+    },
+    {
+      "id": "network-transport-practicum",
+      "kind": "practicum",
+      "title": {
+        "ru": "Разбор доступности и качества доставки",
+        "en": "Service availability and delivery review"
+      },
+      "summary": {
+        "ru": "Сопоставьте транспортные события, результаты приложения и критерии восстановления.",
+        "en": "Reconcile transport events, application outcomes and recovery criteria."
+      },
+      "minutes": 165,
+      "prerequisites": [
+        "transport-service"
+      ],
+      "blocks": [
+        {
+          "id": "network-transport-practicum-guide",
+          "type": "theory",
+          "heading": {
+            "ru": "Рабочий сценарий и отчёт",
+            "en": "Workflow and report"
+          },
+          "text": {
+            "ru": "Вы дежурный инженер вымышленного сервиса бронирования. В начале смены часть клиентов не смогла завершить запрос, однако команда не знает, на каком уровне возникла проблема. Вы получите готовые синтетические журналы; никаких подключений к адресам, запросов к внешним системам или активных проверок не требуется. Сначала изучите схему A1 и политику A2. Отдельно опишите, какие пары компонентов вправе взаимодействовать и какую функцию ожидают от каждого. Затем сопоставьте события A3 и A4 по request ID и времени. Не объединяйте записи разных запросов лишь по совпадающему номеру порта. Установленный транспорт подтверждает возможность обмена между указанными участниками, а не работоспособность каждого компонента приложения. Тайм-аут без остальных наблюдений не доказывает конкретную первопричину.\n\nПосле этого рассчитайте показатели A5. Скорость измеряйте в десятичных Мбит/с: байты умножают на восемь, делят на секунды и миллион. Доля повторов относится к числу переданных единиц согласно таблице; не заменяйте её долей потерянных данных. Сравните окно до восстановления с окном повторного контроля, используя одинаковые единицы и длительность. По A6 проверьте, что восстановлены пользовательская функция и прежние ограничения. Результат UNKNOWN означает недостаток доказательств, поэтому в отчёте отделите его от подтверждённого несоответствия. Затем выполните четыре независимых задачи с новыми исходными данными. Итогом должен быть документ для следующей смены: перечень запросов, факт каждого этапа, расчёты, статус каждого контрольного критерия, владельцы и требуемые безопасные повторные проверки. Предлагаемые изменения не должны расширять доступ к защищённым компонентам. Время организуйте между чтением материалов, ручным анализом, ответами и оформлением отчёта; сохраняйте исходные записи без изменения.",
+            "en": "You are duty engineer for a fictional booking service. Some customers could not finish requests, but team does not yet know which layer failed. Supplied logs are synthetic; do not connect to addresses, contact external systems or perform active tests. First review topology A1 and policy A2. Separately describe which component pairs may communicate and expected function of each. Correlate A3 and A4 events by request ID and timestamp. Do not join different requests solely by matching port number. Established transport confirms communication between observed participants, not functionality of each application component. A timeout alone does not establish a specific root cause.\n\nThen compute A5 metrics. Throughput uses decimal Mbit/s: multiply bytes by eight, divide by seconds and one million. Retransmission fraction refers to transmitted units under table definition; do not call it data-loss fraction. Compare pre-recovery and retest windows using same units and duration. Use A6 to verify user function restored and restrictions preserved. UNKNOWN means insufficient evidence, so distinguish from confirmed mismatch. Complete four independent tasks with new inputs. Final document for next shift should include request inventory, evidence at each layer, calculations, status of every control criterion, owners and safe retest requests. Proposed changes must not widen access to protected components. Allocate time to reading, manual analysis, questions and report; retain source records unchanged."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-transport-practicum-case",
+        "title": {
+          "ru": "Разбор доступности и качества доставки",
+          "en": "Service availability and delivery review"
+        },
+        "brief": {
+          "ru": "Проведите защитный анализ по артефактам A1–A6. Сначала составьте собственную таблицу наблюдений, затем пройдите шаги.",
+          "en": "Conduct defensive review using artifacts A1–A6. First build your observation table, then complete individual steps."
+        },
+        "artifacts": [
+          {
+            "id": "a1",
+            "label": {
+              "ru": "A1 · Схема компонентов",
+              "en": "A1 · Component map"
+            },
+            "content": {
+              "ru": "CLIENT -> EDGE -> BOOKING -> STORE\nowner EDGE=network; BOOKING=app; STORE=data",
+              "en": "CLIENT -> EDGE -> BOOKING -> STORE\nowner EDGE=network; BOOKING=app; STORE=data"
+            }
+          },
+          {
+            "id": "a2",
+            "label": {
+              "ru": "A2 · Политика",
+              "en": "A2 · Policy"
+            },
+            "content": {
+              "ru": "CLIENT->EDGE HTTPS allowed; EDGE->BOOKING allowed; BOOKING->STORE allowed; CLIENT->STORE deny.",
+              "en": "CLIENT->EDGE HTTPS allowed; EDGE->BOOKING allowed; BOOKING->STORE allowed; CLIENT->STORE deny."
+            }
+          },
+          {
+            "id": "a3",
+            "label": {
+              "ru": "A3 · Транспортные события",
+              "en": "A3 · Transport events"
+            },
+            "content": {
+              "ru": "request,time,transport\nQ1,10:00,TCP-established\nQ2,10:01,TCP-timeout\nQ3,10:02,TCP-established",
+              "en": "request,time,transport\nQ1,10:00,TCP-established\nQ2,10:01,TCP-timeout\nQ3,10:02,TCP-established"
+            }
+          },
+          {
+            "id": "a4",
+            "label": {
+              "ru": "A4 · Прикладной журнал",
+              "en": "A4 · Application log"
+            },
+            "content": {
+              "ru": "request,status,detail\nQ1,503,store unavailable\nQ3,200,booking complete\nQ2,no-response,UNKNOWN",
+              "en": "request,status,detail\nQ1,503,store unavailable\nQ3,200,booking complete\nQ2,no-response,UNKNOWN"
+            }
+          },
+          {
+            "id": "a5",
+            "label": {
+              "ru": "A5 · Показатели окон",
+              "en": "A5 · Window metrics"
+            },
+            "content": {
+              "ru": "window,bytes,seconds,units,retransmitted\nbefore,2500000,5,100,10\nafter,5000000,5,100,2",
+              "en": "window,bytes,seconds,units,retransmitted\nbefore,2500000,5,100,10\nafter,5000000,5,100,2"
+            }
+          },
+          {
+            "id": "a6",
+            "label": {
+              "ru": "A6 · Повторный контроль",
+              "en": "A6 · Retest evidence"
+            },
+            "content": {
+              "ru": "book request PASS; store from BOOKING PASS; direct CLIENT->STORE UNKNOWN. Gate ACCEPT only when all three required checks confirm expected behavior.",
+              "en": "book request PASS; store from BOOKING PASS; direct CLIENT->STORE UNKNOWN. Gate ACCEPT only when all three required checks confirm expected behavior."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "q1",
+            "question": {
+              "ru": "Какой запрос подтвердил транспорт, но не завершил прикладную операцию?",
+              "en": "Which request established transport but failed application operation?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Q1",
+                  "en": "Q1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Q2",
+                  "en": "Q2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Q3",
+                  "en": "Q3"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Q1 TCP установлен, статус 503.",
+              "en": "Q1 TCP established and returned 503."
+            }
+          },
+          {
+            "id": "q2",
+            "question": {
+              "ru": "Что известно о Q2?",
+              "en": "What is known about Q2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Доказана неисправность кабеля",
+                  "en": "Cable failure proven"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Есть тайм-аут, причина не установлена",
+                  "en": "Timeout observed, cause unknown"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Успешный HTTP 200",
+                  "en": "HTTP 200 succeeded"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "A3 показывает timeout; A4 не устанавливает причину.",
+              "en": "A3 timeout; A4 does not establish cause."
+            }
+          },
+          {
+            "id": "q3",
+            "question": {
+              "ru": "Какова скорость before в Мбит/с?",
+              "en": "Before throughput Mbit/s?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "2",
+                  "en": "2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "4",
+                  "en": "4"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "8",
+                  "en": "8"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "2,5 млн·8/5/1 млн=4.",
+              "en": "2.5M×8/5/1M=4."
+            }
+          },
+          {
+            "id": "q4",
+            "question": {
+              "ru": "Какова доля повторов after?",
+              "en": "After retransmission share?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "2%",
+                  "en": "2%"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "10%",
+                  "en": "10%"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "20%",
+                  "en": "20%"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "2 из 100.",
+              "en": "2 of 100."
+            }
+          },
+          {
+            "id": "q5",
+            "question": {
+              "ru": "Какой поток должен остаться запрещённым?",
+              "en": "Which flow must remain denied?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "BOOKING→STORE",
+                  "en": "BOOKING→STORE"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "EDGE→BOOKING",
+                  "en": "EDGE→BOOKING"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "CLIENT→STORE",
+                  "en": "CLIENT→STORE"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "A2 запрещает прямой путь.",
+              "en": "A2 denies direct path."
+            }
+          },
+          {
+            "id": "q6",
+            "question": {
+              "ru": "Достаточен ли A6 для ACCEPT?",
+              "en": "Is A6 sufficient for ACCEPT?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, обязательный отказ UNKNOWN",
+                  "en": "No mandatory denial UNKNOWN"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Прямой запрет не подтверждён.",
+              "en": "Direct denial not confirmed."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Успешное TCP соединение подтверждает успех HTTP обработки?",
+          "en": "Does successful TCP establishment prove HTTP processing succeeded?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Это разные уровни наблюдения.",
+          "en": "Different observation layers."
+        }
+      }
     }
   ],
   "project": {
@@ -1375,36 +1720,53 @@
     },
     "steps": [
       {
-        "ru": "Проверьте три варианта потери в модели и запишите доставленные номера.",
-        "en": "Check three loss settings in the model and record delivered numbers."
+        "ru": "Постройте схему разрешённых транспортных связей и отметьте владельцев.",
+        "en": "Draw permitted transport flows and owners."
       },
       {
-        "ru": "Вычислите полезную скорость для двух интервалов.",
-        "en": "Calculate useful throughput for both intervals."
+        "ru": "Сопоставьте события запросов из уроков и практикума по устойчивому ID.",
+        "en": "Correlate lesson and practicum request records by stable ID."
       },
       {
-        "ru": "Объясните вывод по запросу r-101 и предложите защитную проверку.",
-        "en": "Explain the r-101 finding and propose a defensive verification."
+        "ru": "Вычислите скорости в одинаковых единицах для всех заданных окон.",
+        "en": "Compute throughput in common units for all supplied windows."
+      },
+      {
+        "ru": "Сравните доли повторов и прикладные исходы отдельно.",
+        "en": "Compare retransmission shares and application outcomes separately."
+      },
+      {
+        "ru": "Определите открытые критерии восстановления по A6.",
+        "en": "Identify outstanding recovery criteria in A6."
+      },
+      {
+        "ru": "Сформируйте безопасный план повторной проверки разрешённых и запрещённых путей.",
+        "en": "Prepare safe retest plan for allowed and denied paths."
+      },
+      {
+        "ru": "Передайте смене журнал наблюдений и гипотез с источниками.",
+        "en": "Hand off observation and hypothesis log with sources."
       }
     ],
     "brief": {
       "data": {
-        "ru": "Хронологии из урока, два интервала A/B и r-101.",
-        "en": "Lesson timelines, A/B intervals and r-101."
+        "ru": "Хронологии из урока, два интервала A/B и r-101. Дополнительно используйте синтетические артефакты A1–A6 итогового практикума и новые данные самостоятельных задач; не используйте внешние системы.",
+        "en": "Lesson timelines, A/B intervals and r-101. Also use fictional artifacts A1–A6 from final practicum and new applied-task data; do not contact external systems."
       },
       "deliverables": {
-        "ru": "Таблица прогнозов, расчёты с единицами, вывод и два критерия проверки.",
-        "en": "Prediction table, calculations with units, a finding and two verification criteria."
+        "ru": "Схема, таблица запросов, вычисления скорости и повторов, матрица ожиданий/исходов, решение и план проверки с владельцами.",
+        "en": "Topology, request table, throughput and retransmission calculations, expectation/outcome matrix, decision and retest plan with owners."
       },
       "criteria": {
-        "ru": "Доставленные номера верны; скорость A=4, B=2 Мбит/с; вывод отличает транспорт от приложения, после восстановления прямой доступ к базе остаётся закрыт.",
-        "en": "Correct delivered items; throughput A=4, B=2 Mbit/s; conclusion separates transport and application, with direct database access still denied after recovery."
+        "ru": "Все расчёты воспроизводимы; транспорт, приложение и политика различены; неизвестное не выдано за факт; рекомендации сохраняют границы. Доставленные номера верны; скорость A=4, B=2 Мбит/с; вывод отличает транспорт от приложения, после восстановления прямой доступ к базе остаётся закрыт.",
+        "en": "All calculations reproducible; transport, application and policy distinct; unknown not treated as fact; recommendations preserve boundaries. Correct delivered items; throughput A=4, B=2 Mbit/s; conclusion separates transport and application, with direct database access still denied after recovery."
       },
       "lessons": [
         "transport-ports",
         "transport-reliability",
         "transport-latency",
-        "transport-service"
+        "transport-service",
+        "network-transport-practicum"
       ]
     }
   }

@@ -19,6 +19,16 @@
         "dfir-gaps",
         "dfir-timeline-report"
       ]
+    },
+    {
+      "id": "dfir-timeline-practicum-module",
+      "title": {
+        "ru": "Практикум",
+        "en": "Practicum"
+      },
+      "lessons": [
+        "dfir-timeline-practicum"
+      ]
     }
   ],
   "release": "1.0.0",
@@ -1454,6 +1464,352 @@
           "en": "A criterion allows before/after comparison."
         }
       }
+    },
+    {
+      "id": "dfir-timeline-practicum",
+      "kind": "practicum",
+      "title": {
+        "ru": "Практикум: временная шкала с интервалами",
+        "en": "Practicum: uncertain timeline reconstruction"
+      },
+      "summary": {
+        "ru": "Сопоставьте независимые учебные журналы, нормализуйте время и оцените подтверждённость порядка, полноту и альтернативные объяснения.",
+        "en": "Reconcile independent synthetic logs, normalize time and assess evidence-supported ordering, coverage and competing explanations."
+      },
+      "minutes": 160,
+      "prerequisites": [
+        "dfir-timeline-report"
+      ],
+      "blocks": [
+        {
+          "id": "dfir-timeline-practicum-guide",
+          "type": "theory",
+          "heading": {
+            "ru": "Порядок самостоятельной работы",
+            "en": "Independent workflow"
+          },
+          "text": {
+            "ru": "В новом расследовании вы получили журналы вымышленного сбоя обработки данных. У разных источников часы имеют отклонения и известные погрешности. Цель практикума — восстановить допустимые интервалы UTC и показать, какие связи можно утверждать, а какие остаются неоднозначными. В предыдущих уроках вы вычисляли нормализованные времена, объединяли связанные записи и составляли отчёт. Здесь применяется та же формула, но к новому набору наблюдений. Не нужно подключаться к реальным системам или извлекать сетевой трафик; исходные журналы уже представлены как таблицы.\n\nДля каждой строки выпишите идентификатор, источник, локальное время, смещение и погрешность. Центр UTC равен local − offset; нижняя и верхняя границы определены добавлением и вычитанием погрешности. Отрицательное смещение вычитается как отрицательное число. Интервалы замкнутые, поэтому касание границ не подтверждает строгий порядок. Сортировка по нижней границе удобна для таблицы, но сама по себе не доказывает последовательность. Для пары A и B строгий порядок A перед B устанавливается только если верхняя граница A меньше нижней B. Если условия не выполнены, проверьте возможность обратного порядка или отметьте неоднозначность. Две записи с одинаковым request_id из разных источников могут быть связаны, но совпадение ID не доказывает причинно-следственную цепочку.\n\nОтдельно составьте карту покрытия: отсутствующий интервал источника ограничивает выводы. Не считайте NULL request_id общим идентификатором. Для проверки гипотезы выпишите, какие наблюдения её поддерживают, какие противоречат ей, и какое независимое свидетельство необходимо. Отведите 35 минут на интервалы, 45 на связи и карту покрытия, 45 на дополнительные задачи, оставшееся время — на итоговый отчёт. Приложите таблицу исходных и нормализованных значений, граф или перечень связей по ID, два альтернативных объяснения и конкретные запросы дополнительной информации. Не утверждайте установленную причину на основании одного совпадения времени.",
+            "en": "You receive logs of a fictional data-processing disruption. Different sources have known clock offsets and error bounds. The practicum reconstructs possible UTC intervals and distinguishes established order from uncertainty. Earlier lessons normalized timestamps, correlated records and wrote reports. Apply those formulas to a fresh observation packet. There is no need to contact systems or collect network traffic; all original logs are supplied as tables.\n\nFor each row record identifier, source, local time, offset and uncertainty. UTC center is local minus offset; lower and upper bounds subtract and add uncertainty. Negative offsets are subtracted as negative values. Intervals are closed, so touching boundaries do not establish strict order. Sorting by lower bound produces a useful table, but does not itself prove chronology. For records A and B, strict A-before-B is established only if A's upper bound is below B's lower bound. Otherwise check reverse order or mark ambiguity. Records with matching request IDs from different sources may be correlated, but shared IDs do not prove causation.\n\nPrepare a separate coverage map: missing source intervals limit conclusions. Never treat NULL request_id as shared correlation ID. For each hypothesis state supporting observations, conflicting observations and independent evidence that could resolve it. Spend 35 minutes on intervals, 45 on correlations and coverage, 45 on separate applied tasks, and the remainder on final reporting. Include original and normalized table, graph or list of ID links, two alternative explanations and specific evidence requests. Do not claim a confirmed cause from time coincidence alone. In the final report use UTC-relative units consistently and mark each ordering statement as strict, reversed or unresolved according to the supplied interval rules."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dfir-timeline-practicum-case",
+        "title": {
+          "ru": "Практикум: временная шкала с интервалами",
+          "en": "Practicum: uncertain timeline reconstruction"
+        },
+        "brief": {
+          "ru": "Сопоставьте независимые учебные журналы, нормализуйте время и оцените подтверждённость порядка, полноту и альтернативные объяснения.",
+          "en": "Reconcile independent synthetic logs, normalize time and assess evidence-supported ordering, coverage and competing explanations."
+        },
+        "artifacts": [
+          {
+            "id": "scope",
+            "label": {
+              "ru": "Единицы и формула",
+              "en": "Units and formula"
+            },
+            "content": {
+              "ru": "Все времена — минуты относительно 09:00 UTC. Центр UTC=local−offset. Интервал=[center−u,center+u] с включёнными границами. Связывать только одинаковые непустые request ID разных источников.",
+              "en": "All times are minutes relative to 09:00 UTC. UTC center=local-offset. Interval=[center-u,center+u] inclusive. Link only nonempty matching request IDs across different sources."
+            }
+          },
+          {
+            "id": "logs1",
+            "label": {
+              "ru": "Источник APP",
+              "en": "APP log"
+            },
+            "content": {
+              "ru": "id,local,offset,u,request\nA1,20,3,1,R1\nA2,25,3,1,R2\nA3,30,3,1,NULL",
+              "en": "id,local,offset,u,request\nA1,20,3,1,R1\nA2,25,3,1,R2\nA3,30,3,1,NULL"
+            }
+          },
+          {
+            "id": "logs2",
+            "label": {
+              "ru": "Источник DB",
+              "en": "DB log"
+            },
+            "content": {
+              "ru": "id,local,offset,u,request\nD1,18,0,2,R1\nD2,28,0,1,R2\nD3,35,0,0,NULL",
+              "en": "id,local,offset,u,request\nD1,18,0,2,R1\nD2,28,0,1,R2\nD3,35,0,0,NULL"
+            }
+          },
+          {
+            "id": "logs3",
+            "label": {
+              "ru": "Источник OPS",
+              "en": "OPS log"
+            },
+            "content": {
+              "ru": "id,local,offset,u,request\nO1,24,-2,1,R2\nO2,40,-2,0,R3",
+              "en": "id,local,offset,u,request\nO1,24,-2,1,R2\nO2,40,-2,0,R3"
+            }
+          },
+          {
+            "id": "coverage",
+            "label": {
+              "ru": "Покрытие и контекст",
+              "en": "Coverage and context"
+            },
+            "content": {
+              "ru": "Журнал DB отсутствует в UTC-интервале 22–25. Уведомление о релизе на минуте 15 UTC. Независимых доказательств причинности нет.",
+              "en": "DB missing UTC interval 22–25. Release notice UTC minute 15. No independent causal verification supplied."
+            }
+          },
+          {
+            "id": "policy",
+            "label": {
+              "ru": "Правила порядка",
+              "en": "Ordering rules"
+            },
+            "content": {
+              "ru": "X строго раньше Y, только если upper(X)<lower(Y). Равные границы считаются пересечением. Корреляция не означает причинность. Отсутствие покрытия — неизвестное.",
+              "en": "X before Y iff upper(X)<lower(Y). Equal endpoints overlap. Correlation is not causation. Treat missing source coverage as unknown."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "first",
+            "question": {
+              "ru": "Нижняя граница A1?",
+              "en": "A1 lower bound?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "16",
+                  "en": "16"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "17",
+                  "en": "17"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "20",
+                  "en": "20"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "20−3−1=16.",
+              "en": "20−3−1=16."
+            }
+          },
+          {
+            "id": "negative",
+            "question": {
+              "ru": "Центр O1?",
+              "en": "O1 center?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "22",
+                  "en": "22"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "26",
+                  "en": "26"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "24",
+                  "en": "24"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "24−(−2)=26.",
+              "en": "24−(−2)=26."
+            }
+          },
+          {
+            "id": "touch",
+            "question": {
+              "ru": "Что можно сказать о порядке A1 и D1?",
+              "en": "What about ordering A1 and D1?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A1 строго до D1",
+                  "en": "A1 strictly before D1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "D1 строго до A1",
+                  "en": "D1 strictly before A1"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Интервалы перекрываются",
+                  "en": "Intervals overlap"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "A1=[16,18],D1=[16,20].",
+              "en": "A1=[16,18],D1=[16,20]."
+            }
+          },
+          {
+            "id": "strict",
+            "question": {
+              "ru": "Каков порядок A2 относительно D2?",
+              "en": "Order A2 relative to D2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Строго раньше",
+                  "en": "Strictly earlier"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Строго позже",
+                  "en": "Strictly later"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Неизвестно",
+                  "en": "Unknown"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "A2=[21,23]; D2=[27,29].",
+              "en": "A2=[21,23]; D2=[27,29]."
+            }
+          },
+          {
+            "id": "links",
+            "question": {
+              "ru": "Сколько межисточниковых пар с request=R2?",
+              "en": "Cross-source pairs with request R2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "2",
+                  "en": "2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "3",
+                  "en": "3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "4",
+                  "en": "4"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "A2–D2,A2–O1,D2–O1.",
+              "en": "A2–D2,A2–O1,D2–O1."
+            }
+          },
+          {
+            "id": "null",
+            "question": {
+              "ru": "Можно ли связывать A3 и D3 по request?",
+              "en": "Can A3 and D3 be linked by request?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да, одинаковый NULL",
+                  "en": "Yes, same NULL"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Да, обе записи поздние",
+                  "en": "Yes, both later"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Нет, идентификатор отсутствует",
+                  "en": "No, identifier absent"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "NULL не является ID.",
+              "en": "NULL is not an ID."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что подтверждает последовательность A до B?",
+          "en": "What establishes A strictly before B?"
+        },
+        "choices": [
+          {
+            "ru": "верхняя A < нижней B",
+            "en": "A upper < B lower"
+          },
+          {
+            "ru": "нижняя A < нижней B",
+            "en": "A lower < B lower"
+          },
+          {
+            "ru": "одинаковый request",
+            "en": "Shared request"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Интервалы должны быть строго разделены.",
+          "en": "Intervals must be strictly separated."
+        }
+      }
     }
   ],
   "project": {
@@ -1468,16 +1824,36 @@
     },
     "steps": [
       {
-        "ru": "Сохранить оригинальные записи и вычислить интервалы UTC.",
-        "en": "Preserve raw records and calculate UTC intervals."
+        "ru": "Загрузите учебный CSV проекта Archive локально или используйте ровно те же восемь исходных записей из brief; не изменяйте оригинал.",
+        "en": "Load Archive project CSV locally or use its exact eight original brief records; preserve original."
       },
       {
-        "ru": "Сопоставить операции и отметить неопределённые связи.",
-        "en": "Link operations and flag uncertain associations."
+        "ru": "Составьте таблицу колонок ID/source/local/offset/uncertainty/request и определите UTC-отсчёт от 09:00.",
+        "en": "Create ID/source/local/offset/uncertainty/request worksheet with UTC reference 09:00."
       },
       {
-        "ru": "Сравнить две гипотезы и подготовить рекомендации.",
-        "en": "Compare two hypotheses and prepare recommendations."
+        "ru": "Вычислите центры и обе границы, затем выполните report(records) и приложите результаты существующих проверок.",
+        "en": "Calculate centers and both bounds; then implement report(records) and retain existing check results."
+      },
+      {
+        "ru": "Отсортируйте интервалы по нижней границе и ID; отдельно выделите пары с пересечением или касанием.",
+        "en": "Sort by lower bound and ID; separately mark overlapping/touching pairs."
+      },
+      {
+        "ru": "Сопоставьте межисточниковые записи только по непустому request_id, приложите список links и ambiguous.",
+        "en": "Correlate cross-source rows only by nonempty request ID and retain links and ambiguous lists."
+      },
+      {
+        "ru": "Нанесите на временную шкалу область отсутствия журнала D и сводку монитора; отметьте, какие выводы ограничены неполнотой.",
+        "en": "Mark missing D coverage and monitor summary on timeline; state limited conclusions."
+      },
+      {
+        "ru": "Сформулируйте две конкурирующие гипотезы и для каждой конкретное требуемое независимое свидетельство; совпадение релиза и сбоя не выдавайте за причину.",
+        "en": "Form two competing hypotheses and specific independent evidence requests; do not equate release timing to causation."
+      },
+      {
+        "ru": "Сдайте пять частей отчёта: исходная таблица и UTC, связи/порядок, карта покрытия, гипотезы с проверкой и резюме до 150 слов с двумя предложенными мерами и критериями.",
+        "en": "Submit five report sections: raw/UTC table, links/order, coverage, hypotheses and checks, and ≤150-word summary with two proposed actions and criteria."
       }
     ],
     "brief": {
@@ -1490,8 +1866,8 @@
         "en": "Five-part report: eight raw records and UTC intervals; link graph and ambiguous ordering; source coverage; two hypotheses with supporting/refuting evidence; owner summary (up to 150 words) with two actions and criteria. Pass the computational checkpoint and attach results."
       },
       "criteria": {
-        "ru": "В E01 UTC [20,22], E02 [21,23], связь t1 неопределённа по очередности. E04 [40,40], E06 [45,47] — непересечение; E07 [40,42], E08 [40,44] — пересечение. E05 не связывать по None. Всего четыре межисточниковых связи: две t1, одна t2, одна t3. Не утверждать причину сбоя по одному совпадению. Код: семь проверок, отчёт: все восемь записей и два объяснимых действия.",
-        "en": "E01 UTC [20,22], E02 [21,23], t1 order ambiguous. E04 [40,40], E06 [45,47] disjoint; E07 [40,42], E08 [40,44] overlap. Do not link E05 via None. Four cross-source links: two t1, one t2 and one t3. Do not declare causation based on a coincidence. Code: seven checks; report: eight records and two justified actions."
+        "ru": "Все восемь записей сохранены и проверены автопроверкой; интервалы и межисточниковые связи воспроизводимы, касание/NULL обработаны по контракту, пропуск покрытия и причинность не перепутаны. Отчёт содержит конкретные запросы и критерии. В E01 UTC [20,22], E02 [21,23], связь t1 неопределённа по очередности. E04 [40,40], E06 [45,47] — непересечение; E07 [40,42], E08 [40,44] — пересечение. E05 не связывать по None. Всего четыре межисточниковых связи: две t1, одна t2, одна t3. Не утверждать причину сбоя по одному совпадению. Код: семь проверок, отчёт: все восемь записей и два объяснимых действия.",
+        "en": "All eight original records preserved and checkpoint verified; intervals and cross-source links reproducible, touching/NULL handled by contract, missing coverage distinguished from cause. Report supplies specific requests and criteria. E01 UTC [20,22], E02 [21,23], t1 order ambiguous. E04 [40,40], E06 [45,47] disjoint; E07 [40,42], E08 [40,44] overlap. Do not link E05 via None. Four cross-source links: two t1, one t2 and one t3. Do not declare causation based on a coincidence. Code: seven checks; report: eight records and two justified actions."
       },
       "lessons": [
         "dfir-clock-correction",

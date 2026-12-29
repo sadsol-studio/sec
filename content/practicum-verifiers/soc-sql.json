@@ -1,0 +1,103 @@
+{
+  "lessonId": "soc-sql-practicum",
+  "mode": "case",
+  "title": {
+    "ru": "Итоговое защитное расследование",
+    "en": "Final defensive investigation"
+  },
+  "instructions": {
+    "ru": "Используйте только приведённые учебные артефакты. Выполните все расчёты самостоятельно; укажите происхождение и ограничения выводов.",
+    "en": "Use only the supplied synthetic artifacts. Calculate independently; state provenance and limitations."
+  },
+  "task": {
+    "id": "soc-sql-practicum-final",
+    "title": {
+      "ru": "Отчёт и контроль решения",
+      "en": "Report and decision validation"
+    },
+    "brief": {
+      "ru": "Составьте SQL-отчёт о смене по полностью синтетическим таблицам, сверяйте агрегацию и соединения, сохраняйте исходный снимок.\n\nЖурнал events (events):\nevent_id,minute,resource,session,outcome\nA1,5,R1,S1,OK\nA2,10,R1,S1,DENIED\nA3,12,R2,S2,DENIED\nA4,14,R3,NULL,OK\nA5,15,R2,S2,DENIED\nA6,17,R1,S3,DENIED\nA7,20,R4,S4,OK\nA8,22,R4,S4,DENIED\n\nКаталог assets (assets):\nresource,owner\nR1,APP-Q\nR2,DATA-Q\nR4,OPS-Q\n\nПравила отчёта (policy):\nОкно [10,20). Отбор outcome=DENIED. LEFT JOIN events→assets, одна строка владельца на ресурс. Сортировка minute,event_id. NULL session не устанавливает сессию.\n\nОписание схемы (mapping):\nevents(event_id TEXT PRIMARY KEY, minute INTEGER, resource TEXT, session TEXT NULL, outcome TEXT)\nassets(resource TEXT PRIMARY KEY, owner TEXT NOT NULL)\n\nПередача вопросов (queue):\nНет владельца: catalog-review. Нет session: telemetry-review. Одни исходы операций не доказывают инцидент.\n\nКонтроль отчёта (acceptance):\nСохраните текст запросов, упорядоченные строки, количество и ID источников. Исходные таблицы неизменны; только SELECT для чтения.",
+      "en": "Create a SQL shift report using synthetic tables, reconcile aggregation and joins, preserve the input snapshot.\n\nEvents log (events):\nevent_id,minute,resource,session,outcome\nA1,5,R1,S1,OK\nA2,10,R1,S1,DENIED\nA3,12,R2,S2,DENIED\nA4,14,R3,NULL,OK\nA5,15,R2,S2,DENIED\nA6,17,R1,S3,DENIED\nA7,20,R4,S4,OK\nA8,22,R4,S4,DENIED\n\nAsset catalog (assets):\nresource,owner\nR1,APP-Q\nR2,DATA-Q\nR4,OPS-Q\n\nReport policy (policy):\nWindow [10,20). Filter outcome=DENIED. LEFT JOIN events→assets, one owner row per resource. Sort by minute,event_id. NULL session does not establish a session.\n\nSchema specification (mapping):\nevents(event_id TEXT PRIMARY KEY, minute INTEGER, resource TEXT, session TEXT NULL, outcome TEXT)\nassets(resource TEXT PRIMARY KEY, owner TEXT NOT NULL)\n\nHandoff (queue):\nMissing owner: catalog-review. Missing session: telemetry-review. Outcome rows alone do not prove incidents.\n\nReport acceptance (acceptance):\nRecord query text, ordered rows, count, source identifiers. Preserve source tables; all queries read-only SELECT."
+    },
+    "minutes": 15,
+    "fields": [
+      {
+        "id": "answer-1",
+        "kind": "evidence",
+        "prompt": {
+          "ru": "Перечислите ID всех DENIED в окне [10,20), строго CSV без пробелов.",
+          "en": "List all DENIED IDs in [10,20), exact comma-separated IDs."
+        },
+        "expected": "A2,A3,A5,A6",
+        "explanation": {
+          "ru": "Минуты 10,12,15,17.",
+          "en": "Minutes 10,12,15,17."
+        }
+      },
+      {
+        "id": "answer-2",
+        "kind": "number",
+        "prompt": {
+          "ru": "Сколько уникальных session в этой выборке?",
+          "en": "Distinct sessions in this selection?"
+        },
+        "expected": "3",
+        "explanation": {
+          "ru": "S1,S2,S3.",
+          "en": "S1,S2,S3."
+        }
+      },
+      {
+        "id": "answer-3",
+        "kind": "number",
+        "prompt": {
+          "ru": "Сколько строк даст INNER JOIN полного events с assets?",
+          "en": "Rows from full events INNER JOIN assets?"
+        },
+        "expected": "7",
+        "explanation": {
+          "ru": "A4 не находит R3.",
+          "en": "A4 lacks R3."
+        }
+      },
+      {
+        "id": "answer-4",
+        "kind": "number",
+        "prompt": {
+          "ru": "Сколько событий DENIED всего, включая вне окна?",
+          "en": "All DENIED events including outside window?"
+        },
+        "expected": "5",
+        "explanation": {
+          "ru": "A2,A3,A5,A6,A8.",
+          "en": "A2,A3,A5,A6,A8."
+        }
+      },
+      {
+        "id": "answer-5",
+        "kind": "text",
+        "prompt": {
+          "ru": "Владелец ресурса A5?",
+          "en": "Owner of resource A5?"
+        },
+        "expected": "DATA-Q",
+        "explanation": {
+          "ru": "A5→R2→DATA-Q.",
+          "en": "A5→R2→DATA-Q."
+        }
+      },
+      {
+        "id": "report",
+        "kind": "written",
+        "prompt": {
+          "ru": "Напишите три read-only SELECT: выборка в окне, группировка по ресурсам и сверка отсутствующих владельцев. Приложите ID и поясните ограничения.",
+          "en": "Write three read-only SELECT queries: window filter, group per resource, reconcile missing owners. Include IDs and limits."
+        },
+        "explanation": {
+          "ru": "Рубрика: полуоткрытое окно; уникальный ключ каталога; LEFT JOIN сохраняет строки; NULL не равен сеансу; исходная таблица не изменена.",
+          "en": "Rubric: half-open window; unique catalog key; LEFT JOIN preserves rows; NULL not a session; input table unchanged."
+        }
+      }
+    ]
+  }
+}

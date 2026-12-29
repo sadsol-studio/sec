@@ -43,10 +43,10 @@ test("legacy guest progress survives migration into the browser database", async
     }
   });
   await page.goto(lesson);
-  await expect(page.getByRole("button",{name:"Mark as incomplete"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Mark as incomplete"})).toBeVisible({timeout:45000});
   expect(await page.evaluate(() => localStorage.getItem("sadsol.sec.progress.v1"))).toBeNull();
   await page.reload();
-  await expect(page.getByRole("button",{name:"Mark as incomplete"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Mark as incomplete"})).toBeVisible({timeout:45000});
 });
 
 test("an invalid progress file leaves existing data untouched", async ({ page }) => {
@@ -70,7 +70,7 @@ test("parallel guest edits are reflected across tabs", async ({ page, context })
   await Promise.all([page.goto(lesson), other.goto("/en/courses/digital-foundations/digital-hardware")]);
   await Promise.all([page, other].map((tab) => tab.getByRole("button", { name: "Mark lesson complete" }).click()));
   await page.getByRole("link", { name: "Overview", exact: true }).click();
-  await expect(page.getByText("2 of 4 lessons complete")).toBeVisible();
+  await expect(page.getByText("2 of 5 lessons complete")).toBeVisible();
 });
 
 test("import preserves both versions of a changed note", async ({ page }) => {

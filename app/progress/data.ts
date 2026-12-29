@@ -63,7 +63,7 @@ export const progressSchema = z.strictObject({
   history: z.array(historyEventSchema).max(250).refine((events) => new Set(events.map(({ id }) => id)).size === events.length).default([]),
   python: exerciseProgressSchema.default(emptyExercise),
   exercises: z.record(lessonId, exerciseProgressSchema).refine(
-    (exercises) => Object.keys(exercises).length <= 1000 && new TextEncoder().encode(JSON.stringify(exercises)).length <= 1_500_000,
+    (exercises) => Object.keys(exercises).length <= 2500 && new TextEncoder().encode(JSON.stringify(exercises)).length <= 2_300_000,
     "Exercises exceed the local progress limit",
   ).default({}),
   notes: z.array(note).max(maxNotes).refine(

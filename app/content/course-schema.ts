@@ -67,6 +67,7 @@ export type CasePractice = z.infer<typeof casePracticeSchema>;
 
 const lessonSchema = z.strictObject({
   id,
+  kind: z.literal("practicum").optional(),
   minutes: z.number().int().positive(),
   title: enRu,
   summary: enRu,
@@ -99,7 +100,7 @@ export const courseSchema = z.strictObject({
   lessons: z.array(lessonSchema).min(1),
   project: z.strictObject({
     id, title: enRu, summary: enRu, steps: z.array(enRu).min(1).max(20),
-    brief: z.strictObject({data:enRu, deliverables:enRu, criteria:enRu, lessons:z.array(id).min(1).max(4)}).optional(),
+    brief: z.strictObject({data:enRu, deliverables:enRu, criteria:enRu, lessons:z.array(id).min(1).max(12)}).optional(),
     dataset: z.string().regex(/^\/datasets\/[a-z0-9_-]+\.csv$/).optional(),
     exercise: exerciseSchema.optional(),
   }).optional(),

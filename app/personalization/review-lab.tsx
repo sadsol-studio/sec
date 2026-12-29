@@ -1,11 +1,11 @@
 import { QuizPromptCode } from "../components/quiz-prompt-code";
 import {useEffect,useId,useRef,useState} from "react";
-import {Link} from "react-router";
+import {Link,useSearchParams} from "react-router";
 import {catalog,catalogLessonPath} from "../content/catalog";
 import type {Locale} from "../content/course-schema";
 import type {LearningState} from "../learning-state";
 import {
-  addReviewCard,applyReviewOutcome,dueReviewCards,emptyReviewSchedule,MAX_REVIEW_BYTES,
+  addReviewCard,applyReviewOutcome,dueReviewCards,emptyReviewSchedule,MAX_REVIEW_BYTES,answerMatches,weakReviewTopics,reviewQuestionsForCourse,
   mergeReviewSchedules,parseReviewSchedule,questionForReview,readLocalReviewSchedule,reviewQuestionsForLesson,
   reviewStorageKey,REVIEW_UPDATED_EVENT,seedReviewSchedule,writeLocalReviewSchedule,
   type ReviewOutcome,type ReviewRecord,type ReviewSchedule
@@ -29,12 +29,17 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
   const [now,setNow]=useState(0);
   const [active,setActive]=useState<string|null>(null);
   const [selected,setSelected]=useState<number|null>(null);
+  const [typed,setTyped]=useState("");
+  const [filter,setFilter]=useState<"all"|"problem"|"term">("all");
+  const [courseMode,setCourseMode]=useState(false);
   const [revealed,setRevealed]=useState(false);
   const [feedback,setFeedback]=useState<Feedback|null>(null);
   const [notice,setNotice]=useState("");
-  const [courseId,setCourseId]=useState(catalog[0].id);
-  const [lessonId,setLessonId]=useState(catalog[0].lessons[0].id);
-  const [manualQuestion,setManualQuestion]=useState(`quiz:${catalog[0].lessons[0].id}`);
+  const [params]=useSearchParams();
+  const initialCourse=catalog.find(c=>c.id===params.get("course"))??catalog[0];
+  const [courseId,setCourseId]=useState(initialCourse.id);
+  const [lessonId,setLessonId]=useState(initialCourse.lessons[0].id);
+  const [manualQuestion,setManualQuestion]=useState(`quiz:${initialCourse.lessons[0].id}`);
   const [manualOpen,setManualOpen]=useState(false);
   const submissionLock=useRef(false);
   const fileRef=useRef<HTMLInputElement>(null);
@@ -47,9 +52,15 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
   const question=current?questionForReview(current.id):undefined;
   const selectedCourse=catalog.find(c=>c.id===courseId)??catalog[0];
   const manualQuestions=reviewQuestionsForLesson(lessonId);
+  const bank=reviewQuestionsForCourse(courseId);
+  const courseCards=bank.filter(q=>filter==="all"||q.kind===filter);
+  const weaknesses=weakReviewTopics(schedule);
+  const courseRecords=schedule.records.filter(r=>questionForReview(r.id)?.courseId===courseId);
+  const courseTotal=courseRecords.reduce((acc,r)=>({correct:acc.correct+r.correct,incorrect:acc.incorrect+r.incorrect,terms:acc.terms+Number(questionForReview(r.id)?.kind==="term"&&r.recalled>0),mastered:acc.mastered+Number(r.interval>=7&&r.lastOutcome!=="incorrect"&&r.lastOutcome!=="difficult")}),{correct:0,incorrect:0,terms:0,mastered:0});
+  function nextCourseCard(exclude?:string){const records=new Map(schedule.records.map(r=>[r.id,r]));return courseCards.filter(q=>q.id!==exclude).sort((a,b)=>{const rank=(id:string)=>{const r=records.get(id);return r?.lastOutcome==="incorrect"||r?.lastOutcome==="difficult"?0:!r?1:r.dueAt<=now?2:3};return rank(a.id)-rank(b.id)||(records.get(a.id)?.lastReviewedAt??0)-(records.get(b.id)?.lastReviewedAt??0)})[0];}
 
   function resetQuestion(id:string|null){
-    setActive(id);setSelected(null);setRevealed(false);setFeedback(null);submissionLock.current=false;
+    setActive(id);setSelected(null);setTyped("");setRevealed(false);setFeedback(null);submissionLock.current=false;
   }
   useEffect(()=>{
     const refresh=()=>{
@@ -131,7 +142,7 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
   }
   async function importSchedule(file:File){
     if(!ready)return;
-    if(file.size>MAX_REVIEW_BYTES){setNotice(t("Backup exceeds 512 KiB.","Копия превышает 512 КиБ."));return;}
+    if(file.size>MAX_REVIEW_BYTES){setNotice(t("Backup exceeds 4 MiB.","Копия превышает 4 МиБ."));return;}
     const originalKey=key;
     let imported:ReviewSchedule;
     try{imported=parseReviewSchedule(await file.text());}catch{setNotice(t("Invalid or incompatible review backup.","Некорректная или несовместимая копия повторений."));return;}
@@ -149,7 +160,7 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
   const totals=schedule.records.reduce((acc,r)=>({correct:acc.correct+r.correct,incorrect:acc.incorrect+r.incorrect,recalled:acc.recalled+r.recalled,difficult:acc.difficult+r.difficult}),{correct:0,incorrect:0,recalled:0,difficult:0});
   const kindLabel=(id:string)=>{
     const kind=questionForReview(id)?.kind;
-    return kind==="practice"?t("Recall practice","Самооценка практики"):kind==="extra"?t("New question","Новый вопрос"):t("Lesson quiz","Квиз урока");
+    return kind==="term"?t("Term","Термин"):kind==="problem"?t("Micro problem","Микрозадача"):kind==="practice"?t("Recall practice","Самооценка практики"):kind==="extra"?t("New question","Новый вопрос"):t("Lesson quiz","Квиз урока");
   };
   const reasonLabel=(r:ReviewRecord)=>{
     if(r.lastOutcome==="incorrect")return t("Previous incorrect answer","Предыдущая ошибка");
@@ -171,39 +182,47 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
         <div><dt>{t("Self-rated difficult","Самооценки: сложно")}</dt><dd>{totals.difficult}</dd></div>
       </dl>
       <div className="review-actions">
-        <button type="button" className="button primary" disabled={!dueCards.length||!!question&&!feedback} onClick={()=>chooseCard(dueCards[0].id)}>{t("Start due review","Начать повторение")}</button>
+        <button type="button" className="button primary" disabled={!dueCards.length||!!question&&!feedback} onClick={()=>{setCourseMode(false);chooseCard(dueCards[0].id)}}>{t("Start due review","Начать повторение")}</button>
         <button type="button" className="button secondary" aria-expanded={manualOpen} onClick={()=>setManualOpen(!manualOpen)}>{t("Choose a lesson","Выбрать урок")}</button>
       </div>
+      <section className="review-course-bank">
+       <h3>{t("Course cards","Карточки курса")}</h3>
+       <div className="review-bank-controls"><label>{t("Course cards","Карточки курса")}<select value={courseId} onChange={e=>selectCourse(e.target.value)}>{catalog.map(c=><option key={c.id} value={c.id}>{c.title[locale]}</option>)}</select></label>
+       <label>{t("Card type","Тип карточек")}<select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}><option value="all">{t("All","Все")}</option><option value="term">{t("Terms","Термины")}</option><option value="problem">{t("Micro problems","Микрозадачи")}</option></select></label></div>
+       <dl className="review-stats"><div><dt>{t("Problems","Задачи")}</dt><dd>{bank.filter(q=>q.kind==="problem").length}</dd></div><div><dt>{t("Terms","Термины")}</dt><dd>{bank.filter(q=>q.kind==="term").length}</dd></div><div><dt>{t("Reviewed","Повторено")}</dt><dd>{courseRecords.filter(r=>r.lastReviewedAt!==null).length}</dd></div><div><dt>{t("Accuracy","Точность")}</dt><dd>{courseTotal.correct+courseTotal.incorrect?Math.round(100*courseTotal.correct/(courseTotal.correct+courseTotal.incorrect))+"%":"—"}</dd></div><div><dt>{t("Errors","Ошибки")}</dt><dd>{courseTotal.incorrect}</dd></div><div><dt>{t("Terms recalled","Терминов вспомнили")}</dt><dd>{courseTotal.terms}</dd></div><div><dt>{t("Longer intervals","Закреплено (7+ дней)")}</dt><dd>{courseTotal.mastered}</dd></div></dl>
+       <button className="button primary" disabled={!courseCards.length} onClick={()=>{const next=nextCourseCard();if(next){setCourseMode(true);chooseCard(next.id)}}}>{t("Practice this course","Повторять этот курс")}</button>
+       </section>
+      {!!weaknesses.length&&<section className="review-weak-topics"><h3>{t("Topics to strengthen","Темы, которые стоит закрепить")}</h3><ul>{weaknesses.slice(0,8).map(w=><li key={w.lessonId}><div><strong>{w.title[locale]}</strong><small>{w.errors} {t("errors","ошибок")} · {w.difficult} {t("difficult recalls","сложных повторений")}</small></div><Link to={`/${locale}${catalogLessonPath(w.courseId,w.lessonId)}`}>{t("Study again","Повторить урок")}</Link>{w.nextId&&<button className="button secondary" onClick={()=>{setCourseMode(false);chooseCard(w.nextId!)}}>{t("Try another card","Решить задачу")}</button>}</li>)}</ul></section>}
       {!schedule.records.length&&<p className="review-empty">{t("Finish a lesson or choose a question manually.","Завершите урок или выберите вопрос вручную.")}</p>}
       {manualOpen&&<fieldset className="review-chooser">
         <legend>{t("Add or review a specific question","Добавить или повторить вопрос")}</legend>
         <label>{t("Course","Курс")}<select value={courseId} onChange={event=>selectCourse(event.currentTarget.value)}>{catalog.map(c=><option key={c.id} value={c.id}>{c.title[locale]}</option>)}</select></label>
         <label>{t("Lesson","Урок")}<select value={lessonId} onChange={event=>{setLessonId(event.currentTarget.value);setManualQuestion(`quiz:${event.currentTarget.value}`);}}>{selectedCourse.lessons.map(l=><option value={l.id} key={l.id}>{l.title[locale]}</option>)}</select></label>
-        <label>{t("Question type","Тип вопроса")}<select value={manualQuestion} onChange={e=>setManualQuestion(e.currentTarget.value)}>{manualQuestions.map(q=><option key={q.id} value={q.id}>{kindLabel(q.id)}</option>)}</select></label>
-        <button type="button" className="button secondary" onClick={()=>chooseCard(manualQuestion)}>{t("Open question","Открыть вопрос")}</button>
+        <label>{t("Question type","Тип вопроса")}<select value={manualQuestion} onChange={e=>setManualQuestion(e.currentTarget.value)}>{manualQuestions.map(q=><option key={q.id} value={q.id}>{kindLabel(q.id)}{q.kind==="problem"||q.kind==="term"?" · "+q.prompt[locale].slice(0,80):""}</option>)}</select></label>
+        <button type="button" className="button secondary" onClick={()=>{setCourseMode(false);chooseCard(manualQuestion)}}>{t("Open question","Открыть вопрос")}</button>
       </fieldset>}
       {current&&question&&<section className="review-question" aria-labelledby={`${formId}-question`}>
         <div className="review-meta">{question.courseTitle[locale]} · {question.lessonTitle[locale]} · {kindLabel(current.id)}</div>
         <h3 id={`${formId}-question`}>{question.prompt[locale]}</h3>
         <QuizPromptCode code={question.promptCode} locale={locale}/>
-        {question.kind==="practice"?<>
+        {question.kind==="practice"||question.kind==="term"?<>
           <p>{t("Try reconstructing the solution yourself.","Попробуйте восстановить решение самостоятельно.")}</p>
-          {!revealed&&!feedback?<button className="button secondary" type="button" onClick={()=>setRevealed(true)}>{t("Show explanation","Показать объяснение")}</button>:<><p className="review-explanation">{question.explanation[locale]}</p>
+          {!revealed&&!feedback?<button className="button secondary" type="button" onClick={()=>setRevealed(true)}>{t("Show explanation","Показать объяснение")}</button>:<>{question.shortAnswer&&<p className="review-explanation"><strong>{question.shortAnswer[locale]}</strong></p>}<p className="review-explanation">{question.explanation[locale]}</p>
             {!feedback&&<div className="review-actions">
               <button type="button" className="button primary" onClick={()=>answer("recalled")}>{t("I recalled before checking","Вспомнил до проверки")}</button><button type="button" className="button secondary" onClick={()=>answer("difficult")}>{t("I need more practice","Нужно потренироваться")}</button>
             </div>}
           </>}
-        </>:<form onSubmit={event=>{event.preventDefault();if(selected===null)return;answer(selected===question.answer?"correct":"incorrect");}}>
-          <fieldset disabled={Boolean(feedback)}><legend>{t("Choose one answer","Выберите один ответ")}</legend>
+        </>:<form onSubmit={event=>{event.preventDefault();if(question.choices){if(selected===null)return;answer(selected===question.answer?"correct":"incorrect");}else if(question.shortAnswer&&typed.trim())answer(answerMatches(typed,question.shortAnswer[locale])?"correct":"incorrect");}}>
+          <fieldset disabled={Boolean(feedback)}><legend>{question.choices?t("Choose one answer","Выберите один ответ"):t("Your answer","Ваш ответ")}</legend>{!question.choices&&<input className="review-input" value={typed} onChange={e=>setTyped(e.target.value)} maxLength={300} aria-label={t("Your answer","Ваш ответ")}/>}
           {question.choices?.map((choice,index)=><label className="review-choice" key={index}><input name={`${formId}-answer`} type="radio" checked={selected===index} onChange={()=>setSelected(index)}/>{choice[locale]}</label>)}</fieldset>
-          {!feedback&&<button type="submit" className="button primary" disabled={selected===null}>{t("Check review answer","Проверить ответ повторения")}</button>}
+          {!feedback&&<button type="submit" className="button primary" disabled={question.choices?selected===null:!typed.trim()}>{t("Check review answer","Проверить ответ повторения")}</button>}
         </form>}
         {feedback&&<div className="review-feedback" role="status">
           <strong>{feedback.outcome==="correct"?t("Correct","Верно"):feedback.outcome==="incorrect"?t("Incorrect","Неверно"):feedback.outcome==="recalled"?t("Self-rating saved: recalled","Самооценка сохранена: вспомнил"):t("Self-rating saved: difficult","Самооценка сохранена: сложно")}</strong>
-          {question.kind!=="practice"&&<p>{question.explanation[locale]}</p>}
+          {question.kind!=="practice"&&question.kind!=="term"&&<p>{question.shortAnswer&&<strong>{question.shortAnswer[locale]} · </strong>}{question.explanation[locale]}</p>}
           <p>{t("Next review:","Следующее повторение:")} {dateLabel(feedback.record.dueAt,locale)} · {dayLabel(feedback.record.interval,locale)}.</p>
           {(feedback.outcome==="correct"||feedback.outcome==="recalled")&&!feedback.advanced&&<small>{t("Correct early repetitions keep the existing interval; the 14-day interval is the maximum.","Верное досрочное повторение сохраняет интервал; 14 дней — максимальный интервал.")}</small>}
-          <div className="review-actions"><button type="button" className="button primary" disabled={!dueCards.some(r=>r.id!==current.id)} onClick={()=>{const next=dueCards.find(r=>r.id!==current.id);if(next)chooseCard(next.id);}}>{t("Next due question","Следующий вопрос в срок")}</button><Link to={`/${locale}${catalogLessonPath(question.courseId,question.lessonId)}`}>{t("Revisit lesson","Вернуться к уроку")}</Link></div>
+          <div className="review-actions"><button type="button" className="button primary" disabled={courseMode?!nextCourseCard(current.id):!dueCards.some(r=>r.id!==current.id)} onClick={()=>{const next=courseMode?nextCourseCard(current.id):dueCards.find(r=>r.id!==current.id);if(next)chooseCard(next.id);}}>{courseMode?t("Next card","Следующая карточка"):t("Next due question","Следующий вопрос в срок")}</button><Link to={`/${locale}${catalogLessonPath(question.courseId,question.lessonId)}`}>{t("Revisit lesson","Вернуться к уроку")}</Link></div>
         </div>}
       </section>}
       <div className="review-queue">

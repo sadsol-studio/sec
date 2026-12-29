@@ -1,11 +1,12 @@
 import {z} from "zod";
+import {reviewCardBanks} from "../content/review-cards.generated";
 import {catalog} from "../content/catalog";
 import {exerciseProgress,type Progress} from "../progress/data";
 
 type Localized = {en:string;ru:string};
 export type ReviewQuestion = {
   id:string; lessonId:string; courseId:string; lessonTitle:Localized; courseTitle:Localized;
-  kind:"quiz"|"extra"|"practice"; prompt:Localized; promptCode?:string; choices?:Localized[]; answer?:number; explanation:Localized;
+  kind:"quiz"|"extra"|"practice"|"problem"|"term"; prompt:Localized; promptCode?:string; choices?:Localized[]; answer?:number; shortAnswer?:Localized; explanation:Localized;
 };
 const l=(en:string,ru:string):Localized=>({en,ru});
 const lessonIndex=new Map(catalog.flatMap(course=>course.lessons.map(lesson=>[lesson.id,{lesson,course}] as const)));
@@ -14,8 +15,8 @@ for(const [id,{lesson,course}] of lessonIndex){
   const base={lessonId:id,courseId:course.id,lessonTitle:lesson.title,courseTitle:course.title};
   const q=lesson.quiz;
   questionMap.set(`quiz:${id}`,{...base,id:`quiz:${id}`,kind:"quiz",prompt:q.question,promptCode:q.promptCode,choices:q.choices,answer:q.answer,explanation:q.explanation});
-  if(lesson.exercise)questionMap.set(`practice:${id}`,{
-    ...base,id:`practice:${id}`,kind:"practice",prompt:lesson.exercise.description,explanation:lesson.exercise.explanation,
+  questionMap.set(`practice:${id}`,{
+    ...base,id:`practice:${id}`,kind:"practice",prompt:lesson.exercise?.description??lesson.summary,explanation:lesson.exercise?.explanation??lesson.quiz.explanation,
   });
 }
 // Independent, original transfer questions which complement the lesson quiz rather than repeat its wording.
@@ -40,10 +41,36 @@ extra("nlp-transformers-masking",l("May causal self-attention use token 5 when c
 extra("time-series-foundations-validation",l("Which split respects future forecasting?","Какое разбиение соблюдает задачу прогноза будущего?"),[l("Use later data for training and earlier for testing","Поздние данные для train, ранние для test"),l("Shuffle all time stamps","Перемешать все даты"),l("Train on earlier data, evaluate on later","Обучить на ранних, оценить на поздних")],2,l("Time order prevents the training data from revealing future observations.","Хронология не позволяет будущим наблюдениям попасть в обучение."));
 extra("rl-foundations-returns",l("Immediate reward 1, next reward 2, γ=.5; what is the two-step return?","Немедленная награда 1, следующая 2, γ=0,5; чему равен двухшаговый возврат?"),[l("2","2"),l("3","3"),l("1.5","1,5")],0,l("G=1+.5·2=2.","G=1+0,5·2=2."));
 
+type BankCard={id:string;lessonId:string;kind:"problem"|"term";prompt:Localized;answer:Localized;explanation:Localized;choices?:Localized[]};
+const bankByLesson=new Map<string,ReviewQuestion[]>();
+const bankByCourse=new Map<string,ReviewQuestion[]>();
+for(const bank of reviewCardBanks as unknown as BankCard[][])for(const card of bank){
+ const entry=lessonIndex.get(card.lessonId);if(!entry)continue;
+ const q:ReviewQuestion={id:card.id,lessonId:card.lessonId,courseId:entry.course.id,courseTitle:entry.course.title,lessonTitle:entry.lesson.title,kind:card.kind,prompt:card.prompt,explanation:card.explanation,shortAnswer:card.answer,choices:card.choices,answer:card.choices?.findIndex(c=>c.ru===card.answer.ru&&c.en===card.answer.en)};
+ questionMap.set(q.id,q);
+ if(!bankByLesson.has(q.lessonId))bankByLesson.set(q.lessonId,[]);
+ bankByLesson.get(q.lessonId)!.push(q);
+ if(!bankByCourse.has(q.courseId))bankByCourse.set(q.courseId,[]);
+ bankByCourse.get(q.courseId)!.push(q);
+}
+export function reviewQuestionsForCourse(id:string){return bankByCourse.get(id)??[];}
+export function answerMatches(a:string,b:string){
+ const normalize=(s:string)=>s.normalize("NFKC").trim().toLocaleLowerCase().replace(/−/g,"-").replace(/\s+/g," ");
+ const x=normalize(a),y=normalize(b);if(!x||!y)return false;
+ const numeric=/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i;
+ if(numeric.test(x)&&numeric.test(y)){const n=Number(x.replace(",",".")),m=Number(y.replace(",","."));return Number.isFinite(n)&&Number.isFinite(m)&&Math.abs(n-m)<=1e-9*Math.max(1,Math.abs(m));}
+ return x===y;
+}
+export function weakReviewTopics(schedule:ReviewSchedule){
+ const result=new Map<string,{lessonId:string;courseId:string;title:Localized;errors:number;difficult:number;open:number;nextId:string|null}>();
+ for(const r of schedule.records){const q=questionMap.get(r.id);if(!q||!r.incorrect&&!r.difficult)continue;const entry=result.get(q.lessonId)??{lessonId:q.lessonId,courseId:q.courseId,title:q.lessonTitle,errors:0,difficult:0,open:0,nextId:null};entry.errors+=r.incorrect;entry.difficult+=r.difficult;entry.open+=Number(r.lastOutcome==="incorrect"||r.lastOutcome==="difficult");result.set(q.lessonId,entry);}
+ const known=new Map(schedule.records.map(r=>[r.id,r]));
+ return [...result.values()].map(x=>({...x,nextId:(bankByLesson.get(x.lessonId)??[]).filter(q=>q.kind==="problem").find(q=>!known.get(q.id)?.lastReviewedAt)?.id??(bankByLesson.get(x.lessonId)??[]).find(q=>known.get(q.id)?.lastOutcome==="incorrect")?.id??`quiz:${x.lessonId}`})).sort((a,b)=>b.open-a.open||b.errors+b.difficult-a.errors-a.difficult);
+}
 const DAY=86_400_000;
 export const reviewIntervals=[1,3,7,14] as const;
-export const MAX_REVIEW_CARDS=1000;
-export const MAX_REVIEW_BYTES=512*1024;
+export const MAX_REVIEW_CARDS=12000;
+export const MAX_REVIEW_BYTES=4*1024*1024;
 const cap=(n:number)=>Math.min(n,100000);
 const timestamp=z.number().int().min(0).max(4102444800000);
 const questionId=z.string().max(145).refine(id=>questionMap.has(id),"Unknown review question");
@@ -66,7 +93,7 @@ type Origin=z.infer<typeof originSchema>;
 export const emptyReviewSchedule:ReviewSchedule={version:1,records:[]};
 export function reviewStorageKey(accountId:string|null){return `sadsol.sec.review.v1:${accountId===null?"guest":`account:${encodeURIComponent(accountId)}`}`;}
 export function questionForReview(id:string){return questionMap.get(id);}
-export function reviewQuestionsForLesson(id:string){return ["quiz","extra","practice"].map(k=>questionMap.get(`${k}:${id}`)).filter((q):q is ReviewQuestion=>Boolean(q));}
+export function reviewQuestionsForLesson(id:string){return [...["quiz","extra","practice"].map(k=>questionMap.get(`${k}:${id}`)).filter((q):q is ReviewQuestion=>Boolean(q)),...(bankByLesson.get(id)??[])];}
 export function parseReviewSchedule(raw:string|null):ReviewSchedule {
   if(raw===null)return emptyReviewSchedule;
   if(raw.length>MAX_REVIEW_BYTES||new TextEncoder().encode(raw).length>MAX_REVIEW_BYTES)throw new Error("Review backup too large");
@@ -111,6 +138,8 @@ export function seedReviewSchedule(schedule:ReviewSchedule,progress:Progress,now
     additions.push(createCard(`quiz:${id}`,origin,now,diagnostic||assistance?now:due));
     if(questionMap.has(`extra:${id}`)&&(known||independent||assistance))additions.push(createCard(`extra:${id}`,origin,now,assistance?now:due));
     if(assistance&&questionMap.has(`practice:${id}`))additions.push(createCard(`practice:${id}`,"assisted",now));
+    for(const card of (bankByLesson.get(id)??[]).filter(q=>q.kind==="problem").slice(0,diagnostic||assistance?3:2))additions.push(createCard(card.id,origin,now,diagnostic||assistance?now:due));
+    for(const card of (bankByLesson.get(id)??[]).filter(q=>q.kind==="term").slice(0,1))additions.push(createCard(card.id,origin,now,due));
   }
   const score=(r:ReviewRecord)=>r.origin==="diagnostic"?3:r.origin==="assisted"?2:r.dueAt<=recentCutoff?1:0;
   additions.sort((a,b)=>score(b)-score(a)||a.dueAt-b.dueAt);
@@ -121,11 +150,11 @@ export function seedReviewSchedule(schedule:ReviewSchedule,progress:Progress,now
 export function applyReviewOutcome(schedule:ReviewSchedule,id:string,outcome:ReviewOutcome,now=Date.now(),source:"review"|"lesson"="review"):ReviewSchedule{
   const question=questionMap.get(id);
   if(!question)throw new Error("Unknown review card");
-  if((outcome==="recalled"||outcome==="difficult")&&question.kind!=="practice")throw new Error("Self-rating requires a practice card");
-  if((outcome==="correct"||outcome==="incorrect")&&question.kind==="practice"&&source==="review")throw new Error("Practice review is self-rated, not objectively scored");
+  if((outcome==="recalled"||outcome==="difficult")&&question.kind!=="practice"&&question.kind!=="term")throw new Error("Self-rating requires a practice card");
+  if((outcome==="correct"||outcome==="incorrect")&&(question.kind==="practice"||question.kind==="term")&&source==="review")throw new Error("Practice review is self-rated, not objectively scored");
   const base=appendCard(schedule,createCard(id,source==="lesson"?"quiz-outcome":"chosen",now),true);
   if(!base.records.some(r=>r.id===id))throw new Error("Review schedule is full");
-  return {...base,records:base.records.map(r=>{
+  const updated={...base,records:base.records.map(r=>{
     if(r.id!==id)return r;
     const failed=outcome==="incorrect"||outcome==="difficult";
     const effectiveNow=Math.max(now,r.createdAt,r.lastReviewedAt??0);
@@ -137,6 +166,8 @@ export function applyReviewOutcome(schedule:ReviewSchedule,id:string,outcome:Rev
       correct:cap(r.correct+Number(outcome==="correct")),incorrect:cap(r.incorrect+Number(outcome==="incorrect")),
       recalled:cap(r.recalled+Number(outcome==="recalled")),difficult:cap(r.difficult+Number(outcome==="difficult"))};
   })};
+  if(source==="review"&&(outcome==="incorrect"||outcome==="difficult")){const related=(bankByLesson.get(question.lessonId)??[]).find(q=>q.kind==="problem"&&q.id!==id&&!updated.records.some(r=>r.id===q.id));if(related)return appendCard(updated,createCard(related.id,"diagnostic",now),true);}
+  return updated;
 }
 export function dueReviewCards(schedule:ReviewSchedule,now=Date.now()){
   return schedule.records.filter(r=>r.dueAt<=now).sort((a,b)=>

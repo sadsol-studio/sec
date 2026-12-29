@@ -35,6 +35,16 @@
         "soc-signals",
         "soc-case-record"
       ]
+    },
+    {
+      "id": "soc-telemetry-practicum-module",
+      "title": {
+        "ru": "Практикум",
+        "en": "Practicum"
+      },
+      "lessons": [
+        "soc-telemetry-practicum"
+      ]
     }
   ],
   "sources": [
@@ -1571,6 +1581,352 @@
           "en": "Handoff should be reproducible and operational."
         }
       }
+    },
+    {
+      "id": "soc-telemetry-practicum",
+      "kind": "practicum",
+      "title": {
+        "ru": "Практикум: сверка телеметрии смены",
+        "en": "Practicum: shift telemetry reconciliation"
+      },
+      "summary": {
+        "ru": "Сопоставьте исходные счётчики, уникальные записи и задержки, оцените полноту видимости и сформируйте проверяемую передачу смены.",
+        "en": "Reconcile source counters, unique records and delays, assess visibility completeness and create a verifiable handoff."
+      },
+      "minutes": 160,
+      "prerequisites": [
+        "soc-case-record"
+      ],
+      "blocks": [
+        {
+          "id": "soc-telemetry-practicum-guide",
+          "type": "theory",
+          "heading": {
+            "ru": "Порядок самостоятельной работы",
+            "en": "Independent workflow"
+          },
+          "text": {
+            "ru": "Вы получили снимки нескольких вымышленных источников телеметрии, независимый счётчик отправленных событий и журнал коллектора. В предыдущих уроках изучались поля событий, нормализация времени, очереди и карточки расследования. Здесь эти знания нужны для проверки самой видимости: отсутствие уведомлений не означает отсутствие событий, если часть исходных записей не дошла до коллектора. Работайте только с уже переданными таблицами, без запросов к сетевым системам и изменения правил сбора. Сохраните входные количества отдельно от своих производных расчётов.\n\nНачните с явного определения окна: все счётчики относятся к одному условному периоду P1. У каждой записи есть event_id и source; повторная доставка того же ID не является новым исходным событием. Создайте рабочую сводку по источникам, посчитайте число полученных уникальных ID, а затем сравните с независимым счётчиком ожидаемых записей. Coverage определяется как доля уникально полученных от ожидаемых; при нулевом ожидаемом количестве метрика UNKNOWN. Не увеличивайте знаменатель за счёт уведомлений или повторной доставки. Если обнаружится противоречие, сохраните оба исходных числа и запросите уточнение вместо замены одного другим.\n\nПроверьте задержку каждого источника: здесь переданы готовые значения p95, поэтому не пересчитывайте процентиль из другого окна. Применяйте пороги к каждому источнику отдельно, учитывайте включённую границу и критичность. Пропущенные события не обязательно означают конкретный сбой коллектора; это наблюдение о полноте и повод запросить подтверждение. Отдельно оцените возможный эффект недостаточной видимости на выводы смены. В карточке укажите, какие источники нуждаются в эскалации, кто владелец и что потребуется при повторной проверке. Отведите 35 минут на таблицы, 45 на расчёты полноты и задержки, 45 на независимые задания и оставшееся время на итоговый документ. В отчёте приложите IDs источников и ожидаемое подтверждение, не выдавайте план исправления за выполненное изменение.",
+            "en": "You receive snapshots of fictional telemetry sources, independent emitted-event counters and collector records. Earlier lessons covered event fields, time normalization, queues and investigation cards. Here those skills evaluate visibility itself: absent alerts do not imply absent activity if some source records failed to arrive. Use only supplied tables without network requests or changes to real collection rules. Keep raw counts distinct from derived calculations.\n\nBegin with an explicit window definition: all counts refer to fictional period P1. Records have event_id and source; repeated delivery of the same ID is not a new source event. Build a working summary by source, count unique received IDs, and compare against independent expected event counts. Coverage is uniquely received divided by expected; when the expected count is zero, the metric is UNKNOWN. Notifications and repeated deliveries do not increase the denominator. For inconsistent observations, retain both raw numbers and request clarification rather than replacing either.\n\nCheck latency per source: supplied p95 values already apply to the selected window, so do not recompute a percentile from another period. Apply thresholds separately, accounting for inclusive boundaries and criticality. Missing events do not necessarily identify a specific collector fault; incomplete visibility warrants corroboration. Assess how reduced visibility limits shift conclusions. In the case card identify sources requiring escalation, owners and follow-up evidence. Spend 35 minutes on tables, 45 on coverage and delay, 45 on independent tasks and remaining time on final documentation. Cite source IDs and required evidence, and do not present a proposed repair as completed. Record whether each criterion was evaluated, unknown or passed, so a future reviewer can distinguish source coverage from unverified assumptions."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-telemetry-practicum-case",
+        "title": {
+          "ru": "Практикум: сверка телеметрии смены",
+          "en": "Practicum: shift telemetry reconciliation"
+        },
+        "brief": {
+          "ru": "Сопоставьте исходные счётчики, уникальные записи и задержки, оцените полноту видимости и сформируйте проверяемую передачу смены.",
+          "en": "Reconcile source counters, unique records and delays, assess visibility completeness and create a verifiable handoff."
+        },
+        "artifacts": [
+          {
+            "id": "expect",
+            "label": {
+              "ru": "Счётчик отправки",
+              "en": "Emitted counters"
+            },
+            "content": {
+              "ru": "source,expected,critical\nAPP,4,yes\nDOC,3,no\nDB,2,yes\nTEST,0,no",
+              "en": "source,expected,critical\nAPP,4,yes\nDOC,3,no\nDB,2,yes\nTEST,0,no"
+            }
+          },
+          {
+            "id": "received",
+            "label": {
+              "ru": "Записи коллектора",
+              "en": "Collector records"
+            },
+            "content": {
+              "ru": "source,event_id\nAPP,A1\nAPP,A2\nAPP,A2\nAPP,A3\nDOC,D1\nDOC,D2\nDOC,D3\nDB,B1\nDB,B2",
+              "en": "source,event_id\nAPP,A1\nAPP,A2\nAPP,A2\nAPP,A3\nDOC,D1\nDOC,D2\nDOC,D3\nDB,B1\nDB,B2"
+            }
+          },
+          {
+            "id": "latency",
+            "label": {
+              "ru": "Задержки p95",
+              "en": "p95 latency"
+            },
+            "content": {
+              "ru": "source,p95_s\nAPP,50\nDOC,140\nDB,120\nTEST,0",
+              "en": "source,p95_s\nAPP,50\nDOC,140\nDB,120\nTEST,0"
+            }
+          },
+          {
+            "id": "policy",
+            "label": {
+              "ru": "Пороги",
+              "en": "Quality thresholds"
+            },
+            "content": {
+              "ru": "Ожидаемое число=0 → UNKNOWN. Иначе PASS при coverage>=90% И p95<=120 секунд; в остальных случаях FAIL. Критичный FAIL → urgent, обычный FAIL → routine. Удаляйте повторы по source,event_id.",
+              "en": "Expected=0 -> UNKNOWN. Otherwise PASS if coverage>=90% AND p95<=120s; else FAIL. Critical FAIL -> urgent; other FAIL -> routine. Deduplicate by source,event_id."
+            }
+          },
+          {
+            "id": "owners",
+            "label": {
+              "ru": "Владельцы",
+              "en": "Routing"
+            },
+            "content": {
+              "ru": "APP=APP-Q\nDOC=DOC-Q\nDB=DATA-Q\nTEST=QA-Q",
+              "en": "APP=APP-Q\nDOC=DOC-Q\nDB=DATA-Q\nTEST=QA-Q"
+            }
+          },
+          {
+            "id": "alerts",
+            "label": {
+              "ru": "Число уведомлений",
+              "en": "Notification totals"
+            },
+            "content": {
+              "ru": "P0=10\nP1=4\nНет подтверждения одинаковой полноты наблюдения в обоих периодах.",
+              "en": "P0=10\nP1=4\nNo control establishes equivalent visibility across both periods."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "app",
+            "question": {
+              "ru": "Сколько уникальных APP записей получено?",
+              "en": "Unique APP records received?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "4",
+                  "en": "4"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "3",
+                  "en": "3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "2",
+                  "en": "2"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "A1,A2,A3, A2 повтор.",
+              "en": "A1,A2,A3; A2 repeated."
+            }
+          },
+          {
+            "id": "coverage",
+            "question": {
+              "ru": "Coverage APP?",
+              "en": "APP coverage?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "100%",
+                  "en": "100%"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "50%",
+                  "en": "50%"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "75%",
+                  "en": "75%"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "3/4.",
+              "en": "3/4."
+            }
+          },
+          {
+            "id": "doc",
+            "question": {
+              "ru": "DOC статус?",
+              "en": "DOC status?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "FAIL",
+                  "en": "FAIL"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "PASS",
+                  "en": "PASS"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "UNKNOWN",
+                  "en": "UNKNOWN"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Полнота 100%, задержка 140>120.",
+              "en": "Coverage 100%, delay 140>120."
+            }
+          },
+          {
+            "id": "db",
+            "question": {
+              "ru": "DB статус?",
+              "en": "DB status?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "UNKNOWN",
+                  "en": "UNKNOWN"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "PASS",
+                  "en": "PASS"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "FAIL",
+                  "en": "FAIL"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "2/2, 120 включительно.",
+              "en": "2/2, 120 inclusive."
+            }
+          },
+          {
+            "id": "test",
+            "question": {
+              "ru": "TEST статус?",
+              "en": "TEST status?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "FAIL",
+                  "en": "FAIL"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "PASS",
+                  "en": "PASS"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "UNKNOWN",
+                  "en": "UNKNOWN"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Ожидаемых 0.",
+              "en": "Expected count zero."
+            }
+          },
+          {
+            "id": "urgency",
+            "question": {
+              "ru": "Какая очередь urgent?",
+              "en": "Which queue is urgent?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "APP-Q",
+                  "en": "APP-Q"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "DOC-Q",
+                  "en": "DOC-Q"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "DATA-Q",
+                  "en": "DATA-Q"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "APP критичный FAIL.",
+              "en": "APP critical FAIL."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что проверять при снижении уведомлений?",
+          "en": "What to check when notification count drops?"
+        },
+        "choices": [
+          {
+            "ru": "Полноту и условия наблюдения",
+            "en": "Observation coverage and conditions"
+          },
+          {
+            "ru": "Только процент снижения",
+            "en": "Only percentage decrease"
+          },
+          {
+            "ru": "Удалить старые записи",
+            "en": "Remove prior records"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Без полноты сравнение не подтверждено.",
+          "en": "Comparison needs coverage."
+        }
+      }
     }
   ],
   "project": {
@@ -1585,24 +1941,36 @@
     },
     "steps": [
       {
-        "ru": "Отфильтруйте записи учебной консоли по источнику и результату.",
-        "en": "Filter training console records by source and outcome."
+        "ru": "Соберите оригинальные синтетические карточки SOC-консоли и таблицу ID источников. Опишите окно, единицу события и ограничения.",
+        "en": "Gather original synthetic SOC-console records and source-ID table. Define window, event unit and limitations."
       },
       {
-        "ru": "Составьте временную линию не менее пяти связанных событий.",
-        "en": "Create a timeline of at least five related events."
+        "ru": "Оставьте исходные записи неизменными; создайте таблицу нормализованных времён UTC с исходными метками.",
+        "en": "Retain originals and create normalized UTC table with raw references."
       },
       {
-        "ru": "Отдельно укажите пробелы телеметрии и возможные регламентные объяснения.",
-        "en": "List telemetry gaps and possible approved explanations separately."
+        "ru": "Проверьте обязательные поля, укажите NULL и отсутствующие сведения, отделите дубликаты от уникальных событий.",
+        "en": "Check required fields, identify NULL/missing values and separate duplicate deliveries from unique events."
       },
       {
-        "ru": "Определите три приоритетных сигнала, статус и следующий разрешённый шаг.",
-        "en": "Prioritize three alerts, set status and next authorized action."
+        "ru": "Составьте временную линию по устойчивым ID, не связывая события только по близкому времени.",
+        "en": "Build timeline by stable IDs, not just proximity in time."
       },
       {
-        "ru": "Оформите карточку расследования и передачу на следующую смену.",
-        "en": "Write an investigation record and shift handoff."
+        "ru": "Примените согласованные правила приоритета к каждому событию, указав источник и владельца.",
+        "en": "Apply specified priority rules per event with evidence and owner."
+      },
+      {
+        "ru": "Выберите одно расследование и подготовьте карточку: наблюдения, гипотезы, неизвестное, следующий контроль, без утверждения причинности.",
+        "en": "Select one investigation and build a record: observations, hypotheses, unknowns, next check without causality claim."
+      },
+      {
+        "ru": "Сформируйте сводку смены по уникальным ID и покрытию, а для открытых пунктов назначьте явно предложенные очереди.",
+        "en": "Prepare shift summary by unique IDs and coverage, indicate proposed owner queues for unresolved items."
+      },
+      {
+        "ru": "Сдайте таблицы, карточку и короткую передачу смены с проверяемыми критериями закрытия.",
+        "en": "Submit tables, incident card and concise shift handoff with verifiable closure criteria."
       }
     ],
     "brief": {
@@ -1615,8 +1983,8 @@
         "en": "UTC timeline, priority table, investigation ticket and next owner."
       },
       "criteria": {
-        "ru": "Наличие источника каждого факта, разграничение факта и гипотезы, корректная работа с дубликатами и пропусками, безопасные действия по процедуре.",
-        "en": "Sources for each fact, separation of evidence and hypothesis, correct treatment of duplicates/gaps, authorized response decisions."
+        "ru": "Исходники сохранены, UTC и дубликаты проверяемы, число уникальных событий согласовано, приоритеты основаны на критериях. Факты, пробелы и предложения разделены. Наличие источника каждого факта, разграничение факта и гипотезы, корректная работа с дубликатами и пропусками, безопасные действия по процедуре.",
+        "en": "Originals preserved, UTC and duplicates verifiable, unique counts reconciled and priorities policy-based. Facts, gaps and proposals distinguished. Sources for each fact, separation of evidence and hypothesis, correct treatment of duplicates/gaps, authorized response decisions."
       },
       "lessons": [
         "soc-event-fields",
