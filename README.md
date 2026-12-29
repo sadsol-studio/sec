@@ -1,28 +1,47 @@
-# sadsol. sec
+<div align="center">
+  <img src="public/sec-mark.svg" alt="sadsol. sec" width="96">
+  <h1>sadsol. sec</h1>
+  <p><strong>Cybersecurity education from first principles.</strong></p>
+  <p>Free · Bilingual · Local-first · Practice-driven</p>
+  <p><a href="https://sec.sadsol.ru/">Learning platform</a> · <a href="https://sadsol.ru/">Studio</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+</div>
 
-**Cybersecurity education from first principles.**
+## Learn by doing
 
-A bilingual learning platform developed by [sadsol.](https://sadsol.ru/). Security foundations, networks, defensive security operations, authorized assessment, secure development and infrastructure engineering. Built to make each concept understandable through theory, original exercises, and practical verification instead of memorizing checklists.
+sadsol. sec is an independent, Russian- and English-language cybersecurity learning platform. From networking, Linux, Python and SQL fundamentals to professional defensive security, secure software development, incident response and infrastructure engineering.
 
-> Work in progress. The full curriculum and release review are not yet complete. The repository is independent of sadsol. ml; no live deployment is included in this development checkpoint.
+| Curriculum | Practice |
+| --- | --- |
+| 21 career routes | 63 professional labs |
+| 52 courses | 52 dedicated assessed practicums |
+| 301 lessons | 753 additional applied exercises |
+| Russian and English | 2,849 review problems + 534 term cards |
 
-## Learning experience
+Each topic connects theory, worked examples, selected lectures and practical assignments. Career paths combine prerequisite-based lessons with diagnostics, projects and a skills profile. Long-term review tracks mistakes and recommends relevant lessons, with learning progress saved on the device and optional account synchronization.
 
-- Russian and English lessons, open lectures with attributed sources, prerequisite-aware career routes, diagnostics and weekly study plans.
-- Interactive local work: synthetic SOC event triage, network segmentation, subnet, transport and certificate review; access matrices; detection quality comparison; secure release gates; a four-component SBOM reconciliation exercise; DNS cache and TTL; risk register scoring; local workload JSON policy review; evidence-based configuration audits; network flow filters; DFIR timestamp correction and interval comparisons; RPO/RTO recovery planning; IaC plan review; SOC queues; Bash trace and formatting exercises; WebCrypto HMAC verification; local SHA-256 predictions; defensive access regression matrices; cloud storage review; parameterized SQLite queries, safe DOM text rendering, SOC SQL, Python and an educational terminal.
-- Advanced Python checkpoints and independent alternatives for SOC, DFIR, secure deployment, cloud recovery, AI security and protective regression; three portfolio projects with CSV datasets, workbooks and checked computational deliverables.
-- 21 career routes, 52 courses and 301 lessons, including 52 dedicated practicums of at least 2.5 hours. Eight new specializations: threat intelligence and hunting, identity and access management, defensive malware analysis, vulnerability management, mobile security, OT/ICS security, security architecture, and privacy engineering. Every career has three distinct professional labs (foundation, intermediate, advanced): 63 labs, 618 artifacts and 535 objective checks, with searchable evidence, bookmarks, artifact comparison, stage-by-stage verification and an exportable report. Foundation labs retain the relevant interactive workbenches. Lab flags are local completion markers, not credentials.
-- Each lesson includes at least five distinct practice assignments (not counting knowledge-check questions), with 753 additional applied tasks and explanatory feedback. Practical work is paired with original bilingual theory, worked examples and explicit acceptance criteria.
-- Each course finishes with a dedicated practicum and an expanded project with a saved workflow checklist. Knowledge checks, evidence-based scenario assessments, saved written assignments and self-review, projects with acceptance criteria, integrated Atlas, Cedar audit and Orchard Purple Team capstones, a skill profile based on saved practice outcomes, review scheduling and exportable progress.
-- Separate guest and account progress. No student-supplied code executes on the application server. Security exercises use fictional data, prepared records, and defensive controls; they never interact with live targets.
+## What you can study
 
-## Architecture
+- Networking, Linux, programming, cryptography, HTTP and TLS.
+- SOC, incident response, digital forensics, detection engineering and threat intelligence.
+- Application security, security assessment methodology and defensive control verification.
+- DevSecOps, cloud security, infrastructure hardening and supply-chain security.
+- Identity and access management, vulnerability management, mobile and OT/ICS security, privacy engineering and security architecture.
+- Purple Team exercises, defensive malware analysis and AI security.
 
-React Router · TypeScript · Vite · React · SQLite · isolated browser Workers · Pyodide · Node.js. The production architecture will use static frontend files served by Nginx plus a separate loopback account/progress API.
+Professional labs use prepared fictional environments and evidence. They teach assessment, mitigation and verification without interacting with live third-party targets.
 
-## Development
+## Platform features
 
-Requires Node.js ≥ 22.13 and npm.
+- Adaptive onboarding, career routes, weekly goals and skill profiles.
+- Interactive Python, SQLite, educational terminal and specialized security workbenches.
+- Evidence review, professional case reports, project workflows and acceptance criteria.
+- Automatic checks, spaced repetition, mistake tracking and progress export.
+- Responsive interface, light and dark themes, and RU/EN content with shared progress.
+- Original bilingual material and attributed external lectures.
+
+## Run locally
+
+Requires Node.js 22.13 or newer.
 
 ```bash
 npm ci
@@ -30,7 +49,7 @@ npm run content:sync
 npm run dev
 ```
 
-Verification for the current security-specific development checkpoint:
+## Verify
 
 ```bash
 npm run check
@@ -38,21 +57,27 @@ npm run content:check
 node --test tests/*.test.mjs
 npx playwright install chromium
 npx playwright test --config playwright.sec.config.ts
-npm run build
 ```
 
-For a static guest-only smoke test after building: `npm run prepare:static`, then generate local SEO for an explicitly approved origin using `node scripts/prepare-seo.mjs --origin=https://sec.example.com` and run `npx playwright test --config playwright.sec.static.config.ts`. Production deployment files remain draft until the domain and release are approved.
+See the [V11 assessment and review report](docs/PRACTICUM_REVIEW_V11.md) for coverage and measured results.
 
-The default `npm test` runs the sec-specific unit and browser suite. Original engine tests are retained as upstream reference (`npm run test:upstream`); some refer to removed ML routes and are not claimed to pass for sec. Remaining transferable workflows still need release verification.
+## Production
 
-## Curriculum and contributions
+```bash
+npm ci
+npm run build:static
+```
 
-Read [the curriculum coverage map](docs/CURRICULUM_COVERAGE.md), [the curriculum roadmap](docs/security-curriculum.md) and [the current development checkpoint](docs/SEC_PROGRESS.md). See the [theory and video update](docs/THEORY_AND_VIDEO_DEPTH.md), [verified lecture source selection](docs/LECTURE_SOURCES_2026-12-29.md), [lecture audit](docs/LECTURE_AUDIT_2026-12-29.md) and [advanced practice review](docs/ADVANCED_PRACTICE_REVIEW.md) for evidence and remaining gaps. See the [professional lab curriculum review](docs/PROFESSIONAL_CURRICULUM_REVIEW.md) and [career lab series](docs/CAREER_LAB_SERIES_2026-12-29.md) for the full scenario catalog, independent reviews and remaining teaching limitations. Course manifests under `content/courses/` distinguish actual lessons from planned content. Explanations, scenarios and projects are original; external lectures are linked or embedded in accordance with their source permissions. Verify attribution, use conditions, technical accuracy, both locales and expected outputs before contributing. Never include real credentials or data belonging to another person or organization.
+The build generates the frontend, pinned browser runtime, precompressed assets, public robots.txt and sitemap, and a compact account API. Nginx serves the frontend; Node.js and SQLite handle only account and progress data. Exercises run on the learner's device.
 
-## About
+See [deployment documentation](docs/deploy-static/README.md) and [sec.sadsol.ru setup](docs/deploy-static/INSTALL-SEC.SADSOL.RU.md). Use the domain and account configuration appropriate to your deployment.
 
-sadsol. is an independent technology studio. The project is intended for free education and transparent development. Licensing and public deployment details will be confirmed at release.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [curriculum coverage](docs/CURRICULUM_COVERAGE.md), and [the curriculum roadmap](docs/security-curriculum.md). Lessons and review cards are structured in `content/`; code and expected outcomes should be reviewed in both languages before submission.
+
+The project is developed by [sadsol.](https://sadsol.ru/), an independent technology studio.
 
 ## Licensing
 
-The code and original course materials are intended for open publication after the maintainers approve the licenses and review third-party notices. See [licensing decisions](docs/LICENSING.md). External lecture materials retain their original rights.
+The maintainers have not yet selected a formal license for the source code and original educational materials. External videos and resources retain the rights of their respective authors. See [licensing decisions](docs/LICENSING.md).
