@@ -1,0 +1,1147 @@
+{
+  "id": "appsec-api-security",
+  "direction": "appsec",
+  "requires": [
+    "appsec-web-foundations",
+    "crypto-foundations"
+  ],
+  "module": "appsec-api-security-module",
+  "modules": [
+    {
+      "id": "appsec-api-security-module",
+      "title": {
+        "ru": "Безопасность API и пользовательских данных",
+        "en": "API and user data security"
+      },
+      "lessons": [
+        "api-schema",
+        "api-file-review",
+        "api-session-review",
+        "api-review-project"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Безопасность API и пользовательских данных",
+    "en": "API and user data security"
+  },
+  "track": {
+    "ru": "Безопасность API и пользовательских данных",
+    "en": "API and user data security"
+  },
+  "summary": {
+    "ru": "Схемы, файлы, сессии, защитные требования и регрессии.",
+    "en": "Schemas, files, sessions, defensive requirements and regression."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "CS50 Cybersecurity — Securing Accounts",
+        "en": "CS50 Cybersecurity — Securing Accounts"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/cybersecurity/weeks/0/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "OWASP Developer Guide",
+        "en": "OWASP Developer Guide"
+      },
+      "author": "OWASP",
+      "href": "https://devguide.owasp.org/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-video-0",
+      "title": {
+        "ru": "MIT 6.858 — Introduction and Threat Models",
+        "en": "MIT 6.858 — Introduction and Threat Models"
+      },
+      "author": "Nickolai Zeldovich, MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html",
+      "usage": "reference"
+    },
+    {
+      "id": "source-video-1",
+      "title": {
+        "ru": "CS50 Cybersecurity — Securing Data",
+        "en": "CS50 Cybersecurity — Securing Data"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/cybersecurity/weeks/1/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-video-3",
+      "title": {
+        "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+        "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+      },
+      "author": "Microsoft Azure",
+      "href": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "api-schema",
+      "title": {
+        "ru": "Контракт API и валидация данных",
+        "en": "API contracts and data validation"
+      },
+      "summary": {
+        "ru": "Разберите идею границы доверия; затем сформулируйте контракт изменяющей операции.",
+        "en": "Review the trust boundary concept, then specify a state-changing operation contract."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction and Threat Models",
+            "en": "MIT 6.858 — Introduction and Threat Models"
+          },
+          "author": "Nickolai Zeldovich, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Разберите идею границы доверия; затем сформулируйте контракт изменяющей операции.",
+            "en": "Review the trust boundary concept, then specify a state-changing operation contract."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Контракт вместо догадок",
+            "en": "Contract over guesses"
+          },
+          "text": {
+            "ru": "API принимает данные от клиентов и возвращает результаты. Контракт определяет допустимые поля, их типы, обязательность и смысл. Например, настройка уведомлений содержит логическое поле enabled и выбранный канал из ограниченного перечня. Проверка интерфейса помогает пользователю исправить опечатку, но сервер самостоятельно контролирует соблюдение контракта до изменения хранилища.",
+            "en": "An API receives client data and returns results. A contract defines accepted fields, types, required presence and meaning. For example, notification settings contain a Boolean enabled field and a channel from a bounded list. UI checks help users correct typos, but the server independently enforces the contract before changing stored state."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Синтаксис, смысл и полномочия",
+            "en": "Syntax, semantics and authorization"
+          },
+          "text": {
+            "ru": "Правильный тип ещё не означает корректное действие. Число может быть вне допустимого диапазона, а выбранный объект может принадлежать другому пользователю. Разделяйте синтаксическую проверку, предметные правила и авторизацию. При неполном или недопустимом запросе не меняйте состояние частично: либо все требования выполнены, либо результат отклоняется.",
+            "en": "A correct type does not imply a valid action. A number may be out of range, and an object may belong to another user. Separate syntax checks, domain constraints and authorization. For incomplete or invalid data, avoid partial state changes: either all requirements are met or the operation is rejected."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяемые ошибки",
+            "en": "Verifiable failures"
+          },
+          "text": {
+            "ru": "Пользователю нужна ясная причина исправимой ошибки, например требование выбрать поддерживаемый канал. Не возвращайте внутренние значения, пути и конфигурацию. В журнале фиксируйте идентификатор события, категорию и исход, исключая лишние персональные данные. Проверяйте пустой запрос, корректный запрос и значения на границах с ожидаемым результатом и неизменностью данных при отказе.",
+            "en": "A user needs a clear reason for a correctable error, such as choosing a supported channel. Do not expose internal values, file paths or configuration. Log event identity, category and outcome, minimizing personal data. Test empty input, valid input and boundary values, specifying the expected result and unchanged storage after rejection."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Напишите таблицу из шести случаев для настроек: пустой ввод, корректные email и none, неверный тип enabled, неизвестное поле, неизвестное значение канала. Для каждого укажите ожидаемый код категории результата, состояние до и после, короткое сообщение. Отдельно добавьте правило принадлежности, которое ввод не вправе менять.",
+            "en": "Write a six-case table for settings: empty input, valid email and none, wrong enabled type, unknown field and unknown channel. For each give expected outcome category, state before and after, and a short error message. Separately specify the ownership rule that input cannot modify."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "api-schema-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Схема",
+              "en": "Schema"
+            },
+            "content": {
+              "ru": "enabled: boolean; channel: email или none; поле owner определяется сервером",
+              "en": "enabled: boolean; channel: email or none; owner is server-established"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Три подготовленных результата",
+              "en": "Three prepared results"
+            },
+            "content": {
+              "ru": "A: true, email, сохранено; B: true, sms, отклонено; C: true, none, поле owner из клиента сохранено",
+              "en": "A: true, email, saved; B: true, sms, rejected; C: true, none, client-supplied owner persisted"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какая запись демонстрирует нарушение контракта?",
+              "en": "Which record shows a contract violation?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "C",
+                  "en": "C"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Владелец определяется доверенной стороной и не принимается от клиента.",
+              "en": "Ownership must be established by a trusted component, not submitted by the client."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Как обработать неизвестный канал?",
+              "en": "How should an unknown channel be handled?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отклонить без изменения",
+                  "en": "Reject without change"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Сохранить молча",
+                  "en": "Silently save"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить настройки",
+                  "en": "Delete settings"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Недопустимое значение не должно влиять на состояние.",
+              "en": "Invalid input must not change stored state."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что записать в журнал ошибки?",
+              "en": "What to record for an error?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Весь запрос и секреты",
+                  "en": "Entire request and secrets"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "ID, категория и исход",
+                  "en": "ID, category and outcome"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Внутренние ключи",
+                  "en": "Internal keys"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Этого достаточно для учёта и корреляции.",
+              "en": "These fields support tracking and correlation."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему серверная проверка необходима, если форма уже проверяет данные?",
+          "en": "Why is server validation required when a form validates input?"
+        },
+        "choices": [
+          {
+            "ru": "Потому что интерфейс не является доверенной границей",
+            "en": "A UI is not the trusted enforcement boundary"
+          },
+          {
+            "ru": "Для цвета формы",
+            "en": "For form color"
+          },
+          {
+            "ru": "Потому что JSON нельзя читать",
+            "en": "JSON cannot be read"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Одно отображение не гарантирует, что хранилище получает допустимые изменения.",
+          "en": "Presentation alone does not guarantee only valid storage changes."
+        }
+      }
+    },
+    {
+      "id": "api-file-review",
+      "title": {
+        "ru": "Безопасная обработка файлов",
+        "en": "Safe file handling"
+      },
+      "summary": {
+        "ru": "Сформулируйте требования к загрузке и хранению пользовательских документов.",
+        "en": "Specify requirements for uploading and storing user documents."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "api-schema"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "X3DVaMnl5n8",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Data",
+            "en": "CS50 Cybersecurity — Securing Data"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/1/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сформулируйте требования к загрузке и хранению пользовательских документов.",
+            "en": "Specify requirements for uploading and storing user documents."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Файл как недоверенные данные",
+            "en": "Files as untrusted data"
+          },
+          "text": {
+            "ru": "Приём файла состоит из проверки размера, разрешённого формата, фактического содержимого и полномочий пользователя. Имя и заявленный MIME type — метаданные отправителя, а не доказательство формата. Политика должна исходить из потребности приложения: если нужны только фотографии ограниченного размера, произвольные форматы не нужны. Ошибка определения формата должна приводить к отклонению.",
+            "en": "Receiving a file involves checking size, allowed format, actual content and user permissions. Filename and declared MIME type are sender metadata, not proof of format. Policy should reflect application needs: if only bounded-size photos are required, arbitrary formats are unnecessary. Unrecognized format should cause rejection."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Границы хранения",
+            "en": "Storage boundaries"
+          },
+          "text": {
+            "ru": "Храните принятые материалы отдельно от исполняемого кода и выдавайте только через контролируемый интерфейс. Создайте внутренний идентификатор файла вместо использования присланного имени как пути хранения. Метаданные должны определять владельца, допустимые операции и состояние проверки. Обработчики должны работать с минимальными полномочиями и ограничениями ресурсов.",
+            "en": "Store accepted materials separately from executable code and serve them through a controlled interface. Create an internal identifier instead of using the submitted filename as a storage path. Metadata should identify owner, permitted operations and validation status. Processing services need least privilege and resource constraints."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка раздельных требований",
+            "en": "Testing distinct requirements"
+          },
+          "text": {
+            "ru": "Проверка формата и проверка полномочий решают разные задачи. Даже допустимый файл нельзя выдавать постороннему пользователю. Проверка размера нужна до дорогостоящей обработки. Используйте тестовую таблицу обычных файлов и безопасных неподходящих форматов: ожидаемый отказ, отсутствие нового объекта, отсутствие частично обработанных данных и содержательный журнал.",
+            "en": "Format checks and authorization address different goals. Even a valid file must not be served to unrelated users. Validate size before expensive processing. Use a fixture table of ordinary valid files and benign unsupported formats: expected rejection, no new object, no partial results and a useful log."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте модель загрузки фотографии: список форматов, максимальный размер, способ проверки, схема хранения, статус объекта, кто читает и удаляет. Опишите семь тестов, включая три допустимых случая, отказ размера, формата, чужого чтения и отказ обработки. У каждого теста должны быть ожидаемые изменения инвентаря.",
+            "en": "Design a photo upload model: format list, maximum size, validation method, storage model, object status and who may read or delete. Describe seven tests, including three accepted cases and rejections for size, format, unrelated read and processing failure. Each test needs expected inventory changes."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "api-file-review-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "Только JPEG/PNG, не более 2 MiB, чтение владельцем; хранение по внутреннему ID",
+              "en": "JPEG/PNG only, at most 2 MiB, owner-only reads, storage by internal ID"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Карточки",
+              "en": "Records"
+            },
+            "content": {
+              "ru": "F1 PNG 1 MiB; F2 PNG 3 MiB; F3 PDF 80 KiB; F4 PNG 1 MiB, читатель не владелец",
+              "en": "F1 PNG 1 MiB; F2 PNG 3 MiB; F3 PDF 80 KiB; F4 PNG 1 MiB, unrelated reader"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какой файл допустим к приёму?",
+              "en": "Which upload is acceptable?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "F1",
+                  "en": "F1"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "F2",
+                  "en": "F2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "F3",
+                  "en": "F3"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "F1 удовлетворяет формату и лимиту.",
+              "en": "F1 meets type and size requirements."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что делать с F2?",
+              "en": "What about F2?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Сначала дорого обработать",
+                  "en": "Process expensively first"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отклонить по размеру до обработки",
+                  "en": "Reject before processing"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Разрешить из-за PNG",
+                  "en": "Allow because PNG"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Ограничение размера предшествует обработке.",
+              "en": "Size limits precede expensive processing."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что делать для F4?",
+              "en": "What about F4?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Выдать по имени",
+                  "en": "Serve by name"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Выдать всем",
+                  "en": "Serve to everybody"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Отказать не-владельцу",
+                  "en": "Deny unrelated reader"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Корректный формат не предоставил право чтения.",
+              "en": "Valid format does not grant read permission."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему имя файла недостаточно для подтверждения типа?",
+          "en": "Why is a filename insufficient to establish file type?"
+        },
+        "choices": [
+          {
+            "ru": "Имя устанавливает отправитель",
+            "en": "The sender selects the name"
+          },
+          {
+            "ru": "Имена запрещены",
+            "en": "Names are prohibited"
+          },
+          {
+            "ru": "Все файлы одинаковы",
+            "en": "All files are alike"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Нужна проверка фактического содержимого.",
+          "en": "Actual content needs validation."
+        }
+      }
+    },
+    {
+      "id": "api-session-review",
+      "title": {
+        "ru": "Состояние сессии и отзыв доступа",
+        "en": "Session state and revocation"
+      },
+      "summary": {
+        "ru": "Разберите часть лекции об аккаунтах, затем составьте политику сессии для кабинета.",
+        "en": "Review the accounts lecture, then design a session policy for a portal."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "api-file-review"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Разберите часть лекции об аккаунтах, затем составьте политику сессии для кабинета.",
+            "en": "Review the accounts lecture, then design a session policy for a portal."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Учетная запись и сессия",
+            "en": "Account and session"
+          },
+          "text": {
+            "ru": "Аутентификация отвечает, какой субъект установил свою личность. Сессия позволяет связать последующие действия с результатом аутентификации в течение ограниченного времени. Авторизация отдельно решает, допустимо ли конкретное действие. Поэтому действительная сессия не должна автоматически предоставлять все операции. Для критичных операций может потребоваться дополнительная проверка.",
+            "en": "Authentication establishes which subject proved identity. A session associates subsequent activity with that authentication for a bounded time. Authorization separately decides whether a specific operation is permitted. A valid session therefore must not automatically grant all actions. Sensitive operations may require additional verification."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Время и прекращение",
+            "en": "Expiration and termination"
+          },
+          "text": {
+            "ru": "Определите допустимое время простоя и максимальный срок сессии. Сервер проверяет эти условия при обращении, а выход из аккаунта делает соответствующее полномочие недействительным. Удаление cookie в клиенте не является доказательством серверного прекращения сессии. При отзыве прав система проверяет актуальное состояние доступа, а не опирается на устаревшую роль в интерфейсе.",
+            "en": "Define idle and absolute session lifetime. Server-side enforcement checks these conditions on access, and logout invalidates the corresponding authority. Client cookie removal alone does not demonstrate server-side termination. When access rights are revoked, the system evaluates current access state rather than trusting an outdated role in the interface."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Разные причины отказа",
+            "en": "Distinct reasons for rejection"
+          },
+          "text": {
+            "ru": "Для защитной проверки удобно выбрать несколько зафиксированных состояний: активная сессия, истекшая, отозванная, действительная без права на операцию. Условия отказа определены заранее, а исход записывается без значения идентификатора сессии. Сравнивайте также допустимые операции, чтобы после изменения политики сохранить полезную функциональность.",
+            "en": "Defensive verification benefits from several fixture states: active session, expired, revoked, and valid without permission for the requested action. Denial requirements are predefined, and outcomes are recorded without raw session identifiers. Include legitimate operations as well so policy changes preserve useful functionality."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте таблицу из восьми состояний сессии: активная с правом, активная без права, idle ровно до/на границе, абсолютное время до/на границе, отозванная, неизвестная. Назначьте единое правило границы: при elapsed ≥ limit сессия истекла. Укажите ожидаемый результат и почему.",
+            "en": "Create an eight-state session table: active authorized, active unauthorized, idle just before/at boundary, absolute just before/at boundary, revoked and unknown. Use a consistent boundary rule: elapsed ≥ limit means expired. Specify expected outcome and reason."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "api-session-review-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "Idle 20 минут; absolute 8 часов; выход отзывает сессию; publish только редактор",
+              "en": "Idle 20 min; absolute 8h; logout revokes session; publish requires editor"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Состояния",
+              "en": "States"
+            },
+            "content": {
+              "ru": "S1 редактор, idle 5 мин, age 1ч; S2 редактор, idle 25 мин, age 1ч; S3 отозвана; S4 ученик, idle 2 мин, age 1ч",
+              "en": "S1 editor, idle 5min, age 1h; S2 editor, idle 25min, age 1h; S3 revoked; S4 learner, idle 2min, age 1h"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Кому разрешена публикация?",
+              "en": "Who may publish?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "S1",
+                  "en": "S1"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "S2",
+                  "en": "S2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "S4",
+                  "en": "S4"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "S1 активна и роль подходит.",
+              "en": "S1 is active and authorized."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Почему отклоняется S2?",
+              "en": "Why deny S2?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Роль неправильная",
+                  "en": "Incorrect role"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Превышено время простоя",
+                  "en": "Idle limit exceeded"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Нет аккаунта",
+                  "en": "No account"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Условие idle независимо от максимального срока.",
+              "en": "Idle enforcement is independent from absolute lifetime."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Достаточно ли S4 действительной сессии?",
+              "en": "Is a valid S4 session sufficient?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, если недавно вошёл",
+                  "en": "Yes if recently signed in"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Нет: нет полномочия publish",
+                  "en": "No: publish permission missing"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Авторизация обязательна для действия.",
+              "en": "The action still requires authorization."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что должен подтвердить тест выхода?",
+          "en": "What must a logout test demonstrate?"
+        },
+        "choices": [
+          {
+            "ru": "Сервер больше не считает сессию действительной",
+            "en": "Server no longer accepts the session"
+          },
+          {
+            "ru": "Кнопка исчезла",
+            "en": "Button disappeared"
+          },
+          {
+            "ru": "Страница стала светлой",
+            "en": "Page became light"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Смена UI не подтверждает отзыв полномочия.",
+          "en": "UI change does not establish revocation."
+        }
+      }
+    },
+    {
+      "id": "api-review-project",
+      "title": {
+        "ru": "Ревью защитных требований и регрессии",
+        "en": "Security requirements and regression review"
+      },
+      "summary": {
+        "ru": "Превратите обнаруженные несоответствия в измеримые требования, исправления и проверку.",
+        "en": "Turn observed mismatches into measurable requirements, fixes and validation."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "api-session-review"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "6r1JofClmSg",
+          "title": {
+            "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+            "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+          },
+          "author": "Microsoft Azure",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Превратите обнаруженные несоответствия в измеримые требования, исправления и проверку.",
+            "en": "Turn observed mismatches into measurable requirements, fixes and validation."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "От наблюдения к требованию",
+            "en": "From observation to requirement"
+          },
+          "text": {
+            "ru": "В отчёте об ошибке разделяйте факт, потенциальное влияние и предлагаемое изменение. Факт следует из конкретной записи или результата проверки. Влияние зависит от данных и роли компонента. Требование формулируйте так, чтобы его можно было проверить: например, неавторизованное изменение настроек отклоняется и не изменяет запись. Не подменяйте доказательство догадкой.",
+            "en": "In a defect report distinguish facts, potential impact and proposed change. A fact follows from a concrete record or check result. Impact depends on the data and component role. Write testable requirements: for example, an unauthorized settings update is rejected and the record remains unchanged. Do not substitute speculation for evidence."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Положительные и отрицательные тесты",
+            "en": "Positive and negative checks"
+          },
+          "text": {
+            "ru": "Положительный тест подтверждает допустимое действие. Отрицательный проверяет отклонение нарушения заранее сформулированного условия. Вместе они защищают от слишком широкого запрета и слишком мягкого доступа. Проверка должна видеть результат и состояние после операции; одно сообщение об ошибке может быть недостаточным для доказательства неизменности данных.",
+            "en": "A positive test confirms an allowed action. A negative test verifies denial of a predefined invalid condition. Together they avoid overblocking and overpermissive access. Verification should observe both response and resulting state; an error message alone may not establish that storage is unchanged."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Долгосрочная регрессия",
+            "en": "Long-term regression"
+          },
+          "text": {
+            "ru": "После изменения переносите проверяемое свойство в набор регрессий, который запускается при последующих изменениях. Свяжите проверку с требованием, версией и объяснением ожидаемого результата. Если ещё существует неподтверждённая важная проверка, состояние должно оставаться открытым. В отчёте не обещайте отсутствие других рисков: перечислите охваченные требования и оставшиеся работы.",
+            "en": "After a change, preserve the verified property in a regression suite that runs on future changes. Link the check to the requirement, version and expected result. If an important check remains unverified, leave the issue open. Avoid implying absence of other risks: list the covered requirements and remaining work."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Напишите карточку R10/V2: доказательство, возможное воздействие, граница доверия, требование и владелец. Создайте матрицу из шести защитных требований из предыдущих уроков, включая положительные и отрицательные проверки. Заполните решение по R11 для случая pass, fail и not run.",
+            "en": "Write an R10/V2 finding: evidence, potential impact, trust boundary, requirement and owner. Create a six-requirement matrix from earlier lessons including positive and negative checks. Fill release decisions for R11 pass, fail and not-run outcomes."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "api-review-project-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Доказательства R10",
+              "en": "R10 evidence"
+            },
+            "content": {
+              "ru": "V1: допустимый owner читает — pass; V2: посторонний читает — fail; V3: выход отзывает сессию — pass",
+              "en": "V1: rightful owner reads — pass; V2: unrelated user read requirement — fail; V3: logout revokes session — pass"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Кандидат R11",
+              "en": "R11 candidate"
+            },
+            "content": {
+              "ru": "V2 pass, V1 not run, V3 pass",
+              "en": "V2 pass, V1 not run, V3 pass"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как описать факт R10?",
+              "en": "How to describe the R10 fact?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Не пройдена проверка запрета чужого чтения V2",
+                  "en": "Unrelated-read denial check V2 failed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Система полностью взломана",
+                  "en": "System completely compromised"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Ошибок нет",
+                  "en": "No defects"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Документирована конкретная несоблюдённая проверка.",
+              "en": "A specific failed requirement is documented."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно ли закрыть R11?",
+              "en": "Can R11 be closed?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Да, V2 зелёный",
+                  "en": "Yes, V2 passed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Нет, V1 не выполнена",
+                  "en": "No, V1 pending"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить V1",
+                  "en": "Remove V1"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Нужно подтверждение штатной работы.",
+              "en": "Legitimate behavior needs confirmation."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что оставить в CI?",
+              "en": "What should remain in CI?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Только V3",
+                  "en": "Only V3"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только V2",
+                  "en": "Only V2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "V1, V2 и V3",
+                  "en": "V1, V2 and V3"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Контроль должен сохранять все обязательные свойства.",
+              "en": "The suite should preserve all required properties."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какое свидетельство нужно кроме отклонённого ответа для операции записи?",
+          "en": "What evidence beyond a denial response is needed for a write operation?"
+        },
+        "choices": [
+          {
+            "ru": "Неизменное состояние хранилища",
+            "en": "Unchanged stored state"
+          },
+          {
+            "ru": "Цвет кнопки",
+            "en": "Button color"
+          },
+          {
+            "ru": "Имя браузера",
+            "en": "Browser name"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Отказ должен не только выглядеть как отказ, но и сохранять состояние.",
+          "en": "Denial must preserve state, not merely look like a denial."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "appsec-api-security-project",
+    "title": {
+      "ru": "Портал R11: защищённый контракт",
+      "en": "Portal R11: secure contract"
+    },
+    "summary": {
+      "ru": "Проектируйте проверяемые свойства кабинета с файлами и настройками.",
+      "en": "Design testable portal properties for files and settings."
+    },
+    "steps": [
+      {
+        "ru": "Определите контракт настроек и обработку ошибок.",
+        "en": "Specify settings contract and error handling."
+      },
+      {
+        "ru": "Спроектируйте модель приёма и хранения файлов.",
+        "en": "Design upload and storage model."
+      },
+      {
+        "ru": "Определите модель сессии и таблицу состояний.",
+        "en": "Define session model and state table."
+      },
+      {
+        "ru": "Подготовьте отчёт и матрицу регрессий.",
+        "en": "Prepare report and regression matrix."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Карточки учебного кабинета и результаты R10/R11.",
+        "en": "Fictional portal records and R10/R11 outcomes."
+      },
+      "deliverables": {
+        "ru": "Схема API, модель файлов, 8 состояний сессии, матрица проверок и решение о выпуске.",
+        "en": "API schema, file model, eight session states, verification matrix and release decision."
+      },
+      "criteria": {
+        "ru": "Разрешённое работает, недопустимое отклоняется без изменения, права проверяются отдельно, доказательства относятся к версии.",
+        "en": "Legitimate actions work, invalid actions are rejected without state changes, authorization is checked separately, evidence identifies the version."
+      },
+      "lessons": [
+        "api-schema",
+        "api-file-review",
+        "api-session-review",
+        "api-review-project"
+      ]
+    }
+  }
+}

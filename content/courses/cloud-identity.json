@@ -1,0 +1,1130 @@
+{
+  "id": "cloud-identity",
+  "direction": "cloud",
+  "requires": [
+    "identity-access",
+    "network-http-tls",
+    "devsecops-fundamentals"
+  ],
+  "module": "cloud-identity-module",
+  "modules": [
+    {
+      "id": "cloud-identity-module",
+      "title": {
+        "ru": "Облачные ресурсы и IAM",
+        "en": "Cloud resources and IAM"
+      },
+      "lessons": [
+        "cloud-responsibility",
+        "cloud-rbac",
+        "cloud-managed-identities",
+        "cloud-access-review"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Облачные ресурсы и IAM",
+    "en": "Cloud resources and IAM"
+  },
+  "track": {
+    "ru": "Облачные ресурсы и IAM",
+    "en": "Cloud resources and IAM"
+  },
+  "summary": {
+    "ru": "Распределение ответственности, область ролей, служебные идентичности и проверка доступа.",
+    "en": "Shared responsibility, role scope, service identities and access review."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)",
+        "en": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://www.youtube.com/watch?v=uk8xwyudb1k",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "Shared responsibility in the cloud",
+        "en": "Shared responsibility in the cloud"
+      },
+      "author": "Microsoft Azure",
+      "href": "https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility",
+      "usage": "reference"
+    },
+    {
+      "id": "source-managed-identities",
+      "title": {
+        "ru": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)",
+        "en": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://www.youtube.com/watch?v=iNdoPleqcCY",
+      "usage": "reference"
+    },
+    {
+      "id": "source-cloud-fundamentals",
+      "title": {
+        "ru": "Microsoft Learn — Cloud fundamentals (AZ-900, video 2)",
+        "en": "Microsoft Learn — Cloud fundamentals (AZ-900, video 2)"
+      },
+      "author": "Alexandra Zakharova, Microsoft Learn",
+      "href": "https://www.youtube.com/watch?v=lVccy2Nw70M",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "cloud-responsibility",
+      "title": {
+        "ru": "Облако и распределение ответственности",
+        "en": "Cloud and shared responsibility"
+      },
+      "summary": {
+        "ru": "Разберите, почему доступ к ресурсу в облаке остаётся обязательством владельца приложения.",
+        "en": "Explain why resource access in the cloud remains an application owner responsibility."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "lVccy2Nw70M",
+          "title": {
+            "ru": "Microsoft Learn — Cloud fundamentals (AZ-900, video 2)",
+            "en": "Microsoft Learn — Cloud fundamentals (AZ-900, video 2)"
+          },
+          "author": "Alexandra Zakharova, Microsoft Learn",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=lVccy2Nw70M"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Разберите, почему доступ к ресурсу в облаке остаётся обязательством владельца приложения.",
+            "en": "Explain why resource access in the cloud remains an application owner responsibility."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Модель облачных ресурсов",
+            "en": "Cloud resource model"
+          },
+          "text": {
+            "ru": "Облачная платформа предоставляет вычисления, хранилища и сетевые ресурсы как услуги. Организация выбирает необходимые компоненты, размещает свои данные и управляет их использованием. Ресурс имеет идентификатор, владельца, окружение и назначение. Группа ресурсов помогает организовать управление, но сама по себе не обозначает изоляцию: политика доступа должна быть определена явно.",
+            "en": "A cloud platform provides compute, storage and networking as services. An organization selects components, places its data and manages their usage. A resource has an identity, owner, environment and purpose. A resource group helps organize management but is not automatically an isolation boundary; access policy must be specified explicitly."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Разные уровни сервиса",
+            "en": "Service levels"
+          },
+          "text": {
+            "ru": "В IaaS поставщик управляет физической инфраструктурой и виртуализацией, а клиент администрирует гостевую ОС и приложение. В PaaS поставщик дополнительно управляет платформой выполнения; клиент отвечает за свой код, конфигурацию и данные. В SaaS поставщик предоставляет готовое приложение, но пользователи, права и правила работы с данными по-прежнему требуют контроля со стороны организации.",
+            "en": "In IaaS, the provider operates physical infrastructure and virtualization, while the customer administers the guest OS and application. In PaaS the provider also operates the runtime platform; the customer is responsible for code, configuration and data. In SaaS the provider delivers the application, but accounts, permissions and data handling still need organizational control."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Матрица и доказательства",
+            "en": "Responsibility and evidence"
+          },
+          "text": {
+            "ru": "Перед запуском составьте матрицу: актив, требование, исполнитель, владелец решения и подтверждение. Например, для управляемой базы поставщик обновляет инфраструктуру в соответствии с условиями услуги, а организация проверяет, кто читает таблицы, параметры хранения и резервирование. Не переносите ответственность за свои настройки на поставщика; уточняйте договорённости конкретного сервиса.",
+            "en": "Before launch, build a matrix of asset, requirement, implementer, decision owner and evidence. For example, a managed database provider updates infrastructure per service terms, while the organization checks table access, storage settings and restoration. Do not assign responsibility for your own configuration to the provider; confirm obligations for each chosen service."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте матрицу минимум из девяти строк для VM, БД и почты: управление платформой, приложением, идентичностями и данными. Определите ответственного и конкретное доказательство по каждому требованию. Отметьте два неизвестных условия услуги, для которых нужно официальное описание.",
+            "en": "Create a matrix with at least nine rows for VM, DB and mail across platform, applications, identities and data. Assign responsible parties and specific evidence for each requirement. Mark two service conditions needing official documentation."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "cloud-responsibility-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Ресурсы",
+              "en": "Resources"
+            },
+            "content": {
+              "ru": "VM учебного портала (IaaS), управляемая БД (PaaS), корпоративная почта (SaaS)",
+              "en": "Training portal VM (IaaS), managed DB (PaaS), business mail (SaaS)"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Неопределённые работы",
+              "en": "Unassigned work"
+            },
+            "content": {
+              "ru": "C1 обновление гостевой ОС VM; C2 политика доступа к БД; C3 отзыв ненужного аккаунта почты",
+              "en": "C1 guest OS upgrade; C2 DB access policy; C3 unused mail account revocation"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Кто обновляет гостевую ОС IaaS?",
+              "en": "Who updates an IaaS guest OS?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Организация",
+                  "en": "Organization"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Никто",
+                  "en": "Nobody"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Всегда поставщик",
+                  "en": "Always provider"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "В этой модели гостевая ОС под управлением клиента.",
+              "en": "The customer manages the guest OS in this model."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Кто определяет роли чтения данных БД?",
+              "en": "Who establishes database reader roles?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Случайный пользователь",
+                  "en": "Random user"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Организация",
+                  "en": "Organization"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Сеть",
+                  "en": "Network"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Политика относится к данным клиента.",
+              "en": "The policy concerns customer data."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что важно для C3?",
+              "en": "What matters for C3?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Игнорировать аккаунт",
+                  "en": "Ignore account"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Считать, что SaaS сам отзывает всё",
+                  "en": "Assume SaaS revokes everything"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Назначить владельца и подтвердить отзыв",
+                  "en": "Assign owner and verify revocation"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Управление учётными записями остаётся необходимым.",
+              "en": "Account lifecycle management remains necessary."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Защищает ли поставщик автоматически все разрешения организации?",
+          "en": "Does a provider automatically secure all organizational permissions?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Права и настройки ресурсов нужно управлять отдельно.",
+          "en": "Resource access and configuration must be managed separately."
+        }
+      }
+    },
+    {
+      "id": "cloud-rbac",
+      "title": {
+        "ru": "Роли, области и ресурсы",
+        "en": "Roles, scope and resources"
+      },
+      "summary": {
+        "ru": "Изучите примеры RBAC в лекции и разберите назначения ролей по областям.",
+        "en": "Study RBAC examples in the lecture and analyze scoped role assignments."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "cloud-responsibility"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "uk8xwyudb1k",
+          "title": {
+            "ru": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)",
+            "en": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=uk8xwyudb1k"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Изучите примеры RBAC в лекции и разберите назначения ролей по областям.",
+            "en": "Study RBAC examples in the lecture and analyze scoped role assignments."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Кто, что и где",
+            "en": "Who, what and where"
+          },
+          "text": {
+            "ru": "Назначение доступа обычно связывает субъект (человек, группа или сервис), роль (набор действий) и область действия (ресурс или группа ресурсов). Даже название «читатель» не объясняет, какие именно сущности доступны. Различайте операции управления ресурсом и операции чтения его содержимого. Фактические разрешения берите из определения роли, а не только её названия.",
+            "en": "An access assignment typically connects a principal (person, group or service), a role (set of actions) and scope (resource or resource group). Even the label Reader does not say which objects are accessible. Distinguish management operations from data access. Obtain effective permissions from role definitions rather than role names alone."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Унаследованные полномочия",
+            "en": "Inherited permissions"
+          },
+          "text": {
+            "ru": "Назначение в широкой области может действовать на дочерних ресурсах. Это удобно для сотрудников, отвечающих за несколько объектов, но создаёт избыточный доступ для узкой задачи. В учебной модели у нас есть группа prod и два хранилища docs/backup. Сервису просмотра документов требуется разрешение только на docs; выдача на всю prod не оправдана.",
+            "en": "A broad-scope assignment may apply to all child resources. This is useful for staff responsible for many objects but excessive for narrow tasks. In our fictional model group prod contains docs and backup storage. A document-viewing service needs permission only on docs; a grant across prod is unnecessary."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка соответствия",
+            "en": "Checking alignment"
+          },
+          "text": {
+            "ru": "Начните с таблицы функций: пользователь или служба, действие, конкретный ресурс, срок и причина. Сравните её с фактическими назначениями, включая наследование и членство в группах. Проверьте необходимое разрешение и запреты; удаление права без проверки рабочей функции может нарушить работу. Привяжите исправление к владельцу и повторной проверке.",
+            "en": "Start with a function table: user or service, action, resource, duration and reason. Compare it with actual assignments including inheritance and group membership. Verify required allows and denials: removing a grant without testing legitimate functionality can disrupt work. Assign remediation to an owner and schedule a recheck."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Постройте матрицу 3 субъекта × 3 ресурса × действия read/write/manage. Пометьте только нужные ячейки, добавьте отдельно существующее широкое право; покажите, какие лишние ячейки оно открывает. Напишите требование исправления и по одному разрешённому и запрещённому контрольному случаю для каждой службы.",
+            "en": "Build a matrix of 3 principals × 3 resources × read/write/manage. Mark necessary cells only, then overlay the broad existing grant and show surplus cells. Write a remediation requirement plus one allowed and one denied verification case for each service."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "cloud-rbac-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Требования",
+              "en": "Requirements"
+            },
+            "content": {
+              "ru": "reader-service: read docs; backup-service: write backup; operator: manage deployment",
+              "en": "reader-service: read docs; backup-service: write backup; operator: manage deployment"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Назначения",
+              "en": "Assignments"
+            },
+            "content": {
+              "ru": "reader-service read prod (дочерние docs + backup); backup-service write backup; operator manage deployment",
+              "en": "reader-service read prod (children docs + backup); backup-service write backup; operator manage deployment"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "У кого избыточная область?",
+              "en": "Which principal has excessive scope?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "reader-service",
+                  "en": "reader-service"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "backup-service",
+                  "en": "backup-service"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "operator",
+                  "en": "operator"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Чтение prod включает не нужный backup.",
+              "en": "Reading prod includes an unnecessary backup resource."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Какой корректный объём?",
+              "en": "What is the appropriate scope?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Весь аккаунт",
+                  "en": "Entire account"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только docs",
+                  "en": "Docs only"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить всякое чтение",
+                  "en": "Remove all reading"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Так сохраняется рабочая функция при минимальных полномочиях.",
+              "en": "This preserves intended function with least privilege."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что проверить после изменения?",
+              "en": "What should be checked after the change?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Только наличие роли",
+                  "en": "Role exists only"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Название ресурса",
+                  "en": "Resource name"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Чтение docs разрешено, backup отклонено",
+                  "en": "Docs allowed, backup denied"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Нужны оба исхода.",
+              "en": "Both outcomes matter."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему узкая область важна даже при ограниченной роли?",
+          "en": "Why does narrow scope matter even with a restricted role?"
+        },
+        "choices": [
+          {
+            "ru": "Она уменьшает количество доступных ресурсов",
+            "en": "It limits the resources accessible"
+          },
+          {
+            "ru": "Она отключает учёт",
+            "en": "It disables accounting"
+          },
+          {
+            "ru": "Она делает все операции административными",
+            "en": "It makes every action administrative"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Ограничение действия и области работают совместно.",
+          "en": "Action and scope restrictions work together."
+        }
+      }
+    },
+    {
+      "id": "cloud-managed-identities",
+      "title": {
+        "ru": "Сервисные идентичности и сроки",
+        "en": "Service identities and lifetimes"
+      },
+      "summary": {
+        "ru": "Изучите managed identities и разграничение служебных и человеческих полномочий.",
+        "en": "Review managed identities and separation of service and human access."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "cloud-rbac"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "iNdoPleqcCY",
+          "title": {
+            "ru": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)",
+            "en": "Microsoft Learn — Azure roles and managed identities (SC-300, episode 15)"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=iNdoPleqcCY"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Изучите managed identities и разграничение служебных и человеческих полномочий.",
+            "en": "Review managed identities and separation of service and human access."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Идентичность службы",
+            "en": "Service identity"
+          },
+          "text": {
+            "ru": "Автоматизированный процесс нуждается в доступе к ресурсу, но не должен действовать под личным аккаунтом сотрудника. Выделенная сервисная идентичность связывает запросы с приложением и упрощает отзыв. В управляемой среде можно использовать предоставляемую платформой идентичность без вручную хранимого пароля; всё равно необходимо настроить допустимые роли и области.",
+            "en": "Automated processes need resource access without acting under an employee personal account. Dedicated service identity ties requests to an application and makes revocation easier. In a managed environment a platform-managed identity may avoid manually stored passwords, but permitted roles and scopes still need configuration."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Выдача и разделение",
+            "en": "Provisioning and separation"
+          },
+          "text": {
+            "ru": "Отдельные среды разработки и эксплуатации имеют разные данные и требования. Привязывайте идентичность к конкретному приложению и окружению; не делите единый административный секрет между командами. Для временной работы администратора ограничьте срок и требуйте подтверждение согласно процессу организации. Отслеживайте список действующих назначений и неиспользуемые права.",
+            "en": "Development and production environments have different data and requirements. Bind identities to specific applications and environments rather than sharing one administrative secret across teams. For temporary administrative work, limit duration and use organizational approval. Track active assignments and unused grants."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Наблюдаемость и прекращение",
+            "en": "Visibility and termination"
+          },
+          "text": {
+            "ru": "Сервисный реестр должен объяснять, зачем выдано каждое разрешение, кто отвечает за его пересмотр и когда он проводится. При остановке приложения снимите лишние назначения, убедившись, что ими не пользуются другие разрешённые процессы. Журналирование событий доступа помогает понять, что происходило, но не требует записи секретных значений.",
+            "en": "A service identity register should explain why each grant exists, who owns review, and when that review occurs. When retiring an application, revoke unnecessary assignments after ensuring no legitimate process depends on them. Access event logging helps determine what occurred without recording credential values."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Нарисуйте карту трёх служб. Подготовьте отдельно реестр идентичностей и матрицу прав к двум окружениям, включая дату проверки. Составьте последовательность вывода export-legacy из эксплуатации с проверкой штатных зависимостей и доказательством снятия роли.",
+            "en": "Draw a map of the three services. Prepare separate identity and access registers for two environments including review date. Write a retirement sequence for export-legacy with legitimate dependency checks and evidence of removal."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "cloud-managed-identities-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Службы",
+              "en": "Services"
+            },
+            "content": {
+              "ru": "import-staging → staging docs; import-prod → production docs; export-legacy отключён",
+              "en": "import-staging → staging docs; import-prod → production docs; export-legacy retired"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Реестр",
+              "en": "Register"
+            },
+            "content": {
+              "ru": "Один общий ключ для обоих import; export-legacy сохраняет write production",
+              "en": "Shared key for both imports; export-legacy retains production write"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как разделить работающие службы?",
+              "en": "How should the active services be separated?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "По идентичности и окружению",
+                  "en": "By identity and environment"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "По цвету названия",
+                  "en": "By name color"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Оставить административный ключ",
+                  "en": "Keep admin key"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Так права привязаны к функции.",
+              "en": "Rights are tied to function."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что сделать с export-legacy?",
+              "en": "What about export-legacy?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Выдать дополнительные роли",
+                  "en": "Grant additional roles"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Проверить отсутствие зависимостей и отозвать право",
+                  "en": "Verify no dependencies and revoke"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Игнорировать бессрочно",
+                  "en": "Ignore indefinitely"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Остановленной службе не нужны старые полномочия.",
+              "en": "Retired services should not retain obsolete authority."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какая запись подходит для аудита?",
+              "en": "Which record is suitable for audit?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Сам ключ",
+                  "en": "Raw credential"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Пароль владельца",
+                  "en": "Owner password"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "ID, ресурс, действие и время",
+                  "en": "ID, resource, action and time"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Метаданные достаточны для учёта событий.",
+              "en": "Metadata supports event accounting."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Отменяет ли managed identity необходимость ограничить роли?",
+          "en": "Does managed identity remove the need to restrict roles?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Способ аутентификации и набор разрешений — разные свойства.",
+          "en": "Authentication method and permissions are distinct properties."
+        }
+      }
+    },
+    {
+      "id": "cloud-access-review",
+      "title": {
+        "ru": "Политика и контроль облачного доступа",
+        "en": "Cloud access review and policy"
+      },
+      "summary": {
+        "ru": "Соберите отчёт о проверке учётных назначений и неизвестных разрешениях.",
+        "en": "Assemble a review of assignments and unverified permissions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "cloud-managed-identities"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "uk8xwyudb1k",
+          "title": {
+            "ru": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)",
+            "en": "Microsoft Learn — Secure your Azure resources with Azure RBAC (AZ-104, episode 6)"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=uk8xwyudb1k"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Соберите отчёт о проверке учётных назначений и неизвестных разрешениях.",
+            "en": "Assemble a review of assignments and unverified permissions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Инвентарь перед выводами",
+            "en": "Inventory before conclusions"
+          },
+          "text": {
+            "ru": "Для контроля облака нужен список ресурсов и назначений на момент проверки, а также сведения о владельцах, назначении данных и классификации. Сопоставляйте источник доказательств и время: снимок прошлого месяца не подтверждает сегодняшнюю конфигурацию. Отсутствие записи в выгрузке может обозначать неполноту, а не отсутствие ресурса или доступа.",
+            "en": "Cloud review requires a list of resources and assignments at the review time plus owners, data purpose and classification. Match evidence source and timestamp: last month’s snapshot cannot establish today’s configuration. Missing records in an export may indicate incomplete evidence rather than absent resources or permissions."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Пересмотр отклонений",
+            "en": "Reviewing deviations"
+          },
+          "text": {
+            "ru": "Если конфигурация не совпадает с утверждённым требованием, определите фактическое отклонение и влияние на доступность, целостность или конфиденциальность. При наличии исключения проверьте его владельца, область, срок и компенсирующую меру. Не подменяйте риск числом неподтверждённых признаков; каждому наблюдению соответствует отдельная запись.",
+            "en": "When configuration differs from an approved requirement, determine the actual deviation and its availability, integrity or confidentiality impact. For exceptions, check owner, scope, expiry and compensating protection. Do not substitute the count of unverified indicators for risk; record each observation separately."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Исправление и контроль",
+            "en": "Remediation and control"
+          },
+          "text": {
+            "ru": "Изменение ролей требует проверки разрешённой работы, запрета лишних действий и привязки результата к версии конфигурации. Назначьте ответственного и критерий повторной проверки. Зафиксируйте состояние после изменения, сравните с исходной матрицей и задокументируйте неизвестные области отдельно. Автоматизация может контролировать отклонения на основе заранее определённых требований.",
+            "en": "Role changes need verification of legitimate work, denial of excess operations, and evidence linked to the configuration version. Assign an owner and follow-up criterion. Capture post-change state, compare it to the original matrix and document unknown areas separately. Automation can monitor deviations against predefined requirements."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Напишите одностраничный отчёт из четырёх разделов: подтверждённые факты, неизвестные сведения, изменение и критерии проверки. Приложите сверку исключения по UTC, запрос актуального списка групп и план проверки двух действий. Не выдавайте неполный инвентарь за доказательство отсутствия проблем.",
+            "en": "Write a one-page report with verified facts, unknowns, remediation, and verification criteria. Include UTC exception reconciliation, request for current group inventory, and two access checks. Do not present an incomplete inventory as proof of no issues."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "cloud-access-review-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "Только сервис billing-read читает invoices; временное исключение analyst до 12:00 UTC",
+              "en": "Only billing-read reads invoices; temporary analyst exception until 12:00 UTC"
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Снимок",
+              "en": "Snapshot"
+            },
+            "content": {
+              "ru": "13:10 UTC: billing-read read invoices; analyst read invoices; список других групп недоступен",
+              "en": "13:10 UTC: billing-read read invoices; analyst read invoices; other group inventory unavailable"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Каков факт об analyst?",
+              "en": "What is known about analyst?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Срок исключения истёк, назначение осталось",
+                  "en": "Exception expired, grant remains"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Исключение действует",
+                  "en": "Exception active"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Назначения нет",
+                  "en": "Grant absent"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Сравнение времени показывает просрочку.",
+              "en": "Timestamp comparison establishes expiration."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Как оценить другие группы?",
+              "en": "What about other groups?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Разрешений точно нет",
+                  "en": "Definitely no access"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Не проверено",
+                  "en": "Not verified"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить их вслепую",
+                  "en": "Delete blindly"
+                }
+              }
+            ],
+            "correct": "choice-1",
+            "explanation": {
+              "ru": "Недостающий инвентарь не позволяет сделать вывод.",
+              "en": "Missing inventory prevents a conclusion."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какие результаты повторной проверки нужны?",
+              "en": "What recheck evidence is needed?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Только письмо",
+                  "en": "Email only"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Смена имени",
+                  "en": "Name change"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Разрешённая служба работает, analyst не имеет просроченного права",
+                  "en": "Service works and analyst lacks expired grant"
+                }
+              }
+            ],
+            "correct": "choice-2",
+            "explanation": {
+              "ru": "Проверяются разрешение и нарушение отдельно.",
+              "en": "Verify legitimate access and removal independently."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Чем просроченное исключение отличается от отсутствующих данных?",
+          "en": "How does an expired exception differ from missing data?"
+        },
+        "choices": [
+          {
+            "ru": "Это подтверждённое несоответствие",
+            "en": "It is a verified deviation"
+          },
+          {
+            "ru": "Это одно и то же",
+            "en": "They are identical"
+          },
+          {
+            "ru": "Оба равны отсутствию риска",
+            "en": "Both prove no risk"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Отклонение наблюдалось, а другие назначения неизвестны.",
+          "en": "The deviation was observed, while other assignments are unknown."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "cloud-identity-project",
+    "title": {
+      "ru": "Матрица доступа облачного портала",
+      "en": "Cloud portal access matrix"
+    },
+    "summary": {
+      "ru": "Соберите проверяемую политику для учебной организации.",
+      "en": "Assemble a verifiable policy for a fictional organization."
+    },
+    "steps": [
+      {
+        "ru": "Разделите обязанности между владельцем и поставщиком.",
+        "en": "Separate customer and provider responsibilities."
+      },
+      {
+        "ru": "Определите роли и области.",
+        "en": "Define roles and scopes."
+      },
+      {
+        "ru": "Создайте реестр служб и план прекращения.",
+        "en": "Create service register and retirement plan."
+      },
+      {
+        "ru": "Составьте отчёт об исключении и повторной проверке.",
+        "en": "Prepare exception and recheck report."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Ресурсы и учебные назначения из четырёх уроков.",
+        "en": "Resources and fictional grants from the four lessons."
+      },
+      "deliverables": {
+        "ru": "Матрица ответственности, доступов, реестр идентичностей и отчёт.",
+        "en": "Responsibility matrix, access matrix, identity register and report."
+      },
+      "criteria": {
+        "ru": "Полномочия соответствуют функциям; границы и сроки определены; неизвестное отмечено; повторные проверки подтверждают штатные операции и запреты.",
+        "en": "Grants align to functions; scopes and expiries defined; unknowns marked; rechecks confirm intended operations and denials."
+      },
+      "lessons": [
+        "cloud-responsibility",
+        "cloud-rbac",
+        "cloud-managed-identities",
+        "cloud-access-review"
+      ]
+    }
+  }
+}

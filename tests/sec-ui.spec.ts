@@ -153,3 +153,28 @@ test('integrity lab calculates real local SHA-256 and detects changed bytes',asy
  await lab.getByRole('button',{name:'Вычислить SHA-256'}).click();await expect(lab.getByRole('status')).toContainText('Не совпадает');
  await expect(lab).toContainText('Проверено: 3 / 3');
 });
+test('SBOM activity detects incomplete entries and reconciles exact composition',async({page})=>{
+ await page.goto('/ru/courses/devsecops-supply-chain/supply-sbom');
+ const lab=page.locator('.supply-review');await expect(lab.getByRole('heading',{name:'Сверка состава сборки'})).toBeVisible();
+ await lab.getByRole('button',{name:'Сверить SBOM'}).click();await expect(lab.getByRole('status')).toContainText('0 / 4');
+ await lab.getByLabel('training-api версия',{exact:true}).fill('2.1.0');
+ await lab.getByLabel('training-ui источник',{exact:true}).selectOption('approved-cache');
+ for(const [name,version] of [['training-parser','3.0.1'],['training-render','4.2.0']]){
+  await lab.getByLabel(name+' включить',{exact:true}).check();await lab.getByLabel(name+' версия',{exact:true}).fill(version);await lab.getByLabel(name+' источник',{exact:true}).selectOption('approved-cache');
+ }
+ await lab.getByRole('button',{name:'Сверить SBOM'}).click();await expect(lab.getByRole('status')).toContainText('4 / 4');
+ await lab.getByLabel('training-render включить',{exact:true}).uncheck();await lab.getByRole('button',{name:'Сверить SBOM'}).click();await expect(lab.getByRole('status')).toContainText('3 / 4');
+ await page.setViewportSize({width:390,height:844});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('SBOM reviewed work persists across reloading and language changes',async({page})=>{
+ await page.goto('/ru/courses/devsecops-supply-chain/supply-sbom');
+ const lab=page.locator('.supply-review');await expect(lab).toBeVisible();
+ await lab.getByLabel('training-api версия',{exact:true}).fill('2.1.0');
+ await lab.getByRole('button',{name:'Сверить SBOM'}).click();
+ await expect(lab.getByRole('status')).toContainText('1 / 4');
+ await page.goto('/en/courses/devsecops-supply-chain/supply-sbom');
+ const after=page.locator('.supply-review');
+ await expect(after.getByLabel('training-api version',{exact:true})).toHaveValue('2.1.0');
+ await expect(after.getByRole('status')).toContainText('1 / 4');
+});
