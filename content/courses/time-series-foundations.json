@@ -61,7 +61,7 @@
   "lessons": [
     {
       "id": "time-series-foundations-sequence",
-      "minutes": 38,
+      "minutes": 55,
       "title": {
         "en": "Observations and time",
         "ru": "Наблюдения и время"
@@ -90,6 +90,42 @@
           "text": {
             "en": "A time series links measurements to an ordered time coordinate. Timestamps can be irregular or duplicate; verify sampling frequency, timezone and aggregation before modeling. A missing timestamp is not a zero measurement. A trend changes the long-term level, seasonality repeats at a predictable period, and noise is unexplained variability.\n\nObservations at 9:00,10:00,12:00 with values 4,5,7 miss 11:00; imputing zero would create a false drop. Resample only after deciding whether missing intervals mean unknown, no activity, or unavailable measurement. A daily temperature curve can exhibit long-term warming and a repeating within-day cycle; differencing or seasonal features address different components. Never randomly shuffle observations for temporal forecasting. Use a chronological baseline and evaluate a future window to measure how past patterns generalize.",
             "ru": "Временной ряд связывает измерения с упорядоченной координатой времени. Метки времени могут быть нерегулярными или повторяться; перед моделированием проверьте частоту, часовой пояс и агрегацию. Пропущенная метка не равна нулевому измерению. Тренд — долгосрочное изменение уровня, сезонность — повторение через предсказуемый период, шум — необъяснённая изменчивость.\n\nНаблюдения 9:00,10:00,12:00 со значениями 4,5,7 пропускают 11:00; ноль создаст ложный провал. Resampling после решения, значит пропуск неизвестное, отсутствие активности или недоступность. Температура имеет долгосрочное потепление и внутрисуточный цикл; разности и seasonal-признаки решают разные части. Не перемешивайте случайно ряд для прогноза. Используйте хронологический baseline и оценку на будущем окне."
+          }
+        },
+        {
+          "id": "time-series-foundations-sequence-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A time series is an ordered set of observations (timestamp,value). Sampling frequency defines when records are expected; missing timestamps differ from observed zero. Autocorrelation means nearby observations may be related, so independent random split assumptions break. Forecast origin is the time information stops, horizon is the number of future steps predicted.",
+            "ru": "Временной ряд — упорядоченные (timestamp,value). Частота задаёт ожидаемые моменты; отсутствующая дата не равна наблюдаемому нулю. Автокорреляция означает связь соседних наблюдений, случайное разбиение нарушает независимость. Forecast origin — граница доступных данных, horizon — число будущих шагов."
+          }
+        },
+        {
+          "id": "time-series-foundations-sequence-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Daily values on days1,2,4 are [10,12,15]; day3 is missing, so full calendar [1,2,3,4] gives [10,12,None,15]. From day2 forecast day4 has horizon2 days, not one observed row step. The last visible value at origin2 is12, which provides a naive forecast.",
+            "ru": "Дни1,2,4 дают [10,12,15]; день3 отсутствует, полный календарь [1,2,3,4]→[10,12,None,15]. С origin2 прогноз дня4 на 2 дня, не один индекс строки. Последнее наблюдение12 — наивный прогноз."
+          }
+        },
+        {
+          "id": "time-series-foundations-sequence-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Sort timestamps, reject ambiguous duplicates or define aggregation prior to modeling. Do not fill future gaps backward using later observations. State time units and calendar frequency.",
+            "ru": "Сортируйте timestamp, неоднозначные дубликаты отклоняйте или агрегируйте заранее. Не заполняйте прошлый пропуск будущим. Укажите единицы времени и календарную частоту."
           }
         },
         {
@@ -126,8 +162,8 @@
           "ru": "Практика: Наблюдения и время"
         },
         "description": {
-          "en": "Return missing integer timestamps between consecutive supplied timestamps; the input is sorted and unique.",
-          "ru": "Верните пропущенные целочисленные метки между соседними заданными; вход отсортирован и уникален."
+          "en": "Warm-up. Return missing integer timestamps between consecutive supplied timestamps; the input is sorted and unique. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните пропущенные целочисленные метки между соседними заданными; вход отсортирован и уникален. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def missing_times(t):\n    pass",
         "hint": {
@@ -176,11 +212,55 @@
           "en": "Missingness must be treated explicitly.",
           "ru": "Пропуски нужно обрабатывать явно."
         }
+      },
+      "transfer": {
+        "id": "time-series-foundations-sequence-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement align(records,start,end) for daily integer timestamps: sort, insert None for missing days, reject duplicate timestamps. Return values inclusive bounds.",
+          "ru": "Реализуйте align(records,start,end) для целых дней: сортировка, пропуски None, дубликаты отклоняйте. Верните значения включительно."
+        },
+        "starter": "def align(records,start,end):\n    pass",
+        "solution": "def align(records,start,end):\n    lookup={}\n    for day,value in records:\n        if day in lookup:raise ValueError(\"duplicate\")\n        lookup[day]=value\n    return [lookup.get(day) for day in range(start,end+1)]",
+        "hint": {
+          "en": "Build a timestamp mapping first.",
+          "ru": "Сначала отображение timestamp."
+        },
+        "explanation": {
+          "en": "Missing days occupy their actual calendar positions.",
+          "ru": "Пропущенные дни занимают реальные календарные позиции."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Missing timestamp",
+              "ru": "Пропуск"
+            },
+            "expression": "align([(4,15),(1,10),(2,12)],1,4)==[10,12,None,15]"
+          },
+          {
+            "label": {
+              "en": "Bounds",
+              "ru": "Границы"
+            },
+            "expression": "align([(0,5),(2,7)],1,3)==[None,7,None]"
+          },
+          {
+            "label": {
+              "en": "No records",
+              "ru": "Нет записей"
+            },
+            "expression": "align([],1,2)==[None,None]"
+          }
+        ]
       }
     },
     {
       "id": "time-series-foundations-lags",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Lags and moving features",
         "ru": "Лаги и скользящие признаки"
@@ -206,6 +286,54 @@
           }
         },
         {
+          "id": "time-series-foundations-lags-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Lag k is the observed value from k time steps before the prediction timestamp. Rolling statistics summarize a trailing window and should stop before the target value when predicting it. A supervised table maps past-window features to a future target, making standard regressors usable for time series. The horizon and available information determine feature timing.",
+            "ru": "Lag k — наблюдение за k шагов до момента прогноза. Скользящие статистики суммируют прошлое окно и при прогнозе цели должны завершаться до целевого значения. Supervised-таблица сопоставляет прошлые признаки будущей цели, допуская стандартную регрессию. Горизонт определяет доступность признаков."
+          }
+        },
+        {
+          "id": "time-series-foundations-lags-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Series [4,6,8,7,10], window2 and one-step target: [4,6]→8, [6,8]→7, [8,7]→10. Add rolling mean5,7,7.5 as feature. At horizon2, first window [4,6] →7 (skip one intermediate day), second [6,8]→10.",
+            "ru": "Ряд [4,6,8,7,10], окно2, цель на1: [4,6]→8, [6,8]→7, [8,7]→10. Rolling mean5,7,7.5 как признак. Horizon2: [4,6]→7 (промежуточный день пропускается), [6,8]→10."
+          }
+        },
+        {
+          "id": "time-series-foundations-lags-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Lag features are useful because adjacent observations may be autocorrelated, but they do not magically forecast a sudden isolated shock. A forecast for sales next week can use last week’s sales and a known holiday indicator, not realized next-week revenue. Keep feature generation in a single function that takes only observations available at the cutoff. Test by replacing future values with implausible numbers and verifying the already constructed past features stay unchanged.",
+            "ru": "Lag полезны из-за автокорреляции, но не гарантируют прогноз внезапного шока. Прогноз продаж на неделю вперёд может использовать прошлую неделю и известный праздник, не фактическую будущую выручку. Генерацию признаков держите в функции, получающей только наблюдения до cutoff. Проверьте, заменив будущее невозможными значениями: уже созданные прошлые признаки неизменны."
+          }
+        },
+        {
+          "id": "time-series-foundations-lags-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Never center rolling windows when forecasting (centering includes future). Skip or explicitly handle missing windows. Fit scaling on past only; preserve alignment of target timestamps.",
+            "ru": "Не используйте центрированные rolling окна при прогнозе (включают будущее). Пропуски обрабатывайте явно. Scaling по прошлому; выравнивайте timestamp цели."
+          }
+        },
+        {
           "id": "time-series-foundations-lags-worked-example",
           "type": "markdown",
           "text": {
@@ -227,8 +355,8 @@
           "ru": "Практика: Лаги и скользящие признаки"
         },
         "description": {
-          "en": "Create past-only windows of width k paired with the following observation. Assume k>0.",
-          "ru": "Создайте окна ширины k из прошлого с последующим целевым наблюдением. k>0."
+          "en": "Warm-up. Create past-only windows of width k paired with the following observation. Assume k>0. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Создайте окна ширины k из прошлого с последующим целевым наблюдением. k>0. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def windows(xs,k):\n    pass",
         "hint": {
@@ -281,11 +409,55 @@
           "en": "Each of the final 4 values has exactly three earlier values.",
           "ru": "У каждого из последних 4 значений есть три предшествующих."
         }
+      },
+      "transfer": {
+        "id": "time-series-foundations-lags-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement windows(values,lookback,horizon) returning (past features, target) pairs; include trailing mean as last feature and skip missing values in feature/target.",
+          "ru": "Реализуйте windows(values,lookback,horizon): пары прошлых признаков и цели; среднее последним признаком, пропускайте окна с None."
+        },
+        "starter": "def windows(values,lookback,horizon):\n    pass",
+        "solution": "def windows(values,lookback,horizon):\n    out=[]\n    for end in range(lookback,len(values)-horizon+1):\n        past=values[end-lookback:end];target=values[end+horizon-1]\n        if None in past or target is None:continue\n        out.append((past+[sum(past)/len(past)],target))\n    return out",
+        "hint": {
+          "en": "Use exclusive end of input window, then target at end+horizon−1.",
+          "ru": "Конец feature-окна исключён, цель end+horizon−1."
+        },
+        "explanation": {
+          "en": "Lag and forecast horizon preserve strict temporal order.",
+          "ru": "Lag и horizon сохраняют временной порядок."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "One step",
+              "ru": "Один шаг"
+            },
+            "expression": "windows([4,6,8,7,10],2,1)==[([4,6,5],8),([6,8,7],7),([8,7,7.5],10)]"
+          },
+          {
+            "label": {
+              "en": "Two steps",
+              "ru": "Два шага"
+            },
+            "expression": "windows([4,6,8,7,10],2,2)==[([4,6,5],7),([6,8,7],10)]"
+          },
+          {
+            "label": {
+              "en": "Missing",
+              "ru": "Пропуск"
+            },
+            "expression": "windows([1,None,3,4,5],2,1)==[([3,4,3.5],5)]"
+          }
+        ]
       }
     },
     {
       "id": "time-series-foundations-validation",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Chronological validation",
         "ru": "Хронологическая валидация"
@@ -311,6 +483,54 @@
           }
         },
         {
+          "id": "time-series-foundations-validation-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Chronological validation tests on later times to mimic true future forecasting. Expanding window keeps all history up to each fold cutoff; rolling window uses fixed history length. A gap may be needed between train and validation targets when label horizon overlaps. Forecast origin and training cutoff must be explicit.",
+            "ru": "Хронологическая валидация оценивает на будущих моментах. Expanding сохраняет всю историю до cutoff; rolling фиксирует её длину. Gap нужен при перекрытии целевого horizon. Origin и граница train явны."
+          }
+        },
+        {
+          "id": "time-series-foundations-validation-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Indices0..11, initial train0..5, horizon validation block2 and gap1: first validation [7,8], gap6. Expand train to0..7, gap8→next validation [9,10]. For rolling with length6, second train [2..7]. No row after train cutoff helps fitted statistics.",
+            "ru": "Индексы0..11, initial train0..5, val окно2, gap1: val [7,8], gap6. Expand train до0..7, gap8→val [9,10]. Rolling длиной6: второй train [2..7]. Строки после cutoff не влияют на fit."
+          }
+        },
+        {
+          "id": "time-series-foundations-validation-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "The purpose of a gap is to avoid overlap when a target aggregates a future period; for example a seven-day sum associated with origin date 10 uses targets through17, so training examples whose labels extend into validation dates are not admissible. Distinguish row origin timestamp and last timestamp referenced by label. Verify this by checking ranges for each split; chronological order of rows alone may not prevent label leakage.",
+            "ru": "Gap нужен, если цель агрегирует будущий период: сумма за 7 дней от origin10 использует факты до17, поэтому train-строки с метками, заходящими на validation, недопустимы. Различайте timestamp origin и последний timestamp цели. Проверяйте диапазоны каждого split; один хронологический порядок строк не предотвращает утечку меток."
+          }
+        },
+        {
+          "id": "time-series-foundations-validation-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Random CV over adjacent timestamps leaks information. Fit features/preprocessing each fold. Validation blocks should match forecast use; avoid unmeasured horizon claims.",
+            "ru": "Случайная CV соседних времён даёт утечку. Предобработка отдельно в фолде. Val-окна соответствуют применению, без заявлений о непроверенном горизонте."
+          }
+        },
+        {
           "id": "time-series-foundations-validation-worked-example",
           "type": "markdown",
           "text": {
@@ -332,8 +552,8 @@
           "ru": "Практика: Хронологическая валидация"
         },
         "description": {
-          "en": "Return expanding train/test index ranges for horizon h, starting at min_train and stepping by h.",
-          "ru": "Верните расширяющиеся диапазоны индексов train/test для горизонта h, начиная с min_train с шагом h."
+          "en": "Warm-up. Return expanding train/test index ranges for horizon h, starting at min_train and stepping by h. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните расширяющиеся диапазоны индексов train/test для горизонта h, начиная с min_train с шагом h. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def folds(n,min_train,h):\n    pass",
         "hint": {
@@ -386,11 +606,55 @@
           "en": "Indices 8 and 9 are the second unseen forecast target.",
           "ru": "Индексы 8 и 9 — ещё неизвестные цели второго прогноза."
         }
+      },
+      "transfer": {
+        "id": "time-series-foundations-validation-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement expanding splits for n observations, min_train, val_size, gap and step. Return train/val index lists, stop if full validation block unavailable.",
+          "ru": "Реализуйте expanding splits для n, min_train,val_size,gap,step. Верните train/val индексы, остановитесь если полный блок недоступен."
+        },
+        "starter": "def splits(n,min_train,val_size,gap,step):\n    pass",
+        "solution": "def splits(n,min_train,val_size,gap,step):\n    result=[]\n    for cut in range(min_train,n+1,step):\n        start=cut+gap;end=start+val_size\n        if end>n:break\n        result.append((list(range(cut)),list(range(start,end))))\n    return result",
+        "hint": {
+          "en": "cut is number of training rows, not last index.",
+          "ru": "cut — длина train, не последний индекс."
+        },
+        "explanation": {
+          "en": "Every validation lower index exceeds training maximum plus declared gap.",
+          "ru": "Начало val позже максимума train с заданным gap."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Known folds",
+              "ru": "Фолды"
+            },
+            "expression": "splits(12,6,2,1,2)==[(list(range(6)),[7,8]),(list(range(8)),[9,10])]"
+          },
+          {
+            "label": {
+              "en": "No incomplete block",
+              "ru": "Нет неполного"
+            },
+            "expression": "splits(6,5,2,0,1)==[]"
+          },
+          {
+            "label": {
+              "en": "Gap invariant",
+              "ru": "Инвариант gap"
+            },
+            "expression": "all(min(v)-max(t)==3 for t,v in splits(12,4,2,2,2))"
+          }
+        ]
       }
     },
     {
       "id": "time-series-foundations-baseline",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Naive and seasonal baselines",
         "ru": "Наивный и сезонный прогноз"
@@ -413,6 +677,54 @@
           "text": {
             "en": "The naive forecast repeats the last observed value. Seasonal naive repeats the observation from the corresponding previous season; for longer horizons repeat the last complete seasonal cycle. Strong baselines are essential: a complex model must beat a simple baseline on honest temporal validation.",
             "ru": "Наивный прогноз повторяет последнее наблюдение. Сезонный наивный повторяет наблюдение из соответствующей позиции предыдущего сезона; для длинного горизонта повторяет последний полный сезон. Сильный baseline важен: сложная модель должна превосходить простую на честной временной валидации."
+          }
+        },
+        {
+          "id": "time-series-foundations-baseline-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A naive forecast predicts the latest known target. Seasonal naive predicts the observed target at matching phase of a previous period. For one-step rolling evaluation true previous values become available after each prediction; for fixed-origin multistep, actual future values are unavailable and forecasts must be repeated recursively or use seasonal references still in past.",
+            "ru": "Наивный прогноз — последнее известное значение. Seasonal naive — фаза предыдущего периода. При rolling на шаг реальный факт становится доступен после прогноза; при fixed-origin multi-step будущий факт недоступен, прогнозы повторяются рекурсивно либо используют прошлые сезонные значения."
+          }
+        },
+        {
+          "id": "time-series-foundations-baseline-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Past [10,20,11,21], period2. At origin after21, seasonal forecast for 3 steps [11,21,11] by repeating last two. Persistence [21,21,21]. If actual [12,22,13], MAE seasonal=(1+1+2)/3=4/3 vs persistence=(9+1+8)/3=6.",
+            "ru": "Прошлое [10,20,11,21], period2. Origin после21, сезонный прогноз 3 шагов [11,21,11], persistence [21,21,21]. Факт [12,22,13]: MAE сезонного4/3 против persistence6."
+          }
+        },
+        {
+          "id": "time-series-foundations-baseline-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Before using a sophisticated model, establish which naive forecast directly represents the task. For hourly data with daily repetition use period24; if weekends differ, period168 may help. Choose between them using only training validation windows, preserving the actual forecast origin and known future calendar. Report error at each horizon and whether the model truly beats both appropriate simple rules.",
+            "ru": "Перед сложной моделью определите наивный прогноз, соответствующий задаче. Для почасовых данных с суточным повтором period24; различия выходных могут требовать168. Выберите по train-val окнам с сохранением origin и известного календаря. Сообщайте ошибку каждого горизонта и превосходит ли модель обе уместные простые модели."
+          }
+        },
+        {
+          "id": "time-series-foundations-baseline-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Never update a fixed-origin forecast using actual values from within its forecast horizon. Compare same horizon/date and split. Verify sufficient seasonal history.",
+            "ru": "Не обновляйте fixed-origin фактом внутри горизонта. Сравнивайте одинаковые горизонты/даты и split. Убедитесь в наличии сезонной истории."
           }
         },
         {
@@ -449,8 +761,8 @@
           "ru": "Практика: Наивный и сезонный прогноз"
         },
         "description": {
-          "en": "Forecast h periods by repeating the last m observations in order, with 1<=m<=len(xs).",
-          "ru": "Спрогнозируйте h периодов, повторяя последние m наблюдений по порядку, 1<=m<=len(xs)."
+          "en": "Warm-up. Forecast h periods by repeating the last m observations in order, with 1<=m<=len(xs). First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Спрогнозируйте h периодов, повторяя последние m наблюдений по порядку, 1<=m<=len(xs). Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def seasonal_naive(xs,m,h):\n    pass",
         "hint": {
@@ -503,11 +815,55 @@
           "en": "Repeat the last full period [7,8] in chronological order.",
           "ru": "Повторяем последний полный период [7,8] по порядку."
         }
+      },
+      "transfer": {
+        "id": "time-series-foundations-baseline-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement fixed-origin persistence and seasonal forecasts; for seasonal repeat the last season. Calculate MAE against separate targets.",
+          "ru": "Реализуйте fixed-origin persistence и seasonal; повторяйте последний сезон. MAE по отдельным target."
+        },
+        "starter": "def forecast(history,horizon,period=None):\n    pass\ndef mae(y,p):\n    pass",
+        "solution": "def forecast(history,horizon,period=None):\n    season=history[-period:] if period else history[-1:]\n    if period and len(history)<period:raise ValueError(\"season\")\n    return [season[i%len(season)] for i in range(horizon)]\ndef mae(y,p):\n    return sum(abs(a-b) for a,b in zip(y,p))/len(y)",
+        "hint": {
+          "en": "Generate all future values without receiving future labels.",
+          "ru": "Сформируйте будущее без доступа к меткам."
+        },
+        "explanation": {
+          "en": "Seasonal repetition uses existing phase, persistence last value.",
+          "ru": "Seasonal использует уже известную фазу, persistence последнее значение."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Persistence",
+              "ru": "Persistence"
+            },
+            "expression": "forecast([10,20,11,21],3)==[21,21,21]"
+          },
+          {
+            "label": {
+              "en": "Seasonal",
+              "ru": "Seasonal"
+            },
+            "expression": "forecast([10,20,11,21],3,2)==[11,21,11]"
+          },
+          {
+            "label": {
+              "en": "Baseline comparison",
+              "ru": "Сравнение"
+            },
+            "expression": "mae([12,22,13],forecast([10,20,11,21],3,2))<mae([12,22,13],forecast([10,20,11,21],3))"
+          }
+        ]
       }
     },
     {
       "id": "time-series-foundations-metrics",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Forecast metrics",
         "ru": "Метрики прогноза"
@@ -533,6 +889,54 @@
           }
         },
         {
+          "id": "time-series-foundations-metrics-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Forecast error metrics act on aligned predictions and targets from the same origin/horizon. MAE is mean absolute error; RMSE penalizes larger misses; MAPE divides errors by actual values and becomes undefined for zeros and unstable near zero. MASE scales MAE by naive training error, typically seasonal or persistence.",
+            "ru": "Метрики прогноза действуют по выровненным прогнозам и целям одного origin/horizon. MAE средний модуль; RMSE сильнее штрафует крупные промахи; MAPE делит на факт и не определена при нуле, нестабильна около нуля. MASE нормирует MAE на наивную train-ошибку, сезонную или persistence."
+          }
+        },
+        {
+          "id": "time-series-foundations-metrics-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Actual [10,20], forecast [8,24]; errors2,−4. MAE3, RMSE√10≈3.162, MAPE=(20%+20%)/2=20%. Train [4,6,8] one-step naive MAE=(2+2)/2=2, scale3/2→MASE1.5. Model worse than training-naive scale, not necessarily exact future-naive comparison.",
+            "ru": "Факт [10,20], прогноз [8,24]; остатки2,−4. MAE3, RMSE√10≈3.162, MAPE20%. Train [4,6,8] one-step naive MAE2, scale3/2→MASE1.5. Модель хуже train-наивного масштаба, это не точное сравнение с future-naive."
+          }
+        },
+        {
+          "id": "time-series-foundations-metrics-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Imagine two branches with demand ten and ten thousand units: a ten-unit MAE means very different business impact. MAPE compares percentage errors but breaks at zero demand; weighted costs or aggregate quantities can be preferable. Report scale-aware metrics and per-series counts. For a fixed-origin seven-day forecast, calculate a metric for each horizon over multiple origins, rather than collapse all values into a single number that hides poor long-range performance.",
+            "ru": "Две точки со спросом десять и десять тысяч: MAE десять единиц имеет очень разный смысл. MAPE сравнивает проценты, но ломается при нуле; возможны взвешенные затраты/агрегаты. Сообщайте масштабируемые метрики и объёмы рядов. При фиксированном прогнозе на 7 дней считайте метрику каждого горизонта по нескольким origins, не сворачивайте всё в число, скрывающее дальние ошибки."
+          }
+        },
+        {
+          "id": "time-series-foundations-metrics-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "State zero MAPE policy and scale fallback when naive training errors zero. For multistep report by horizon. Do not pool series of different scale without appropriate normalization or aggregation definition.",
+            "ru": "Укажите политику MAPE нулей и fallback нулевой наивной ошибки. Для multi-step метрики по horizon. Не смешивайте ряды разных масштабов без нормировки/правила агрегации."
+          }
+        },
+        {
           "id": "time-series-foundations-metrics-example",
           "type": "code",
           "language": "python",
@@ -546,8 +950,8 @@
           "ru": "Практика: Метрики прогноза"
         },
         "description": {
-          "en": "Return mean absolute error for equal nonempty inputs.",
-          "ru": "Верните MAE для двух равных непустых списков."
+          "en": "Warm-up. Return mean absolute error for equal nonempty inputs. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните MAE для двух равных непустых списков. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def mae(y,p):\n    pass",
         "hint": {
@@ -596,6 +1000,50 @@
           "en": "The square amplifies large errors in RMSE.",
           "ru": "Квадрат усиливает большие ошибки в RMSE."
         }
+      },
+      "transfer": {
+        "id": "time-series-foundations-metrics-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Compute MAE, RMSE, MAPE (None if any zero actual) and MASE using one-step train naive scale (None if zero).",
+          "ru": "Найдите MAE, RMSE, MAPE (None при любом нулевом факте) и MASE по one-step train naive (None при нулевой)."
+        },
+        "starter": "def metrics(train,y,p):\n    pass",
+        "solution": "import math\ndef metrics(train,y,p):\n    e=[abs(a-b) for a,b in zip(y,p)]\n    mae=sum(e)/len(e);rmse=math.sqrt(sum(v*v for v in e)/len(e))\n    mape=None if 0 in y else sum(v/abs(a) for v,a in zip(e,y))/len(y)*100\n    scale=sum(abs(b-a) for a,b in zip(train,train[1:]))/(len(train)-1)\n    return mae,rmse,mape,mae/scale if scale else None",
+        "hint": {
+          "en": "Do not replace a zero denominator with arbitrary epsilon.",
+          "ru": "Не заменяйте нулевой знаменатель произвольным epsilon."
+        },
+        "explanation": {
+          "en": "Undefined metrics are explicit, preserving comparability.",
+          "ru": "Неопределённость явная, сопоставимость сохраняется."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Known error",
+              "ru": "Известная ошибка"
+            },
+            "expression": "abs(metrics([4,6,8],[10,20],[8,24])[0]-3)<1e-9 and abs(metrics([4,6,8],[10,20],[8,24])[3]-1.5)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Zero MAPE",
+              "ru": "Ноль MAPE"
+            },
+            "expression": "metrics([1,2],[0,1],[1,1])[2] is None"
+          },
+          {
+            "label": {
+              "en": "Constant train",
+              "ru": "Постоянный train"
+            },
+            "expression": "metrics([2,2],[1],[2])[3] is None"
+          }
+        ]
       }
     }
   ],

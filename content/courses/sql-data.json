@@ -81,7 +81,7 @@
   "lessons": [
     {
       "id": "sql-data-schema",
-      "minutes": 48,
+      "minutes": 75,
       "title": {
         "en": "Relational schema and keys",
         "ru": "Реляционная схема и ключи"
@@ -93,37 +93,55 @@
       "prerequisites": [],
       "blocks": [
         {
-          "id": "sql-data-schema-theory",
+          "id": "sql-data-schema-section-1",
           "type": "theory",
           "heading": {
-            "en": "Relational schema and keys",
-            "ru": "Реляционная схема и ключи"
+            "en": "1. What a relational database is",
+            "ru": "1. Что такое реляционная база"
           },
           "text": {
-            "en": "A relational database stores typed columns in tables. A primary key identifies a row and a foreign key references another table. Normalize repeated entities into separate tables, then join them when needed. An order may reference one customer; a customer may have many orders. Constraints protect consistency at write time.\n\nCustomer table has ID 10 once; orders contain rows (order_id=1,customer_id=10) and (2,10). The primary key prevents duplicate customer records; foreign key constrains references to known customers. Repeating customer contact details in every order would create inconsistent updates and unnecessary copying, so a normalized schema separates entities. Constraints are checked on write, while query joins reconstruct relevant attributes at read time. Determine whether relations are one-to-one, one-to-many or many-to-many and model keys accordingly; check foreign-key enforcement for your database rather than assuming it.",
-            "ru": "Реляционная база хранит типизированные столбцы таблиц. Первичный ключ идентифицирует строку, внешний ключ ссылается на другую таблицу. Повторяющиеся сущности разделяйте на таблицы и соединяйте при запросе. Заказ относится к одному клиенту, клиент может иметь много заказов. Ограничения обеспечивают согласованность при записи.\n\nТаблица клиентов содержит ID 10 один раз; orders имеет (order_id=1,customer_id=10) и (2,10). Primary key исключает дубликат клиента, foreign key ссылается на известного. Повтор контакта в каждом заказе создаёт несогласованные изменения и копии, нормализация разделяет сущности. Ограничения действуют при записи, JOIN восстанавливает нужные поля при чтении. Определите one-to-one/one-to-many/many-to-many и ключи; убедитесь, что DB включает foreign key, не предполагайте."
+            "en": "A database stores structured records; a table is a relation in which each row represents a record and each named column a field. A schema describes the columns, their types and rules. SQL is a language for describing the data or the result you want, rather than a loop that manually checks every row. SQLite is a compact relational database that can run locally or in memory in this platform. Each practice starts with a fresh independent database.",
+            "ru": "База данных хранит структурированные записи; таблица — отношение, где строка представляет запись, а именованный столбец поле. Схема описывает столбцы, типы и правила. SQL — язык описания желаемых данных и результата, а не цикл ручной проверки строк. SQLite — компактная реляционная база, работающая локально или в памяти этой платформы. Каждый практикум начинается с новой независимой базы."
           }
         },
         {
-          "id": "sql-data-schema-example",
-          "type": "code",
-          "language": "python",
-          "code": "customers={1:'Ada',2:'Lin'}; orders=[{'id':8,'customer_id':1}]\nprint(customers[orders[0]['customer_id']])"
-        },
-        {
-          "id": "sql-data-schema-walkthrough",
-          "type": "markdown",
+          "id": "sql-data-schema-section-2",
+          "type": "theory",
+          "heading": {
+            "en": "2. Types and data constraints",
+            "ru": "2. Типы и ограничения данных"
+          },
           "text": {
-            "en": "### A first relational map\nWrite customers as rows (1,Ada),(2,Lin), and orders as (8,1,total). customer_id=1 is a reference to Ada, not the order ID. In the local database first create the customer table, then orders with the foreign key, then insert a valid customer and its order. Try the validity function with an order referring to ID 3. Do not mix names with keys: names can repeat, identifiers should distinguish rows. This schema pattern appears in event, product and experiment databases.",
-            "ru": "### Первая реляционная схема\nЗапишите customers как строки (1,Ada),(2,Lin), orders как (8,1,total). customer_id=1 ссылается на Ada, а не является ID заказа. Локально сначала создайте таблицу клиентов, затем заказов с внешним ключом, затем добавьте клиента и его заказ. Проверьте функцию valid_refs с заказом к ID 3. Не смешивайте имена и ключи: имена могут повторяться, идентификаторы различают строки. Такая схема встречается в базах событий, товаров и экспериментов."
+            "en": "CREATE TABLE declares a table name and named columns with types, for example INTEGER for IDs, TEXT for labels, REAL for fractional values. SQLite uses type affinity, so a declaration guides representation without enforcing every type as strictly as some other databases. PRIMARY KEY uniquely identifies rows. NOT NULL forbids missing values. A foreign key REFERENCES another table’s key, requiring an existing referenced record when enabled. Separate recurring entities such as customers and orders rather than duplicating customer names in every order.",
+            "ru": "CREATE TABLE объявляет имя таблицы и именованные столбцы с типами, например INTEGER для ID, TEXT для названий, REAL для дробных чисел. SQLite использует affinity типов, поэтому объявление направляет представление, но не проверяет все типы настолько строго, как некоторые другие базы. PRIMARY KEY уникально определяет строки. NOT NULL запрещает пропуск. Внешний ключ REFERENCES ссылается на ключ другой таблицы, требуя существующую запись при включённых проверках. Разделяйте повторяющиеся сущности, например клиентов и заказы, вместо дублирования имён в заказах."
           }
         },
         {
-          "id": "sql-data-schema-lab",
+          "id": "sql-data-schema-section-3",
+          "type": "theory",
+          "heading": {
+            "en": "3. Insert and inspect rows",
+            "ru": "3. Добавляйте и проверяйте строки"
+          },
+          "text": {
+            "en": "INSERT INTO table (columns) VALUES (values) adds a record. Use explicit column names to avoid relying on physical order. String literals use single quotes and numeric values can be unquoted. SELECT id,name FROM customers ORDER BY id reads specified columns and sets deterministic ordering. In this first lesson SELECT is used only to inspect the rows you created; the next lesson explains filtering in detail. Each statement ends with a semicolon. If a real database rejects an insert because of a constraint, fix the input, not the constraint.",
+            "ru": "INSERT INTO table (columns) VALUES (values) добавляет запись. Явно пишите столбцы, чтобы не полагаться на физический порядок. Строковые литералы в одинарных кавычках, числа можно без кавычек. SELECT id,name FROM customers ORDER BY id читает указанные столбцы и задаёт детерминированный порядок. В первом уроке SELECT нужен лишь для проверки созданных строк; следующий подробно объяснит фильтрацию. Инструкция заканчивается точкой с запятой. Если реальная база отклоняет вставку из-за ограничения, исправьте ввод, а не ограничение."
+          }
+        },
+        {
+          "id": "sql-data-schema-sql-example",
           "type": "markdown",
           "text": {
-            "en": "Run in a local SQLite training database. Enable foreign keys for the connection.\n\n```sql\nPRAGMA foreign_keys=ON;\nCREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), total INTEGER NOT NULL);\n```",
-            "ru": "Выполните в локальной учебной базе SQLite. Включите внешние ключи для соединения.\n\n```sql\nPRAGMA foreign_keys=ON;\nCREATE TABLE customers(id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nCREATE TABLE orders(id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), total INTEGER NOT NULL);\n```"
+            "en": "### Working SQL example\n\n~~~sql\nCREATE TABLE products(id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nINSERT INTO products(id,name) VALUES (1,'Pen'),(2,'Book');\nSELECT id,name FROM products ORDER BY id;\n~~~\n\nExpected result:\n\n~~~text\nid | name\n1 | Pen\n2 | Book\n~~~\n\nThe first statement creates an empty table with a unique ID and a required name. INSERT adds two rows, associating each value with its named column. SELECT displays the two rows. Try reasoning what would happen if a third row repeated ID 1; the key constraint would reject it.",
+            "ru": "### Рабочий пример SQL\n\n~~~sql\nCREATE TABLE products(id INTEGER PRIMARY KEY, name TEXT NOT NULL);\nINSERT INTO products(id,name) VALUES (1,'Pen'),(2,'Book');\nSELECT id,name FROM products ORDER BY id;\n~~~\n\nОжидаемый результат:\n\n~~~text\nid | name\n1 | Pen\n2 | Book\n~~~\n\nПервая инструкция создаёт пустую таблицу с уникальным ID и обязательным именем. INSERT добавляет две строки, связывая каждое значение с именованным столбцом. SELECT отображает их. Подумайте, что будет при третьей строке с ID 1: ограничение ключа её отклонит."
+          }
+        },
+        {
+          "id": "sql-data-schema-study-plan",
+          "type": "markdown",
+          "text": {
+            "en": "**75 minutes:** 30 minutes theory and example tracing, 15 minutes reproducing the demonstration, 15 minutes solving the main SQLite task, 15 minutes independent transfer. Create a table linked to the supplied customers, insert two valid rows and inspect checks. Then construct a second schema for measurements, using keys and correct references. Do not write Python for these tasks. The external video is optional, not counted.",
+            "ru": "**75 минут:** 30 мин теории и разбора примера, 15 мин воспроизведения демонстрации, 15 мин основного задания SQLite, 15 мин самостоятельного переноса. Создайте таблицу со ссылкой на заданных клиентов, вставьте две валидные строки, изучите проверки. Затем создайте другую схему измерений с ключами и ссылками. Не пишите Python для этих задач. Внешнее видео дополнительно и не учитывается."
           }
         },
         {
@@ -173,6 +191,13 @@
               "ru": "Случай 2"
             },
             "expression": "valid_refs([1],[{\"customer_id\":3}]) is False"
+          },
+          {
+            "label": {
+              "en": "Additional independent case",
+              "ru": "Дополнительный независимый случай"
+            },
+            "expression": "valid_refs([],[]) is True"
           }
         ]
       },
@@ -196,11 +221,216 @@
           "en": "A primary key has uniqueness and identifies the row.",
           "ru": "Первичный ключ уникален и определяет строку."
         }
-      }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-schema-orders",
+          "title": {
+            "en": "Create an orders table",
+            "ru": "Создайте таблицу заказов"
+          },
+          "description": {
+            "en": "Customers 1, 2, 3 already exist. Create orders with exactly these columns in order: id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), total REAL NOT NULL. Insert (10,1,25.5) and (11,2,8.0). Then SELECT id,customer_id,total ordered by id to inspect. Checks independently verify structure, foreign key and data.",
+            "ru": "Клиенты 1,2,3 уже существуют. Создайте orders со столбцами в таком порядке: id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), total REAL NOT NULL. Вставьте (10,1,25.5) и (11,2,8.0). Затем SELECT id,customer_id,total по id для проверки. Проверки отдельно проверяют схему, внешний ключ и данные."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');",
+          "starter": "-- Create orders, insert two rows, and inspect them.\n",
+          "hint": {
+            "en": "Use CREATE TABLE orders (...) followed by INSERT INTO orders (...) VALUES (...),(...).",
+            "ru": "Используйте CREATE TABLE orders (...) и INSERT INTO orders (...) VALUES (...),(...)."
+          },
+          "explanation": {
+            "en": "Primary ID identifies each order; the foreign key connects a valid customer; total is required.",
+            "ru": "Первичный ID различает заказы; внешний ключ связывает валидного клиента; total обязателен."
+          },
+          "solution": "CREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders(id,customer_id,total) VALUES (10,1,25.5),(11,2,8.0);\nSELECT id,customer_id,total FROM orders ORDER BY id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Inserted rows",
+                "ru": "Вставленные строки"
+              },
+              "columns": [
+                "id",
+                "customer_id",
+                "total"
+              ],
+              "rows": [
+                [
+                  10,
+                  1,
+                  25.5
+                ],
+                [
+                  11,
+                  2,
+                  8.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Schema types and key",
+                "ru": "Типы и ключ"
+              },
+              "columns": [
+                "name",
+                "type",
+                "notnull",
+                "pk"
+              ],
+              "rows": [
+                [
+                  "id",
+                  "INTEGER",
+                  0,
+                  1
+                ],
+                [
+                  "customer_id",
+                  "INTEGER",
+                  1,
+                  0
+                ],
+                [
+                  "total",
+                  "REAL",
+                  1,
+                  0
+                ]
+              ],
+              "query": "SELECT name,type,\"notnull\",pk FROM pragma_table_info('orders') ORDER BY cid"
+            },
+            {
+              "label": {
+                "en": "Foreign key",
+                "ru": "Внешний ключ"
+              },
+              "columns": [
+                "from",
+                "table",
+                "to"
+              ],
+              "rows": [
+                [
+                  "customer_id",
+                  "customers",
+                  "id"
+                ]
+              ],
+              "query": "SELECT \"from\",\"table\",\"to\" FROM pragma_foreign_key_list('orders')"
+            }
+          ]
+        },
+        {
+          "id": "sql-schema-readings",
+          "title": {
+            "en": "Design a measurement table",
+            "ru": "Спроектируйте таблицу измерений"
+          },
+          "description": {
+            "en": "A devices table exists with IDs 1 and 2. Create readings containing reading_id INTEGER PRIMARY KEY, device_id INTEGER NOT NULL REFERENCES devices(id), value REAL NOT NULL. Insert readings (101,1,2.5),(102,1,4.0),(103,2,0.0). Select all defined columns ordered by reading_id.",
+            "ru": "Таблица devices содержит ID 1 и 2. Создайте readings: reading_id INTEGER PRIMARY KEY, device_id INTEGER NOT NULL REFERENCES devices(id), value REAL NOT NULL. Вставьте (101,1,2.5),(102,1,4.0),(103,2,0.0). Выберите все заданные столбцы по reading_id."
+          },
+          "setup": "CREATE TABLE devices(id INTEGER PRIMARY KEY,name TEXT NOT NULL); INSERT INTO devices VALUES (1,'A'),(2,'B');",
+          "starter": "-- New readings table and rows\n",
+          "hint": {
+            "en": "One device may have many readings, but each reading needs a unique ID.",
+            "ru": "У устройства может быть много показаний, но каждое показание имеет уникальный ID."
+          },
+          "explanation": {
+            "en": "The foreign key allows repeated device IDs while the primary key distinguishes readings. A measured zero remains a valid reading.",
+            "ru": "Внешний ключ допускает повтор device_id, первичный ключ различает показания. Измеренный ноль остаётся валидным."
+          },
+          "solution": "CREATE TABLE readings(reading_id INTEGER PRIMARY KEY,device_id INTEGER NOT NULL REFERENCES devices(id),value REAL NOT NULL); INSERT INTO readings VALUES (101,1,2.5),(102,1,4.0),(103,2,0.0); SELECT reading_id,device_id,value FROM readings ORDER BY reading_id;",
+          "checks": [
+            {
+              "label": {
+                "en": "All measurements",
+                "ru": "Все измерения"
+              },
+              "columns": [
+                "reading_id",
+                "device_id",
+                "value"
+              ],
+              "rows": [
+                [
+                  101,
+                  1,
+                  2.5
+                ],
+                [
+                  102,
+                  1,
+                  4.0
+                ],
+                [
+                  103,
+                  2,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Column constraints",
+                "ru": "Ограничения столбцов"
+              },
+              "columns": [
+                "name",
+                "type",
+                "notnull",
+                "pk"
+              ],
+              "rows": [
+                [
+                  "reading_id",
+                  "INTEGER",
+                  0,
+                  1
+                ],
+                [
+                  "device_id",
+                  "INTEGER",
+                  1,
+                  0
+                ],
+                [
+                  "value",
+                  "REAL",
+                  1,
+                  0
+                ]
+              ],
+              "query": "SELECT name,type,\"notnull\",pk FROM pragma_table_info('readings') ORDER BY cid"
+            },
+            {
+              "label": {
+                "en": "Reference devices",
+                "ru": "Ссылка на устройства"
+              },
+              "columns": [
+                "from",
+                "table",
+                "to"
+              ],
+              "rows": [
+                [
+                  "device_id",
+                  "devices",
+                  "id"
+                ]
+              ],
+              "query": "SELECT \"from\",\"table\",\"to\" FROM pragma_foreign_key_list('readings')"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "sql-data-select",
-      "minutes": 48,
+      "minutes": 75,
       "title": {
         "en": "Selection and filtering",
         "ru": "Выборка и фильтрация"
@@ -214,37 +444,55 @@
       ],
       "blocks": [
         {
-          "id": "sql-data-select-theory",
+          "id": "sql-data-select-section-1",
           "type": "theory",
           "heading": {
-            "en": "Selection and filtering",
-            "ru": "Выборка и фильтрация"
+            "en": "1. Read a query by stages",
+            "ru": "1. Читайте запрос по этапам"
           },
           "text": {
-            "en": "SELECT specifies output expressions, FROM the input relation and WHERE row predicates. SQL null represents unknown or absent information; use IS NULL rather than equality to NULL. ORDER BY makes result ordering explicit; LIMIT chooses only the requested number after sorting.\n\nFor prices [5,10,NULL], WHERE price>=10 selects only 10: the NULL comparison is unknown, not true or false. SELECT chooses fields or expressions from selected rows; it is not guaranteed to preserve insertion order. ORDER BY price DESC with a stable tie-breaking key gives reproducible top-k, unlike LIMIT alone. Filtering rows before aggregation changes totals; holding the filter constant matters when constructing comparable ML samples. When passing external input to queries use typed parameter binding rather than concatenating text; test NULL, duplicates and boundary equality.",
-            "ru": "SELECT задаёт выходные выражения, FROM — входную таблицу, WHERE — условия для строк. SQL NULL обозначает неизвестное или отсутствующее значение; используйте IS NULL вместо равенства NULL. ORDER BY явным образом задаёт порядок; LIMIT ограничивает число результатов после сортировки.\n\nЦены [5,10,NULL], WHERE price>=10 выбирает 10: сравнение NULL неизвестно, не true/false. SELECT определяет поля/выражения выбранных строк, порядок вставки не гарантирован. ORDER BY price DESC плюс устойчивый tie-key даёт воспроизводимый top-k, LIMIT один — нет. Фильтр до агрегации меняет суммы, фиксируйте условие для сопоставимых ML-выборок. Внешние входы передавайте parameter binding, не конкатенацией; проверьте NULL, дубликаты и равенство порогу."
+            "en": "SELECT names the output expressions, FROM chooses the source table, WHERE tests each source row. Selected rows can contain only a subset of columns. Give computed columns an explicit alias using AS. SQL keywords are normally case-insensitive; text values retain their content. Conceptually WHERE filters before output sorting. ORDER BY defines the result order only when explicitly written; do not rely on insertion order.",
+            "ru": "SELECT задаёт выходные выражения, FROM выбирает исходную таблицу, WHERE проверяет каждую исходную строку. В результат можно включить часть столбцов. Вычисленным столбцам присваивайте имя через AS. Ключевые слова SQL обычно не зависят от регистра; текстовые значения сохраняют содержимое. Концептуально WHERE фильтрует до сортировки вывода. ORDER BY задаёт порядок только явно; не рассчитывайте на порядок вставки."
           }
         },
         {
-          "id": "sql-data-select-example",
-          "type": "code",
-          "language": "python",
-          "code": "rows=[{'id':1,'v':5},{'id':2,'v':12}]\nprint([r['id'] for r in rows if r['v']>=10])"
-        },
-        {
-          "id": "sql-data-select-walkthrough",
-          "type": "markdown",
+          "id": "sql-data-select-section-2",
+          "type": "theory",
+          "heading": {
+            "en": "2. Predicates, NULL and logical combinations",
+            "ru": "2. Предикаты, NULL и логические сочетания"
+          },
           "text": {
-            "en": "### Read query order conceptually\nFROM chooses orders, WHERE keeps totals >=10, SELECT outputs ID and total, ORDER BY puts larger totals first and smaller ID first on ties, LIMIT retains five. In the Python exercise, discard None before comparing because None is not a numeric value. Write the tuple (-v,id) to copy descending/ascending sorting. Test equal totals with distinct IDs. ML features often come from explicit queries like this; reproducible order matters for deterministic exports.",
-            "ru": "### Мысленно читайте порядок запроса\nFROM выбирает orders, WHERE оставляет суммы >=10, SELECT выводит ID и сумму, ORDER BY ставит большие суммы выше и меньший ID первым при равенстве, LIMIT оставляет пять. В Python исключите None до сравнения: это не число. Кортеж (-v,id) повторяет сортировку по убыванию/возрастанию. Проверьте равные суммы с разными ID. ML-признаки часто получаются явными запросами; воспроизводимый порядок важен при выгрузке."
+            "en": "A predicate tests a row: total >= 20 is true for values of at least 20. Combine predicates with AND (both), OR (either), and parentheses to clarify grouping. SQL NULL means missing or unknown; comparisons involving NULL are unknown rather than ordinary true or false. WHERE retains only true predicates. Test NULL using IS NULL or IS NOT NULL, not = NULL. A measured zero is different from missing.",
+            "ru": "Предикат проверяет строку: total >= 20 истинен для значений от 20 включительно. Сочетайте условия через AND (оба), OR (любое) и скобки для ясной группировки. SQL NULL означает пропуск или неизвестность; сравнение с NULL даёт неизвестность, а не обычные истину/ложь. WHERE сохраняет только истинные условия. Проверяйте NULL через IS NULL или IS NOT NULL, не = NULL. Измеренный ноль отличается от пропуска."
           }
         },
         {
-          "id": "sql-data-select-lab",
+          "id": "sql-data-select-section-3",
+          "type": "theory",
+          "heading": {
+            "en": "3. Sort and limit deterministically",
+            "ru": "3. Сортируйте и ограничивайте детерминированно"
+          },
+          "text": {
+            "en": "ORDER BY total DESC sorts largest first, ASC smallest first. If several rows have equal totals, add a unique tie-breaker such as id ASC to get stable expected results. LIMIT 2 retains two rows from the ordered result. For data exports, order and aliases matter because later programs expect a consistent schema. Test values exactly at threshold, missing values and ties.",
+            "ru": "ORDER BY total DESC сортирует от больших к меньшим, ASC наоборот. При равных суммах добавьте уникальную границу равенств вроде id ASC для стабильного результата. LIMIT 2 сохраняет две строки уже упорядоченного результата. Для выгрузок данных важны порядок и псевдонимы: следующие программы ожидают стабильную схему. Проверяйте значения ровно на пороге, пропуски и равенства."
+          }
+        },
+        {
+          "id": "sql-data-select-sql-example",
           "type": "markdown",
           "text": {
-            "en": "Local SQLite: query an existing training orders table.\n\n```sql\nSELECT id, total FROM orders WHERE total >= 10 ORDER BY total DESC, id ASC LIMIT 5;\n```",
-            "ru": "Локальный SQLite: запросите учебную таблицу orders.\n\n```sql\nSELECT id, total FROM orders WHERE total >= 10 ORDER BY total DESC, id ASC LIMIT 5;\n```"
+            "en": "### Working SQL example\n\n~~~sql\nCREATE TABLE scores(id INTEGER PRIMARY KEY, value INTEGER);\nINSERT INTO scores VALUES(1,8),(2,12),(3,NULL),(4,12);\nSELECT id,value FROM scores WHERE value>=8 ORDER BY value DESC,id ASC LIMIT 2;\n~~~\n\nExpected result:\n\n~~~text\nid | value\n2 | 12\n4 | 12\n~~~\n\nWHERE retains ids 1,2,4 and skips NULL. DESC puts both values 12 first; id resolves their tie. LIMIT returns ids 2 and 4.",
+            "ru": "### Рабочий пример SQL\n\n~~~sql\nCREATE TABLE scores(id INTEGER PRIMARY KEY, value INTEGER);\nINSERT INTO scores VALUES(1,8),(2,12),(3,NULL),(4,12);\nSELECT id,value FROM scores WHERE value>=8 ORDER BY value DESC,id ASC LIMIT 2;\n~~~\n\nОжидаемый результат:\n\n~~~text\nid | value\n2 | 12\n4 | 12\n~~~\n\nWHERE оставляет 1,2,4 и пропускает NULL. DESC ставит оба 12 первыми; id разрешает равенство. LIMIT возвращает 2 и 4."
+          }
+        },
+        {
+          "id": "sql-data-select-study-plan",
+          "type": "markdown",
+          "text": {
+            "en": "**75 minutes:** 30 minutes theory and example tracing, 15 minutes reproducing the demonstration, 15 minutes solving the main SQLite task, 15 minutes independent transfer. First query without a filter, then add WHERE, ordering, final LIMIT. Transfer uses a different predicate including explicit NULL handling. The external video is optional, not counted.",
+            "ru": "**75 минут:** 30 мин теории и разбора примера, 15 мин воспроизведения демонстрации, 15 мин основного задания SQLite, 15 мин самостоятельного переноса. Сначала запросите без фильтра, затем добавьте WHERE, сортировку и LIMIT. Перенос использует другое условие с явной обработкой NULL. Внешнее видео дополнительно и не учитывается."
           }
         },
         {
@@ -294,6 +542,13 @@
               "ru": "Случай 2"
             },
             "expression": "select([],2)==[]"
+          },
+          {
+            "label": {
+              "en": "Additional independent case",
+              "ru": "Дополнительный независимый случай"
+            },
+            "expression": "select([{\"id\":8,\"v\":0},{\"id\":1,\"v\":None}],0)==[8]"
           }
         ]
       },
@@ -317,11 +572,135 @@
           "en": "NULL does not compare equal through ordinary equality.",
           "ru": "NULL не сравнивается обычным равенством."
         }
-      }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-select-top",
+          "title": {
+            "en": "Top qualifying orders",
+            "ru": "Лучшие подходящие заказы"
+          },
+          "description": {
+            "en": "From orders select id,total for total >= 20; order total descending, id ascending; limit to 2. Expected IDs 13 and 12 in that order.",
+            "ru": "Из orders выберите id,total при total >= 20; total по убыванию, id по возрастанию; ограничьте двумя. Ожидаются ID 13,12 по порядку."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "SELECT id, total FROM orders;",
+          "hint": {
+            "en": "Filter with WHERE, order with ORDER BY and finish with LIMIT.",
+            "ru": "Отфильтруйте WHERE, упорядочьте ORDER BY и завершите LIMIT."
+          },
+          "explanation": {
+            "en": "Filtering reduces eligible orders before sorting and limiting.",
+            "ru": "Фильтрация сокращает допустимые заказы до сортировки и ограничения."
+          },
+          "solution": "SELECT id,total FROM orders WHERE total>=20 ORDER BY total DESC,id ASC LIMIT 2;",
+          "checks": [
+            {
+              "label": {
+                "en": "Ordered top two",
+                "ru": "Первые две по порядку"
+              },
+              "columns": [
+                "id",
+                "total"
+              ],
+              "rows": [
+                [
+                  13,
+                  40.0
+                ],
+                [
+                  12,
+                  30.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Source table unchanged",
+                "ru": "Источник не изменён"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  4
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM orders"
+            }
+          ]
+        },
+        {
+          "id": "sql-select-missing",
+          "title": {
+            "en": "Find incomplete or low readings",
+            "ru": "Найдите пропуски или низкие показания"
+          },
+          "description": {
+            "en": "Readings table contains ID and value. Select id,value where value IS NULL or value<5. Sort by id ascending; no limit. Expected IDs 1,3,4.",
+            "ru": "Таблица readings содержит ID и value. Выберите id,value, если value IS NULL или value<5. По id вверх, без ограничения. Ожидаются 1,3,4."
+          },
+          "setup": "CREATE TABLE readings(id INTEGER PRIMARY KEY,value REAL); INSERT INTO readings VALUES(1,2),(2,5),(3,NULL),(4,0),(5,9);",
+          "starter": "SELECT id,value FROM readings;",
+          "hint": {
+            "en": "Use OR and IS NULL.",
+            "ru": "Используйте OR и IS NULL."
+          },
+          "explanation": {
+            "en": "Null rows satisfy the explicit IS NULL branch; value 5 is excluded by the strict comparison.",
+            "ru": "Строки с NULL удовлетворяют явной ветке IS NULL; 5 исключается строгим сравнением."
+          },
+          "solution": "SELECT id,value FROM readings WHERE value IS NULL OR value<5 ORDER BY id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Includes missing and zero",
+                "ru": "Включает пропуск и ноль"
+              },
+              "columns": [
+                "id",
+                "value"
+              ],
+              "rows": [
+                [
+                  1,
+                  2.0
+                ],
+                [
+                  3,
+                  null
+                ],
+                [
+                  4,
+                  0.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Data preserved",
+                "ru": "Данные сохранены"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  5
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM readings"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "sql-data-group",
-      "minutes": 45,
+      "minutes": 75,
       "title": {
         "en": "Grouping and aggregation",
         "ru": "Группировка и агрегация"
@@ -335,37 +714,55 @@
       ],
       "blocks": [
         {
-          "id": "sql-data-group-theory",
+          "id": "sql-data-group-section-1",
           "type": "theory",
           "heading": {
-            "en": "Grouping and aggregation",
-            "ru": "Группировка и агрегация"
+            "en": "1. Choose grouping keys",
+            "ru": "1. Выберите ключи группировки"
           },
           "text": {
-            "en": "GROUP BY separates rows into groups. SUM, COUNT and AVG reduce each group. COUNT(*) counts rows including null-valued fields; COUNT(column) counts only present values. WHERE filters individual rows before aggregation, while HAVING filters aggregated groups.",
-            "ru": "GROUP BY разделяет строки на группы. SUM, COUNT и AVG сворачивают группу. COUNT(*) считает строки даже с NULL-полями; COUNT(column) считает только непустые значения. WHERE фильтрует отдельные строки до агрегации, HAVING — агрегированные группы."
+            "en": "GROUP BY divides source rows into groups sharing key values. An aggregate turns each group into a summary value. SUM adds values, AVG computes their mean, MIN/MAX select extremes, COUNT(*) counts rows and COUNT(column) counts present values. Except COUNT(*), many aggregates ignore NULL; SUM over no present values can be NULL. Specify the aggregation that matches the business question, rather than selecting a random row alongside an aggregate.",
+            "ru": "GROUP BY делит строки на группы по ключам. Агрегат сворачивает группу в итог. SUM складывает, AVG вычисляет среднее, MIN/MAX выбирают крайние, COUNT(*) считает строки, COUNT(column) — присутствующие значения. Многие агрегаты кроме COUNT(*) игнорируют NULL; SUM без значений может быть NULL. Выбирайте агрегацию по вопросу бизнеса, не случайную строку рядом с агрегатом."
           }
         },
         {
-          "id": "sql-data-group-example",
-          "type": "code",
-          "language": "python",
-          "code": "rows=[('A',2),('A',3),('B',4)]\nprint(sum(v for k,v in rows if k=='A'))"
-        },
-        {
-          "id": "sql-data-group-walkthrough",
-          "type": "markdown",
+          "id": "sql-data-group-section-2",
+          "type": "theory",
+          "heading": {
+            "en": "2. WHERE versus HAVING",
+            "ru": "2. WHERE и HAVING"
+          },
           "text": {
-            "en": "### Aggregate in two stages\nInput (A,2),(A,3),(B,4) makes groups A:[2,3], B:[4]. SUM produces A:5 and B:4. HAVING count>=2 would keep only A, unlike filtering all individual rows by value. In SQLite, try COUNT(*) and COUNT(total) when null is possible; they differ only if the column contains NULL. In feature engineering, group totals and counts summarize historical user behavior, but only use records known at prediction time.",
-            "ru": "### Агрегируйте в два этапа\nВход (A,2),(A,3),(B,4) создаёт группы A:[2,3], B:[4]. SUM даёт A:5, B:4. HAVING count>=2 оставит только A в отличие от фильтрации каждой строки по значению. В SQLite сравните COUNT(*) и COUNT(total), когда возможен NULL: они различаются при пропусках столбца. В ML суммы и количества групп обобщают прошлые действия пользователя; берите только записи, известные на момент прогноза."
+            "en": "WHERE filters input rows before grouping, whereas HAVING filters the computed groups. For example WHERE total>0 removes nonpositive individual orders; HAVING SUM(total)>=30 keeps customers whose group total reaches 30. The SELECT list of a grouped query should contain grouping keys and aggregated values; aliases make output meanings explicit. In SQLite some non-grouped columns are permitted but can be ambiguous, so avoid them.",
+            "ru": "WHERE фильтрует исходные строки до группировки, HAVING — вычисленные группы. Например WHERE total>0 убирает отдельные неположительные заказы; HAVING SUM(total)>=30 оставляет клиентов с групповой суммой от 30. SELECT группового запроса содержит ключи и агрегированные значения; псевдонимы поясняют смысл. SQLite допускает некоторые несгруппированные столбцы, но их смысл неоднозначен, избегайте."
           }
         },
         {
-          "id": "sql-data-group-lab",
+          "id": "sql-data-group-section-3",
+          "type": "theory",
+          "heading": {
+            "en": "3. Interpret counts and means",
+            "ru": "3. Интерпретируйте счётчики и средние"
+          },
+          "text": {
+            "en": "For a readings group [2,NULL,4], COUNT(*)=3, COUNT(value)=2, SUM(value)=6, AVG(value)=3. A group with one valid point may have the same mean as a larger group but greater uncertainty; report count beside mean. Grouped SQL summaries often become features; restrict rows to an appropriate historical cutoff in prediction tasks rather than using future information.",
+            "ru": "Для группы [2,NULL,4] COUNT(*)=3, COUNT(value)=2, SUM(value)=6, AVG(value)=3. Группа с одной валидной точкой может иметь то же среднее, что большая, но большую неопределённость; выводите count рядом с mean. SQL-сводки часто становятся признаками; ограничивайте строки исторической границей при прогнозировании, не используйте будущее."
+          }
+        },
+        {
+          "id": "sql-data-group-sql-example",
           "type": "markdown",
           "text": {
-            "en": "Local SQLite: sum training order totals by customer.\n\n```sql\nSELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id HAVING SUM(total) >= 10;\n```",
-            "ru": "Локальный SQLite: суммируйте учебные заказы по клиентам.\n\n```sql\nSELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id HAVING SUM(total) >= 10;\n```"
+            "en": "### Working SQL example\n\n~~~sql\nCREATE TABLE readings(site TEXT,value REAL);\nINSERT INTO readings VALUES('A',2),('A',NULL),('A',4),('B',5);\nSELECT site,COUNT(value) AS n,AVG(value) AS mean_value FROM readings GROUP BY site ORDER BY site;\n~~~\n\nExpected result:\n\n~~~text\nsite | n | mean_value\nA | 2 | 3.0\nB | 1 | 5.0\n~~~\n\nThe grouping keys are A and B. The missing reading of A contributes to neither COUNT(value) nor AVG(value). Aliases n and mean_value identify the aggregate columns.",
+            "ru": "### Рабочий пример SQL\n\n~~~sql\nCREATE TABLE readings(site TEXT,value REAL);\nINSERT INTO readings VALUES('A',2),('A',NULL),('A',4),('B',5);\nSELECT site,COUNT(value) AS n,AVG(value) AS mean_value FROM readings GROUP BY site ORDER BY site;\n~~~\n\nОжидаемый результат:\n\n~~~text\nsite | n | mean_value\nA | 2 | 3.0\nB | 1 | 5.0\n~~~\n\nКлючи группировки A и B. Пропуск A не входит в COUNT(value) и AVG(value). Псевдонимы n и mean_value определяют итоговые столбцы."
+          }
+        },
+        {
+          "id": "sql-data-group-study-plan",
+          "type": "markdown",
+          "text": {
+            "en": "**75 minutes:** 30 minutes theory and example tracing, 15 minutes reproducing the demonstration, 15 minutes solving the main SQLite task, 15 minutes independent transfer. Trace grouping manually before writing GROUP BY. The alternate task distinguishes total row count from present measurement count and filters groups with HAVING. The external video is optional, not counted.",
+            "ru": "**75 минут:** 30 мин теории и разбора примера, 15 мин воспроизведения демонстрации, 15 мин основного задания SQLite, 15 мин самостоятельного переноса. Проследите группировку вручную до GROUP BY. Альтернатива различает число всех и непустых измерений и фильтрует группы HAVING. Внешнее видео дополнительно и не учитывается."
           }
         }
       ],
@@ -403,6 +800,13 @@
               "ru": "Случай 2"
             },
             "expression": "sums([])=={}"
+          },
+          {
+            "label": {
+              "en": "Additional independent case",
+              "ru": "Дополнительный независимый случай"
+            },
+            "expression": "sums([(\"x\",2),(\"x\",-2)])=={\"x\":0}"
           }
         ]
       },
@@ -426,11 +830,135 @@
           "en": "HAVING evaluates the result of aggregation.",
           "ru": "HAVING оценивает результат агрегации."
         }
-      }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-group-revenue",
+          "title": {
+            "en": "Summarize qualifying customers",
+            "ru": "Суммируйте подходящих клиентов"
+          },
+          "description": {
+            "en": "Group orders by customer_id, output customer_id, COUNT(*) AS n, SUM(total) AS revenue. Keep only groups with SUM(total)>=40; sort customer_id ascending. Expected customer 2, 2 orders, revenue 70.",
+            "ru": "Сгруппируйте orders по customer_id, выведите customer_id, COUNT(*) AS n, SUM(total) AS revenue. Оставьте SUM(total)>=40; сортировка customer_id вверх. Ожидается клиент 2, 2 заказа, сумма 70."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "SELECT customer_id, COUNT(*) AS n, SUM(total) AS revenue FROM orders GROUP BY customer_id;",
+          "hint": {
+            "en": "Use HAVING SUM(total) >= 40 after GROUP BY.",
+            "ru": "Используйте HAVING SUM(total) >= 40 после GROUP BY."
+          },
+          "explanation": {
+            "en": "The group total is checked after aggregation; customer 1 has total 30 and is excluded.",
+            "ru": "Сумма группы проверяется после агрегации; клиент 1 имеет 30 и исключается."
+          },
+          "solution": "SELECT customer_id,COUNT(*) AS n,SUM(total) AS revenue FROM orders GROUP BY customer_id HAVING SUM(total)>=40 ORDER BY customer_id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Qualified group",
+                "ru": "Подходящая группа"
+              },
+              "columns": [
+                "customer_id",
+                "n",
+                "revenue"
+              ],
+              "rows": [
+                [
+                  2,
+                  2,
+                  70.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "All original orders remain",
+                "ru": "Все заказы сохранены"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  4
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM orders"
+            }
+          ]
+        },
+        {
+          "id": "sql-group-valid",
+          "title": {
+            "en": "Compare count and mean of present readings",
+            "ru": "Сравните количество и среднее показаний"
+          },
+          "description": {
+            "en": "Group readings by site. Output site, COUNT(*) AS rows_total, COUNT(value) AS present, AVG(value) AS mean_value. Keep only sites having at least two present values, ordered by site.",
+            "ru": "Сгруппируйте readings по site. Выведите site, COUNT(*) AS rows_total, COUNT(value) AS present, AVG(value) AS mean_value. Оставьте site с двумя и более непустыми, по site."
+          },
+          "setup": "CREATE TABLE readings(site TEXT,value REAL); INSERT INTO readings VALUES('A',2),('A',NULL),('A',4),('B',5),('B',NULL),('C',0),('C',8);",
+          "starter": "SELECT site FROM readings GROUP BY site;",
+          "hint": {
+            "en": "Use COUNT(value) in HAVING; do not remove NULL rows first since rows_total must count them.",
+            "ru": "В HAVING используйте COUNT(value); не удаляйте NULL заранее, rows_total должен их считать."
+          },
+          "explanation": {
+            "en": "A has three rows but two present values; C has two present values and measured zero is counted.",
+            "ru": "У A три строки и два значения; у C два значения, измеренный ноль учитывается."
+          },
+          "solution": "SELECT site,COUNT(*) AS rows_total,COUNT(value) AS present,AVG(value) AS mean_value FROM readings GROUP BY site HAVING COUNT(value)>=2 ORDER BY site;",
+          "checks": [
+            {
+              "label": {
+                "en": "Count all vs present",
+                "ru": "Все и присутствующие"
+              },
+              "columns": [
+                "site",
+                "rows_total",
+                "present",
+                "mean_value"
+              ],
+              "rows": [
+                [
+                  "A",
+                  3,
+                  2,
+                  3.0
+                ],
+                [
+                  "C",
+                  2,
+                  2,
+                  4.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Unchanged measurements",
+                "ru": "Измерения сохранены"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  7
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM readings"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "sql-data-joins",
-      "minutes": 48,
+      "minutes": 75,
       "title": {
         "en": "Joins and cardinality",
         "ru": "Соединения и кардинальность"
@@ -444,37 +972,55 @@
       ],
       "blocks": [
         {
-          "id": "sql-data-joins-theory",
+          "id": "sql-data-joins-section-1",
           "type": "theory",
           "heading": {
-            "en": "Joins and cardinality",
-            "ru": "Соединения и кардинальность"
+            "en": "1. Relations and match keys",
+            "ru": "1. Отношения и ключи совпадения"
           },
           "text": {
-            "en": "An INNER JOIN returns matching pairs; a LEFT JOIN preserves every row from the left relation and uses NULL for unmatched right fields. A one-to-many match expands output rows, and many-to-many joins can multiply them. Check key uniqueness and row counts before summarizing joined data.\n\nCustomers A,B and orders A1,A2 yield two rows for INNER JOIN, three for LEFT JOIN because B is retained with NULL order fields. Counting COUNT(*) after the join returns 3, while COUNT(order_id) counts 2 non-NULL orders. If both tables have duplicate join keys, rows multiply; a many-to-many relation may be intentional but silently inflates sums if mistaken. Inspect counts by key and join cardinality before aggregation, and test nonmatching keys. Filter on the right table in WHERE can accidentally remove NULL-extended left rows; decide whether the condition belongs in ON.",
-            "ru": "INNER JOIN возвращает совпавшие пары; LEFT JOIN сохраняет каждую строку слева и подставляет NULL для отсутствующих полей справа. Соединение один-ко-многим расширяет результат, многие-ко-многим может умножить строки. Проверяйте уникальность ключей и число строк до агрегации.\n\nКлиенты A,B, заказы A1,A2 дают две строки INNER JOIN и три LEFT JOIN: B сохраняется с NULL в заказе. COUNT(*)=3, COUNT(order_id)=2 непустых. Если обе таблицы имеют дубликаты ключей, строки умножатся; many-to-many бывает правилен, но ошибочно завышает суммы. Изучите counts по ключам и cardinality перед агрегацией, проверьте несовпадения. WHERE по правой таблице может удалить NULL-строки left; решите, нужно ли условие в ON."
+            "en": "Customers and orders are stored separately to avoid repeating names for each order. JOIN combines rows by a matching condition, typically a foreign key reference. In FROM customers JOIN orders ON customers.id=orders.customer_id, each order is matched with its customer. Qualify column names with table names or short aliases to avoid ambiguity. A database cannot infer the intended business relationship if the join condition is missing or incorrect.",
+            "ru": "Клиенты и заказы хранятся отдельно, чтобы не повторять имена в каждом заказе. JOIN объединяет строки по условию совпадения, обычно внешнему ключу. В FROM customers JOIN orders ON customers.id=orders.customer_id каждый заказ сопоставляется с клиентом. Уточняйте имена столбцов именами таблиц или короткими псевдонимами, чтобы убрать неоднозначность. База не может угадать нужное бизнес-отношение при неверном условии."
           }
         },
         {
-          "id": "sql-data-joins-example",
-          "type": "code",
-          "language": "python",
-          "code": "a={1:'Ada',2:'Max'}; b={1:12}\nprint([(k,b.get(k)) for k in a])"
-        },
-        {
-          "id": "sql-data-joins-walkthrough",
-          "type": "markdown",
+          "id": "sql-data-joins-section-2",
+          "type": "theory",
+          "heading": {
+            "en": "2. Inner and left joins",
+            "ru": "2. Внутреннее и левое соединение"
+          },
           "text": {
-            "en": "### Trace the join output\nFor customer IDs [1,2] and two orders belonging to 1, INNER JOIN returns two matches for 1, while LEFT JOIN also returns (2,NULL). That is three rows, not two. In the exercise, loop over each left ID; collect its matches, and only if the match list is empty append None. Do not append one extra null for a customer that already has orders. In a churn model, keeping customers without orders may be essential.",
-            "ru": "### Проследите результат JOIN\nДля IDs [1,2] и двух заказов к 1 INNER JOIN возвращает два совпадения для 1, LEFT JOIN дополнительно (2,NULL). Три строки, не две. В упражнении обойдите каждый левый ID, соберите совпадения, и только при пустом списке добавьте None. Не добавляйте лишний null клиенту с заказами. Для модели оттока сохранение клиентов без заказов может быть принципиальным."
+            "en": "INNER JOIN keeps only pairs that match. LEFT JOIN keeps every left row and fills unmatched right columns with NULL. If a customer has two orders, it produces two joined rows in both joins. If a customer has no orders, only LEFT JOIN keeps one row with NULL right fields. For a count of matched orders use COUNT(orders.id), not COUNT(*), because the null-extended left row counts toward COUNT(*).",
+            "ru": "INNER JOIN сохраняет только совпавшие пары. LEFT JOIN сохраняет каждую левую строку, а отсутствующие правые поля заполняет NULL. Если у клиента два заказа, оба дают две строки. Если заказов нет, только LEFT JOIN сохраняет строку с NULL справа. Для числа совпавших заказов используйте COUNT(orders.id), не COUNT(*), потому что расширенная NULL-строка учитывается COUNT(*)."
           }
         },
         {
-          "id": "sql-data-joins-lab",
+          "id": "sql-data-joins-section-3",
+          "type": "theory",
+          "heading": {
+            "en": "3. Cardinality and safe aggregation",
+            "ru": "3. Кардинальность и безопасная агрегация"
+          },
+          "text": {
+            "en": "Cardinality describes how many rows can match each key: one-to-one, one-to-many or many-to-many. A many-to-many join multiplies rows and can inflate sums accidentally. Inspect counts and uniqueness before aggregation. Keep a right-side condition in ON when preserving unmatched customers is needed; putting it in WHERE can remove those null-extended rows. For modeling user history, zero-event users may still be valid examples.",
+            "ru": "Кардинальность описывает число совпавших строк по ключу: один-к-одному, один-ко-многим, многие-ко-многим. Многие-ко-многим умножает строки и может раздуть суммы. Проверяйте количество и уникальность до агрегации. При сохранении клиентов без совпадений правое условие оставляйте в ON; WHERE может удалить расширенные NULL-строки. Для моделирования истории пользователи без событий могут быть валидными объектами."
+          }
+        },
+        {
+          "id": "sql-data-joins-sql-example",
           "type": "markdown",
           "text": {
-            "en": "Local SQLite: preserve every customer, including customers with no orders.\n\n```sql\nSELECT customers.id, COUNT(orders.id) AS n FROM customers LEFT JOIN orders ON customers.id=orders.customer_id GROUP BY customers.id;\n```",
-            "ru": "Локальный SQLite: сохраните каждого клиента, включая клиентов без заказов.\n\n```sql\nSELECT customers.id, COUNT(orders.id) AS n FROM customers LEFT JOIN orders ON customers.id=orders.customer_id GROUP BY customers.id;\n```"
+            "en": "### Working SQL example\n\n~~~sql\nCREATE TABLE c(id INTEGER PRIMARY KEY); INSERT INTO c VALUES(1),(2);\nCREATE TABLE o(id INTEGER PRIMARY KEY,cid INTEGER); INSERT INTO o VALUES(10,1),(11,1);\nSELECT c.id AS customer_id, COUNT(o.id) AS n FROM c LEFT JOIN o ON c.id=o.cid GROUP BY c.id ORDER BY c.id;\n~~~\n\nExpected result:\n\n~~~text\ncustomer_id | n\n1 | 2\n2 | 0\n~~~\n\nThe left join makes three rows: two for customer 1 and one null-extended row for customer 2. COUNT(o.id) ignores NULL, so customer 2 has zero.",
+            "ru": "### Рабочий пример SQL\n\n~~~sql\nCREATE TABLE c(id INTEGER PRIMARY KEY); INSERT INTO c VALUES(1),(2);\nCREATE TABLE o(id INTEGER PRIMARY KEY,cid INTEGER); INSERT INTO o VALUES(10,1),(11,1);\nSELECT c.id AS customer_id, COUNT(o.id) AS n FROM c LEFT JOIN o ON c.id=o.cid GROUP BY c.id ORDER BY c.id;\n~~~\n\nОжидаемый результат:\n\n~~~text\ncustomer_id | n\n1 | 2\n2 | 0\n~~~\n\nЛевое соединение создаёт три строки: две для 1 и одну NULL-расширенную для 2. COUNT(o.id) не считает NULL, поэтому у клиента 2 ноль."
+          }
+        },
+        {
+          "id": "sql-data-joins-study-plan",
+          "type": "markdown",
+          "text": {
+            "en": "**75 minutes:** 30 minutes theory and example tracing, 15 minutes reproducing the demonstration, 15 minutes solving the main SQLite task, 15 minutes independent transfer. Draw matching pairs before executing. The alternate task combines an inner join with filtering individual order rows, demonstrating a different result cardinality. The external video is optional, not counted.",
+            "ru": "**75 минут:** 30 мин теории и разбора примера, 15 мин воспроизведения демонстрации, 15 мин основного задания SQLite, 15 мин самостоятельного переноса. Нарисуйте пары совпадений до выполнения. Альтернатива объединяет INNER JOIN с фильтром отдельных заказов, показывая другую кардинальность. Внешнее видео дополнительно и не учитывается."
           }
         },
         {
@@ -524,6 +1070,13 @@
               "ru": "Случай 2"
             },
             "expression": "left_join([],[(1,9)])==[]"
+          },
+          {
+            "label": {
+              "en": "Additional independent case",
+              "ru": "Дополнительный независимый случай"
+            },
+            "expression": "left_join([2],[(1,5)])==[(2,None)]"
           }
         ]
       },
@@ -547,11 +1100,147 @@
           "en": "LEFT JOIN explicitly preserves the left relation.",
           "ru": "LEFT JOIN явно сохраняет левую таблицу."
         }
-      }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-join-customers",
+          "title": {
+            "en": "Count orders for every customer",
+            "ru": "Посчитайте заказы каждого клиента"
+          },
+          "description": {
+            "en": "Return customer_id (customers.id aliased), name, COUNT(orders.id) AS n for every customer, including Max with no order. LEFT JOIN using customer key, group by customer ID and name, order ID ascending.",
+            "ru": "Верните customer_id (customers.id с псевдонимом), name, COUNT(orders.id) AS n для всех клиентов, включая Max без заказа. LEFT JOIN по ключу, группа по ID и имени, порядок ID вверх."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "SELECT customers.id AS customer_id,customers.name FROM customers;",
+          "hint": {
+            "en": "LEFT JOIN and COUNT of the right table ID retain customers with zero.",
+            "ru": "LEFT JOIN и COUNT ID правой таблицы сохраняют клиентов с нулём."
+          },
+          "explanation": {
+            "en": "Max has no matching order but remains a row; count of right-side ID is zero.",
+            "ru": "Max не имеет заказа, но остаётся строкой; счётчик правого ID равен нулю."
+          },
+          "solution": "SELECT customers.id AS customer_id,customers.name,COUNT(orders.id) AS n FROM customers LEFT JOIN orders ON customers.id=orders.customer_id GROUP BY customers.id,customers.name ORDER BY customers.id;",
+          "checks": [
+            {
+              "label": {
+                "en": "All three customers",
+                "ru": "Все три клиента"
+              },
+              "columns": [
+                "customer_id",
+                "name",
+                "n"
+              ],
+              "rows": [
+                [
+                  1,
+                  "Ada",
+                  2
+                ],
+                [
+                  2,
+                  "Lin",
+                  2
+                ],
+                [
+                  3,
+                  "Max",
+                  0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Customers preserved",
+                "ru": "Клиенты сохранены"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  3
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM customers"
+            }
+          ]
+        },
+        {
+          "id": "sql-join-expensive",
+          "title": {
+            "en": "Find orders with names",
+            "ru": "Найдите заказы с именами"
+          },
+          "description": {
+            "en": "For orders with total>=20, return order_id (orders.id), customer_name (customers.name), total. Use INNER JOIN, sort order_id ascending.",
+            "ru": "Для заказов total>=20 верните order_id (orders.id), customer_name (customers.name), total. Используйте INNER JOIN, сортировка order_id вверх."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "SELECT orders.id AS order_id FROM orders;",
+          "hint": {
+            "en": "Match orders.customer_id to customers.id, then filter the total.",
+            "ru": "Соедините orders.customer_id с customers.id, затем отфильтруйте total."
+          },
+          "explanation": {
+            "en": "Only matching orders meeting the amount criterion survive, so customer without order is absent.",
+            "ru": "Остаются только совпавшие заказы, подходящие по сумме; клиенты без заказов отсутствуют."
+          },
+          "solution": "SELECT orders.id AS order_id,customers.name AS customer_name,orders.total FROM orders INNER JOIN customers ON orders.customer_id=customers.id WHERE orders.total>=20 ORDER BY orders.id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Matching filtered orders",
+                "ru": "Совпавшие отфильтрованные заказы"
+              },
+              "columns": [
+                "order_id",
+                "customer_name",
+                "total"
+              ],
+              "rows": [
+                [
+                  10,
+                  "Ada",
+                  20.0
+                ],
+                [
+                  12,
+                  "Lin",
+                  30.0
+                ],
+                [
+                  13,
+                  "Lin",
+                  40.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Orders preserved",
+                "ru": "Заказы сохранены"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  4
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM orders"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "sql-data-subqueries",
-      "minutes": 48,
+      "minutes": 75,
       "title": {
         "en": "Subqueries and CTEs",
         "ru": "Подзапросы и CTE"
@@ -565,37 +1254,55 @@
       ],
       "blocks": [
         {
-          "id": "sql-data-subqueries-theory",
+          "id": "sql-data-subqueries-section-1",
           "type": "theory",
           "heading": {
-            "en": "Subqueries and CTEs",
-            "ru": "Подзапросы и CTE"
+            "en": "1. Intermediate results",
+            "ru": "1. Промежуточные результаты"
           },
           "text": {
-            "en": "A subquery computes an intermediate relation or scalar. A common table expression (WITH) names intermediate query results and clarifies stages of transformations. A scalar subquery should produce a single value. Use EXISTS for existence questions and understand how NULL affects predicates.\n\nSuppose orders total by customer is 12 for A and 25 for B. A CTE first groups orders into one row per customer, then an outer query filters total>20 to select B. This makes the grouping boundary explicit; SQL may optimize or inline CTEs rather than necessarily store them. EXISTS tests presence of at least one matching row regardless of count or selected columns. Correlated subqueries depend on each outer row and may be expensive without a suitable plan. Test empty groups and NULLs, and verify that a scalar subquery cannot accidentally return several values.",
-            "ru": "Подзапрос вычисляет промежуточную таблицу или скаляр. CTE (WITH) присваивает имя промежуточному результату и упрощает этапы преобразований. Скалярный подзапрос должен выдавать единственное значение. Для проверки существования используйте EXISTS и учитывайте влияние NULL на условия.\n\nСумма заказов A=12 и B=25. CTE группирует до одной строки на клиента, внешний запрос фильтрует total>20, выбирая B. Граница агрегации явна; SQL может inline CTE вместо обязательного хранения. EXISTS проверяет хотя бы одно совпадение, независимо от числа/выбранных полей. Correlated subquery зависит от внешней строки, бывает дорогим без плана. Проверьте пустые группы и NULL, гарантируйте, что scalar subquery не выдаёт несколько значений."
+            "en": "A subquery is a query nested in another query; it can return a scalar or a relation. SELECT AVG(total) FROM orders returns one scalar value even though the source has several rows. Use that value in a condition to select orders above the average. A scalar context expects a single value, so choose an aggregate or a uniquely identified row. Intermediate query results need not be written to new tables.",
+            "ru": "Подзапрос — запрос внутри другого; может возвращать скаляр или отношение. SELECT AVG(total) FROM orders возвращает одно значение, хотя строк несколько. Используйте его в условии отбора выше среднего. Скалярный контекст ожидает одно значение; задавайте агрегат или уникально определённую строку. Промежуточные результаты не обязаны записываться в таблицы."
           }
         },
         {
-          "id": "sql-data-subqueries-example",
-          "type": "code",
-          "language": "python",
-          "code": "xs=[2,5,8]; mean=sum(xs)/len(xs); print([x for x in xs if x>mean])"
-        },
-        {
-          "id": "sql-data-subqueries-walkthrough",
-          "type": "markdown",
+          "id": "sql-data-subqueries-section-2",
+          "type": "theory",
+          "heading": {
+            "en": "2. Named common table expressions",
+            "ru": "2. Именованные CTE"
+          },
           "text": {
-            "en": "### Build an intermediate relation\nFor [2,5,8] compute mean=5 once, then retain only 8 with a strict comparison. The SQL CTE stats produces one row with mean_total; CROSS JOIN makes that scalar available to each order. If there are no orders, AVG is NULL; the comparison retains no rows. In Python, guard the empty case first. Use CTEs to show intermediate preprocessing computations and audit each stage independently.",
-            "ru": "### Постройте промежуточное отношение\nДля [2,5,8] вычислите mean=5 один раз, затем строгим сравнением оставьте только 8. CTE stats выдаёт одну строку mean_total; CROSS JOIN предоставляет этот скаляр каждому заказу. Если заказов нет, AVG равно NULL; сравнение ничего не оставляет. В Python сначала обработайте пустой список. CTE показывает промежуточные вычисления и помогает проверять каждый этап отдельно."
+            "en": "WITH introduces a common table expression, or CTE, named for later use within the current statement. For example WITH stats AS (SELECT AVG(total) AS mean_total FROM orders) names a one-row statistics result. The following SELECT can CROSS JOIN stats to make its scalar available for comparisons. This decomposes a query into understandable stages; a CTE is not a persistent table. Validate each component by running its query alone during development.",
+            "ru": "WITH вводит общее табличное выражение CTE с именем для последующего использования в текущей инструкции. Например WITH stats AS (SELECT AVG(total) AS mean_total FROM orders) называет однострочный итог. Следующий SELECT может CROSS JOIN stats, предоставляя скаляр для сравнений. Это делит запрос на понятные этапы; CTE не постоянная таблица. В ходе разработки проверяйте запрос каждого этапа отдельно."
           }
         },
         {
-          "id": "sql-data-subqueries-lab",
+          "id": "sql-data-subqueries-section-3",
+          "type": "theory",
+          "heading": {
+            "en": "3. Existence and correlated queries",
+            "ru": "3. Проверка существования и корреляция"
+          },
+          "text": {
+            "en": "EXISTS returns true when its nested query returns at least one row. A correlated subquery refers to the outer row, as in EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id=c.id). It answers whether customer c has any matching order without multiplying customer rows. NOT EXISTS selects customers with no match. With NULL values, ordinary equality may be unknown; use explicit null policy when required.",
+            "ru": "EXISTS истинно, если вложенный запрос возвращает хотя бы одну строку. Коррелированный подзапрос ссылается на внешнюю строку, например EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id=c.id). Он проверяет наличие заказа клиента c без умножения строк клиентов. NOT EXISTS выбирает клиентов без совпадения. При NULL обычное равенство может давать неизвестность; при необходимости задавайте политику пропусков."
+          }
+        },
+        {
+          "id": "sql-data-subqueries-sql-example",
           "type": "markdown",
           "text": {
-            "en": "Local SQLite: select orders above the overall mean.\n\n```sql\nWITH stats AS (SELECT AVG(total) AS mean_total FROM orders) SELECT id,total FROM orders CROSS JOIN stats WHERE total > mean_total;\n```",
-            "ru": "Локальный SQLite: выберите заказы выше общего среднего.\n\n```sql\nWITH stats AS (SELECT AVG(total) AS mean_total FROM orders) SELECT id,total FROM orders CROSS JOIN stats WHERE total > mean_total;\n```"
+            "en": "### Working SQL example\n\n~~~sql\nCREATE TABLE v(id INTEGER,total REAL); INSERT INTO v VALUES(1,2),(2,5),(3,8);\nWITH stats AS (SELECT AVG(total) AS mean_total FROM v)\nSELECT v.id,v.total FROM v CROSS JOIN stats WHERE total>mean_total ORDER BY v.id;\n~~~\n\nExpected result:\n\n~~~text\nid | total\n3 | 8.0\n~~~\n\nThe intermediate mean is 5. CROSS JOIN with one stats row keeps the original row count; strict >5 retains only 8. Equality 5 is excluded.",
+            "ru": "### Рабочий пример SQL\n\n~~~sql\nCREATE TABLE v(id INTEGER,total REAL); INSERT INTO v VALUES(1,2),(2,5),(3,8);\nWITH stats AS (SELECT AVG(total) AS mean_total FROM v)\nSELECT v.id,v.total FROM v CROSS JOIN stats WHERE total>mean_total ORDER BY v.id;\n~~~\n\nОжидаемый результат:\n\n~~~text\nid | total\n3 | 8.0\n~~~\n\nПромежуточное среднее 5. CROSS JOIN с одной строкой stats сохраняет число исходных строк; строгое >5 оставляет 8. Равенство 5 исключено."
+          }
+        },
+        {
+          "id": "sql-data-subqueries-study-plan",
+          "type": "markdown",
+          "text": {
+            "en": "**75 minutes:** 30 minutes theory and example tracing, 15 minutes reproducing the demonstration, 15 minutes solving the main SQLite task, 15 minutes independent transfer. Run AVG separately before composing WITH. The alternate task uses NOT EXISTS to find absence of a related row, rather than selecting by a computed scalar. The external video is optional, not counted.",
+            "ru": "**75 минут:** 30 мин теории и разбора примера, 15 мин воспроизведения демонстрации, 15 мин основного задания SQLite, 15 мин самостоятельного переноса. Выполните AVG отдельно до WITH. Альтернатива использует NOT EXISTS для поиска отсутствия связанной строки вместо отбора по скаляру. Внешнее видео дополнительно и не учитывается."
           }
         },
         {
@@ -675,11 +1382,127 @@
           "en": "A CTE organizes the scope of a query.",
           "ru": "CTE упорядочивает промежуточные результаты запроса."
         }
-      }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-cte-above-average",
+          "title": {
+            "en": "Orders above the global mean",
+            "ru": "Заказы выше общего среднего"
+          },
+          "description": {
+            "en": "Compute global average total in a CTE, then select id,total for orders strictly above it. Order by id ascending. The mean of 20,10,30,40 is 25; expected ids 12 and 13.",
+            "ru": "Вычислите общее среднее total в CTE, затем выберите id,total для заказов строго выше. По id вверх. Среднее 20,10,30,40 равно 25; ожидаются 12,13."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "WITH stats AS (SELECT AVG(total) AS mean_total FROM orders)\nSELECT id,total FROM orders;",
+          "hint": {
+            "en": "Join the one-row stats CTE and compare total > mean_total.",
+            "ru": "Соедините однострочный CTE stats и сравните total > mean_total."
+          },
+          "explanation": {
+            "en": "The CTE computes the global mean once conceptually; WHERE retains larger orders.",
+            "ru": "CTE задаёт общее среднее один раз концептуально; WHERE оставляет большие заказы."
+          },
+          "solution": "WITH stats AS (SELECT AVG(total) AS mean_total FROM orders) SELECT orders.id,orders.total FROM orders CROSS JOIN stats WHERE total>mean_total ORDER BY orders.id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Above average",
+                "ru": "Выше среднего"
+              },
+              "columns": [
+                "id",
+                "total"
+              ],
+              "rows": [
+                [
+                  12,
+                  30.0
+                ],
+                [
+                  13,
+                  40.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Source mean preserved",
+                "ru": "Среднее источника сохранено"
+              },
+              "columns": [
+                "m"
+              ],
+              "rows": [
+                [
+                  25.0
+                ]
+              ],
+              "query": "SELECT AVG(total) AS m FROM orders"
+            }
+          ]
+        },
+        {
+          "id": "sql-exists-no-orders",
+          "title": {
+            "en": "Customers without orders",
+            "ru": "Клиенты без заказов"
+          },
+          "description": {
+            "en": "Use NOT EXISTS to list id,name of customers without any related order. The nested query must compare orders.customer_id with outer customer ID. Sort by id.",
+            "ru": "С помощью NOT EXISTS перечислите id,name клиентов без заказа. Вложенный запрос сравнивает orders.customer_id с внешним ID клиента. Сортировка id."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "SELECT c.id,c.name FROM customers AS c;",
+          "hint": {
+            "en": "Add WHERE NOT EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id=c.id).",
+            "ru": "Добавьте WHERE NOT EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id=c.id)."
+          },
+          "explanation": {
+            "en": "Only Max has no related order. EXISTS checks rows, not the SELECT expression’s value.",
+            "ru": "Только Max не имеет заказа. EXISTS проверяет строки, а не значение выражения SELECT."
+          },
+          "solution": "SELECT c.id,c.name FROM customers AS c WHERE NOT EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id=c.id) ORDER BY c.id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Unmatched customer",
+                "ru": "Клиент без совпадения"
+              },
+              "columns": [
+                "id",
+                "name"
+              ],
+              "rows": [
+                [
+                  3,
+                  "Max"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Customer source intact",
+                "ru": "Источник клиентов сохранён"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  3
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM customers"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "sql-data-windows",
-      "minutes": 45,
+      "minutes": 75,
       "title": {
         "en": "Window functions",
         "ru": "Оконные функции"
@@ -693,37 +1516,55 @@
       ],
       "blocks": [
         {
-          "id": "sql-data-windows-theory",
+          "id": "sql-data-windows-section-1",
           "type": "theory",
           "heading": {
-            "en": "Window functions",
-            "ru": "Оконные функции"
+            "en": "1. Windows preserve rows",
+            "ru": "1. Окна сохраняют строки"
           },
           "text": {
-            "en": "Window functions aggregate over related rows without collapsing each row to a single group result. PARTITION BY chooses groups, ORDER BY establishes sequence, and a frame states which neighboring rows are included. For cumulative totals, specify ROWS and a deterministic ordering with a tie-breaker.",
-            "ru": "Оконные функции агрегируют связанные строки без свёртывания каждой группы в одну. PARTITION BY выбирает группы, ORDER BY задаёт порядок, рамка определяет включаемые соседние строки. Для накопительных сумм укажите ROWS и детерминированный порядок с разрешением равенств."
+            "en": "GROUP BY collapses several rows into one output per group. A window function applies a calculation across related rows while retaining each original row. Syntax SUM(total) OVER (...) defines the set of rows considered at each output position. This is useful for cumulative values, ranking, previous measurements and other sequence features. The OVER clause defines which observations are available to that calculation.",
+            "ru": "GROUP BY сворачивает несколько строк в один итог группы. Оконная функция вычисляет по связанным строкам, сохраняя каждую исходную строку. SUM(total) OVER (...) определяет набор строк для каждой позиции результата. Это полезно для накопительных сумм, рангов, предыдущих измерений и других последовательных признаков. OVER задаёт наблюдения, доступные вычислению."
           }
         },
         {
-          "id": "sql-data-windows-example",
-          "type": "code",
-          "language": "python",
-          "code": "s=0\nfor v in [2,4,1]:\n    s+=v\n    print(s)"
-        },
-        {
-          "id": "sql-data-windows-walkthrough",
-          "type": "markdown",
+          "id": "sql-data-windows-section-2",
+          "type": "theory",
+          "heading": {
+            "en": "2. Partitions, order and frame",
+            "ru": "2. Разделы, порядок и рамка"
+          },
           "text": {
-            "en": "### Maintain one state per customer\nRows (a,2),(b,3),(a,5) should yield running totals 2,3,7 because b starts its own state. Window PARTITION BY customer_id creates those separate streams. The ORDER BY id establishes chronology only when id actually represents the intended ordering; use an explicit event timestamp and tie-breaker in real data. ROWS frame ensures accumulation through current row. Distinguish window outputs from GROUP BY, which would emit one row per user.",
-            "ru": "### Ведите состояние на каждого клиента\nСтроки (a,2),(b,3),(a,5) должны дать накопительные суммы 2,3,7, потому что b имеет своё состояние. Window PARTITION BY customer_id создаёт отдельные потоки. ORDER BY id задаёт хронологию только когда id действительно отражает нужный порядок; в реальных данных берите метку события и разрешение равенств. Рамка ROWS накапливает до текущей строки. Не путайте окна с GROUP BY, который выдаёт одну строку на пользователя."
+            "en": "PARTITION BY customer_id starts a separate window for each customer. ORDER BY id determines order within that partition; choose a true event timestamp and a stable tie-breaker for temporal data. ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW explicitly includes all earlier rows and the current row, making a cumulative sum. The final query still needs its own ORDER BY to fix display ordering. Do not confuse the window order and result display order.",
+            "ru": "PARTITION BY customer_id начинает отдельное окно клиента. ORDER BY id задаёт порядок внутри раздела; для временных данных выбирайте настоящую метку события и стабильное разрешение равенств. ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW явно включает все предыдущие и текущую строку, формируя накопительную сумму. Итоговому запросу всё равно нужен свой ORDER BY для порядка отображения. Не смешивайте оконный порядок и порядок вывода."
           }
         },
         {
-          "id": "sql-data-windows-lab",
+          "id": "sql-data-windows-section-3",
+          "type": "theory",
+          "heading": {
+            "en": "3. Ranking within a group",
+            "ru": "3. Ранжирование внутри группы"
+          },
+          "text": {
+            "en": "ROW_NUMBER() OVER (PARTITION BY category ORDER BY score DESC,id ASC) assigns consecutive positions starting at 1 within each category. Tied scores get distinct consecutive positions according to the tie-breaker. Other ranking functions handle ties differently, so choose one matching the task. When using windows to build predictive features, frame choices must respect observation time; using following rows can leak the future.",
+            "ru": "ROW_NUMBER() OVER (PARTITION BY category ORDER BY score DESC,id ASC) присваивает последовательные позиции с 1 внутри категории. Равные оценки получают разные последовательные позиции по дополнительному ключу. Другие функции ранга иначе обрабатывают равенства; выбирайте подходящую задаче. При оконных признаках рамка должна уважать время наблюдения; последующие строки могут раскрывать будущее."
+          }
+        },
+        {
+          "id": "sql-data-windows-sql-example",
           "type": "markdown",
           "text": {
-            "en": "Local SQLite with training orders table: compute running total by customer.\n\n```sql\nSELECT id, customer_id, total, SUM(total) OVER (PARTITION BY customer_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS run_total FROM orders;\n```",
-            "ru": "Локальный SQLite с учебной таблицей: вычислите накопительную сумму по клиентам.\n\n```sql\nSELECT id, customer_id, total, SUM(total) OVER (PARTITION BY customer_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS run_total FROM orders;\n```"
+            "en": "### Working SQL example\n\n~~~sql\nCREATE TABLE x(id INTEGER,cid INTEGER,total INTEGER); INSERT INTO x VALUES(1,1,2),(2,2,3),(3,1,5);\nSELECT id,cid,SUM(total) OVER(PARTITION BY cid ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running FROM x ORDER BY id;\n~~~\n\nExpected result:\n\n~~~text\nid | cid | running\n1 | 1 | 2\n2 | 2 | 3\n3 | 1 | 7\n~~~\n\nCustomer 1 accumulates 2 then 5; customer 2 starts a separate partition with 3. All three rows remain in the output.",
+            "ru": "### Рабочий пример SQL\n\n~~~sql\nCREATE TABLE x(id INTEGER,cid INTEGER,total INTEGER); INSERT INTO x VALUES(1,1,2),(2,2,3),(3,1,5);\nSELECT id,cid,SUM(total) OVER(PARTITION BY cid ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running FROM x ORDER BY id;\n~~~\n\nОжидаемый результат:\n\n~~~text\nid | cid | running\n1 | 1 | 2\n2 | 2 | 3\n3 | 1 | 7\n~~~\n\nКлиент 1 накапливает 2, затем 5; клиент 2 начинает отдельный раздел с 3. Все три строки остаются в выводе."
+          }
+        },
+        {
+          "id": "sql-data-windows-study-plan",
+          "type": "markdown",
+          "text": {
+            "en": "**75 minutes:** 30 minutes theory and example tracing, 15 minutes reproducing the demonstration, 15 minutes solving the main SQLite task, 15 minutes independent transfer. Trace running state per customer, then independently solve rank-by-category with explicit deterministic ties. The external video is optional, not counted.",
+            "ru": "**75 минут:** 30 мин теории и разбора примера, 15 мин воспроизведения демонстрации, 15 мин основного задания SQLite, 15 мин самостоятельного переноса. Проследите накопитель по клиенту, затем самостоятельно решите ранг по категории с явным разрешением равенств. Внешнее видео дополнительно и не учитывается."
           }
         }
       ],
@@ -761,6 +1602,13 @@
               "ru": "Случай 2"
             },
             "expression": "running([])==[]"
+          },
+          {
+            "label": {
+              "en": "Additional independent case",
+              "ru": "Дополнительный независимый случай"
+            },
+            "expression": "running([(\"x\",-1),(\"x\",2)])==[-1,1]"
           }
         ]
       },
@@ -784,11 +1632,173 @@
           "en": "Window functions annotate rather than collapse rows.",
           "ru": "Оконные функции дополняют, а не сворачивают строки."
         }
-      }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-window-running",
+          "title": {
+            "en": "Running sum by customer",
+            "ru": "Накопительная сумма клиента"
+          },
+          "description": {
+            "en": "Output id,customer_id,total and running_total as the cumulative SUM(total) within customer_id ordered by id. Use explicit ROWS frame from unbounded preceding to current row. Final output by customer_id then id.",
+            "ru": "Выведите id,customer_id,total и running_total как накопительную SUM(total) внутри customer_id по id. Явная рамка ROWS от unbounded preceding до current row. Итог по customer_id, затем id."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "SELECT id,customer_id,total FROM orders;",
+          "hint": {
+            "en": "Use SUM(total) OVER (PARTITION BY customer_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW).",
+            "ru": "Используйте SUM(total) OVER (PARTITION BY customer_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)."
+          },
+          "explanation": {
+            "en": "Each customer has an independent running total and no source row is collapsed.",
+            "ru": "У каждого клиента независимый накопительный итог, исходные строки не сворачиваются."
+          },
+          "solution": "SELECT id,customer_id,total,SUM(total) OVER (PARTITION BY customer_id ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_total FROM orders ORDER BY customer_id,id;",
+          "checks": [
+            {
+              "label": {
+                "en": "All rows with cumulative sums",
+                "ru": "Все строки и накопления"
+              },
+              "columns": [
+                "id",
+                "customer_id",
+                "total",
+                "running_total"
+              ],
+              "rows": [
+                [
+                  10,
+                  1,
+                  20.0,
+                  20.0
+                ],
+                [
+                  11,
+                  1,
+                  10.0,
+                  30.0
+                ],
+                [
+                  12,
+                  2,
+                  30.0,
+                  30.0
+                ],
+                [
+                  13,
+                  2,
+                  40.0,
+                  70.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Original rows intact",
+                "ru": "Исходные строки сохранены"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  4
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM orders"
+            }
+          ]
+        },
+        {
+          "id": "sql-window-rank",
+          "title": {
+            "en": "Number results within each category",
+            "ru": "Пронумеруйте результаты внутри категорий"
+          },
+          "description": {
+            "en": "Table results has id,category,score. Return these columns plus position using ROW_NUMBER within category ordered by score descending and id ascending. Display rows ordered by category,position.",
+            "ru": "Таблица results имеет id,category,score. Верните эти столбцы и position через ROW_NUMBER внутри category по score вниз и id вверх. Вывод по category,position."
+          },
+          "setup": "CREATE TABLE results(id INTEGER PRIMARY KEY,category TEXT,score INTEGER); INSERT INTO results VALUES(1,'A',8),(2,'A',10),(3,'A',10),(4,'B',2),(5,'B',5);",
+          "starter": "SELECT id,category,score FROM results;",
+          "hint": {
+            "en": "ROW_NUMBER() OVER (PARTITION BY category ORDER BY score DESC,id ASC) AS position.",
+            "ru": "ROW_NUMBER() OVER (PARTITION BY category ORDER BY score DESC,id ASC) AS position."
+          },
+          "explanation": {
+            "en": "The highest positions restart at 1 per category, and ties use ascending ID.",
+            "ru": "Позиции начинаются с 1 для каждой категории, равенства решаются ID по возрастанию."
+          },
+          "solution": "SELECT id,category,score,ROW_NUMBER() OVER (PARTITION BY category ORDER BY score DESC,id ASC) AS position FROM results ORDER BY category,position;",
+          "checks": [
+            {
+              "label": {
+                "en": "Rank and tie order",
+                "ru": "Ранг и порядок равенств"
+              },
+              "columns": [
+                "id",
+                "category",
+                "score",
+                "position"
+              ],
+              "rows": [
+                [
+                  2,
+                  "A",
+                  10,
+                  1
+                ],
+                [
+                  3,
+                  "A",
+                  10,
+                  2
+                ],
+                [
+                  1,
+                  "A",
+                  8,
+                  3
+                ],
+                [
+                  5,
+                  "B",
+                  5,
+                  1
+                ],
+                [
+                  4,
+                  "B",
+                  2,
+                  2
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Results preserved",
+                "ru": "Результаты сохранены"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  5
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM results"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "sql-data-indexes",
-      "minutes": 48,
+      "minutes": 75,
       "title": {
         "en": "Indexes and reproducible datasets",
         "ru": "Индексы и воспроизводимые данные"
@@ -802,37 +1812,55 @@
       ],
       "blocks": [
         {
-          "id": "sql-data-indexes-theory",
+          "id": "sql-data-indexes-section-1",
           "type": "theory",
           "heading": {
-            "en": "Indexes and reproducible datasets",
-            "ru": "Индексы и воспроизводимые данные"
+            "en": "1. Indexes accelerate some access patterns",
+            "ru": "1. Индексы ускоряют некоторые способы доступа"
           },
           "text": {
-            "en": "An index stores a lookup structure for selected keys. It may speed filters and joins, but adds storage and update costs. An optimizer chooses the query plan; use EXPLAIN QUERY PLAN in SQLite to inspect choices rather than assume an index is used. For ML datasets, select a reproducible split before fitting transformations and record query parameters.\n\nFor many rows sorted/indexed by order date, a range query may find a starting position quickly and read only relevant rows, instead of scanning the full table. An index on one column does not automatically accelerate a query on a different one; multi-column order also matters. Read plans before/after, measure on representative data, and account for write overhead. For reproducible ML extraction save an explicit query including columns, cutoff time, deterministic ordering where needed, data snapshot/version, and split IDs. Avoid repeated random splits when a stable evaluation is required.",
-            "ru": "Индекс хранит структуру поиска по выбранным ключам. Он может ускорить фильтры и соединения, но требует памяти и затрат на обновление. Оптимизатор выбирает план запроса; EXPLAIN QUERY PLAN в SQLite помогает изучить выбор, а не предполагать использование индекса. Для ML-датасета задайте воспроизводимое разбиение до обучения преобразований и фиксируйте параметры запроса.\n\nДля многих строк с индексом даты диапазонный запрос может быстро найти начало и прочитать относящиеся строки вместо полного scan. Индекс одного поля не ускоряет автоматически другое, важен порядок нескольких. Изучите plan до/после и измерьте на типичных данных, учитывайте overhead записи. Для воспроизводимой ML-выборки сохраните явный запрос с колонками, cutoff, устойчивым порядком при необходимости, версией данных и ID split. Не повторяйте случайные splits, если нужна стабильная оценка."
+            "en": "An index stores an additional lookup structure associated with one or more columns. It can reduce scanned rows for selective WHERE conditions and joins. CREATE INDEX index_name ON table(column) creates a standard index; specifying two columns in order creates a composite index. Indexes consume space and must be maintained on inserts and updates, so indexing everything is not free. A database primary key often already has an associated indexed access mechanism.",
+            "ru": "Индекс хранит дополнительную структуру поиска по одному или нескольким столбцам. Он может сократить сканирование для избирательных WHERE и JOIN. CREATE INDEX index_name ON table(column) создаёт индекс; два столбца по порядку создают составной индекс. Индексы требуют места и обслуживания при вставках/обновлениях, поэтому индексировать всё не бесплатно. Первичный ключ часто уже имеет индексированный механизм доступа."
           }
         },
         {
-          "id": "sql-data-indexes-example",
-          "type": "code",
-          "language": "python",
-          "code": "index={r['id']:r for r in [{'id':1,'v':4},{'id':2,'v':8}]}\nprint(index[2])"
-        },
-        {
-          "id": "sql-data-indexes-walkthrough",
-          "type": "markdown",
+          "id": "sql-data-indexes-section-2",
+          "type": "theory",
+          "heading": {
+            "en": "2. Inspect the optimizer choice",
+            "ru": "2. Изучите выбор оптимизатора"
+          },
           "text": {
-            "en": "### Inspect, do not guess performance\nThe example dictionary maps ID to a record so lookup avoids a whole list scan; the database index is a richer on-disk structure and optimizer choices differ. Create the index in your local toy SQLite database and compare EXPLAIN QUERY PLAN before/after. For a tiny table the optimizer may scan, which is valid. The Python exercise groups order values per customer; before exporting ML data document query version, snapshot time, null conventions and leakage-safe date cutoff.",
-            "ru": "### Изучите план, не угадывайте скорость\nПример словаря сопоставляет ID записи, поэтому поиск не сканирует весь список; индекс базы — более сложная дисковая структура, выбор оптимизатора различается. Создайте индекс в локальной учебной SQLite и сравните EXPLAIN QUERY PLAN до/после. Для маленькой таблицы оптимизатор может выбрать сканирование, это нормально. Задание группирует суммы заказов по клиентам; до ML-выгрузки запишите версию запроса, время снимка, обработку NULL и временную границу без утечки."
+            "en": "EXPLAIN QUERY PLAN SELECT ... asks SQLite to show its high-level execution strategy. A plan may use an index or scan a table; small tables may sensibly scan even with an index. Creating an index does not guarantee faster results; test on representative data and examine the actual query. Check an index definition with SQLite metadata tools if needed. Query answers should remain correct independent of whether the optimizer uses the index.",
+            "ru": "EXPLAIN QUERY PLAN SELECT ... просит SQLite показать высокоуровневую стратегию. План может использовать индекс или сканировать таблицу; маленькая таблица разумно сканируется даже с индексом. Создание индекса не гарантирует ускорение; измеряйте на характерных данных и изучайте запрос. При необходимости проверяйте определение индекса средствами метаданных SQLite. Ответ должен оставаться корректным независимо от использования индекса."
           }
         },
         {
-          "id": "sql-data-indexes-lab",
+          "id": "sql-data-indexes-section-3",
+          "type": "theory",
+          "heading": {
+            "en": "3. Reproducible dataset extraction",
+            "ru": "3. Воспроизводимая выгрузка датасета"
+          },
+          "text": {
+            "en": "For ML, a query should record table/version, chosen columns, filtering time cutoff, NULL policy, group definitions and ordering. In timestamps written as fixed ISO dates YYYY-MM-DD, lexicographic order matches chronological order; other formats require explicit parsing. Fit transformations only to the training interval. A composite index (site,day) can serve a query selecting one site and a day range; document the actual cutoff rather than dynamically querying future rows.",
+            "ru": "Для ML запрос фиксирует таблицу и версию, выбранные столбцы, временную границу, политику NULL, группировки и сортировку. Фиксированные даты ISO YYYY-MM-DD сортируются лексикографически в хронологическом порядке; другие форматы требуют явного разбора. Обучайте преобразования только на train-интервале. Составной индекс (site,day) помогает запросу по одному site и диапазону дат; документируйте границу вместо динамического включения будущего."
+          }
+        },
+        {
+          "id": "sql-data-indexes-sql-example",
           "type": "markdown",
           "text": {
-            "en": "Local SQLite: create a customer index and inspect the query plan.\n\n```sql\nCREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id);\nEXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id=1;\n```",
-            "ru": "Локальный SQLite: создайте индекс клиента и изучите план запроса.\n\n```sql\nCREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id);\nEXPLAIN QUERY PLAN SELECT * FROM orders WHERE customer_id=1;\n```"
+            "en": "### Working SQL example\n\n~~~sql\nCREATE TABLE orders(id INTEGER PRIMARY KEY,cid INTEGER,total REAL); INSERT INTO orders VALUES(1,1,5),(2,2,8),(3,1,4);\nCREATE INDEX idx_orders_cid ON orders(cid);\nSELECT id,total FROM orders WHERE cid=1 ORDER BY id;\n~~~\n\nExpected result:\n\n~~~text\nid | total\n1 | 5.0\n3 | 4.0\n~~~\n\nThe index definition changes access structures, not stored order values. EXPLAIN QUERY PLAN may describe a search using idx_orders_cid or another suitable plan. The answer remains the two rows with cid 1.",
+            "ru": "### Рабочий пример SQL\n\n~~~sql\nCREATE TABLE orders(id INTEGER PRIMARY KEY,cid INTEGER,total REAL); INSERT INTO orders VALUES(1,1,5),(2,2,8),(3,1,4);\nCREATE INDEX idx_orders_cid ON orders(cid);\nSELECT id,total FROM orders WHERE cid=1 ORDER BY id;\n~~~\n\nОжидаемый результат:\n\n~~~text\nid | total\n1 | 5.0\n3 | 4.0\n~~~\n\nИндекс меняет структуру доступа, не значения заказов. EXPLAIN QUERY PLAN может сообщить поиск idx_orders_cid или другой подходящий план. Ответ остаётся двумя строками с cid 1."
+          }
+        },
+        {
+          "id": "sql-data-indexes-study-plan",
+          "type": "markdown",
+          "text": {
+            "en": "**75 minutes:** 30 minutes theory and example tracing, 15 minutes reproducing the demonstration, 15 minutes solving the main SQLite task, 15 minutes independent transfer. Inspect a local plan before and after index creation. In the independent exercise define a composite index and export only the historical subset, preserving deterministic row order. Do not assume the optimizer must use it. The external video is optional, not counted.",
+            "ru": "**75 минут:** 30 мин теории и разбора примера, 15 мин воспроизведения демонстрации, 15 мин основного задания SQLite, 15 мин самостоятельного переноса. Изучите локальный план до и после индекса. В самостоятельной задаче объявите составной индекс и выгрузите только историческую часть с детерминированным порядком. Не предполагайте обязательное использование индекса. Внешнее видео дополнительно и не учитывается."
           }
         },
         {
@@ -882,6 +1910,13 @@
               "ru": "Случай 2"
             },
             "expression": "index_orders([])=={}"
+          },
+          {
+            "label": {
+              "en": "Additional independent case",
+              "ru": "Дополнительный независимый случай"
+            },
+            "expression": "index_orders([(1,0),(1,-2)])=={1:[0,-2]}"
           }
         ]
       },
@@ -905,7 +1940,168 @@
           "en": "Indexes must be maintained during writes.",
           "ru": "При записи индексы нужно обновлять."
         }
-      }
+      },
+      "sqlPractice": [
+        {
+          "id": "sql-index-orders",
+          "title": {
+            "en": "Index customer lookups",
+            "ru": "Индексируйте поиск клиента"
+          },
+          "description": {
+            "en": "Create an index named orders_customer on orders(customer_id). Then select id,total where customer_id=1, ordered by id. Checks verify both exact index column and unchanged query rows.",
+            "ru": "Создайте индекс orders_customer на orders(customer_id). Затем выберите id,total при customer_id=1, по id. Проверки отдельно проверяют точный столбец индекса и строки."
+          },
+          "setup": "CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT NOT NULL);\nINSERT INTO customers VALUES (1,'Ada'),(2,'Lin'),(3,'Max');\nCREATE TABLE orders(id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL REFERENCES customers(id),total REAL NOT NULL);\nINSERT INTO orders VALUES (10,1,20),(11,1,10),(12,2,30),(13,2,40);",
+          "starter": "-- Create the index and query customer 1\n",
+          "hint": {
+            "en": "CREATE INDEX orders_customer ON orders(customer_id), then SELECT with WHERE.",
+            "ru": "CREATE INDEX orders_customer ON orders(customer_id), затем SELECT с WHERE."
+          },
+          "explanation": {
+            "en": "One index supports lookup by customer ID. The query result remains the same two orders.",
+            "ru": "Индекс поддерживает поиск по ID клиента. Результат — те же два заказа."
+          },
+          "solution": "CREATE INDEX orders_customer ON orders(customer_id); SELECT id,total FROM orders WHERE customer_id=1 ORDER BY id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Selected orders",
+                "ru": "Выбранные заказы"
+              },
+              "columns": [
+                "id",
+                "total"
+              ],
+              "rows": [
+                [
+                  10,
+                  20.0
+                ],
+                [
+                  11,
+                  10.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Index column",
+                "ru": "Столбец индекса"
+              },
+              "columns": [
+                "seqno",
+                "name"
+              ],
+              "rows": [
+                [
+                  0,
+                  "customer_id"
+                ]
+              ],
+              "query": "SELECT seqno,name FROM pragma_index_info('orders_customer') ORDER BY seqno"
+            },
+            {
+              "label": {
+                "en": "Index table",
+                "ru": "Таблица индекса"
+              },
+              "columns": [
+                "tbl_name"
+              ],
+              "rows": [
+                [
+                  "orders"
+                ]
+              ],
+              "query": "SELECT tbl_name FROM sqlite_master WHERE type='index' AND name='orders_customer'"
+            }
+          ]
+        },
+        {
+          "id": "sql-index-historical",
+          "title": {
+            "en": "Composite index and historical export",
+            "ru": "Составной индекс и историческая выгрузка"
+          },
+          "description": {
+            "en": "Create readings_site_day on readings(site,day), in that exact order. Return id,day,value for site A and day < 2026-02-01, ordered by day, then id. Dates are fixed ISO strings. Keep the source unchanged.",
+            "ru": "Создайте readings_site_day на readings(site,day) ровно в таком порядке. Верните id,day,value для site A и day < 2026-02-01, по day, затем id. Даты — фиксированные строки ISO. Источник не меняйте."
+          },
+          "setup": "CREATE TABLE readings(id INTEGER PRIMARY KEY,site TEXT,day TEXT,value REAL); INSERT INTO readings VALUES(1,'A','2026-01-15',5),(2,'A','2026-02-01',6),(3,'B','2026-01-10',8),(4,'A','2026-01-02',4);",
+          "starter": "-- Create the composite index, then export the historical subset.\n",
+          "hint": {
+            "en": "Use CREATE INDEX with both named columns, and WHERE site='A' AND day<'2026-02-01'.",
+            "ru": "Используйте CREATE INDEX с двумя столбцами, WHERE site='A' AND day<'2026-02-01'."
+          },
+          "explanation": {
+            "en": "The strict cutoff excludes February 1 and all B readings. The composite key order matches the site equality and date boundary.",
+            "ru": "Строгая граница исключает 1 февраля и все B. Порядок составного ключа совпадает с равенством site и границей даты."
+          },
+          "solution": "CREATE INDEX readings_site_day ON readings(site,day); SELECT id,day,value FROM readings WHERE site='A' AND day<'2026-02-01' ORDER BY day,id;",
+          "checks": [
+            {
+              "label": {
+                "en": "Historical rows",
+                "ru": "Исторические строки"
+              },
+              "columns": [
+                "id",
+                "day",
+                "value"
+              ],
+              "rows": [
+                [
+                  4,
+                  "2026-01-02",
+                  4.0
+                ],
+                [
+                  1,
+                  "2026-01-15",
+                  5.0
+                ]
+              ]
+            },
+            {
+              "label": {
+                "en": "Index order",
+                "ru": "Порядок индекса"
+              },
+              "columns": [
+                "seqno",
+                "name"
+              ],
+              "rows": [
+                [
+                  0,
+                  "site"
+                ],
+                [
+                  1,
+                  "day"
+                ]
+              ],
+              "query": "SELECT seqno,name FROM pragma_index_info('readings_site_day') ORDER BY seqno"
+            },
+            {
+              "label": {
+                "en": "Source unchanged",
+                "ru": "Источник сохранён"
+              },
+              "columns": [
+                "n"
+              ],
+              "rows": [
+                [
+                  4
+                ]
+              ],
+              "query": "SELECT COUNT(*) AS n FROM readings"
+            }
+          ]
+        }
+      ]
     }
   ],
   "project": {
@@ -930,6 +2126,10 @@
       {
         "en": "Use a window function for running totals and inspect one query plan. Export a reproducible CSV with documented columns.",
         "ru": "Используйте оконную функцию для накопительных сумм, изучите план запроса. Экспортируйте воспроизводимый CSV с описанием столбцов."
+      },
+      {
+        "en": "In a local SQLite database run the SQL statements directly; use the browser SQL exercises for query autograding. The optional Python feature-export check is only a separate representation exercise, not a substitute for SQL.",
+        "ru": "В локальной SQLite выполните настоящие SQL-инструкции напрямую; используйте браузерные SQL-задания для автопроверки запросов. Необязательная Python-проверка выгрузки признаков — только отдельное упражнение представления, а не замена SQL."
       }
     ],
     "exercise": {

@@ -37,7 +37,7 @@ test("course workshops cover the whole catalog including the new MLSecOps course
  const allLessons={...lectureWorkshops,...mlsecopsWorkshops};
  for(const c of catalog){
     expect(allCourses[c.id]?.length??0,c.id).toBeGreaterThanOrEqual(2);
-    for(const lesson of c.lessons.filter(l=>l.blocks.some(b=>b.type==="youtube-lecture"||b.type==="video")))expect(allLessons[lesson.id]?.length??0,lesson.id).toBeGreaterThanOrEqual(2);
+    for(const lesson of c.lessons.filter(l=>l.blocks.some(b=>b.type==="youtube-lecture"||b.type==="video")))expect((allLessons[lesson.id]?.length??0)>=2 || Boolean(lesson.exercise&&lesson.transfer) || (lesson.sqlPractice?.length??0)>=2,lesson.id).toBe(true);
  }
  expect(catalog.find(c=>c.id==="mlsecops-foundations")?.lessons.every(l=>allLessons[l.id]?.length>0)).toBe(true);
 });

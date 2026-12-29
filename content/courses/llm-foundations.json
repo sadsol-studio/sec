@@ -64,7 +64,7 @@
   "lessons": [
     {
       "id": "llm-foundations-bpe",
-      "minutes": 28,
+      "minutes": 75,
       "title": {
         "en": "Byte pair encoding and vocabulary",
         "ru": "BPE и словарь"
@@ -93,6 +93,38 @@
           "text": {
             "en": "Subword tokenizers compromise between character sequence length and whole-word vocabulary size. BPE repeatedly merges frequent adjacent symbols chosen on training data. Byte-level initialization can represent every byte; decoding must invert the chosen representation. SentencePiece can train directly on text using Unigram or BPE.\n\nToy corpus: 'abab' and 'ab' contains three adjacent a,b pairs. Learn a merge a+b→ab, encode sequences as [ab,ab] and [ab]. A second merge could combine ab,ab if frequent enough. The merge list and vocabulary are frozen at inference; unseen words decompose into available pieces. BPE training is not identical to manually splitting on every space. Track byte representation and special token IDs in the checkpoint: two tokenizers can encode the same string into different lengths. Check decode(encode(text)) round trip where expected and never insert special tokens from untrusted text implicitly.",
             "ru": "Субсловные токенизаторы балансируют длину символьных последовательностей и размер словаря слов. BPE объединяет частые соседние символы, выбранные на обучающих данных. Байтовая основа представляет каждый байт; декодирование обращает представление. SentencePiece обучается на тексте с Unigram или BPE.\n\nКорпус 'abab' и 'ab' содержит три соседние пары a,b. Выучим слияние a+b→ab, кодируем [ab,ab] и [ab]. Второе слияние может объединить ab,ab, если достаточно частое. При inference словарь и список merges фиксированы; неизвестные слова разбиваются на имеющиеся части. BPE не совпадает с ручным разделением по пробелам. Храните байтовое представление и special token ID чекпоинта: два токенизатора дадут разную длину одного текста. Проверяйте decode(encode(text)) и не вставляйте special tokens неявно из недоверенного текста."
+          }
+        },
+        {
+          "id": "llm-foundations-bpe-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "BPE (byte pair encoding) starts with a base alphabet and repeatedly merges the most frequent adjacent pair in training text. A merge list records the order because an early merge may change later opportunities; the tokenizer serializes both vocabulary and merges. Byte-level BPE can encode every UTF-8 byte when its base alphabet covers all bytes. Word-boundary pretokenization changes which pairs may merge. SentencePiece supports BPE or a Unigram probabilistic model without relying on whitespace boundaries alone.",
+            "ru": "BPE (кодирование пар байтов) начинает с исходного алфавита и многократно сливает самую частую соседнюю пару train-текста. Список слияний сохраняет порядок, потому что раннее слияние меняет будущие возможности; токенизатор сериализует словарь и правила. Байтовый BPE кодирует каждый байт UTF-8 при покрытии алфавита всех байтов. Предварительное разбиение меняет разрешённые пары. SentencePiece поддерживает BPE или вероятностный Unigram без опоры лишь на пробелы."
+          }
+        },
+        {
+          "id": "llm-foundations-bpe-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nStart with [a,b,a,b,c]. Pair (a,b) occurs twice; merge to [ab,ab,c]. The next counts are (ab,ab)=1 and (ab,c)=1; use deterministic tie-breaking. Encoding a new [a,b,c] applies the learned first merge to [ab,c], not retraining on the new text.",
+            "ru": "### Проследите данные шаг за шагом\nНачните [a,b,a,b,c]. Пара (a,b) дважды; слияние [ab,ab,c]. Дальше (ab,ab)=1 и (ab,c)=1; разрешайте равенства детерминированно. Кодирование нового [a,b,c] применяет первое обученное слияние в [ab,c], не переобучает токенизатор."
+          }
+        },
+        {
+          "id": "llm-foundations-bpe-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Overlapping pairs cannot both merge at a position. Do not count across document boundaries unless intended. Train/test separation includes tokenizer learning; compare decode round trip after all merges.",
+            "ru": "Перекрывающиеся пары нельзя обе слить. Не считайте пары через границы документов без явного замысла. Разделение train/test включает обучение токенизатора; проверьте обратное декодирование после слияний."
           }
         },
         {
@@ -131,6 +163,14 @@
           "author": "Andrej Karpathy",
           "language": "en",
           "source": "https://karpathy.ai/zero-to-hero.html"
+        },
+        {
+          "id": "llm-foundations-bpe-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+          }
         }
       ],
       "quiz": {
@@ -165,8 +205,8 @@
           "ru": "BPE и словарь — практика"
         },
         "description": {
-          "en": "Implement merge(tokens,a,b) replacing non-overlapping adjacent occurrences with concatenation, left to right.",
-          "ru": "Реализуйте merge(tokens,a,b), заменяя неперекрывающиеся соседние пары конкатенацией слева направо."
+          "en": "Implement merge(tokens,a,b) replacing non-overlapping adjacent occurrences with concatenation, left to right.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `merge(['a','a','a'],'a','a')==['aa','a']`\n- `merge(['b'],'a','b')==['b']`",
+          "ru": "Реализуйте merge(tokens,a,b), заменяя неперекрывающиеся соседние пары конкатенацией слева направо.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `merge(['a','a','a'],'a','a')==['aa','a']`\n- `merge(['b'],'a','b')==['b']`"
         },
         "starter": "def merge(tokens,a,b):\n    return tokens\n",
         "hint": {
@@ -192,13 +232,64 @@
               "ru": "Граничный случай"
             },
             "expression": "merge(['b'],'a','b')==['b']"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "merge(['a','b','a','b'],'a','b')==['ab','ab']"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-foundations-bpe-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement pair_counts(docs) counting ordered adjacent token pairs within individual lists; return dictionary keyed by tuples.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `pair_counts([['a','b','a'],['a','b']])=={('a','b'):2,('b','a'):1}`; `pair_counts([['a'],['b']])=={}`; `pair_counts([])=={}`",
+          "ru": "Реализуйте pair_counts(docs), считая упорядоченные соседние пары внутри списков; словарь с ключами-кортежами.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `pair_counts([['a','b','a'],['a','b']])=={('a','b'):2,('b','a'):1}`; `pair_counts([['a'],['b']])=={}`; `pair_counts([])=={}`"
+        },
+        "starter": "def pair_counts(docs):\n    return {}\n",
+        "hint": {
+          "en": "Iterate through each document independently using zip(doc,doc[1:]).",
+          "ru": "Обходите документы независимо через zip(doc,doc[1:])."
+        },
+        "explanation": {
+          "en": "Iterate through each document independently using zip(doc,doc[1:]). The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Обходите документы независимо через zip(doc,doc[1:]). Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "from collections import Counter\ndef pair_counts(docs):\n    return dict(Counter((a,b) for d in docs for a,b in zip(d,d[1:])))\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "pair_counts([['a','b','a'],['a','b']])=={('a','b'):2,('b','a'):1}"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "pair_counts([['a'],['b']])=={}"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "pair_counts([])=={}"
           }
         ]
       }
     },
     {
       "id": "llm-foundations-tokenizers-lab",
-      "minutes": 30,
+      "minutes": 100,
       "title": {
         "en": "Hands-on Tokenizers and vocabulary audit",
         "ru": "Практика Tokenizers и аудит словаря"
@@ -221,6 +312,38 @@
           "text": {
             "en": "Hugging Face Tokenizers separates normalization, pretokenization, model, and postprocessing. BPE merges pairs inside each pretokenized segment. Special tokens reserve IDs for unknown words or padding; reserve them during training rather than changing IDs afterward. Byte-level pretokenization makes arbitrary bytes representable when the initial byte alphabet is included. The example instead uses whitespace and character BPE so out-of-vocabulary characters map to [UNK]. Compare tokens per Unicode character across languages without claiming the ratio measures semantic quality. Persist the tokenizer alongside any model: vocabulary IDs are part of its learned representation.",
             "ru": "Hugging Face Tokenizers разделяет нормализацию, предварительное разбиение, модель и постобработку. BPE объединяет пары внутри каждого предварительного сегмента. Спецтокены резервируют ID неизвестного слова или padding; резервируйте их при обучении, не меняя ID позже. Байтовое разбиение представляет произвольные байты при включённом исходном байтовом алфавите. Здесь используются пробельное разбиение и символьный BPE, поэтому неизвестные символы отображаются в [UNK]. Сравнивайте число токенов на символ Unicode между языками, но не считайте это мерой семантического качества. Сохраняйте токенизатор вместе с моделью: ID словаря — часть обученного представления."
+          }
+        },
+        {
+          "id": "llm-foundations-tokenizers-lab-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "A tokenizer pipeline normally applies normalization, pretokenization, token model and optional postprocessing. Tokenizer model IDs become embedding row indices; special [UNK] handles unsupported tokens, [PAD] fills batch lengths, BOS/EOS mark boundaries when used. A character BPE may map unknown characters to [UNK]; full byte-level base vocabulary avoids unknown bytes. Analyze token-count ratios across texts as cost and coverage diagnostics, not language quality.",
+            "ru": "Конвейер токенизации применяет нормализацию, предразбиение, модель и постобработку. ID токенов становятся индексами эмбеддингов; [UNK] для неизвестного, [PAD] дополняет батч, BOS/EOS обозначают границы. Символьный BPE может отдать [UNK], полный байтовый словарь покрывает все байты. Анализируйте отношения числа токенов как диагностику стоимости и покрытия, не качества языка."
+          }
+        },
+        {
+          "id": "llm-foundations-tokenizers-lab-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nText lengths 10 and 5 characters with encoded lengths 4 and 5 give ratios .4 and 1.0. Corpus ratio is total tokens 9 / total characters 15=.6, not average .7. Unknown count 2 across 9 tokens is .222. Report language-specific counts separately to avoid weighting tiny inputs equally.",
+            "ru": "### Проследите данные шаг за шагом\nТексты длиной 10 и 5 символов, кодировки 4 и 5 дают отношения .4 и 1.0. По корпусу всего 9 токенов/15 символов=.6, не среднее .7. Unknown 2 из 9=.222. Отчитайте языковые группы отдельно, не приравнивайте крошечные тексты."
+          }
+        },
+        {
+          "id": "llm-foundations-tokenizers-lab-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Do not train tokenizer on held-out examples. Check ID for PAD versus UNK, both may be special but mean different things. A round-trip may not preserve raw case/accents after chosen normalization; document that expected loss.",
+            "ru": "Не обучайте токенизатор на test. Проверьте ID PAD и UNK: оба специальные, но разные по смыслу. Обратное декодирование может не восстановить исходный регистр/диакритику после выбранной нормализации; опишите ожидаемую потерю."
           }
         },
         {
@@ -251,6 +374,14 @@
             "en": "Hugging Face Tokenizers",
             "ru": "Hugging Face Tokenizers"
           }
+        },
+        {
+          "id": "llm-foundations-tokenizers-lab-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 40 minutes; then spend 60 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.\n\n**Extended local/Colab experiment:** Run installed Tokenizers example with two vocab sizes on a train-only invented bilingual corpus. Freeze both tokenizers, evaluate at least six unseen sentences including rare Unicode; report vocabulary size, tokens/character by language, unknown fraction, decode behavior and tradeoff.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены.\n\n**Расширенный локальный/Colab эксперимент:** Выполните пример Tokenizers с двумя размерами словаря на вымышленном двуязычном train. Заморозьте оба, оцените минимум шесть новых фраз включая редкий Unicode; отчитайте размер словаря, токены/символ по языкам, долю unknown, декодирование и компромисс."
+          }
         }
       ],
       "exercise": {
@@ -260,8 +391,8 @@
           "ru": "Аудит токенизатора"
         },
         "description": {
-          "en": "Implement audit(texts,encoded,unk) returning [(token_count,unknown_count)] for equal-length text and token-ID lists; empty tokens are allowed.",
-          "ru": "Реализуйте audit(texts,encoded,unk), возвращающую [(число токенов,число неизвестных)] для списков текстов и списков ID одинаковой длины; пустые токены допустимы."
+          "en": "Implement audit(texts,encoded,unk) returning [(token_count,unknown_count)] for equal-length text and token-ID lists; empty tokens are allowed.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `audit(['a','b'],[[1,0],[2]],0)==[(2,1),(1,0)]`\n- `audit([''],[[]],0)==[(0,0)]`\n- `audit(['?'],[[9,9]],9)==[(2,2)]`",
+          "ru": "Реализуйте audit(texts,encoded,unk), возвращающую [(число токенов,число неизвестных)] для списков текстов и списков ID одинаковой длины; пустые токены допустимы.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `audit(['a','b'],[[1,0],[2]],0)==[(2,1),(1,0)]`\n- `audit([''],[[]],0)==[(0,0)]`\n- `audit(['?'],[[9,9]],9)==[(2,2)]`"
         },
         "starter": "def audit(texts,encoded,unk):\n    return []\n",
         "hint": {
@@ -321,11 +452,55 @@
           "en": "Changing IDs without changing embeddings assigns the wrong vector to tokens.",
           "ru": "Замена ID без изменения эмбеддингов сопоставляет токенам чужие векторы."
         }
+      },
+      "transfer": {
+        "id": "llm-foundations-tokenizers-lab-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement token_report(texts,encoded,unk) returning (tokens_per_character,unknown_fraction), using aggregate counts and zero for missing denominators.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `token_report(['ab','cd'],[[1,0],[2]],0)==(.75,1/3)`; `token_report(['a'],[[3]],0)==(1,0)`; `token_report([],[],0)==(0,0)`",
+          "ru": "Реализуйте token_report(texts,encoded,unk): (токенов_на_символ,доля_unknown) по суммарным счётчикам, ноль при пустом знаменателе.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `token_report(['ab','cd'],[[1,0],[2]],0)==(.75,1/3)`; `token_report(['a'],[[3]],0)==(1,0)`; `token_report([],[],0)==(0,0)`"
+        },
+        "starter": "def token_report(texts,encoded,unk):\n    return 0,0\n",
+        "hint": {
+          "en": "Sum lengths and unknown counts across all rows, divide only at end.",
+          "ru": "Суммируйте длину и unknown всех строк, делите в конце."
+        },
+        "explanation": {
+          "en": "Sum lengths and unknown counts across all rows, divide only at end. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Суммируйте длину и unknown всех строк, делите в конце. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def token_report(texts,encoded,unk):\n    n=sum(map(len,encoded));c=sum(map(len,texts));u=sum(x.count(unk) for x in encoded)\n    return n/c if c else 0,u/n if n else 0\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "token_report(['ab','cd'],[[1,0],[2]],0)==(.75,1/3)"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "token_report(['a'],[[3]],0)==(1,0)"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "token_report([],[],0)==(0,0)"
+          }
+        ]
       }
     },
     {
       "id": "llm-foundations-objectives",
-      "minutes": 28,
+      "minutes": 75,
       "title": {
         "en": "Next-token objective and perplexity",
         "ru": "Предсказание токена и перплексия"
@@ -348,6 +523,38 @@
           "text": {
             "en": "An autoregressive model factorizes sequence likelihood into a product of conditional next-token probabilities. Cross-entropy averages negative log likelihood. Perplexity is its exponential; compare perplexity only with matching tokenizer and data. Construct shifted inputs and targets without leaking future tokens.\n\nSequence [A,B,C] becomes inputs [A,B], targets [B,C]. If correct next-token probabilities are .5 and .25, average negative log likelihood is (−log(.5)−log(.25))/2≈1.04, perplexity≈2.83. Perplexity is an exponentiated average uncertainty measure under a specific data distribution and tokenizer, not the number of possible answers. Padding targets should be excluded from the loss; otherwise a model can learn easy padding predictions. Prevent future information by causal masking and use held-out sequences for evaluation.",
             "ru": "Авторегрессионная модель факторизует правдоподобие последовательности в произведение условных вероятностей следующего токена. Cross-entropy усредняет отрицательные логарифмы. Перплексия — экспонента loss; сравнивайте её при одинаковом токенизаторе и данных. Сдвигайте входы и цели без утечки будущих токенов.\n\nПоследовательность [A,B,C] превращается во вход [A,B], цель [B,C]. При вероятностях верных токенов .5 и .25 средний NLL=(−log(.5)−log(.25))/2≈1,04, perplexity≈2,83. Это экспонента средней неопределённости для конкретных данных/токенизатора, не число возможных ответов. Padding-цели исключайте из loss, иначе модель учит лёгкие предсказания padding. Исключите будущую информацию causal mask и оценивайте независимые последовательности."
+          }
+        },
+        {
+          "id": "llm-foundations-objectives-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "Autoregressive modelling factorizes a sequence probability into product of next-token conditional probabilities. NLL (negative log likelihood) sums minus logs of assigned correct-token probabilities. Cross entropy averages NLL per valid token, and perplexity (PPL) is exp of that mean. A uniform V-way predictor has PPL=V. All lengths and tokenizer must match for comparisons; a low train loss alone may signal overfitting or memorization.",
+            "ru": "Авторегрессионное моделирование факторизует вероятность последовательности в произведение условных вероятностей следующего токена. NLL (отрицательное логправдоподобие) суммирует минус логарифмы истинных вероятностей. Cross entropy усредняет NLL по валидным токенам, perplexity (PPL) — exp среднего. Равномерный предиктор по V вариантам имеет PPL=V. Для сравнения нужны одинаковые длины/токенизатор; низкий train loss может быть переобучением."
+          }
+        },
+        {
+          "id": "llm-foundations-objectives-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nCorrect token probabilities .25,.5,.5, plus one padding position ignored. NLL sum=−ln(.25)−2ln(.5)=2.773. Average /3=.924; PPL≈2.52. Counting fourth pad as perfect would reduce average incorrectly to .693.",
+            "ru": "### Проследите данные шаг за шагом\nВероятности правильных токенов .25,.5,.5 и одна padding-позиция исключена. Сумма NLL=−ln(.25)−2ln(.5)=2.773. Среднее /3=.924; PPL≈2.52. Добавление четвёртого padding как идеального снизит среднее ошибочно до .693."
+          }
+        },
+        {
+          "id": "llm-foundations-objectives-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Average over valid tokens, not batches if lengths vary. Zero probability implies infinite loss mathematically; avoid taking log(0) by using stable log-softmax in trained model. Evaluate on never-trained documents.",
+            "ru": "Усредняйте по валидным токенам, не батчам разной длины. Нулевая вероятность математически даёт бесконечный loss; используйте устойчивый log-softmax в обученной модели. Оценивайте на отложенных документах."
           }
         },
         {
@@ -391,6 +598,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://cs336.stanford.edu/spring2025/"
+        },
+        {
+          "id": "llm-foundations-objectives-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+          }
         }
       ],
       "quiz": {
@@ -425,8 +640,8 @@
           "ru": "Предсказание токена и перплексия — практика"
         },
         "description": {
-          "en": "Implement ppl(ps) using nonempty list of probabilities assigned to correct targets, all in (0,1].",
-          "ru": "Реализуйте ppl(ps) по непустому списку вероятностей правильных целей, каждая в (0,1]."
+          "en": "Implement ppl(ps) using nonempty list of probabilities assigned to correct targets, all in (0,1].\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `abs(ppl([.5,.5])-2)<1e-9`\n- `ppl([1.0])==1`",
+          "ru": "Реализуйте ppl(ps) по непустому списку вероятностей правильных целей, каждая в (0,1].\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `abs(ppl([.5,.5])-2)<1e-9`\n- `ppl([1.0])==1`"
         },
         "starter": "def ppl(ps):\n    return 0\n",
         "hint": {
@@ -452,13 +667,64 @@
               "ru": "Граничный случай"
             },
             "expression": "ppl([1.0])==1"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "abs(ppl([1,.25])-2)<1e-9"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-foundations-objectives-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement masked_nll(probs,mask) for positive probabilities and 0/1 mask; return mean -ln over valid entries, 0 when no valid entries.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `abs(masked_nll([.5,.1],[1,0])-.69314718056)<1e-8`; `masked_nll([1],[1])==0`; `masked_nll([.2],[0])==0`",
+          "ru": "Реализуйте masked_nll(probs,mask) для положительных вероятностей и маски 0/1; среднее -ln валидных, 0 если нет.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `abs(masked_nll([.5,.1],[1,0])-.69314718056)<1e-8`; `masked_nll([1],[1])==0`; `masked_nll([.2],[0])==0`"
+        },
+        "starter": "def masked_nll(probs,mask):\n    return 0\n",
+        "hint": {
+          "en": "Filter labeled positions before taking logs, then average.",
+          "ru": "Отберите размеченные позиции до log, затем усредняйте."
+        },
+        "explanation": {
+          "en": "Filter labeled positions before taking logs, then average. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Отберите размеченные позиции до log, затем усредняйте. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "import math\ndef masked_nll(probs,mask):\n    xs=[-math.log(p) for p,m in zip(probs,mask) if m];return sum(xs)/len(xs) if xs else 0\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "abs(masked_nll([.5,.1],[1,0])-.69314718056)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "masked_nll([1],[1])==0"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "masked_nll([.2],[0])==0"
           }
         ]
       }
     },
     {
       "id": "llm-foundations-gpt",
-      "minutes": 28,
+      "minutes": 100,
       "title": {
         "en": "Decoder architecture and parameter counts",
         "ru": "Архитектура декодера и параметры"
@@ -481,6 +747,38 @@
           "text": {
             "en": "Decoder-only language models stack causal attention and MLP blocks. Modern variations often share input and output token weights and use gated activations such as SwiGLU, rotary positions and RMSNorm. Parameter counts are not compute counts: each parameter may be reused at every token.\n\nFollow a forward pass: token IDs map to vectors of width d, positions influence attention, each decoder block returns B×T×d, then a projection returns B×T×V vocabulary logits. For d=64 and V=1000, the token table has 64,000 parameters; an untied output table adds another 64,000 before any block parameters. A residual path preserves width so multiple blocks can stack. Causal attention prevents access to right-side tokens at training time. Count parameter dimensions explicitly; sequence length changes multiply activation and attention cost even though most weights do not change.",
             "ru": "Decoder-only языковые модели складывают каузальные attention и MLP. Современные варианты часто связывают входные и выходные веса токенов и используют SwiGLU, вращательные позиции и RMSNorm. Число параметров не равно вычислениям: каждый параметр используется на множестве токенов.\n\nForward: token ID → вектор ширины d, позиции влияют на attention, блок decoder сохраняет B×T×d, финальная проекция выдаёт B×T×V logits. При d=64,V=1000 embedding имеет 64 000 параметров; нетождественная выходная матрица добавляет 64 000 до параметров блоков. Residual сохраняет ширину для стека. Causal attention закрывает правые токены. Считайте параметры по размерам; длина последовательности меняет активации и стоимость attention, хотя веса в основном неизменны."
+          }
+        },
+        {
+          "id": "llm-foundations-gpt-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "GPT summarises decoder-only transformers. Embedding maps token ID to d-dimensional vector; causal attention exchanges past information; MLP transforms each position; normalization and residual paths stabilize training. Vocabulary output head maps [B,T,d] to logits [B,T,V]. Tying weights means embedding matrix and transposed output projection share parameters. A linear map from input d to output m has d×m weights and optionally m biases. Parameter count measures storage, not automatically latency or model quality. LLM means large language model; GPT means generative pre-trained transformer. B counts independent examples, T token positions, d hidden coordinates and V vocabulary entries.",
+            "ru": "GPT — decoder-only трансформер. Эмбеддинг отображает ID в d-мерный вектор, causal attention передаёт прошлую информацию, MLP преобразует позиции, нормировки и residual стабилизируют обучение. Голова словаря переводит [B,T,d] в логиты [B,T,V]. Связанные веса — совместное использование матрицы эмбеддинга и транспонированной выходной проекции. Линейное отображение d→m имеет d×m весов и m bias при наличии. Параметры измеряют хранение, не автоматически задержку или качество. LLM — large language model, большая языковая модель; GPT — generative pre-trained transformer, генеративный предобученный трансформер. B — независимые примеры, T — позиции токенов, d — скрытые координаты, V — элементы словаря."
+          }
+        },
+        {
+          "id": "llm-foundations-gpt-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nWith V=32,d=16,T=8,B=2, embedding output [2,8,16], logits [2,8,32]. Shared token matrix 512 weights. Attention Q,K,V projections each 16×16=256 weights without bias; three projections 768. A feed-forward 16→64→16 has 2048 weights; add biases only where present.",
+            "ru": "### Проследите данные шаг за шагом\nПри V=32,d=16,T=8,B=2 эмбеддинги [2,8,16], логиты [2,8,32]. Общая матрица токенов 512 весов. Q,K,V по 16×16=256 без bias, вместе 768. Feed-forward 16→64→16 имеет 2048 весов; добавьте bias лишь где есть."
+          }
+        },
+        {
+          "id": "llm-foundations-gpt-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Do not count batch/sequence axes as parameters. Weight tying changes unique parameters, not output dimensions. Check model.named_parameters() and count unique tensors locally before comparing estimates.",
+            "ru": "Не считайте оси batch/sequence параметрами. Связывание меняет уникальные веса, но не форму выхода. Локально сравните model.named_parameters() и уникальные тензоры с оценкой."
           }
         },
         {
@@ -524,6 +822,21 @@
           "author": "Andrej Karpathy",
           "language": "en",
           "source": "https://karpathy.ai/zero-to-hero.html"
+        },
+        {
+          "id": "llm-foundations-gpt-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 40 minutes; then spend 60 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.\n\n**Extended local/Colab experiment:** Use a local tiny randomly initialized GPT2Config (installed torch/transformers) with vocab≤64, two layers, d≤32 and a fixed invented token sequence. Measure shape, compute count from parameters, tie vs untie embeddings; train a few CPU steps on synthetic train and record held-out loss. Random models illustrate mechanics, not practical language generation.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены.\n\n**Расширенный локальный/Colab эксперимент:** Локально используйте маленький случайный GPT2Config (torch/transformers установлены) с vocab≤64, 2 слоями, d≤32 и вымышленной последовательностью. Измерьте форму/число параметров, tied/untied; несколько CPU-шагов на train и test-loss. Это механика, не практичная генерация языка."
+          }
+        },
+        {
+          "id": "llm-foundations-gpt-local-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# Local installed PyTorch/Transformers, no downloads. Synthetic sequences, tiny GPT.\nimport torch,math\nfrom transformers import GPT2Config,GPT2LMHeadModel\ntorch.manual_seed(9)\ntrain=torch.tensor([[1,4,5,4,5,2],[1,5,6,5,6,2],[1,6,4,6,4,2],[1,4,6,4,6,2]])\nheld=torch.tensor([[1,4,5,6,4,2],[1,6,5,4,6,2]])\ndef model(tied):\n    cfg=GPT2Config(vocab_size=16,n_positions=16,n_embd=16,n_layer=2,n_head=2,\n                   bos_token_id=1,eos_token_id=2,pad_token_id=0,tie_word_embeddings=tied)\n    return GPT2LMHeadModel(cfg)\nm=model(True); other=model(False)\nprint(\"tied/untied\",sum(p.numel() for p in m.parameters()),sum(p.numel() for p in other.parameters()))\ndel other\nm.eval()\nwith torch.no_grad():\n    print(\"logit shape\",tuple(m(train).logits.shape),\"before\",float(m(held,labels=held).loss))\nopt=torch.optim.AdamW(m.parameters(),lr=.03)\nfor step in range(12):\n    m.train(); opt.zero_grad(); loss=m(train,labels=train).loss\n    loss.backward(); opt.step()\n    if step%4==3:\n        m.eval()\n        with torch.no_grad(): val=m(held,labels=held).loss\n        print(step+1,\"train\",float(loss.detach()),\"test PPL\",math.exp(float(val)))\nm.eval()\nwith torch.no_grad():\n    output=m.generate(torch.tensor([[1,4]]),max_new_tokens=6,do_sample=False,pad_token_id=0)\nprint(\"generated token IDs\",output.tolist())\n"
         }
       ],
       "quiz": {
@@ -558,8 +871,8 @@
           "ru": "Архитектура декодера и параметры — практика"
         },
         "description": {
-          "en": "Implement linear_params(in_dim,out_dim,bias) for a dense linear layer. Local lab: sum parameter numel in a tiny PyTorch decoder and distinguish tied weights.",
-          "ru": "Реализуйте linear_params(in_dim,out_dim,bias) для плотного линейного слоя. Локально суммируйте numel параметров маленького PyTorch-декодера и отличайте связанные веса."
+          "en": "Implement linear_params(in_dim,out_dim,bias) for a dense linear layer. Local lab: sum parameter numel in a tiny PyTorch decoder and distinguish tied weights.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `linear_params(4,3,True)==15`\n- `linear_params(4,3,False)==12`",
+          "ru": "Реализуйте linear_params(in_dim,out_dim,bias) для плотного линейного слоя. Локально суммируйте numel параметров маленького PyTorch-декодера и отличайте связанные веса.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `linear_params(4,3,True)==15`\n- `linear_params(4,3,False)==12`"
         },
         "starter": "def linear_params(in_dim,out_dim,bias):\n    return 0\n",
         "hint": {
@@ -585,13 +898,64 @@
               "ru": "Граничный случай"
             },
             "expression": "linear_params(4,3,False)==12"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "linear_params(1,1,True)==2"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-foundations-gpt-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement embedding_params(vocab,dim,tied), ignoring bias. Count input and output embedding matrices once if tied, twice otherwise.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `embedding_params(100,8,True)==800`; `embedding_params(100,8,False)==1600`; `embedding_params(1,1,True)==1`",
+          "ru": "Реализуйте embedding_params(vocab,dim,tied) без bias. Считайте входную и выходную матрицы один раз при tied, два иначе.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `embedding_params(100,8,True)==800`; `embedding_params(100,8,False)==1600`; `embedding_params(1,1,True)==1`"
+        },
+        "starter": "def embedding_params(vocab,dim,tied):\n    return 0\n",
+        "hint": {
+          "en": "A tied pair contains one matrix, untied two; each contains V*d weights.",
+          "ru": "Связанная пара содержит одну матрицу, несвязанная две; каждая V*d весов."
+        },
+        "explanation": {
+          "en": "A tied pair contains one matrix, untied two; each contains V*d weights. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Связанная пара содержит одну матрицу, несвязанная две; каждая V*d весов. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def embedding_params(vocab,dim,tied):\n    return vocab*dim*(1 if tied else 2)\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "embedding_params(100,8,True)==800"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "embedding_params(100,8,False)==1600"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "embedding_params(1,1,True)==1"
           }
         ]
       }
     },
     {
       "id": "llm-foundations-sampling",
-      "minutes": 25,
+      "minutes": 75,
       "title": {
         "en": "Temperature, top-k and top-p",
         "ru": "Температура, top-k и top-p"
@@ -617,6 +981,38 @@
           }
         },
         {
+          "id": "llm-foundations-sampling-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "Logits are real scores before softmax. Temperature divides logits by τ>0; small τ sharpens distribution and large τ flattens it. Top-k keeps k highest probabilities; top-p (nucleus) keeps the smallest sorted prefix with cumulative mass ≥p. Renormalize retained probabilities to sum to 1, then sample using pseudorandom seed. Greedy picks highest score without random sampling. These settings affect variation, not whether a claim is true.",
+            "ru": "Логиты — вещественные баллы до softmax. Температура делит их на τ>0; малая τ заостряет, большая выравнивает. Top-k оставляет k максимальных вероятностей; top-p (nucleus) — минимальный отсортированный префикс с массой ≥p. Перенормируйте оставшиеся вероятности до суммы 1 и выбирайте с seed. Greedy выбирает максимум без случайности. Это меняет вариативность, не истинность высказывания."
+          }
+        },
+        {
+          "id": "llm-foundations-sampling-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nProbabilities [.5,.3,.2]. top-p=.6 keeps indices 0,1 (mass .8), normalized probabilities [.625,.375]. top-k=1 keeps only 0, normalized 1. If seed is fixed, repeated tests produce reproducible choices.",
+            "ru": "### Проследите данные шаг за шагом\nВероятности [.5,.3,.2]. Top-p=.6 оставляет 0,1 (масса .8), нормировка [.625,.375]. Top-k=1 оставляет 0 с вероятностью 1. Фиксированный seed даёт воспроизводимый выбор."
+          }
+        },
+        {
+          "id": "llm-foundations-sampling-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Never divide by temperature 0; define greedy separately. Sort by probability descending, then deterministic tie ID. Check sum after filtering and handle no candidates explicitly.",
+            "ru": "Не делите на температуру 0; greedy задаётся отдельно. Сортируйте по вероятности и разрешайте равенства по ID. Проверьте сумму после фильтрации, явно обработайте пустой набор."
+          }
+        },
+        {
           "id": "llm-foundations-sampling-lab",
           "type": "markdown",
           "text": {
@@ -639,6 +1035,14 @@
           "title": {
             "en": "Further study: Neural Networks: Zero to Hero",
             "ru": "Дополнительное изучение: Neural Networks: Zero to Hero"
+          }
+        },
+        {
+          "id": "llm-foundations-sampling-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
           }
         }
       ],
@@ -674,8 +1078,8 @@
           "ru": "Температура, top-k и top-p — практика"
         },
         "description": {
-          "en": "Implement nucleus(probs,p) returning indices of descending probabilities through the first cumulative mass ≥p. Inputs positive normalized, 0<p≤1.",
-          "ru": "Реализуйте nucleus(probs,p) для индексов вероятностей по убыванию до первой накопленной массы ≥p. Вероятности нормированы, 0<p≤1."
+          "en": "Implement nucleus(probs,p) returning indices of descending probabilities through the first cumulative mass ≥p. Inputs positive normalized, 0<p≤1.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `nucleus([.1,.6,.3],.7)==[1,2]`\n- `nucleus([.7,.3],.5)==[0]`",
+          "ru": "Реализуйте nucleus(probs,p) для индексов вероятностей по убыванию до первой накопленной массы ≥p. Вероятности нормированы, 0<p≤1.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `nucleus([.1,.6,.3],.7)==[1,2]`\n- `nucleus([.7,.3],.5)==[0]`"
         },
         "starter": "def nucleus(probs,p):\n    return []\n",
         "hint": {
@@ -701,13 +1105,64 @@
               "ru": "Граничный случай"
             },
             "expression": "nucleus([.7,.3],.5)==[0]"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "nucleus([.4,.35,.25],.7)==[0,1]"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-foundations-sampling-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement topk_distribution(probs,k) returning list of (index,renormalized probability) descending score then ascending index. Positive probabilities, k valid.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `topk_distribution([.6,.2,.2],1)==[(0,1)]`; `topk_distribution([.5,.5],2)==[(0,.5),(1,.5)]`; `topk_distribution([1],1)==[(0,1)]`",
+          "ru": "Реализуйте topk_distribution(probs,k): список (индекс,перенормированная вероятность) по убыванию балла и индексу при равенстве. Вероятности положительные, k допустим.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `topk_distribution([.6,.2,.2],1)==[(0,1)]`; `topk_distribution([.5,.5],2)==[(0,.5),(1,.5)]`; `topk_distribution([1],1)==[(0,1)]`"
+        },
+        "starter": "def topk_distribution(probs,k):\n    return []\n",
+        "hint": {
+          "en": "Keep sorted indices, compute mass of selected candidates, divide their probabilities by mass.",
+          "ru": "Выберите отсортированные индексы, посчитайте массу кандидатов, разделите их вероятности."
+        },
+        "explanation": {
+          "en": "Keep sorted indices, compute mass of selected candidates, divide their probabilities by mass. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Выберите отсортированные индексы, посчитайте массу кандидатов, разделите их вероятности. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def topk_distribution(probs,k):\n    ids=sorted(range(len(probs)),key=lambda i:(-probs[i],i))[:k];s=sum(probs[i] for i in ids)\n    return [(i,probs[i]/s) for i in ids]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "topk_distribution([.6,.2,.2],1)==[(0,1)]"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "topk_distribution([.5,.5],2)==[(0,.5),(1,.5)]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "topk_distribution([1],1)==[(0,1)]"
           }
         ]
       }
     },
     {
       "id": "llm-foundations-context",
-      "minutes": 25,
+      "minutes": 75,
       "title": {
         "en": "Context length and sequence batching",
         "ru": "Контекст и батчи последовательностей"
@@ -730,6 +1185,38 @@
           "text": {
             "en": "A finite context window limits tokens accessible to a model. Sliding windows permit training many examples but near-identical windows across splits contaminate evaluation. Pad variable-length sequences and mask padding during loss. Long contexts increase attention memory and do not guarantee reliable recall.",
             "ru": "Конечное окно контекста ограничивает доступные модели токены. Скользящие окна дают обучающие примеры, но почти одинаковые окна в разных выборках загрязняют оценку. Дополняйте разную длину padding и маскируйте его при loss. Длинный контекст увеличивает память и не гарантирует надёжное запоминание."
+          }
+        },
+        {
+          "id": "llm-foundations-context-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "Context window is the maximum token sequence visible to an architecture at one step. Training extracts windows and shifted targets; if window length n, a full example requires n+1 tokens. Batch padding equalizes length but label mask ignores added positions. Overlapping training windows reuse examples; random splitting after windowing contaminates evaluation because near-duplicates share context. Split documents first, then build windows. Longer context increases compute and does not guarantee retrieval of all earlier facts.",
+            "ru": "Окно контекста — максимальная последовательность токенов, доступная архитектуре на шаге. Обучение создаёт окна и сдвинутые цели; при длине n нужен n+1 токен. Padding выравнивает длины, label mask исключает дополненные позиции. Перекрытие окон повторяет примеры; случайный split после создания окон загрязняет оценку из-за общего контекста. Сначала разделите документы, затем окна. Большой контекст увеличивает вычисления и не гарантирует извлечение всех фактов."
+          }
+        },
+        {
+          "id": "llm-foundations-context-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nTokens [0,1,2,3,4] n=3: windows [0,1,2]→[1,2,3] and [1,2,3]→[2,3,4]. They share two input tokens and two targets, so putting each in a separate split leaks information. For disjoint source docs, windows generated independently cannot cross document end.",
+            "ru": "### Проследите данные шаг за шагом\nТокены [0,1,2,3,4] n=3: [0,1,2]→[1,2,3] и [1,2,3]→[2,3,4]. Общие два входных токена и две цели, так что split между окнами даёт утечку. Для разных документов окна создаются отдельно и не пересекают границу."
+          }
+        },
+        {
+          "id": "llm-foundations-context-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "If examples include a target token in its own current input position, verify shift. Do not pad arbitrary context then count padded labels. Print start/end indices and source IDs.",
+            "ru": "Если целевой токен попадает в собственный текущий вход, проверьте сдвиг. Не учитывайте padding-цели в loss. Выведите начальные/конечные позиции и ID источника."
           }
         },
         {
@@ -763,6 +1250,14 @@
           "language": "python",
           "runtime": "browser",
           "code": "import math, random\nfrom collections import Counter,defaultdict\ntrain=[\"aba\",\"abc\",\"abb\"]\ntest=[\"aba\"]\nvocab=sorted({ch for text in train for ch in text})\npairs=defaultdict(Counter)\nfor text in train:\n    for a,b in zip(text,text[1:]): pairs[a][b]+=1\ndef probability(a,b):\n    return (pairs[a][b]+1)/(sum(pairs[a].values())+len(vocab))\nterms=[math.log(probability(a,b)) for text in test for a,b in zip(text,text[1:])]\nprint(\"held-out perplexity\",round(math.exp(-sum(terms)/len(terms)),3))\nrng=random.Random(7); current=\"a\"; output=current\nfor _ in range(8):\n    current=rng.choices(vocab,weights=[probability(current,b) for b in vocab])[0]\n    output+=current\nprint(output)\n"
+        },
+        {
+          "id": "llm-foundations-context-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+          }
         }
       ],
       "quiz": {
@@ -797,8 +1292,8 @@
           "ru": "Контекст и батчи последовательностей — практика"
         },
         "description": {
-          "en": "Implement windows(tokens,n) returning (input,target) slices of length n at stride 1.",
-          "ru": "Реализуйте windows(tokens,n), возвращая пары срезов (вход,цель) длины n с шагом 1."
+          "en": "Implement windows(tokens,n) returning (input,target) slices of length n at stride 1.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `windows([0,1,2],2)==[([0,1],[1,2])]`\n- `windows([0,1],2)==[]`",
+          "ru": "Реализуйте windows(tokens,n), возвращая пары срезов (вход,цель) длины n с шагом 1.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `windows([0,1,2],2)==[([0,1],[1,2])]`\n- `windows([0,1],2)==[]`"
         },
         "starter": "def windows(tokens,n):\n    return []\n",
         "hint": {
@@ -824,6 +1319,57 @@
               "ru": "Граничный случай"
             },
             "expression": "windows([0,1],2)==[]"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "windows([1,2,3,4],1)==[([1],[2]),([2],[3]),([3],[4])]"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-foundations-context-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement document_windows(docs,n) returning (doc_index,input,target) for all full shifted windows, never crossing documents.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `document_windows([[1,2,3],[4,5]],2)==[(0,[1,2],[2,3])]`; `document_windows([[1],[2]],1)==[]`; `document_windows([],1)==[]`",
+          "ru": "Реализуйте document_windows(docs,n): (индекс_документа,вход,цель) для полных сдвинутых окон без перехода через документы.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `document_windows([[1,2,3],[4,5]],2)==[(0,[1,2],[2,3])]`; `document_windows([[1],[2]],1)==[]`; `document_windows([],1)==[]`"
+        },
+        "starter": "def document_windows(docs,n):\n    return []\n",
+        "hint": {
+          "en": "Enumerate documents before sliding windows. Target starts one token later.",
+          "ru": "Переберите документы перед окнами. Цель начинается на токен позже."
+        },
+        "explanation": {
+          "en": "Enumerate documents before sliding windows. Target starts one token later. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Переберите документы перед окнами. Цель начинается на токен позже. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def document_windows(docs,n):\n    return [(d,x[i:i+n],x[i+1:i+n+1]) for d,x in enumerate(docs) for i in range(len(x)-n)]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "document_windows([[1,2,3],[4,5]],2)==[(0,[1,2],[2,3])]"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "document_windows([[1],[2]],1)==[]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "document_windows([],1)==[]"
           }
         ]
       }

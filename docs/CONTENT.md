@@ -24,7 +24,7 @@ Run `npm run content:sync` to regenerate the index automatically. Its `requires`
 
 Open third-party lecture pages via `link` blocks on the appropriate lessons. Include the original course/instructor in `sources`; distinguish the language of a linked lecture from the interface language. Do not copy or rehost recordings without checking the license.
 
-The current catalog covers 58 courses and 373 lessons across 12 directions. See [CURRICULUM.md](CURRICULUM.md).
+The current catalog covers 59 courses and 380 lessons across 12 directions. See [CURRICULUM.md](CURRICULUM.md).
 
 ## Python exercises
 

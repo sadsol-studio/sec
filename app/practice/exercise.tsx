@@ -79,7 +79,7 @@ export function PythonExercise({ exercise, locale, state, alternate=false, onOut
       <button className="text-button" type="button" disabled={!state.ready || busy} onClick={() => change(starter)}>{ru ? "Сбросить код" : "Reset code"}</button>
     </div>
     <p className="feedback" role="status">{message}</p>
-    {result?.checks.length ? <ul className="python-checks">{result.checks.map((passed, index) => <li key={index}>{passed ? (ru ? "Пройдено" : "Pass") : (ru ? "Ошибка" : "Fail")} · {checks[index].label[locale]}</li>)}</ul> : null}
+    {result?.checks.length ? <ul className="python-checks">{result.checks.map((passed, index) => <li key={index} data-outcome={passed?"pass":"fail"} style={{"--check-index":index} as React.CSSProperties}>{passed ? (ru ? "Пройдено" : "Pass") : (ru ? "Ошибка" : "Fail")} · {checks[index].label[locale]}</li>)}</ul> : null}
     {(result?.output || result?.error) && <pre className="python-output">{[result.output, result.error].filter(Boolean).join("\n")}</pre>}
     {result && <PythonPlots charts={result.charts} locale={locale}/>}
     <div className="python-resources">

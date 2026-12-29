@@ -22,6 +22,6 @@ test("linear model visualization recomputes the loss when weight changes", async
 
 test("lesson tables are semantic and localized", async ({ page }) => {
   await page.goto("/ru/courses/python-foundations/python-variables");
-  await expect(page.getByRole("table", { name: "Основные типы Python" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Значения этого урока" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Тип" })).toBeVisible();
 });

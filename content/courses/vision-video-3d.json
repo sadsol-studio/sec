@@ -70,7 +70,7 @@
   "lessons": [
     {
       "id": "vision-video-3d-frames",
-      "minutes": 40,
+      "minutes": 50,
       "title": {
         "en": "Frames and temporal sampling",
         "ru": "Кадры и временная дискретизация"
@@ -91,6 +91,18 @@
           "text": {
             "en": "Video is indexed by time as well as pixels. Frame rate, timestamp jitter and missing frames affect motion estimation. Uniform sampling reduces compute but may miss short events. A clip-level label is often weaker supervision than a frame label; splitting clips from the same source across train and test leaks scene details.",
             "ru": "Видео индексируется временем и пикселями. Частота кадров, колебания меток времени и пропуски влияют на оценку движения. Равномерная выборка уменьшает вычисления, но пропускает короткие события. Метка клипа слабее покадровой; разбиение одного источника между train/test создаёт утечку."
+          }
+        },
+        {
+          "id": "vision-video-3d-frames-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A frame is a sampled image, and the sequence index only approximates time at constant rate. FPS is frames per second, so index k has nominal time k/fps. A temporal sample step s retains every s-th frame, reducing compute and temporal resolution. Clip classification may aggregate frames, tracking needs coordinates across time, and event localization predicts time intervals. Short events can fall between samples; variable-frame-rate timestamps should be read rather than assumed. Separate clips by original source before train/test so overlapping frames cannot cross splits.",
+            "ru": "Кадр — дискретное изображение, индекс приближает время при постоянном fps. FPS — кадры/с, nominal t=k/fps. Шаг s оставляет каждый s-й кадр, снижая затраты и временное разрешение. Clip classification агрегирует кадры, tracking связывает координаты, event localization даёт интервалы. Короткое событие может попасть между отсчётами; при переменном fps читайте timestamps. Делите по исходным видео до train/test, исключая перекрывающиеся кадры."
           }
         },
         {
@@ -131,6 +143,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=wElqklprhPE"
+        },
+        {
+          "id": "vision-video-3d-frames-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. For n=11,s=4 predict [0,4,8]; at 20fps timestamps 0,.2,.4 s. 2. Implement sampling and test n=0 and step>n. 3. Transfer: explain whether a one-frame event at index 5 is visible. 4. Generate a moving circle in OpenCV, compare sample spacing/known displacement at two frame steps; record missed events.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. n=11,s=4 даёт [0,4,8], 20 fps: 0,.2,.4 с. 2. Реализуйте sampling, n=0 и step>n. 3. Перенос: будет ли виден однокадровый event index 5? 4. Сгенерируйте движущийся круг OpenCV, сравните шаги кадров/эталонное смещение, запишите пропуски."
+          }
         }
       ],
       "exercise": {
@@ -140,8 +160,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Return uniformly spaced frame indices beginning at zero.",
-          "ru": "Верните равномерные индексы кадров, начиная с нуля."
+          "en": "Return uniformly spaced frame indices beginning at zero.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Верните равномерные индексы кадров, начиная с нуля.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def sample_indices(n,step):\n    raise NotImplementedError",
         "hint": {
@@ -167,6 +187,13 @@
               "ru": "Проверка 2"
             },
             "expression": "sample_indices(0,2)==[]"
+          },
+          {
+            "label": {
+              "en": "Nondivisible frame count and sparse sampling",
+              "ru": "Некратное число кадров и редкая выборка"
+            },
+            "expression": "sample_indices(11,4)==[0,4,8] and sample_indices(3,8)==[0]"
           }
         ]
       },
@@ -194,11 +221,55 @@
           "en": "An event shorter than spacing may occur between observations.",
           "ru": "Событие короче шага может произойти между наблюдениями."
         }
+      },
+      "transfer": {
+        "id": "vision-video-3d-frames-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "From nominal constant fps video frame count, return timestamps of every stride-th frame, starting at zero.",
+          "ru": "Из числа кадров постоянного fps верните timestamps каждого stride-го, начиная с нуля."
+        },
+        "starter": "def timestamps(n,fps,stride):\n    pass",
+        "solution": "def timestamps(n,fps,stride):\n    return [i/fps for i in range(0,n,stride)]",
+        "hint": {
+          "en": "Index-to-seconds divides by fps.",
+          "ru": "Индекс в секунды делите на fps."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "timestamps(11,20,4)==[0,.2,.4]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "timestamps(1,25,3)==[0]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "timestamps(0,30,2)==[]"
+          }
+        ]
       }
     },
     {
       "id": "vision-video-3d-motion",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Motion vectors and optical flow",
         "ru": "Движение и оптический поток"
@@ -221,6 +292,18 @@
           "text": {
             "en": "Optical flow models apparent pixel movement rather than full 3D motion. Brightness constancy and local smoothness are common assumptions; reflections, occlusions and large displacements challenge them. Small patches with a single edge exhibit the aperture problem: movement along the edge is ambiguous. Use artificial translation to test the expected vector before applying flow to real footage.",
             "ru": "Оптический поток описывает видимое движение пикселей, а не полное 3D-движение. Постоянство яркости и гладкость — типичные допущения; отражения, перекрытия и большие сдвиги нарушают их. У одиночной границы в малом окне возникает aperture problem: движение вдоль неё неоднозначно. Проверяйте вектор на искусственном сдвиге."
+          }
+        },
+        {
+          "id": "vision-video-3d-motion-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Motion in the image plane is described by displacement (u,v) between corresponding coordinates. This differs from physical motion in 3D because camera perspective and depth affect projection. For brightness constancy I(x+u,y+v,t+1)≈I(x,y,t), first-order approximation yields Ix u+Iy v+It≈0. Ix,Iy are spatial intensity derivatives; It temporal change. One equation cannot determine two unknowns, so optical-flow methods add local regularity or multi-pixel constraints. Large motions, occlusions and lighting changes violate the approximation. Verify vectors on known synthetic translations, not on real people.",
+            "ru": "Движение кадра описывает displacement (u,v) между соответствующими координатами. Это не физическое 3D-движение из-за перспективы/глубины. Постоянство яркости I(x+u,y+v,t+1)≈I(x,y,t), первое приближение даёт Ix u+Iy v+It≈0. Ix,Iy — пространственные производные, It временная. Одно уравнение на два неизвестных, optical flow использует регулярность/несколько пикселей. Большие движения, перекрытия, освещение нарушают допущение. Проверьте синтетические сдвиги, не людей."
           }
         },
         {
@@ -249,6 +332,14 @@
             "en": "Use cv2.calcOpticalFlowFarneback on two synthetic translated textured squares; compare median flow in the textured interior to the known displacement.",
             "ru": "Примените cv2.calcOpticalFlowFarneback к двум синтетическим текстурным квадратам со сдвигом; сравните медиану потока внутри с известным смещением."
           }
+        },
+        {
+          "id": "vision-video-3d-motion-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Points [(0,4),(9,1)] move to [(3,4),(7,4)]; expect [(3,0),(−2,3)]. 2. Implement displacements. 3. Transfer: swapping before/after negates vectors. 4. Use OpenCV Farneback on textured synthetic squares translated x=3,y=−2; inspect central median and endpoint error vs known shift.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [(0,4),(9,1)]→[(3,4),(7,4)], [(3,0),(−2,3)]. 2. Реализуйте displacements. 3. Перенос: перестановка кадров меняет знак. 4. Farneback OpenCV на текстурных синтетических квадратах x=3,y=−2; медиана и endpoint error относительно эталона."
+          }
         }
       ],
       "exercise": {
@@ -258,8 +349,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute displacement vectors for already matched synthetic keypoints.",
-          "ru": "Вычислите векторы смещения уже сопоставленных синтетических точек."
+          "en": "Compute displacement vectors for already matched synthetic keypoints.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите векторы смещения уже сопоставленных синтетических точек.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def displacements(before,after):\n    raise NotImplementedError",
         "hint": {
@@ -285,6 +376,13 @@
               "ru": "Проверка 2"
             },
             "expression": "displacements([],[])==[]"
+          },
+          {
+            "label": {
+              "en": "Reverse temporal correspondence",
+              "ru": "Обратное временное соответствие"
+            },
+            "expression": "displacements([(3,4),(7,4)],[(0,4),(9,1)])==[(-3,0),(2,-3)]"
           }
         ]
       },
@@ -312,11 +410,55 @@
           "en": "Projection, depth and camera motion influence apparent displacement.",
           "ru": "Проекция, глубина и движение камеры влияют на видимое смещение."
         }
+      },
+      "transfer": {
+        "id": "vision-video-3d-motion-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "For matched 2D coordinates with time interval dt>0 return pixel-plane velocity components per second, not physical speed.",
+          "ru": "Для matched 2D координат с dt>0 верните компоненты скорости пикселей/с, не физические м/с."
+        },
+        "starter": "def image_velocity(before,after,dt):\n    pass",
+        "solution": "def image_velocity(before,after,dt):\n    return [((b[0]-a[0])/dt,(b[1]-a[1])/dt) for a,b in zip(before,after)]",
+        "hint": {
+          "en": "Displacement divided by positive duration.",
+          "ru": "Смещение делится на время."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "image_velocity([(1,2)],[(4,0)],.5)==[(6,-4)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "image_velocity([(1,2)],[(1,2)],1)==[(0,0)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "image_velocity([],[],.25)==[]"
+          }
+        ]
       }
     },
     {
       "id": "vision-video-3d-tracking",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Tracking with gated association",
         "ru": "Трекинг с ограниченным сопоставлением"
@@ -339,6 +481,18 @@
           "text": {
             "en": "For non-person objects like balls or packages, tracking links detections over time. A constant-velocity estimate predicts the next position, then association matches nearby observations. A distance gate prevents implausible jumps; occlusions require a policy for missing observations and track termination. Greedy matching can swap IDs when objects cross; evaluate such cases explicitly.",
             "ru": "Для неживых объектов вроде шариков и коробок трекинг связывает детекции во времени. Модель постоянной скорости прогнозирует позицию, association сопоставляет ближайшие наблюдения. Порог расстояния запрещает неправдоподобные скачки; перекрытия требуют правил пропусков и завершения трека. Жадное сопоставление может менять ID при пересечении; проверяйте это отдельно."
+          }
+        },
+        {
+          "id": "vision-video-3d-tracking-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Tracking builds a time-indexed sequence of positions for one benign object. A detection is a position at one time; a track ID associates observations of the same object. Prediction estimates the next position using previous state (e.g. constant velocity); association considers observations and a distance gate, discarding implausible matches. Missing observations must be distinguished from track termination, particularly under occlusion. A single nearest-neighbor rule is not a global assignment and can swap IDs when two trajectories cross. Use synthetic colored balls with known identities, report both geometric position error and incorrect ID switches.",
+            "ru": "Tracking строит последовательность положений безопасного объекта. Detection — координата в момент, track ID связывает наблюдения одной вещи. Prediction оценивает следующую позицию из прежней (constant velocity); association ищет наблюдения в distance gate. Пропуск отличается от закрытия трека, особенно под перекрытием. Nearest neighbor не глобальный assignment, ID меняются при пересечениях. Используйте синтетические цветные шарики с известными ID, отдельно геометрическую ошибку и ID swaps."
           }
         },
         {
@@ -367,6 +521,29 @@
             "en": "Track generated colored balls through crossing trajectories. Measure ID swaps against known synthetic tracks, compare greedy and global assignment.",
             "ru": "Отслеживайте сгенерированные цветные шарики на пересекающихся траекториях. Считайте ID swaps по известному эталону, сравните greedy и global association."
           }
+        },
+        {
+          "id": "vision-video-3d-tracking-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Predicted=(2,2), candidates=(5,2),(2,4); gate=2 accepts index 1 exactly. 2. Implement nearest; compare empty and out-of-gate. 3. Transfer: decreasing gate to 1.9 returns −1. 4. Create two crossing synthetic tracks; compare greedy association to known colors/IDs, record missed frames and swaps, not just distance average.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Prediction=(2,2), candidates=(5,2),(2,4), gate=2 принимает индекс 1 на границе. 2. Реализуйте nearest, пустые и вне порога. 3. Перенос: gate=1.9 возвращает −1. 4. Две пересекающиеся синтетические траектории, сравните greedy с эталонными цветами/ID, считайте пропуски и swaps."
+          }
+        },
+        {
+          "id": "vision-video-3d-tracking-full-local-guide",
+          "type": "markdown",
+          "text": {
+            "en": "**Full local experiment (NumPy):** render two small squares with distinct pixel intensities so foreground connected components can be separated even as trajectories approach; positions are intentionally crossing in x but remain in distinct y rows. Extract each intensity's centroid per frame from the rendered image, ignore intensity when associating tracks, and compare greedy distance-only association with known synthetic identities. The script prints detection count, missing associations and ID switches; expected clean separate trajectories yield no switches, while increasing noise or gate changes can cause errors. Change one parameter at a time. This is benign object tracking on generated images, not real-camera or people tracking.",
+            "ru": "**Полный локальный эксперимент (NumPy):** рисуем два маленьких квадрата разной яркости, чтобы отделить компоненты при сближении; траектории пересекаются по x, но y различен. Извлеките центры каждой яркости из кадра, не используйте цвет при association и сравните greedy distance-only с известными ID. Вывод: число детекций, пропуски, ID switches; при чистых раздельных траекториях ожидается ноль switches, шум/порог могут создать ошибки. Меняйте по одному параметру. Безопасный трекинг синтетических объектов, не камеры/людей."
+          }
+        },
+        {
+          "id": "vision-video-3d-tracking-full-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import numpy as np\nimport matplotlib.pyplot as plt\nrng=np.random.default_rng(10)\ntimes=np.arange(12)\ntruth=np.stack([np.stack([5+2*times,np.full_like(times,8)],axis=1),\n                np.stack([27-2*times,np.full_like(times,12)],axis=1)],axis=1)\ndetections=[]\nfor centers in truth:\n    image=np.zeros((24,36),dtype=np.uint8)\n    for label,(x,y) in enumerate(centers,1):\n        image[y-1:y+2,x-1:x+2]=label\n    observed=[]\n    for label in [1,2]:\n        yy,xx=np.where(image==label)\n        if len(xx):\n            observed.append((np.array([xx.mean(),yy.mean()]),label))\n    rng.shuffle(observed)\n    detections.append(observed)\n# initialize track identities only in first frame from its left/right order\nfirst=sorted(detections[0],key=lambda item:item[0][0])\nstate=[(p.copy(),p.copy(),label) for p,label in first]\npaths=[[p.copy()] for p,_,_ in state]\nmisses=switches=0\ngate=4.\nfor frame in detections[1:]:\n    candidates=list(frame)\n    for i,(prev,current,original_id) in enumerate(state):\n        prediction=current+(current-prev)\n        if not candidates:\n            misses+=1; paths[i].append([np.nan,np.nan]); continue\n        j=min(range(len(candidates)),key=lambda j:np.linalg.norm(candidates[j][0]-prediction))\n        point,label=candidates[j]\n        if np.linalg.norm(point-prediction)>gate:\n            misses+=1; paths[i].append([np.nan,np.nan]); continue\n        candidates.pop(j)\n        switches+=int(label!=original_id)\n        state[i]=(current,point,original_id)\n        paths[i].append(point)\nfor p in paths:\n    p=np.array(p); plt.plot(p[:,0],p[:,1],'.-')\nplt.gca().invert_yaxis();plt.title('Predicted synthetic tracks');plt.show()\nprint('frames',len(times),'detections',sum(map(len,detections)),'misses',misses,'identity errors',switches)\nassert sum(map(len,detections))==24"
         }
       ],
       "exercise": {
@@ -376,8 +553,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Return nearest observed point index within a Euclidean gate, or -1.",
-          "ru": "Верните индекс ближайшей точки в евклидовом пороге или -1."
+          "en": "Return nearest observed point index within a Euclidean gate, or -1.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Верните индекс ближайшей точки в евклидовом пороге или -1.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def nearest(predicted,observed,gate):\n    raise NotImplementedError",
         "hint": {
@@ -410,6 +587,13 @@
               "ru": "Проверка 3"
             },
             "expression": "nearest((0,0),[],2)==-1"
+          },
+          {
+            "label": {
+              "en": "Association exactly on the gate",
+              "ru": "Сопоставление на пороге"
+            },
+            "expression": "nearest((2,2),[(5,2),(2,4)],2)==1 and nearest((2,2),[(5,2),(2,4)],1.9)==-1"
           }
         ]
       },
@@ -437,11 +621,55 @@
           "en": "Position constraints reduce association errors but cannot solve all occlusions.",
           "ru": "Ограничения по положению уменьшают ошибки, но не решают все перекрытия."
         }
+      },
+      "transfer": {
+        "id": "vision-video-3d-tracking-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Predict next position of a synthetic object by constant-velocity extrapolation from last two 2D positions. For one observation return unchanged position; for none return None.",
+          "ru": "Спрогнозируйте координаты игрушечного объекта по двум последним позициям; одна — неизменна, пусто — None."
+        },
+        "starter": "def predict_next(history):\n    pass",
+        "solution": "def predict_next(history):\n    if not history:return None\n    if len(history)==1:return history[-1]\n    a,b=history[-2:]\n    return (2*b[0]-a[0],2*b[1]-a[1])",
+        "hint": {
+          "en": "Use the last displacement; no estimate without observations.",
+          "ru": "Последнее смещение, без наблюдений оценки нет."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "predict_next([(1,2),(3,5)])==(5,8)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "predict_next([(9,2),(1,2),(3,2)])==(5,2)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "predict_next([]) is None and predict_next([(4,1)])==(4,1)"
+          }
+        ]
       }
     },
     {
       "id": "vision-video-3d-projection",
-      "minutes": 40,
+      "minutes": 50,
       "title": {
         "en": "Pinhole camera projection",
         "ru": "Камера-обскура и проекция"
@@ -464,6 +692,18 @@
           "text": {
             "en": "A camera transforms world points into camera coordinates using extrinsic parameters, then projects through intrinsics such as focal length and principal point. In the ideal pinhole model, image coordinates divide by positive depth. Near-zero depth leads to unstable projections; real lenses introduce distortion that needs calibration. A single pixel does not determine a unique 3D point.",
             "ru": "Камера переводит мировые координаты в координаты камеры внешними параметрами, затем проецирует через внутренние параметры: фокус и главную точку. В идеальной pinhole-модели координаты делятся на положительную глубину. Околонулевая глубина нестабильна; реальные объективы требуют коррекции дисторсии. Один пиксель не определяет уникальную 3D-точку."
+          }
+        },
+        {
+          "id": "vision-video-3d-projection-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A pinhole camera maps a 3D point (X,Y,Z) in camera coordinates onto a 2D image. Z is forward depth; X,Y are axes relative to camera origin. Focal lengths fx,fy measured in pixels convert normalized X/Z,Y/Z to image scale; principal point cx,cy shifts origin to pixel coordinates. Perspective division makes distant objects smaller. Extrinsics are the transformation from world to camera coordinates; intrinsics are camera calibration parameters. The ideal formula ignores lens distortion. A point behind camera or depth near zero is not well-defined for forward imaging. Test invariance along a ray and check signs/units before interpreting physical dimensions.",
+            "ru": "Pinhole камера преобразует (X,Y,Z) координат камеры в 2D. Z — глубина вперёд, X,Y оси относительно начала. Фокус fx,fy в пикселях переводит X/Z,Y/Z в масштаб изображения, cx,cy — главная точка — сдвигает начало. Деление перспективы уменьшает дальние объекты. Extrinsics переводят мир→камера, intrinsics — калибровка. Формула игнорирует distortion. Точки за камерой или с почти нулевой глубиной невалидны для прямой проекции. Проверьте инвариант по лучу, знаки/единицы до физических интерпретаций."
           }
         },
         {
@@ -504,6 +744,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=7lxrKDKtykM"
+        },
+        {
+          "id": "vision-video-3d-projection-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Point (2,−1,5), fx=100,fy=50,c=(40,30): expect (80,20). 2. Implement project, reject Z≤0. 3. Transfer: (4,−2,10) same pixel despite different depth. 4. Locally plot cube vertices using matplotlib, vary focal length and distance independently; annotate what changes and what a single view cannot tell.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. (2,−1,5),fx=100,fy=50,c=(40,30)→(80,20). 2. Реализуйте project, отклоните Z≤0. 3. Перенос: (4,−2,10) тот же пиксель. 4. Локально проецируйте вершины куба matplotlib, меняйте фокус/дистанцию отдельно, отметьте изменения и неоднозначность одиночного вида."
+          }
         }
       ],
       "exercise": {
@@ -513,8 +761,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Project a point in camera coordinates; reject non-positive depth.",
-          "ru": "Спроецируйте точку в координатах камеры; отклоните неположительную глубину."
+          "en": "Project a point in camera coordinates; reject non-positive depth.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Спроецируйте точку в координатах камеры; отклоните неположительную глубину.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def project(point,fx,fy,cx,cy):\n    raise NotImplementedError",
         "hint": {
@@ -540,6 +788,13 @@
               "ru": "Проверка 2"
             },
             "expression": "project((0,0,2),10,10,4,6)==(4,6)"
+          },
+          {
+            "label": {
+              "en": "Perspective rays, unequal focal lengths",
+              "ru": "Лучи перспективы и разные фокусы"
+            },
+            "expression": "project((2,-1,5),100,50,40,30)==project((4,-2,10),100,50,40,30)==(80,20)"
           }
         ]
       },
@@ -567,11 +822,55 @@
           "en": "Perspective division discards distance along a ray without additional constraints.",
           "ru": "Перспективное деление теряет расстояние вдоль луча без допущений."
         }
+      },
+      "transfer": {
+        "id": "vision-video-3d-projection-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given pixel coordinate (u,v), known positive depth z, intrinsics fx,fy,cx,cy, back-project to camera coordinate (X,Y,Z).",
+          "ru": "По пикселю (u,v), известной глубине z>0 и intrinsics fx,fy,cx,cy восстановите camera XYZ."
+        },
+        "starter": "def backproject(pixel,z,fx,fy,cx,cy):\n    pass",
+        "solution": "def backproject(pixel,z,fx,fy,cx,cy):\n    u,v=pixel\n    return ((u-cx)*z/fx,(v-cy)*z/fy,z)",
+        "hint": {
+          "en": "Invert perspective scaling, given depth.",
+          "ru": "Обратите перспективу при известной глубине."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "backproject((80,20),5,100,50,40,30)==(2,-1,5)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "backproject((40,30),8,100,50,40,30)==(0,0,8)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "backproject((80,20),10,100,50,40,30)==(4,-2,10)"
+          }
+        ]
       }
     },
     {
       "id": "vision-video-3d-depth",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Stereo depth and error",
         "ru": "Стереоглубина и ошибка"
@@ -594,6 +893,18 @@
           "text": {
             "en": "In rectified stereo, points lie on corresponding horizontal epipolar lines. Disparity is the horizontal coordinate difference, and depth in an ideal calibrated pair is inversely proportional to it. Near-zero disparity yields huge uncertainty. Textureless regions and repetitive patterns create ambiguous correspondence; do not interpret every pixel depth as reliable.",
             "ru": "В ректифицированном стерео точки лежат на соответствующих горизонтальных эпиполярных линиях. Disparity — разница горизонтальных координат; глубина калиброванной пары ей обратно пропорциональна. Почти нулевая disparity даёт большую неопределённость. Гладкие области и повторяющиеся узоры неоднозначны; не считайте каждую глубину достоверной."
+          }
+        },
+        {
+          "id": "vision-video-3d-depth-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Stereo uses two calibrated views with known separation B (baseline). After rectification, corresponding points lie on the same horizontal scanline; disparity d is left x minus right x. The relation Z=fB/d uses f in pixels, d in pixels, B in desired physical units. It assumes ideal geometry and valid matching. The inverse relationship means uncertainty grows rapidly when d is small: derivative magnitude fB/d². Textureless and repetitive regions may not have reliable matches, so distinguish invalid values from measured zero. Use deterministic synthetic strips with known disparity before adding correspondence algorithms and noise.",
+            "ru": "Stereo использует два калиброванных вида с известным B (baseline). После ректификации соответствия на одной горизонтали; d=left x−right x. Z=fB/d, f и d в пикселях, B в физических единицах. Предполагаются идеальная геометрия и valid matching. Обратная связь: неопределённость быстро растёт при малом d, |производная|=fB/d². Гладкие/повторяющиеся регионы дают ненадёжное matching, invalid отличается от измеренного нуля. Начните с детерминированных синтетических полос известной disparity до алгоритма и шума."
           }
         },
         {
@@ -629,6 +940,14 @@
           "language": "python",
           "runtime": "local",
           "code": "# LOCAL: NumPy + matplotlib. Synthetic geometry, no camera capture.\nimport numpy as np\nimport matplotlib.pyplot as plt\nrng=np.random.default_rng(8)\nz=np.linspace(1,12,50)\nf,baseline=100.,.2\nd=f*baseline/z\nnoisy=d+rng.normal(0,.25,len(z))\nvalid=noisy>0\nestimate=np.full_like(z,np.nan)\nestimate[valid]=f*baseline/noisy[valid]\nfig,ax=plt.subplots()\nax.plot(z,z,label='reference')\nax.scatter(z,estimate,label='noisy disparity')\nax.set_xlabel('reference depth (m)'); ax.set_ylabel('estimate (m)')\nax.legend(); plt.show()\nprint('valid count',int(valid.sum()),'MAE',np.nanmean(np.abs(estimate-z)))"
+        },
+        {
+          "id": "vision-video-3d-depth-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. f=120 px,B=.5 m,d=[3,6,12,0] yields [20,10,5,None]. 2. Implement depths, mark invalid. 3. Transfer: double d halves valid Z, never treat d=0 as zero depth. 4. Complete local stereo plot and synthetic OpenCV StereoBM experiment; document calibration, valid count, depth MAE at multiple disparities and known synthetic geometry.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. f=120 px,B=.5 м,d=[3,6,12,0]→[20,10,5,None]. 2. Реализуйте depths, invalid. 3. Перенос: двойное d вдвое уменьшает Z, d=0 не ноль глубины. 4. Локальный стереографик и синтетический StereoBM; калибровка, valid count, MAE глубины при разных disparity и эталонная геометрия."
+          }
         }
       ],
       "exercise": {
@@ -638,8 +957,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute depths for positive disparities and None otherwise.",
-          "ru": "Вычислите глубины положительных disparity, иначе None."
+          "en": "Compute depths for positive disparities and None otherwise.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите глубины положительных disparity, иначе None.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def depths(disparities,f,b):\n    raise NotImplementedError",
         "hint": {
@@ -665,6 +984,13 @@
               "ru": "Проверка 2"
             },
             "expression": "depths([],100,1)==[]"
+          },
+          {
+            "label": {
+              "en": "Inverse disparity and invalid point",
+              "ru": "Обратная disparity и невалидная точка"
+            },
+            "expression": "depths([3,6,12,0],120,.5)==[20,10,5,None]"
           }
         ]
       },
@@ -692,6 +1018,50 @@
           "en": "The derivative of inverse disparity scales as one over disparity squared.",
           "ru": "Производная обратной disparity масштабируется как её обратный квадрат."
         }
+      },
+      "transfer": {
+        "id": "vision-video-3d-depth-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given aligned estimated depths with None for invalid and reference depths, return (valid count, MAE on valid estimates), None MAE if no valid values.",
+          "ru": "Даны estimated depths с None и эталоны: верните (valid count,MAE допустимых), None MAE если ни одного."
+        },
+        "starter": "def depth_report(estimated,truth):\n    pass",
+        "solution": "def depth_report(estimated,truth):\n    e=[abs(a-b) for a,b in zip(estimated,truth) if a is not None]\n    return len(e),sum(e)/len(e) if e else None",
+        "hint": {
+          "en": "Exclude unavailable depths, report how many remain.",
+          "ru": "Исключите недоступные, укажите количество."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "depth_report([4,None,9],[5,6,10])==(2,1)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "depth_report([None,None],[1,2])==(0,None)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "depth_report([2,6],[2,4])==(2,1)"
+          }
+        ]
       }
     }
   ],

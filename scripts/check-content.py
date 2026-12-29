@@ -58,7 +58,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--execute-reviewed",action="store_true",help="execute only reviewed project-authored browser solutions/examples; never on an untrusted PR")
     args=parser.parse_args()
-    errors=[];courses=lessons=examples=local=exercises=checks=executed=0
+    errors=[];courses=lessons=examples=local=exercises=checks=executed=starters=0
     with tempfile.TemporaryDirectory(prefix="sadsol-content-") as directory:
       for path in sorted((ROOT/"content/courses").glob("*.json")):
         course=json.loads(path.read_text(encoding="utf-8"));courses+=1;lessons+=len(course["lessons"])
@@ -87,8 +87,18 @@ def main():
                 for expression in expressions:review_browser(expression,"eval")
                 output=execute(exercise["solution"],expressions,directory);executed+=1
                 if not all(output["checks"]):raise ValueError(f"failed reference solution checks {output['checks']}")
+                review_browser(exercise["starter"])
+                starters+=1
+                # An incomplete starter may raise (e.g. a named result is not yet defined).
+                # It must never earn every check before the learner edits it.
+                try:
+                  starter_result=execute(exercise["starter"],expressions,directory)
+                except ValueError:
+                  starter_result=None
+                if starter_result is not None and all(starter_result["checks"]):
+                  raise ValueError("starter already passes all checks")
             except Exception as exc:errors.append(f"{ident}/{exercise['id']}: {exc}")
-    print(f"{courses} courses; {lessons} lessons; {examples} code examples ({local} local); {exercises} exercises; {checks} check expressions; {executed} reviewed executions")
+    print(f"{courses} courses; {lessons} lessons; {examples} code examples ({local} local); {exercises} exercises; {checks} check expressions; {executed} reviewed executions; {starters} starters verified incomplete")
     for error in errors:print(error,file=sys.stderr)
     return bool(errors)
 

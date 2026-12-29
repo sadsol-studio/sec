@@ -90,7 +90,7 @@
   "lessons": [
     {
       "id": "rl-policy-reinforce",
-      "minutes": 28,
+      "minutes": 50,
       "title": {
         "en": "REINFORCE",
         "ru": "REINFORCE"
@@ -101,6 +101,18 @@
       },
       "prerequisites": [],
       "blocks": [
+        {
+          "id": "rl-policy-reinforce-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "A Bernoulli policy chooses action 1 with probability p=sigmoid(logit); action 0 with 1−p. Policy gradient estimates how changing parameters affects expected reward without differentiating the environment. The derivative of log probability with respect to logit is action−p; multiplying by sampled return reinforces rewarded choices.",
+            "ru": "Bernoulli-стратегия выбирает 1 с p=sigmoid(logit), 0 с 1−p. Policy gradient оценивает изменение ожидаемой награды по параметру без дифференцирования среды. Производная log probability по logit — action−p; умножение на sampled return подкрепляет награждённые действия."
+          }
+        },
         {
           "id": "rl-policy-reinforce-theory",
           "type": "theory",
@@ -122,8 +134,8 @@
           "id": "rl-policy-reinforce-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** With logit 0, action 1 probability is .5. If selected action 1 yields return 2, gradient is (1−.5)·2=1, so gradient ascent increases logit. If return is centered by baseline 2, gradient becomes zero.",
-            "ru": "**Разобранный пример.** При logit 0 вероятность действия 1 равна .5. Если действие 1 даёт возврат 2, градиент = (1−.5)·2=1; ascent повышает logit. Если вычесть baseline 2, градиент ноль."
+            "en": "**Worked example — step by step**\n\n1. With logit 0, action 1 probability is .5.\n2. If selected action 1 yields return 2, gradient is (1−.5)·2=1, so gradient ascent increases logit.\n3. If return is centered by baseline 2, gradient becomes zero.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. При logit 0 вероятность действия 1 равна .5.\n2. Если действие 1 даёт возврат 2, градиент = (1−.5)·2=1\n3. ascent повышает logit.\n4. Если вычесть baseline 2, градиент ноль."
           }
         },
         {
@@ -152,6 +164,26 @@
           "language": "python",
           "runtime": "local",
           "code": "import random,math\nr=random.Random(42)\nlogit=0.;base=0.\nfor t in range(1,1001):\n    p=1/(1+math.exp(-logit))\n    a=int(r.random()<p)\n    reward=int(r.random()<(.8 if a else .2))\n    logit+=.05*(reward-base)*(a-p)\n    base+=(reward-base)/t\nprint('P(action 1) =',1/(1+math.exp(-logit)))\n"
+        },
+        {
+          "id": "rl-policy-reinforce-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "For gradient ascent add the score-function gradient; if implementing a loss for an optimizer that minimizes, negate objective. Baseline independent of action reduces variance without changing expected gradient.",
+            "ru": "При ascent прибавляйте score-function градиент; если loss минимизируется оптимизатором, меняйте знак цели. Независимый от действия baseline снижает variance без изменения ожидания градиента."
+          }
+        },
+        {
+          "id": "rl-policy-reinforce-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: At p=.25 compare gradients for action 0 and1 with return 2; subtract baseline 2 and recompute. Run local bandit lab with baseline and without, compare action probabilities across three seeds. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: При p=.25 сравните градиенты a=0/1 и return 2; вычтите baseline 2, повторите. Запустите локальный bandit lab с/без baseline, сравните вероятности по трём seed. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
+          }
         }
       ],
       "exercise": {
@@ -181,6 +213,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "bernoulli_grad(1,.5,2)==1 and bernoulli_grad(0,.5,2)==-1"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "bernoulli_grad(0,.25,4)==-1"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "bernoulli_grad(1,.25,0)==0"
           }
         ]
       },
@@ -204,11 +250,55 @@
           "en": "It estimates gradients from sampled trajectories.",
           "ru": "Она оценивает градиенты по выборкам траекторий."
         }
+      },
+      "transfer": {
+        "id": "rl-policy-reinforce-transfer",
+        "title": {
+          "en": "Independent practice: batch_grad",
+          "ru": "Самостоятельная практика: batch_grad"
+        },
+        "description": {
+          "en": "Compute mean Bernoulli score gradient across actions/rewards using fixed baseline.",
+          "ru": "Вычислите средний Bernoulli score gradient действий/возвратов с фиксированным baseline."
+        },
+        "starter": "def batch_grad(actions,rewards,p,baseline):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def batch_grad(actions,rewards,p,baseline):\n    return sum((a-p)*(r-baseline) for a,r in zip(actions,rewards))/len(actions)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "batch_grad([1,0],[2,0],.5,0)==.5"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "batch_grad([1],[3],.5,3)==0"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "batch_grad([0],[2],.5,0)==-1"
+          }
+        ]
       }
     },
     {
       "id": "rl-policy-advantage",
-      "minutes": 25,
+      "minutes": 50,
       "title": {
         "en": "Actor-critic and advantage",
         "ru": "Actor-critic и advantage"
@@ -221,6 +311,18 @@
         "rl-policy-reinforce"
       ],
       "blocks": [
+        {
+          "id": "rl-policy-advantage-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "An actor is the policy, critic estimates state or action value. Advantage measures how much better a particular action did relative to expected value of its state. One-step TD residual estimates advantage using immediate reward and predicted successor value. A positive advantage encourages chosen action; negative discourages it.",
+            "ru": "Actor — стратегия, critic оценивает value состояния/действия. Advantage — насколько конкретное действие лучше ожидаемой ценности состояния. Одношаговый TD residual оценивает его по немедленной награде и будущей ценности. Положительный advantage поощряет действие, отрицательный ослабляет."
+          }
+        },
         {
           "id": "rl-policy-advantage-theory",
           "type": "theory",
@@ -242,8 +344,28 @@
           "id": "rl-policy-advantage-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** Reward 2, V(s)=4, V(next)=6, gamma=.5 gives advantage 1. If it is positive, the action performed better than critic expectation. Independently evaluate the critic’s value error and policy return; a low critic error does not guarantee an optimal policy.",
-            "ru": "**Разобранный пример.** Награда 2, V(s)=4, V(next)=6, gamma=.5 дают advantage 1. Положительное значение означает действие лучше ожидания критика. Отдельно оценивайте ошибку критика и возврат стратегии: малая ошибка не гарантирует оптимальность."
+            "en": "**Worked example — step by step**\n\n1. Reward 2, V(s)=4, V(next)=6, gamma=.5 gives advantage 1.\n2. If it is positive, the action performed better than critic expectation.\n3. Independently evaluate the critic’s value error and policy return\n4. a low critic error does not guarantee an optimal policy.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Награда 2, V(s)=4, V(next)=6, gamma=.5 дают advantage 1.\n2. Положительное значение означает действие лучше ожидания критика.\n3. Отдельно оценивайте ошибку критика и возврат стратегии: малая ошибка не гарантирует оптимальность."
+          }
+        },
+        {
+          "id": "rl-policy-advantage-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "When calculating actor loss treat critic-derived advantage as fixed for that update unless algorithm specifies otherwise. Critic can be wrong early; monitor actual return and value error separately.",
+            "ru": "При actor loss считайте critic-derived advantage фиксированным для обновления, если алгоритм не требует иного. Ранний critic ошибается; отдельно измеряйте возврат и value error."
+          }
+        },
+        {
+          "id": "rl-policy-advantage-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Evaluate three outcomes with V(s)=2, next V 4, gamma=.5 and rewards −1,0,1. Identify sign of advantage. For terminal transition with reward 1 calculate next value 0 and explain the policy update. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Для V(s)=2,next V=4,gamma=.5 и rewards −1,0,1 вычислите advantage и знак. Для terminal reward 1, next 0 объясните обновление стратегии. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
           }
         }
       ],
@@ -274,6 +396,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "advantage(2,1,4,.5)==3"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "advantage(0,2,4,.5)==0"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "advantage(1,3,0,.9)==-2"
           }
         ]
       },
@@ -297,11 +433,55 @@
           "en": "An imperfect bootstrapped estimate can be biased.",
           "ru": "Неточная bootstrap-оценка может быть смещённой."
         }
+      },
+      "transfer": {
+        "id": "rl-policy-advantage-transfer",
+        "title": {
+          "en": "Independent practice: center_adv",
+          "ru": "Самостоятельная практика: center_adv"
+        },
+        "description": {
+          "en": "Center advantages by sample mean, preserving relative difference.",
+          "ru": "Центрируйте advantage по среднему, сохранив относительные разности."
+        },
+        "starter": "def center_adv(xs):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def center_adv(xs):\n    m=sum(xs)/len(xs)\n    return [x-m for x in xs]",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "center_adv([1,3])==[-1,1]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "center_adv([4,4,4])==[0,0,0]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "center_adv([-2,0,2])==[-2,0,2]"
+          }
+        ]
       }
     },
     {
       "id": "rl-policy-a2c",
-      "minutes": 29,
+      "minutes": 50,
       "title": {
         "en": "A2C and parallel rollouts",
         "ru": "A2C и параллельные rollout"
@@ -314,6 +494,18 @@
         "rl-policy-advantage"
       ],
       "blocks": [
+        {
+          "id": "rl-policy-a2c-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "Advantage Actor-Critic (A2C) collects data from current policies and updates actor and critic synchronously across rollout environments. Actor loss encourages positive-advantage actions; critic loss predicts returns; entropy bonus discourages premature deterministic behavior. Multiple terms have coefficients to balance their scales.",
+            "ru": "Advantage Actor-Critic (A2C) собирает данные текущей стратегии и синхронно обновляет actor/critic по rollout средам. Actor loss поощряет positive advantage, critic loss прогнозирует возвраты, entropy bonus против преждевременной детерминированности. Коэффициенты балансируют масштабы членов."
+          }
+        },
         {
           "id": "rl-policy-a2c-theory",
           "type": "theory",
@@ -335,9 +527,44 @@
           "id": "rl-policy-a2c-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** log p=−.7, A=2 gives actor loss 1.4. If V=1,G=3, c_v=.5 gives critic loss 2; H=.6,c_H=.01 gives entropy bonus .006. Total 3.394. Log each term separately to detect imbalance.",
-            "ru": "**Разобранный пример.** log p=−.7,A=2 дают actor loss 1.4. При V=1,G=3,c_v=.5 critic loss 2; H=.6,c_H=.01 даёт bonus .006. Итог 3.394. Логируйте термы отдельно для обнаружения дисбаланса."
+            "en": "**Worked example — step by step**\n\n1. log p=−.7, A=2 gives actor loss 1.4.\n2. If V=1,G=3, c_v=.5 gives critic loss 2\n3. H=.6,c_H=.01 gives entropy bonus .006.\n4. Total 3.394.\n5. Log each term separately to detect imbalance.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. log p=−.7,A=2 дают actor loss 1.4.\n2. При V=1,G=3,c_v=.5 critic loss 2\n3. H=.6,c_H=.01 даёт bonus .006.\n4. Итог 3.394.\n5. Логируйте термы отдельно для обнаружения дисбаланса."
           }
+        },
+        {
+          "id": "rl-policy-a2c-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Check actor sign and critic loss independently; negative total loss is possible and does not mean a bug. Freeze or detach return targets for critic regression.",
+            "ru": "Отдельно проверяйте знак actor и critic loss; отрицательная общая loss допустима. Зафиксируйте/detach целевые возвраты критика."
+          }
+        },
+        {
+          "id": "rl-policy-a2c-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: For logp=−.5,A=2,V=1,G=2, H=.4, cv=.5,ch=.1 compute terms and total. Repeat A=−2 and compare actor preference. Design a short toy rollout with masks for terminal states and specify which observations train each term. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: При logp=−.5,A=2,V=1,G=2,H=.4,cv=.5,ch=.1 вычислите члены и итог. Повторите A=−2, сравните предпочтение. Спроектируйте короткий игрушечный rollout с terminal masks и данными для каждого члена. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
+          }
+        },
+        {
+          "id": "rl-policy-a2c-extended-local-brief",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab independent lab (not browser Python).** One-state stochastic actor-critic on a synthetic two-arm bandit; this teaches actual actor/critic updates, not complete sequential A2C. Best action reward expectation .8 versus .2; expected tendency is increased probability of best arm across runs. Track baseline/value prediction.",
+            "ru": "**Самостоятельная лабораторная локально / Colab (не браузерный Python).** Односостоянийный stochastic actor-critic на синтетическом двухруком бандите; показывает реальные обновления actor/critic, не полный последовательный A2C. Ожидание лучшего действия .8 против .2; ожидается рост вероятности лучшего по запускам. Отслеживайте baseline/value."
+          }
+        },
+        {
+          "id": "rl-policy-a2c-extended-local-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\ntorch.manual_seed(11)\nlogit=nn.Parameter(torch.tensor(0.))\nvalue=nn.Parameter(torch.tensor(0.))\nopt=torch.optim.Adam([logit,value],lr=.03)\nfor step in range(250):\n    dist=torch.distributions.Bernoulli(logits=logit)\n    actions=dist.sample((32,))\n    probs=.2+.6*actions\n    rewards=torch.bernoulli(probs)\n    advantage=rewards-value.detach()\n    actor=-(dist.log_prob(actions)*advantage).mean()\n    critic=(value-rewards).square().mean()\n    loss=actor+.5*critic-.02*dist.entropy()\n    opt.zero_grad();loss.backward();opt.step()\nprint('P(best arm)',torch.sigmoid(logit).item(),'critic',value.item())\n"
         }
       ],
       "exercise": {
@@ -367,6 +594,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "a2c_loss(-1,2,0,2,1,.5,.5)==3.5"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "a2c_loss(0,0,2,2,0,.5,.1)==0"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "abs(a2c_loss(-.5,2,1,2,.4,.5,.1)-1.46)<1e-10"
           }
         ]
       },
@@ -390,11 +631,55 @@
           "en": "The critic compares predicted value against a return target.",
           "ru": "Критик сравнивает предсказание с целевым возвратом."
         }
+      },
+      "transfer": {
+        "id": "rl-policy-a2c-transfer",
+        "title": {
+          "en": "Independent practice: loss_terms",
+          "ru": "Самостоятельная практика: loss_terms"
+        },
+        "description": {
+          "en": "Return actor, critic and entropy loss terms separately, with given coefficients.",
+          "ru": "Верните отдельно actor, critic и entropy члены loss с заданными коэффициентами."
+        },
+        "starter": "def loss_terms(logp,a,v,g,h,cv,ch):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def loss_terms(logp,a,v,g,h,cv,ch):\n    return -logp*a,cv*(v-g)**2,-ch*h",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "loss_terms(-1,2,1,3,1,.5,.1)==(2,2,-.1)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "loss_terms(-1,-1,2,2,0,.5,.1)==(-1,0,0)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "loss_terms(0,0,2,0,2,0,.5)==(0,0,-1)"
+          }
+        ]
       }
     },
     {
       "id": "rl-policy-ppo",
-      "minutes": 25,
+      "minutes": 50,
       "title": {
         "en": "Proximal Policy Optimization",
         "ru": "Проксимальная оптимизация стратегии"
@@ -407,6 +692,18 @@
         "rl-policy-a2c"
       ],
       "blocks": [
+        {
+          "id": "rl-policy-ppo-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "Policy optimization reuses sampled actions carefully. Probability ratio r=π_new(a|s)/π_old(a|s) measures how the new policy changes likelihood of sampled action. PPO clips this ratio around 1 in a surrogate; positive and negative advantages require different clipping behavior, implemented with the minimum of unclipped and clipped objective.",
+            "ru": "Policy optimization осторожно переиспользует sampled действия. Отношение r=π_new(a|s)/π_old(a|s) измеряет изменение вероятности. PPO обрезает отношение около 1; знаки advantage требуют разного поведения, реализуемого минимумом необрезанной и обрезанной цели."
+          }
+        },
         {
           "id": "rl-policy-ppo-theory",
           "type": "theory",
@@ -428,8 +725,8 @@
           "id": "rl-policy-ppo-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** Old action probability .25, new .35 gives ratio 1.4. With A=3 and eps=.2, unclipped objective 4.2, clipped objective 3.6; choose 3.6. For negative A the minimum behaves differently; test both signs to avoid an incorrect clamp.",
-            "ru": "**Разобранный пример.** Старая вероятность .25, новая .35, отношение 1.4. При A=3, eps=.2 необрезанная цель 4.2, clipped 3.6; выбирается 3.6. При отрицательном A минимум работает иначе; проверьте оба знака, чтобы не ошибиться в clamp."
+            "en": "**Worked example — step by step**\n\n1. Old action probability .25, new .35 gives ratio 1.4.\n2. With A=3 and eps=.2, unclipped objective 4.2, clipped objective 3.6\n3. choose 3.6.\n4. For negative A the minimum behaves differently\n5. test both signs to avoid an incorrect clamp.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Старая вероятность .25, новая .35, отношение 1.4.\n2. При A=3, eps=.2 необрезанная цель 4.2, clipped 3.6\n3. выбирается 3.6.\n4. При отрицательном A минимум работает иначе\n5. проверьте оба знака, чтобы не ошибиться в clamp."
           }
         },
         {
@@ -439,6 +736,41 @@
           "runtime": "browser",
           "code": "# Inspect positive and negative advantages.\nratio=1.4; clipped_ratio=1.2\nfor advantage in [3,-3]:\n    print(min(ratio*advantage,clipped_ratio*advantage))\n",
           "expectedOutput": "3.5999999999999996\n-4.199999999999999"
+        },
+        {
+          "id": "rl-policy-ppo-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Do not clip the advantage itself or use absolute advantage. Store old log probabilities and compute ratios as exp(new_logp−old_logp); monitor KL and validation returns.",
+            "ru": "Не обрезайте advantage и не берите модуль. Храните старые log probabilities, вычисляйте ratio exp(new_logp−old_logp); отслеживайте KL и validation return."
+          }
+        },
+        {
+          "id": "rl-policy-ppo-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Construct a 3×2 table for ratio [.7,1,1.4] and advantages ±2 with epsilon=.2. Mark where clipping changes objective. Describe why repeated updates on stale trajectories eventually become unreliable. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Составьте таблицу 3×2 для ratio [.7,1,1.4] и A ±2 при epsilon=.2. Отметьте, где clipping меняет цель. Объясните ненадёжность многократных обновлений по устаревшим траекториям. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
+          }
+        },
+        {
+          "id": "rl-policy-ppo-extended-local-brief",
+          "type": "markdown",
+          "text": {
+            "en": "**Local / Colab independent lab (not browser Python).** Run a clipped policy-gradient update on the one-state toy bandit, not full PPO for sequential environments. Verify old log probabilities remain fixed across four inner updates. Compare probability and reward to random baseline, repeat with three seeds.",
+            "ru": "**Самостоятельная лабораторная локально / Colab (не браузерный Python).** Запустите clipped policy-gradient на односостоянийном игрушечном бандите, не полный PPO последовательных сред. Проверьте неизменность old log probabilities на четырёх внутренних обновлениях. Сравните вероятность и награды со случайным baseline, повторите три seed."
+          }
+        },
+        {
+          "id": "rl-policy-ppo-extended-local-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\ntorch.manual_seed(12)\nlogit=nn.Parameter(torch.tensor(0.))\nopt=torch.optim.Adam([logit],lr=.03)\nfor epoch in range(100):\n    with torch.no_grad():\n        old=torch.distributions.Bernoulli(logits=logit)\n        actions=old.sample((128,))\n        old_log=old.log_prob(actions)\n        rewards=torch.bernoulli(.2+.6*actions)\n        advantage=rewards-rewards.mean()\n    for _ in range(4):\n        current=torch.distributions.Bernoulli(logits=logit)\n        ratio=(current.log_prob(actions)-old_log).exp()\n        objective=torch.minimum(ratio*advantage,ratio.clamp(.8,1.2)*advantage).mean()\n        opt.zero_grad();(-objective).backward();opt.step()\nprint('P(best arm)',torch.sigmoid(logit).item())\n"
         }
       ],
       "exercise": {
@@ -468,6 +800,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "abs(surrogate(1.5,2,.2)-2.4)<1e-9 and abs(surrogate(.5,-2,.2)+1.6)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "surrogate(1,3,.2)==3"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "abs(surrogate(.5,2,.2)-1)<1e-10"
           }
         ]
       },
@@ -491,11 +837,55 @@
           "en": "The clipped objective is evaluated on sampled transitions.",
           "ru": "Clipped-цель оценивается на выбранных переходах."
         }
+      },
+      "transfer": {
+        "id": "rl-policy-ppo-transfer",
+        "title": {
+          "en": "Independent practice: ratio_clip",
+          "ru": "Самостоятельная практика: ratio_clip"
+        },
+        "description": {
+          "en": "Compute new/old probability ratio from log probabilities and indicate whether outside clip interval.",
+          "ru": "Вычислите new/old ratio из log probabilities и флаг выхода из clip интервала."
+        },
+        "starter": "def ratio_clip(new_log,old_log,eps):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "import math\ndef ratio_clip(new_log,old_log,eps):\n    r=math.exp(new_log-old_log)\n    return r,not(1-eps<=r<=1+eps)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "ratio_clip(-2,-2,.2)==(1,False)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "ratio_clip(math.log(2),0,.1)==(2,True)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "ratio_clip(math.log(.5),0,.1)==(.5,True)"
+          }
+        ]
       }
     },
     {
       "id": "rl-policy-sac",
-      "minutes": 25,
+      "minutes": 50,
       "title": {
         "en": "Soft Actor-Critic",
         "ru": "Soft Actor-Critic"
@@ -508,6 +898,18 @@
         "rl-policy-ppo"
       ],
       "blocks": [
+        {
+          "id": "rl-policy-sac-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "Soft Actor-Critic learns a stochastic policy and critics from replay rather than only fresh trajectories. Its objective adds entropy to reward, balancing expected return and exploration. Entropy temperature α can be fixed or learned. For continuous actions implementations use a probability density, often squashed to a legal action range.",
+            "ru": "SAC учит стохастическую стратегию и критиков из replay, не только свежих траекторий. Цель прибавляет entropy к reward, балансируя возврат и исследование. Температура α фиксирована или обучается. Непрерывные действия используют плотность, часто squashed в допустимый диапазон."
+          }
+        },
         {
           "id": "rl-policy-sac-theory",
           "type": "theory",
@@ -529,8 +931,28 @@
           "id": "rl-policy-sac-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** Two equally probable actions have entropy ln2≈.693; deterministic action entropy 0. With temperature .1, uniform action yields about .069 entropy bonus per step. In continuous SAC the policy log density and squash correction matter, not a discrete probability table.",
-            "ru": "**Разобранный пример.** Два равновероятных действия имеют энтропию ln2≈.693; детерминированное действие — 0. При температуре .1 равномерная стратегия даёт бонус .069 за шаг. В непрерывном SAC важны log density и поправка squash, а не таблица дискретных вероятностей."
+            "en": "**Worked example — step by step**\n\n1. Two equally probable actions have entropy ln2≈.693\n2. deterministic action entropy 0.\n3. With temperature .1, uniform action yields about .069 entropy bonus per step.\n4. In continuous SAC the policy log density and squash correction matter, not a discrete probability table.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Два равновероятных действия имеют энтропию ln2≈.693\n2. детерминированное действие — 0.\n3. При температуре .1 равномерная стратегия даёт бонус .069 за шаг.\n4. В непрерывном SAC важны log density и поправка squash, а не таблица дискретных вероятностей."
+          }
+        },
+        {
+          "id": "rl-policy-sac-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Entropy calculation of a discrete policy is only a conceptual exercise, not the complete continuous SAC update. For distributions probabilities sum to one; handle 0 log 0 as zero.",
+            "ru": "Дискретная энтропия здесь концептуальное упражнение, не полный непрерывный SAC. Вероятности суммируются до 1; 0 log 0 трактуйте как ноль."
+          }
+        },
+        {
+          "id": "rl-policy-sac-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Compare policies [.99,.01],[.5,.5],[1,0], compute entropy. For equal expected reward 1 and alpha=.2 compare objective reward+alpha*entropy. Explain which favors exploration and why a learned critic remains necessary. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Сравните [.99,.01],[.5,.5],[1,0], вычислите entropy. При одинаковом reward 1 и alpha=.2 сравните reward+alpha*entropy. Объясните выбор исследования и зачем нужен critic. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
           }
         }
       ],
@@ -561,6 +983,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "entropy([1,0])==0 and abs(entropy([.5,.5])-.693147)<1e-6"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "entropy([0,0,1])==0"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "abs(entropy([.25]*4)-math.log(4))<1e-8"
           }
         ]
       },
@@ -584,11 +1020,55 @@
           "en": "Entropy adds a bonus for stochastic choices.",
           "ru": "Энтропия добавляет бонус стохастическим выборам."
         }
+      },
+      "transfer": {
+        "id": "rl-policy-sac-transfer",
+        "title": {
+          "en": "Independent practice: soft_objective",
+          "ru": "Самостоятельная практика: soft_objective"
+        },
+        "description": {
+          "en": "Calculate entropy bonus-adjusted scalar objective reward + alpha times entropy.",
+          "ru": "Вычислите скалярную цель reward + alpha на entropy bonus."
+        },
+        "starter": "def soft_objective(reward,probs,alpha):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "import math\ndef soft_objective(reward,probs,alpha):\n    return reward-alpha*sum(p*math.log(p) for p in probs if p>0)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "soft_objective(1,[1,0],.5)==1"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "soft_objective(1,[.5,.5],0)==1"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "abs(soft_objective(0,[.5,.5],1)-math.log(2))<1e-8"
+          }
+        ]
       }
     },
     {
       "id": "rl-policy-gae",
-      "minutes": 29,
+      "minutes": 50,
       "title": {
         "en": "Generalized advantage estimation",
         "ru": "Обобщённая оценка advantage"
@@ -601,6 +1081,18 @@
         "rl-policy-sac"
       ],
       "blocks": [
+        {
+          "id": "rl-policy-gae-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "Generalized advantage estimation averages one-step TD residuals at different horizons with weights (gamma lambda)^k. Lambda zero keeps one-step TD, lambda near one includes more future errors. This usually trades bias from critic estimation against variance from sampled longer trajectories. Compute from segment end backwards.",
+            "ru": "GAE усредняет одношаговые TD residual разных горизонтов с весами (gamma lambda)^k. Lambda=0 оставляет одношаговую TD; при lambda близкой к 1 учитывает будущие ошибки. Это обычно баланс bias критика и variance длинных sampled траекторий. Считайте назад от конца сегмента."
+          }
+        },
         {
           "id": "rl-policy-gae-theory",
           "type": "theory",
@@ -622,8 +1114,28 @@
           "id": "rl-policy-gae-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** With deltas [1,−1,2], gamma=.9, lambda=.5, start from A₂=2, then A₁=−1+.45·2=−.1 and A₀=1+.45·(−.1)=.955. This illustrates why later TD errors contribute progressively less.",
-            "ru": "**Разобранный пример.** Для deltas [1,−1,2], gamma=.9, lambda=.5, A₂=2, затем A₁=−1+.45·2=−.1 и A₀=1+.45·(−.1)=.955. Поздние TD-ошибки влияют всё меньше."
+            "en": "**Worked example — step by step**\n\n1. With deltas [1,−1,2], gamma=.9, lambda=.5, start from A₂=2, then A₁=−1+.45·2=−.1 and A₀=1+.45·(−.1)=.955.\n2. This illustrates why later TD errors contribute progressively less.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Для deltas [1,−1,2], gamma=.9, lambda=.5, A₂=2, затем A₁=−1+.45·2=−.1 и A₀=1+.45·(−.1)=.955.\n2. Поздние TD-ошибки влияют всё меньше."
+          }
+        },
+        {
+          "id": "rl-policy-gae-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Reset the recursion at true episode boundary; never leak advantage from another episode. For truncated rollout bootstrap the successor where appropriate.",
+            "ru": "Сбрасывайте рекурсию на истинной границе эпизода; не переносите advantage другого эпизода. При truncated rollout bootstrap successor при необходимости."
+          }
+        },
+        {
+          "id": "rl-policy-gae-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: For deltas [1,2,−1], gamma=.9 compare lambda 0,.5,1. Compute backwards by hand then verify function; concatenate two episodes separately and explain why unmasked concatenation is incorrect. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Для deltas [1,2,−1], gamma=.9 сравните lambda 0,.5,1. Посчитайте назад вручную и проверьте функцией; соедините два эпизода отдельно, объясните неверность немаскированной конкатенации. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
           }
         }
       ],
@@ -654,6 +1166,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "gae([1,2],.5,1)==[2,2] and gae([1,2],.5,0)==[1,2]"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "gae([],1,1)==[]"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "gae([2,3],0,1)==[2,3]"
           }
         ]
       },
@@ -677,6 +1203,50 @@
           "en": "Later temporal differences receive zero weight.",
           "ru": "Поздние временные разности получают нулевой вес."
         }
+      },
+      "transfer": {
+        "id": "rl-policy-gae-transfer",
+        "title": {
+          "en": "Independent practice: masked_gae",
+          "ru": "Самостоятельная практика: masked_gae"
+        },
+        "description": {
+          "en": "Calculate masked GAE, reset continuation when corresponding transition is true terminal.",
+          "ru": "Вычислите masked GAE, сбрасывая продолжение при истинном terminal переходе."
+        },
+        "starter": "def masked_gae(deltas,done,gamma,lam):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def masked_gae(deltas,done,gamma,lam):\n    out=[];a=0\n    for d,terminal in reversed(list(zip(deltas,done))):\n        a=d+(0 if terminal else gamma*lam*a);out.append(a)\n    return out[::-1]",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "masked_gae([1,2,4],[False,True,False],.5,1)==[2,2,4]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "masked_gae([1,2],[True,True],1,1)==[1,2]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "masked_gae([],[],.9,.9)==[]"
+          }
+        ]
       }
     }
   ],

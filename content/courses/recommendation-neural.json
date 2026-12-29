@@ -61,7 +61,7 @@
   "lessons": [
     {
       "id": "recommendation-neural-factorization",
-      "minutes": 38,
+      "minutes": 65,
       "title": {
         "en": "Matrix factorization",
         "ru": "Матричная факторизация"
@@ -101,6 +101,42 @@
           }
         },
         {
+          "id": "recommendation-neural-factorization-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Matrix factorization models sparse user-item ratings through low-dimensional vectors p_u,q_i. Estimated score is dot(p_u,q_i) plus optional biases. Fit only observed interactions (or explicit implicit-feedback objective) with regularization; missing cells are not known zero. SGD updates one or both vectors using gradients of score error.",
+            "ru": "Матричная факторизация моделирует разреженную матрицу user-item векторами p_u,q_i. Score — dot и опциональные bias. Обучение по наблюдаемым (или явному implicit objective) с регуляризацией; пропуск не ноль. SGD обновляет вектора по градиенту ошибки."
+          }
+        },
+        {
+          "id": "recommendation-neural-factorization-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "p=[1,2],q=[3,1], prediction5, observed rating4, error1 (prediction−target). Half squared loss=.5. Gradients p: error*q=[3,1], q:error*p=[1,2]. lr=.1 updates p=[.7,1.9], q=[2.9,.8] (both from old state); new score .7*2.9+1.9*.8=3.55.",
+            "ru": "p=[1,2],q=[3,1], score5, rating4, ошибка1 (прогноз−факт), половина квадрата=.5. Градиенты p=[3,1], q=[1,2]. lr=.1 →p=[.7,1.9],q=[2.9,.8] (оба из старого состояния); score3.55."
+          }
+        },
+        {
+          "id": "recommendation-neural-factorization-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Updates must use same old factors. Cold users/items need fallback or side features. Validate future interactions and avoid treating unobserved entries as explicit rating0.",
+            "ru": "Обновления по одним старым факторам. Cold нужны fallback/metadata. Проверки на будущих событиях, пропуск не rating0."
+          }
+        },
+        {
           "id": "recommendation-neural-factorization-example",
           "type": "code",
           "language": "python",
@@ -114,8 +150,8 @@
           "ru": "Практика: Матричная факторизация"
         },
         "description": {
-          "en": "Predict score = global bias + user bias + item bias + dot(u,v).",
-          "ru": "Вычислите оценку = общее смещение + смещения пользователя и объекта + dot(u,v)."
+          "en": "Warm-up. Predict score = global bias + user bias + item bias + dot(u,v). First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите оценку = общее смещение + смещения пользователя и объекта + dot(u,v). Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def score(u,v,g,bu,bi):\n    pass",
         "hint": {
@@ -168,11 +204,55 @@
           "en": "Dot =2×3+0×4=6.",
           "ru": "Dot=2×3+0×4=6."
         }
+      },
+      "transfer": {
+        "id": "recommendation-neural-factorization-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement dot and SGD factor update for half squared error with L2 regularizer lambda/2*(||p||²+||q||²). Return new vectors without mutating input.",
+          "ru": "Реализуйте dot и SGD-факторы для половины квадрата ошибки и L2 lambda/2*(||p||²+||q||²). Новые векторы без мутации."
+        },
+        "starter": "def score(p,q):\n    pass\ndef step(p,q,y,lr,lam):\n    pass",
+        "solution": "def score(p,q):\n    return sum(a*b for a,b in zip(p,q))\ndef step(p,q,y,lr,lam):\n    err=score(p,q)-y\n    return [a-lr*(err*b+lam*a) for a,b in zip(p,q)],[b-lr*(err*a+lam*b) for a,b in zip(p,q)]",
+        "hint": {
+          "en": "Compute error from old factors once.",
+          "ru": "Ошибка один раз по старым факторам."
+        },
+        "explanation": {
+          "en": "Regularization shrinks weights even when prediction error zero.",
+          "ru": "Регуляризация уменьшает веса даже при нулевой ошибке."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Dot",
+              "ru": "Dot"
+            },
+            "expression": "score([1,2],[3,1])==5"
+          },
+          {
+            "label": {
+              "en": "One update",
+              "ru": "Шаг"
+            },
+            "expression": "all(abs(a-b)<1e-9 for a,b in zip(step([1,2],[3,1],4,.1,0)[0],[.7,1.9]))"
+          },
+          {
+            "label": {
+              "en": "Regularization",
+              "ru": "Регуляризация"
+            },
+            "expression": "step([1],[2],2,.1,1)==([.9],[1.8])"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-neural-losses",
-      "minutes": 35,
+      "minutes": 65,
       "title": {
         "en": "Implicit feedback and pairwise loss",
         "ru": "Неявная обратная связь и попарная функция потерь"
@@ -198,6 +278,42 @@
           }
         },
         {
+          "id": "recommendation-neural-losses-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Implicit feedback ranking usually compares observed positive with sampled unobserved item. BPR loss is −log sigmoid(s_pos−s_neg); it encourages higher positive score. Unobserved is a sampling assumption rather than true negative. Pointwise BCE treats labels independently, pairwise loss optimizes score ordering, and sampling distribution affects both.",
+            "ru": "Implicit ranking сравнивает наблюдаемый + с выбранным ненаблюдаемым. BPR loss=−log sigmoid(s_pos−s_neg), повышает score положительного. Unobserved — допущение sampling, не истинный отрицательный. Pointwise BCE отдельно метки, pairwise порядок, распределение sampling влияет на оба."
+          }
+        },
+        {
+          "id": "recommendation-neural-losses-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "s_pos=2,s_neg=1, delta1, sigmoid≈.731, BPR≈.313. Reversing scores gives delta−1, sigmoid≈.269, loss≈1.313. Equal scores loss ln2≈.693. A sampled negative that actually becomes relevant later creates false-negative risk.",
+            "ru": "s_pos=2,s_neg=1, delta1, sigmoid≈.731, BPR≈.313. Обратный порядок delta−1, sigmoid≈.269, loss≈1.313. Равные loss ln2≈.693. Ненаблюдаемый товар, который позже релевантен, — риск ложного negative."
+          }
+        },
+        {
+          "id": "recommendation-neural-losses-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Use stable log-loss calculation for large score differences. Sample negatives only from allowed catalog and history available at training timestamp; do not use hidden test interactions to label negatives.",
+            "ru": "Устойчивая log-loss при больших разницах. Negative только из доступного каталога и истории на train timestamp; test-метки не для negative."
+          }
+        },
+        {
           "id": "recommendation-neural-losses-worked-example",
           "type": "markdown",
           "text": {
@@ -219,8 +335,8 @@
           "ru": "Практика: Неявная обратная связь и попарная функция потерь"
         },
         "description": {
-          "en": "Return pairwise logistic loss log(1+exp(negative-positive)) using a numerically stable formulation.",
-          "ru": "Верните попарную логистическую потерю log(1+exp(negative-positive)) численно устойчивым способом."
+          "en": "Warm-up. Return pairwise logistic loss log(1+exp(negative-positive)) using a numerically stable formulation. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните попарную логистическую потерю log(1+exp(negative-positive)) численно устойчивым способом. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def pair_loss(pos,neg):\n    pass",
         "hint": {
@@ -280,11 +396,62 @@
           "en": "softplus(0)=ln(1+1).",
           "ru": "softplus(0)=ln(1+1)."
         }
+      },
+      "transfer": {
+        "id": "recommendation-neural-losses-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement stable BPR loss and deterministic eligible negative sampler excluding known positives/unavailable. Return k unique items (or all eligible if fewer).",
+          "ru": "Реализуйте устойчивую BPR loss и детерминированный eligible negative sampler без known positives/недоступных. k уникальных или все если меньше."
+        },
+        "starter": "def bpr(pos,neg):\n    pass\ndef negatives(catalog,positives,k,seed):\n    pass",
+        "solution": "import math,random\ndef bpr(pos,neg):\n    d=pos-neg\n    return max(0,-d)+math.log1p(math.exp(-abs(d)))\ndef negatives(catalog,positives,k,seed):\n    eligible=sorted(set(catalog)-set(positives))\n    return random.Random(seed).sample(eligible,min(k,len(eligible)))",
+        "hint": {
+          "en": "Use stable softplus(-delta); create sorted eligible pool before seeded sample.",
+          "ru": "Устойчивый softplus(-delta), отсортированный eligible pool перед seed."
+        },
+        "explanation": {
+          "en": "Loss decreases when positive score exceeds negative, sampling reproducible without known positives.",
+          "ru": "Loss падает при positive выше negative; sampling воспроизводим без known positives."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Equal scores",
+              "ru": "Равенство"
+            },
+            "expression": "abs(bpr(3,3)-math.log(2))<1e-9"
+          },
+          {
+            "label": {
+              "en": "Ranking direction",
+              "ru": "Порядок"
+            },
+            "expression": "bpr(2,1)<bpr(1,2)"
+          },
+          {
+            "label": {
+              "en": "Stable large difference",
+              "ru": "Большая разница"
+            },
+            "expression": "abs(bpr(-1000,1000)-2000)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Eligible set",
+              "ru": "Допустимые"
+            },
+            "expression": "set(negatives([\"a\",\"b\",\"c\"],[\"a\"],5,0))=={\"b\",\"c\"}"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-neural-two-tower",
-      "minutes": 38,
+      "minutes": 60,
       "title": {
         "en": "Two-tower embeddings",
         "ru": "Двухбашенные эмбеддинги"
@@ -307,6 +474,42 @@
           "text": {
             "en": "A two-tower model independently embeds user context and item features into a shared vector space. Dot products enable efficient nearest-neighbor retrieval and item embeddings can be precomputed. Rich cross-interactions between a user and an item generally need a later ranking model. Refresh embeddings when model or catalog changes.\n\nA user tower maps history into d=32 features; the item tower maps each item to the same width. Dot products can rank a large catalog without executing a network per pair; a search index can store item vectors. The price is limited cross-interactions before ranking: if relevance depends on a conditional user-item feature, a cross-encoder can improve reranking at higher cost. If the tower or catalog changes, stale vectors may no longer be compatible. Evaluate retrieval recall and latency independently of final ranking metrics.",
             "ru": "Двухбашенная модель независимо кодирует контекст пользователя и признаки объекта в общее векторное пространство. Скалярные произведения позволяют эффективно искать ближайшие объекты, а эмбеддинги объектов можно предвычислить. Богатые перекрёстные взаимодействия пользователя и объекта обычно требуют поздней модели ранжирования. Обновляйте эмбеддинги при смене модели или каталога.\n\nUser tower преобразует историю в d=32, item tower каждый объект в ту же ширину. Dot product ранжирует большой каталог без запуска сети для каждой пары; индекс хранит item-векторы. Цена — ограниченные cross-interaction до ranking: условный user-item признак может улучшить cross-encoder с большими затратами. При смене башни/каталога старые векторы несовместимы. Оценивайте recall retrieval и latency отдельно от итогового ranking."
+          }
+        },
+        {
+          "id": "recommendation-neural-two-tower-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Two-tower retrieval encodes a user/context and an item in a shared vector space. User tower runs at query time, item tower can precompute catalog vectors for efficient retrieval. Training aligns positive pairs through dot-product similarity and sampled or in-batch negatives. Ranking stage can use richer features after retrieval.",
+            "ru": "Two-tower retrieval кодирует user/context и item в совместное пространство. User tower в момент запроса, item tower заранее кодирует каталог. Обучение сближает positive пары по dot и sampled/in-batch negatives. Ranking после retrieval использует более богатые признаки."
+          }
+        },
+        {
+          "id": "recommendation-neural-two-tower-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "User vector [1,2], items A[2,0],B[1,2],C[−1,1]. Dot scores A2,B5,C1. Top2 B,A if all available. If B has become unavailable, return A,C. For normalized cosine the ordering may differ, so training and retrieval metric must align.",
+            "ru": "User [1,2], A[2,0],B[1,2],C[−1,1]. Dot A2,B5,C1. Top2 B,A при доступности. Если B недоступен, A,C. При cosine порядок иной, согласуйте метрику обучения/поиска."
+          }
+        },
+        {
+          "id": "recommendation-neural-two-tower-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Index vectors must match same item-tower version and preprocessing. Filter eligible catalog consistently; approximate retrieval recall bounds ranker. Do not count inaccessible item as candidate.",
+            "ru": "Векторы индекса из одной версии item tower и preprocessing. Фильтр eligible согласован; approximate retrieval recall ограничивает ranker. Недоступный item не кандидат."
           }
         },
         {
@@ -343,8 +546,8 @@
           "ru": "Практика: Двухбашенные эмбеддинги"
         },
         "description": {
-          "en": "Return top k item IDs sorted by descending dot score, ties by ID.",
-          "ru": "Верните k ID объектов по убыванию dot-оценки; равенства по ID."
+          "en": "Warm-up. Return top k item IDs sorted by descending dot score, ties by ID. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните k ID объектов по убыванию dot-оценки; равенства по ID. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def topk(query,items,k):\n    pass",
         "hint": {
@@ -393,11 +596,55 @@
           "en": "Item vectors are independent of current query context.",
           "ru": "Векторы объектов независимы от текущего запроса."
         }
+      },
+      "transfer": {
+        "id": "recommendation-neural-two-tower-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement local dot-product retrieval: precomputed catalog dictionary, query, allowed IDs and top k; sorted IDs on ties. Return (item,score) rows for audit.",
+          "ru": "Реализуйте dot retrieval: каталог векторов, query, allowed IDs и top k; tie по ID. Верните (item,score) для проверки."
+        },
+        "starter": "def retrieve(query,index,allowed,k):\n    pass",
+        "solution": "def retrieve(query,index,allowed,k):\n    scores=[(i,sum(a*b for a,b in zip(query,v))) for i,v in index.items() if i in allowed]\n    return sorted(scores,key=lambda r:(-r[1],r[0]))[:k]",
+        "hint": {
+          "en": "Filter before top-k; score each eligible item only once.",
+          "ru": "Фильтр до top-k; score eligible один раз."
+        },
+        "explanation": {
+          "en": "Brute-force dot retrieval is correct miniature baseline before approximate index.",
+          "ru": "Полный dot-поиск — корректный мини-baseline до approximate индекса."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Rank",
+              "ru": "Рейтинг"
+            },
+            "expression": "retrieve([1,2],{\"A\":[2,0],\"B\":[1,2],\"C\":[-1,1]},{\"A\",\"B\",\"C\"},2)==[(\"B\",5),(\"A\",2)]"
+          },
+          {
+            "label": {
+              "en": "Filter",
+              "ru": "Фильтр"
+            },
+            "expression": "retrieve([1,2],{\"A\":[2,0],\"B\":[1,2],\"C\":[-1,1]},{\"A\",\"C\"},2)==[(\"A\",2),(\"C\",1)]"
+          },
+          {
+            "label": {
+              "en": "Tie",
+              "ru": "Равенство"
+            },
+            "expression": "retrieve([1],{\"z\":[2],\"a\":[2]},{\"z\",\"a\"},1)==[(\"a\",2)]"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-neural-sequence",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Sequential recommendation",
         "ru": "Последовательные рекомендации"
@@ -423,6 +670,54 @@
           }
         },
         {
+          "id": "recommendation-neural-sequence-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Sequential recommendation predicts next item using ordered interaction history; unlike bag-of-items it distinguishes order and recency. Training examples use prefixes and next-item target. Transformer/RNN models can encode context, but a Markov transition/prefix frequency is a useful simple baseline. Avoid placing next item in history.",
+            "ru": "Sequential recommendation предсказывает следующий товар по порядку событий; в отличие от bag-of-items различает порядок/давность. Train: prefix и следующий target. Transformer/RNN кодирует контекст, но простая Markov-частота переходов полезный baseline. Не включайте target в историю."
+          }
+        },
+        {
+          "id": "recommendation-neural-sequence-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Sequence [A,B,A,C] creates pairs [A]→B, [A,B]→A,[B,A]→C for lookback2 max. With transitions from last item A observed B,C each once; empirical next probabilities .5,.5. If item C in test future, transition A→C cannot count in train.",
+            "ru": "[A,B,A,C] даёт [A]→B, [A,B]→A,[B,A]→C при максимум lookback2. Если переходы после A к B,C по1, вероятности .5,.5. Если C будущий test, A→C не в train."
+          }
+        },
+        {
+          "id": "recommendation-neural-sequence-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "An ordered history often carries stronger signals than a bag: user who browsed cameras then lenses may need an accessory, while reversing sequence can suggest another intent. A training dataset can include prefixes cropped to a maximum length, with padding and positions; lengths must match mask. At query time only available past events form prefix. Validate on users’ later interactions using a popularity or last-item baseline, report hit/recall at a fixed candidate budget, and inspect sparse-history cases separately.",
+            "ru": "Упорядоченная история несёт другой сигнал: после камер и объективов пользователь может искать аксессуар, обратный порядок — другая цель. Train содержит prefixes с максимальной длиной, padding и позициями; длины согласованы с mask. На запросе только доступные прошлые события. Оцените по будущим взаимодействиям против popularity/last-item, hit/recall при фиксированном candidate budget, отдельно контексты короткой истории."
+          }
+        },
+        {
+          "id": "recommendation-neural-sequence-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Split interactions by time and user session, avoid windows spanning forbidden boundary. Pad/truncate consistently and exclude unavailable items.",
+            "ru": "Split по времени/сессии, не формируйте окна через запретную границу. Padding/truncation одинаковые, недоступные исключены."
+          }
+        },
+        {
           "id": "recommendation-neural-sequence-example",
           "type": "code",
           "language": "python",
@@ -436,8 +731,8 @@
           "ru": "Практика: Последовательные рекомендации"
         },
         "description": {
-          "en": "Create next-item examples using at most max_len prior events, starting with one historical event.",
-          "ru": "Создайте примеры следующего объекта, используя не более max_len прошлых событий, начиная с одного."
+          "en": "Warm-up. Create next-item examples using at most max_len prior events, starting with one historical event. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Создайте примеры следующего объекта, используя не более max_len прошлых событий, начиная с одного. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def next_examples(xs,max_len):\n    pass",
         "hint": {
@@ -486,11 +781,55 @@
           "en": "An input may contain only events before the target event.",
           "ru": "Вход включает только события до целевого взаимодействия."
         }
+      },
+      "transfer": {
+        "id": "recommendation-neural-sequence-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Construct next-item examples for a sequence and fixed max history length; no future items in prefix. Then make transition count baseline from separate histories.",
+          "ru": "Создайте next-item примеры для последовательности и max history: future вне prefix. Затем transition counts по отдельным историям."
+        },
+        "starter": "def examples(seq,k):\n    pass\ndef transitions(sessions):\n    pass",
+        "solution": "def examples(seq,k):\n    return [(seq[max(0,i-k):i],seq[i]) for i in range(1,len(seq))]\ndef transitions(sessions):\n    out={}\n    for seq in sessions:\n        for a,b in zip(seq,seq[1:]):\n            d=out.setdefault(a,{})\n            d[b]=d.get(b,0)+1\n    return out",
+        "hint": {
+          "en": "Do not make transitions across separate sessions.",
+          "ru": "Не делайте переходы через разные сессии."
+        },
+        "explanation": {
+          "en": "Each target follows its prefix; transitions summarize same-session observations.",
+          "ru": "Target следует после prefix; переходы только внутри сессии."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Examples",
+              "ru": "Примеры"
+            },
+            "expression": "examples([\"A\",\"B\",\"A\",\"C\"],2)==[([\"A\"],\"B\"),([\"A\",\"B\"],\"A\"),([\"B\",\"A\"],\"C\")]"
+          },
+          {
+            "label": {
+              "en": "Counts",
+              "ru": "Частоты"
+            },
+            "expression": "transitions([[\"A\",\"B\"],[\"A\",\"B\",\"C\"]])=={\"A\":{\"B\":2},\"B\":{\"C\":1}}"
+          },
+          {
+            "label": {
+              "en": "No crossing",
+              "ru": "Изоляция сессий"
+            },
+            "expression": "transitions([[\"A\"],[\"B\"]])=={}"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-neural-retrieval-evaluation",
-      "minutes": 35,
+      "minutes": 65,
       "title": {
         "en": "Retrieval evaluation and negative sampling",
         "ru": "Оценка retrieval и сэмплирование отрицательных примеров"
@@ -516,6 +855,54 @@
           }
         },
         {
+          "id": "recommendation-neural-retrieval-evaluation-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Retrieval quality asks whether relevant eligible items are in candidate set; ranker cannot recover missing items. Full-catalog evaluation reflects harder competition than many sampled-negative evaluations. If comparing sampled retrieval metrics, document sample distribution, count, random seed and known-positive exclusions. Temporal test interactions should not leak into candidate construction.",
+            "ru": "Retrieval оценивает присутствие релевантных доступных объектов в candidate set; ranker не восстановит пропущенных. Full-catalog сложнее выборки negatives. Для sampled metrics фиксируйте распределение, число, seed и исключение известных positives. Будущие test события не в построении кандидатов."
+          }
+        },
+        {
+          "id": "recommendation-neural-retrieval-evaluation-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "User has relevant {B,D,E}; candidate list [A,D,B,C] hits2 of3 recall2/3. Ranker top2 [B,A] hits1 of3 recall1/3. Upper bound for full ranker recall is candidate coverage2/3. If E unavailable at prediction timestamp, eligible relevant set changes to {B,D}; define this before evaluation.",
+            "ru": "Relevant {B,D,E}; candidates [A,D,B,C] hits2/3, recall.667. Ranker top2 [B,A] hits1/3. Верхняя граница recall — candidate coverage2/3. Если E недоступен на дату, eligible relevant {B,D}; определите до оценки."
+          }
+        },
+        {
+          "id": "recommendation-neural-retrieval-evaluation-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Example with three users: candidate hits 2/3, 1/1, 0/2. Macro recall=(2/3+1+0)/3≈.556, pooled recall=3/6=.5. Decide whether to weight users equally or items equally and report counts of users without relevance. If candidate pool is artificially restricted to 20 random negatives, ranking is much easier than full catalog; state that protocol, sample seed, and compare models on the same candidate sets. Re-run full retrieval locally when feasible.",
+            "ru": "Три пользователя: попадания 2/3,1/1,0/2. Macro recall=(2/3+1+0)/3≈.556, pooled recall=3/6=.5. Определите равный вес пользователей или товаров, укажите число без relevance. Искусственное ограничение 20 случайными negatives облегчает ranking относительно полного каталога; сообщите протокол, seed, сравнивайте общие candidate set. При возможности повторите полный retrieval локально."
+          }
+        },
+        {
+          "id": "recommendation-neural-retrieval-evaluation-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Deduplicate IDs and use consistent eligible relevance denominator. Do not hide users with no relevant items; record handling. Evaluate negatives without looking ahead to test behavior.",
+            "ru": "Уникальные IDs, общий знаменатель eligible. Не скрывайте пользователей без relevant; зафиксируйте правило. Negative без просмотра будущего поведения."
+          }
+        },
+        {
           "id": "recommendation-neural-retrieval-evaluation-example",
           "type": "code",
           "language": "python",
@@ -529,8 +916,8 @@
           "ru": "Практика: Оценка retrieval и сэмплирование отрицательных примеров"
         },
         "description": {
-          "en": "Compute approximate retrieval recall against exact nonempty top-K IDs.",
-          "ru": "Вычислите полноту приблизительного retrieval относительно непустых ID точного top-K."
+          "en": "Warm-up. Compute approximate retrieval recall against exact nonempty top-K IDs. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите полноту приблизительного retrieval относительно непустых ID точного top-K. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def retrieval_recall(exact,approx):\n    pass",
         "hint": {
@@ -579,6 +966,50 @@
           "en": "Exact-neighbor overlap and relevance measure different things.",
           "ru": "Пересечение соседей и релевантность измеряют разные вещи."
         }
+      },
+      "transfer": {
+        "id": "recommendation-neural-retrieval-evaluation-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement retrieval_report: candidate recall, top-k recall and eligible relevant count. Filter unavailable IDs, deduplicate preserving order, return None recalls if no eligible relevant.",
+          "ru": "Реализуйте retrieval_report: recall кандидатов, recall top-k, число eligible relevant. Фильтр недоступных, дубли удалите с порядком; без relevant recall None."
+        },
+        "starter": "def report(candidates,rank,relevant,allowed,k):\n    pass",
+        "solution": "def report(candidates,rank,relevant,allowed,k):\n    allowed=set(allowed);rel=set(relevant)&allowed\n    cand=set(candidates)&allowed\n    head=list(dict.fromkeys(i for i in rank if i in cand))[:k]\n    return (len(cand&rel)/len(rel),len(set(head)&rel)/len(rel),len(rel)) if rel else (None,None,0)",
+        "hint": {
+          "en": "Ranking must be a subset of eligible candidates.",
+          "ru": "Rank — подмножество допустимых кандидатов."
+        },
+        "explanation": {
+          "en": "Filtering shapes denominator and attainable recall; document policy.",
+          "ru": "Фильтр меняет знаменатель и достижимую recall; политика явна."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Coverage",
+              "ru": "Покрытие"
+            },
+            "expression": "report([\"A\",\"D\",\"B\",\"C\"],[\"B\",\"A\"],[\"B\",\"D\",\"E\"],[\"A\",\"B\",\"C\",\"D\",\"E\"],2)==(2/3,1/3,3)"
+          },
+          {
+            "label": {
+              "en": "Unavailable relevant",
+              "ru": "Недоступный релевантный"
+            },
+            "expression": "report([\"A\",\"B\"],[\"B\",\"A\"],[\"B\",\"E\"],[\"A\",\"B\"],1)==(1,1,1)"
+          },
+          {
+            "label": {
+              "en": "Empty",
+              "ru": "Пусто"
+            },
+            "expression": "report([\"A\"],[\"A\"],[\"E\"],[\"A\"],1)==(None,None,0)"
+          }
+        ]
       }
     }
   ],

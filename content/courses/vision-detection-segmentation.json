@@ -121,7 +121,7 @@
   "lessons": [
     {
       "id": "vision-detection-segmentation-iou",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Bounding boxes and overlap",
         "ru": "Рамки и пересечение"
@@ -142,6 +142,18 @@
           "text": {
             "en": "A box can be represented by half-open coordinates (x1,y1,x2,y2), so area is width times height with no plus-one. IoU compares geometric overlap, is scale-invariant under consistent scaling, and is zero for disjoint boxes. Invalid or degenerate boxes must be handled explicitly. Image-resize transforms must also transform labels.",
             "ru": "Рамка задаётся полуоткрытыми координатами (x1,y1,x2,y2), площадь — ширина на высоту без прибавления единицы. IoU сравнивает пересечение, инвариантен к общему масштабу и равен нулю для непересекающихся рамок. Вырожденные рамки обрабатывайте явно. Изменение размера изображения должно менять и метки."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-iou-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Detection answers not only what class but where. A predicted bounding rectangle b=(x1,y1,x2,y2) covers coordinates x1≤x<x2 and y1≤y<y2 in the stated half-open convention. To get intersection, take max lower bounds and min upper bounds, then clamp negative widths/heights to zero. Union is area(A)+area(B)−intersection since overlap was counted twice. Intersection over union (IoU) normalizes location error independent of common scale. Equal object classes still need separate location matching. Resize predictions/reference together; converting xywh (origin,width,height) to xyxy is required. A score of 0 may mean disjoint or invalid; a detection pipeline should distinguish invalid input.",
+            "ru": "Детекция отвечает не только какой класс, но и где. Прямоугольник b=(x1,y1,x2,y2) покрывает x1≤x<x2 и y1≤y<y2 по полуоткрытому соглашению. Пересечение: max нижних, min верхних, затем отрицательную ширину/высоту ограничить нулём. Объединение площадь(A)+площадь(B)−пересечение, оно посчитано дважды. IoU нормирует ошибку локализации при общем масштабе. Даже один класс требует matching отдельных мест. Resize применяйте совместно к прогнозу/эталону; xywh преобразуйте в xyxy. IoU 0 может быть и непересечением, и невалидностью; pipeline различает."
           }
         },
         {
@@ -170,6 +182,14 @@
             "en": "Draw random rectangle predictions and ground truth using OpenCV; compare your implementation with torchvision.ops.box_iou.",
             "ru": "Нарисуйте случайные рамки и эталоны OpenCV; сравните реализацию с torchvision.ops.box_iou."
           }
+        },
+        {
+          "id": "vision-detection-segmentation-iou-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Draw A=(0,0,4,2), B=(2,0,6,2): each area 8, overlap 4, union 12, IoU 1/3. 2. Implement iou and verify identical/disjoint/touching. 3. Transfer: scale both boxes by two; answer stays 1/3. 4. Locally render boxes on blank image using OpenCV/torchvision.ops.box_iou and record mismatches if coordinate convention differs.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. A=(0,0,4,2), B=(2,0,6,2): площади 8/8, overlap 4, union 12, IoU 1/3. 2. Реализуйте iou, проверьте совпадающие, раздельные и касающиеся. 3. Перенос: увеличьте обе рамки вдвое, ответ 1/3. 4. Локально нарисуйте на пустом изображении, сравните с torchvision.ops.box_iou и конвенцией OpenCV."
+          }
         }
       ],
       "exercise": {
@@ -179,8 +199,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute intersection-over-union for two half-open boxes.",
-          "ru": "Вычислите IoU двух полуоткрытых рамок."
+          "en": "Compute intersection-over-union for two half-open boxes.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите IoU двух полуоткрытых рамок.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def iou(a,b):\n    raise NotImplementedError",
         "hint": {
@@ -213,6 +233,13 @@
               "ru": "Проверка 3"
             },
             "expression": "iou((0,0,1,1),(2,2,3,3))==0"
+          },
+          {
+            "label": {
+              "en": "Scale invariance and half-open edge touching",
+              "ru": "Общий масштаб и касание края"
+            },
+            "expression": "abs(iou((0,0,4,2),(2,0,6,2))-iou((0,0,8,4),(4,0,12,4)))<1e-8 and iou((0,0,1,1),(1,0,2,1))==0"
           }
         ]
       },
@@ -240,11 +267,55 @@
           "en": "Intersection and union are the same area.",
           "ru": "Площади пересечения и объединения равны."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-iou-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "For valid half-open box (x1,y1,x2,y2), resize coordinates by separate sx,sy factors; return transformed box. No integer rounding.",
+          "ru": "Для valid полуоткрытой рамки измените масштаб координат отдельными sx,sy. Верните рамку без округления."
+        },
+        "starter": "def resize_box(box,sx,sy):\n    pass",
+        "solution": "def resize_box(box,sx,sy):\n    x1,y1,x2,y2=box\n    return x1*sx,y1*sy,x2*sx,y2*sy",
+        "hint": {
+          "en": "Scale x coordinates by sx and y by sy.",
+          "ru": "x на sx, y на sy."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "resize_box((1,2,3,4),2,.5)==(2,1,6,2)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "resize_box((0,0,10,5),.1,2)==(0,0,1,10)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "resize_box((2,4,6,8),1,1)==(2,4,6,8)"
+          }
+        ]
       }
     },
     {
       "id": "vision-detection-segmentation-matching",
-      "minutes": 40,
+      "minutes": 50,
       "title": {
         "en": "Matching candidates to objects",
         "ru": "Сопоставление кандидатов объектам"
@@ -267,6 +338,18 @@
           "text": {
             "en": "Detectors predict a collection of boxes and classes. Two-stage detectors refine proposals; dense single-stage detectors predict on a grid; set-prediction methods use matching. In evaluation, one ground-truth object should usually match at most one detection. Greedy matching processed in descending confidence is not equivalent to global bipartite optimization. Duplicates count as false positives.",
             "ru": "Детектор предсказывает коллекцию рамок и классов. Двухстадийный уточняет proposals, одностадийный выдаёт плотные предсказания сетки, set-prediction использует matching. При оценке эталонный объект обычно соответствует не более одной детекции. Жадное сопоставление по убывающей уверенности не эквивалентно глобальной оптимизации; дубликаты считаются ложными срабатываниями."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-matching-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A detector may produce many candidates for one object, so an evaluation needs a matching rule before counting true positives. For a fixed class and stated IoU threshold, sort candidates by decreasing confidence, then choose an unused same-class ground truth with maximum overlap above threshold. A prediction without a valid match is FP, an unmatched true box is FN. Greedy matching depends on score order and does not optimize every possible assignment simultaneously. In training some detectors match using algorithms that minimize a global cost; evaluation and training matching can differ. Always state treatment of ties, ignored/crowd examples and class labels for real benchmarks.",
+            "ru": "Детектор выдаёт много кандидатов одного объекта; для TP нужен matching. Для фиксированного класса и IoU-порога сортируем по confidence, выбираем свободный эталон того же класса с максимальным допустимым перекрытием. Без совпадения prediction — FP, пропущенный эталон — FN. Greedy зависит от score порядка и не оптимизирует все назначения одновременно. При обучении некоторые детекторы минимизируют глобальную стоимость; training/evaluation matching различаются. Для реальных бенчмарков задайте равенства, ignore/crowd и классы."
           }
         },
         {
@@ -307,6 +390,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=PTypu6GqEd4"
+        },
+        {
+          "id": "vision-detection-segmentation-matching-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. From overlaps [[.6,.5],[.9,.1],[.2,.8]] in confidence order at .5, trace used IDs: expected [0,−1,1]. 2. Implement assign and test boundary ≥. 3. Transfer: reorder rows so the more confident candidate changes; explain changed match despite identical geometry. 4. Draw three predicted boxes over two synthetic objects; mark TP/FP/FN rather than claiming all overlapping detections correct.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. overlaps [[.6,.5],[.9,.1],[.2,.8]] по confidence при .5 дают [0,−1,1]; проследите занятые ID. 2. Реализуйте assign и проверьте ≥. 3. Перенос: переставьте строки, объясните другое сопоставление при той же геометрии. 4. Нарисуйте три прогноза на двух синтетических объектах, отметьте TP/FP/FN, не считайте все перекрытия верными."
+          }
         }
       ],
       "exercise": {
@@ -316,8 +407,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Rows are detections already sorted by confidence. Greedily match each one to the highest-overlap unused ground truth above or at the threshold, returning -1 if absent.",
-          "ru": "Строки — детекции по убыванию уверенности. Жадно назначьте каждой свободный эталон с максимальным IoU при IoU≥порог, иначе -1."
+          "en": "Rows are detections already sorted by confidence. Greedily match each one to the highest-overlap unused ground truth above or at the threshold, returning -1 if absent.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Строки — детекции по убыванию уверенности. Жадно назначьте каждой свободный эталон с максимальным IoU при IoU≥порог, иначе -1.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def assign(overlaps,threshold):\n    raise NotImplementedError",
         "hint": {
@@ -343,6 +434,13 @@
               "ru": "Проверка 2"
             },
             "expression": "assign([[.4,.7],[.8,.2]],.5)==[1,0]"
+          },
+          {
+            "label": {
+              "en": "Three detections with a duplicate",
+              "ru": "Три детекции с дубликатом"
+            },
+            "expression": "assign([[.6,.5],[.9,.1],[.2,.8]],.5)==[0,-1,1]"
           }
         ]
       },
@@ -370,11 +468,55 @@
           "en": "Duplicate matches would artificially increase detected-object counts.",
           "ru": "Повторные совпадения искусственно увеличили бы число найденных объектов."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-matching-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given greedy match indices (−1 means unmatched) and number of reference boxes, return (TP,FP,FN). Treat repeated nonnegative reference index as duplicate FP.",
+          "ru": "По greedy индексам matching (−1 пропуск) и числу эталонов верните TP,FP,FN. Повторный неотрицательный ID — duplicate FP."
+        },
+        "starter": "def matching_counts(matches,num_gt):\n    pass",
+        "solution": "def matching_counts(matches,num_gt):\n    unique={i for i in matches if 0<=i<num_gt}\n    tp=len(unique)\n    return tp,len(matches)-tp,num_gt-tp",
+        "hint": {
+          "en": "Unique valid reference IDs count TP.",
+          "ru": "Уникальные valid ID задают TP."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "matching_counts([0,-1,1],2)==(2,1,0)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "matching_counts([0,0,-1],3)==(1,2,2)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "matching_counts([],2)==(0,0,2)"
+          }
+        ]
       }
     },
     {
       "id": "vision-detection-segmentation-nms",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Non-maximum suppression",
         "ru": "Подавление немаксимумов"
@@ -397,6 +539,18 @@
           "text": {
             "en": "NMS iteratively keeps a high-score candidate and suppresses overlapping lower-score candidates of the same class. The IoU threshold trades duplicate removal against accidentally merging nearby objects. Its output depends on confidence ordering; class-agnostic suppression can be wrong when different classes legitimately overlap. Soft-NMS reduces scores instead of strictly removing boxes.",
             "ru": "NMS итеративно оставляет кандидата высокой уверенности и подавляет пересекающихся кандидатов меньшей уверенности того же класса. Порог IoU балансирует дубликаты и ошибочное объединение соседей. Результат зависит от порядка; class-agnostic NMS ошибается при законно пересекающихся классах. Soft-NMS снижает оценки вместо жёсткого удаления."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-nms-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "NMS is a postprocessing algorithm, not a detector training objective. It ranks boxes by score, keeps the highest, then discards remaining same-class boxes with IoU above threshold. Repeat until no candidates remain. The threshold trades recall for duplicate reduction; a crowded pair can have high overlap despite distinct identities. A higher threshold allows more overlap and may retain duplicates, a lower threshold can remove legitimate neighbors. NMS score order must remain aligned with box indices. Soft-NMS and suppression-free set prediction use different strategies. For real evaluation compare NMS configurations on validation only and respect object classes.",
+            "ru": "NMS — postprocessing, не цель обучения. Он ранжирует рамки, сохраняет максимум и убирает остальные того же класса с IoU выше порога, пока кандидаты есть. Порог меняет recall и дубликаты; близкие разные объекты могут перекрываться. Высокий порог позволяет перекрытия/дубликаты, низкий удаляет настоящих соседей. Порядок scores согласуйте с индексами рамок. Soft-NMS и set prediction без suppression иные. Подбирайте параметры NMS на validation и учитывайте классы."
           }
         },
         {
@@ -425,6 +579,14 @@
             "en": "Compare torchvision.ops.nms thresholds using two overlapping synthetic rectangles and a duplicate.",
             "ru": "Сравните пороги torchvision.ops.nms на двух пересекающихся прямоугольниках и дубликате."
           }
+        },
+        {
+          "id": "vision-detection-segmentation-nms-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Three candidates scores [.8,.9,.7]; overlaps A-B=.6, B-C=.2, A-C=.1. At .5, B suppresses A then C survives => [1,2]. 2. Implement, check input order versus scores. 3. Transfer: at .6 exactly, your convention (suppress > threshold) retains A, then C => [1,0,2]. 4. Plot synthetic overlaps locally and record false suppressed objects under each threshold.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Три scores [.8,.9,.7]; IoU A-B=.6,B-C=.2,A-C=.1. При .5 B убирает A, C остаётся => [1,2]. 2. Реализуйте, проверьте порядок scores. 3. Перенос: при .6 c конвенцией suppress > остаются A,C => [1,0,2]. 4. Локально нарисуйте перекрытия, посчитайте ошибочно подавленные объекты."
+          }
         }
       ],
       "exercise": {
@@ -434,8 +596,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Implement single-class hard NMS given scores and a precomputed pairwise IoU matrix.",
-          "ru": "Реализуйте hard NMS одного класса по оценкам и заранее посчитанной матрице IoU."
+          "en": "Implement single-class hard NMS given scores and a precomputed pairwise IoU matrix.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Реализуйте hard NMS одного класса по оценкам и заранее посчитанной матрице IoU.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def nms(scores,overlaps,threshold):\n    raise NotImplementedError",
         "hint": {
@@ -461,6 +623,13 @@
               "ru": "Проверка 2"
             },
             "expression": "nms([.1,.9],[[1,0],[0,1]],.5)==[1,0]"
+          },
+          {
+            "label": {
+              "en": "Threshold equality and confidence order",
+              "ru": "Равенство порогу и порядок confidence"
+            },
+            "expression": "nms([.8,.9,.7],[[1,.6,.1],[.6,1,.2],[.1,.2,1]],.6)==[1,0,2]"
           }
         ]
       },
@@ -488,11 +657,55 @@
           "en": "Moderate overlap can arise from genuinely different objects.",
           "ru": "Умеренное пересечение возможно и у разных объектов."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-nms-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Apply class-aware NMS given scores, classes and precomputed IoUs. Only suppress same-class boxes with IoU > threshold, in descending score order.",
+          "ru": "Class-aware NMS по scores, классам и матрице IoU; подавляйте только одного класса при IoU>порог, по убыванию score."
+        },
+        "starter": "def class_nms(scores,classes,overlaps,threshold):\n    pass",
+        "solution": "def class_nms(scores,classes,overlaps,threshold):\n    pending=sorted(range(len(scores)),key=lambda i:-scores[i]);out=[]\n    while pending:\n        i=pending.pop(0);out.append(i)\n        pending=[j for j in pending if classes[i]!=classes[j] or overlaps[i][j]<=threshold]\n    return out",
+        "hint": {
+          "en": "Different classes survive geometric overlap.",
+          "ru": "Разные классы не подавляются по overlap."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "class_nms([.9,.8],[0,1],[[1,.9],[.9,1]],.5)==[0,1]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "class_nms([.9,.8],[0,0],[[1,.9],[.9,1]],.5)==[0]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "class_nms([.4,.8],[0,0],[[1,.5],[.5,1]],.5)==[1,0]"
+          }
+        ]
       }
     },
     {
       "id": "vision-detection-segmentation-masks",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Semantic and instance masks",
         "ru": "Семантические и instance-маски"
@@ -515,6 +728,18 @@
           "text": {
             "en": "Semantic segmentation assigns a class to each pixel; instance segmentation separates distinct objects of a class. Decoders use spatial features and upsampling, sometimes skip connections to recover local detail. Dice weights overlap relative to predicted plus true foreground. Decide how empty-empty masks are scored, and ignore unlabeled pixels consistently.",
             "ru": "Семантическая сегментация назначает класс каждому пикселю; instance-сегментация разделяет отдельные объекты класса. Декодеры используют пространственные признаки и upsampling, часто skip-связи для деталей. Dice оценивает пересечение относительно суммы истинного и предсказанного foreground. Явно задайте оценку пустых масок и учитывайте неразмеченные пиксели."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-masks-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Segmentation predicts classes or object identities per pixel, unlike bounding boxes that only approximate object extent. A semantic target might be H×W class IDs, while a network emits class logits C×H×W; the argmax produces categories. Instance masks additionally separate objects of the same class. For binary masks, foreground overlap is sum of aligned products p_i y_i; denominator sums their foreground areas. Dice equals one for perfect nonempty overlap and zero for no overlap, with empty-empty convention stated. Background can be much larger than foreground, so accuracy alone hides misses. Use nearest-neighbor resize for categorical masks and valid-pixel masking when labels are ambiguous.",
+            "ru": "Сегментация предсказывает классы/объекты пикселей, в отличие от рамок. Semantic target H×W ID классов, сеть выдаёт C×H×W логитов, argmax даёт категории. Instance masks разделяют экземпляры одного класса. Для бинарных масок overlap — сумма p_i y_i, знаменатель — площади foreground. Dice=1 при полном непустом совпадении, 0 без пересечения; для пустой пары задаём правило. Фон гораздо больше объекта, accuracy скрывает пропуски. Используйте nearest resize для категорий и маску допустимых пикселей при неоднозначности."
           }
         },
         {
@@ -543,6 +768,14 @@
             "en": "Create synthetic circles and polygons, train a tiny torch Conv2d encoder-decoder. Use nearest-neighbor interpolation for mask labels; compare Dice on held-out shapes.",
             "ru": "Создайте синтетические круги и полигоны, обучите маленькую Conv2d encoder-decoder. Интерполируйте метки nearest-neighbor; сравните Dice на тестовых формах."
           }
+        },
+        {
+          "id": "vision-detection-segmentation-masks-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. True [1,1,1,0], predicted [1,0,1,1]: intersection=2, areas 3 and 3; Dice=2/3. 2. Implement dice and check zeros. 3. Transfer: add three background zeros to both masks, Dice unchanged while pixel accuracy differs. 4. Use synthetic circles and polygons locally; train encoder-decoder, inspect predicted mask overlays and measure Dice on untouched shapes.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. True [1,1,1,0], predicted [1,0,1,1]: overlap=2, площади 3 и 3; Dice=2/3. 2. Реализуйте dice, проверьте нули. 3. Перенос: добавьте три фоновых нуля обеим маскам; Dice прежний, pixel accuracy меняется. 4. Локально синтетические круги/полигоны, обучите encoder-decoder, наложите маски и оцените Dice на test."
+          }
         }
       ],
       "exercise": {
@@ -552,8 +785,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute Dice for aligned binary masks flattened into lists; define empty-empty as perfect.",
-          "ru": "Вычислите Dice бинарных выровненных масок-списков; пустая-пустая — 1."
+          "en": "Compute Dice for aligned binary masks flattened into lists; define empty-empty as perfect.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите Dice бинарных выровненных масок-списков; пустая-пустая — 1.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def dice(p,y):\n    raise NotImplementedError",
         "hint": {
@@ -586,6 +819,13 @@
               "ru": "Проверка 3"
             },
             "expression": "dice([1,0],[0,1])==0"
+          },
+          {
+            "label": {
+              "en": "Dice unaffected by matching background",
+              "ru": "Dice не меняется от общего фона"
+            },
+            "expression": "abs(dice([1,0,1,1,0,0,0],[1,1,1,0,0,0,0])-2/3)<1e-8"
           }
         ]
       },
@@ -613,11 +853,55 @@
           "en": "Separate instance identities are required.",
           "ru": "Нужны отдельные идентификаторы экземпляров."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-masks-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given aligned binary masks with optional ignore index −1 in reference, return IoU of foreground over only valid positions; empty union scores 1.",
+          "ru": "Даны бинарные маски с возможной ignore меткой −1 в reference. Верните foreground IoU valid позиций; пустой union=1."
+        },
+        "starter": "def mask_iou(pred,truth):\n    pass",
+        "solution": "def mask_iou(pred,truth):\n    pairs=[(a,b) for a,b in zip(pred,truth) if b!=-1]\n    inter=sum(a==1 and b==1 for a,b in pairs)\n    union=sum(a==1 or b==1 for a,b in pairs)\n    return inter/union if union else 1.0",
+        "hint": {
+          "en": "Ignore reference −1 before counting intersection and union.",
+          "ru": "Удалите reference −1 до пересечения/union."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "mask_iou([1,1,0],[1,0,-1])==.5"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "mask_iou([1],[-1])==1"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "mask_iou([0,1],[1,0])==0"
+          }
+        ]
       }
     },
     {
       "id": "vision-detection-segmentation-ap",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Precision-recall and average precision",
         "ru": "Precision-recall и AP"
@@ -640,6 +924,18 @@
           "text": {
             "en": "Detection ranking matters because changing confidence threshold changes precision and recall. Average precision summarizes a precision-recall curve under a declared matching and integration convention. Real benchmarks average across classes and often multiple IoU thresholds; a toy AP calculation is not COCO mAP. Ground truth with no prediction remains a false negative.",
             "ru": "Порядок детекций важен: изменение порога уверенности меняет precision и recall. Average precision суммирует PR-кривую по выбранной схеме matching и интегрирования. Реальные бенчмарки усредняют классы и часто несколько IoU-порогов; игрушечный AP не равен COCO mAP. Эталон без предсказания остаётся FN."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-ap-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Precision at a threshold is TP/(TP+FP); recall is TP/Ngt, where Ngt counts all reference objects, including missed ones. Ordering detections by score yields many threshold operating points. Non-interpolated AP accumulates precision at each increase in recall; benchmark interpolated definitions and averaging across IoU thresholds differ. A detector with a few highly confident correct predictions and many missed objects can have high precision but low recall; AP captures both. The class-level AP is not directly interchangeable with overall mAP. Handle classes without ground truth explicitly, and report matching, threshold grid and aggregation.",
+            "ru": "Precision при пороге — TP/(TP+FP); recall=TP/Ngt, где Ngt все эталоны, включая пропущенные. Ранжирование score даёт множество operating point. Неинтерполированный AP суммирует precision при росте recall; benchmark-interpolation и усреднение по IoU отличаются. Высокая precision при малом числе найденных объектов даёт низкий recall, AP учитывает оба. AP класса не общий mAP. Явно обработайте классы без эталонов, укажите matching, сетку порогов и агрегацию."
           }
         },
         {
@@ -668,6 +964,14 @@
             "en": "Generate predictions with duplicate and missed synthetic parts. Plot a precision-recall curve for two IoU thresholds.",
             "ru": "Создайте предсказания с дубликатами и пропусками синтетических деталей. Постройте PR-кривую для двух порогов IoU."
           }
+        },
+        {
+          "id": "vision-detection-segmentation-ap-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Use flags [0,1,1,0] for three true objects; precision at TP=.5 and 2/3, AP≈.389. 2. Implement ap; reject interpretation as COCO mAP. 3. Transfer: swapping a true hit earlier improves score; compare [1,1,0,0], same number of hits, AP=2/3. 4. Draw a precision-recall plot for synthetic predictions with duplicates and misses at two IoU thresholds.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Флаги [0,1,1,0], 3 эталона: precision при TP=.5 и 2/3, AP≈.389. 2. Реализуйте ap, не называйте COCO mAP. 3. Перенос: более ранние TP повышают качество; [1,1,0,0] с тем же числом TP даёт AP=2/3. 4. Постройте PR-кривую синтетики с дубликатами/пропусками при двух IoU-порогах."
+          }
         }
       ],
       "exercise": {
@@ -677,8 +981,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute non-interpolated toy AP from ranked TP flags and ground-truth count. Zero if num_gt is zero.",
-          "ru": "Вычислите игрушечный неинтерполированный AP из отсортированных TP-флагов и числа эталонов. Ноль при num_gt=0."
+          "en": "Compute non-interpolated toy AP from ranked TP flags and ground-truth count. Zero if num_gt is zero.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите игрушечный неинтерполированный AP из отсортированных TP-флагов и числа эталонов. Ноль при num_gt=0.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def ap(hits,num_gt):\n    raise NotImplementedError",
         "hint": {
@@ -711,6 +1015,13 @@
               "ru": "Проверка 3"
             },
             "expression": "ap([],2)==0"
+          },
+          {
+            "label": {
+              "en": "Rank changes AP with fixed hits",
+              "ru": "Порядок меняет AP при числе TP"
+            },
+            "expression": "abs(ap([0,1,1,0],3)-7/18)<1e-8 and ap([1,1,0,0],3)>ap([0,1,1,0],3)"
           }
         ]
       },
@@ -738,11 +1049,55 @@
           "en": "Different conventions yield incomparable AP values.",
           "ru": "Разные правила дают несопоставимые AP."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-ap-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Build precision, recall pairs after each ranked detection (1=TP,0=FP), using fixed positive num_gt. Include FP points instead of only TP.",
+          "ru": "Постройте пары precision,recall после каждой детекции (1=TP,0=FP), num_gt положительное. Включите FP-точки."
+        },
+        "starter": "def pr_curve(hits,num_gt):\n    pass",
+        "solution": "def pr_curve(hits,num_gt):\n    out=[];tp=0\n    for i,h in enumerate(hits,1):\n        tp+=h;out.append((tp/i,tp/num_gt))\n    return out",
+        "hint": {
+          "en": "TP count is cumulative; precision uses rank; recall uses num_gt.",
+          "ru": "TP накопительный, precision по рангу, recall по num_gt."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "pr_curve([1,0,1],2)==[(1,.5),(.5,.5),(2/3,1)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "pr_curve([0,0],2)==[(0,0),(0,0)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "pr_curve([],3)==[]"
+          }
+        ]
       }
     },
     {
       "id": "vision-detection-segmentation-detector-families",
-      "minutes": 35,
+      "minutes": 50,
       "title": {
         "en": "YOLO and Faster R-CNN architectures",
         "ru": "Архитектуры YOLO и Faster R-CNN"
@@ -765,6 +1120,18 @@
           "text": {
             "en": "Original YOLO (2015) unified detection as predictions of box geometry, object confidence and category probabilities in a single model; later YOLO-family designs have different heads, box parameterizations and matching rules. Faster R-CNN (2015) shares convolutional features between a Region Proposal Network (RPN) and region classification/regression stage. RPN proposes candidate regions, and region features (traditionally RoI pooling; later models often use RoIAlign) refine category and box. Two-stage and single-stage implementations may both use postprocessing such as NMS. Compare their recall, precision and latency on the same dataset, threshold convention and hardware; not all single-stage models are faster in practice. Only benign object detection examples are used here.",
             "ru": "Оригинальный YOLO (2015) объединяет детекцию в предсказание геометрии рамок, object confidence и вероятностей класса одной моделью; последующие версии YOLO имеют другие головы, параметризации и matching. Faster R-CNN (2015) разделяет признаки свёрток между Region Proposal Network (RPN) и стадией классификации/регрессии региона. RPN предлагает области; признаки области (изначально RoI pooling, позднее часто RoIAlign) уточняют класс и рамку. Обе семьи могут использовать postprocessing, например NMS. Сравнивайте recall, precision и задержку на одинаковом датасете, порогах и устройстве; не все одностадийные модели быстрее на практике. Используются только безопасные примеры детекции предметов."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-detector-families-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Single-stage detection predicts candidate scores and geometry directly from shared feature maps. The original YOLO paper organizes predictions by grid location; modern heads may be anchor-based/anchor-free and use different confidence definitions. Two-stage Faster R-CNN first uses a learned region proposal network (RPN) for candidate regions, then extracts/refines region features in the second head to predict class and box. Both train with localization and classification objectives; their matching and weighting differ. A simplified class score s_c=objectness×conditional class probability describes some approaches, not all. Compare same data, metrics and hardware, not marketing speed comparisons. Use toy objects and inspected class-only score formats.",
+            "ru": "Одностадийная детекция выдаёт scores и геометрию из общих feature maps. Оригинальный YOLO организует по сетке, современные головы anchor-based/anchor-free с разными confidence. Faster R-CNN сначала RPN предлагает регионы, затем вторая голова извлекает/уточняет features для класса и рамки. Обе учат классификацию и локализацию, matching и веса различаются. Упрощённый s_c=objectness×условная вероятность описывает некоторые, не все подходы. Сравнивайте одинаковые данные, метрики и устройство, не рекламные скорости. Игрушечные объекты и проверенный формат scores."
           }
         },
         {
@@ -804,6 +1171,14 @@
             "en": "Faster R-CNN: Region Proposal Networks",
             "ru": "Статья Faster R-CNN"
           }
+        },
+        {
+          "id": "vision-detection-segmentation-detector-families-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Objectness [.9,.4], class vectors [[.25,.75],[.8,.2]]: scores .675 and .32, classes 1 and 0. 2. Implement rank_candidates inclusive threshold. 3. Transfer: at threshold .5 retain candidate 0 only; adjust class probability to see class and ranking change. 4. Read linked YOLO/Faster R-CNN papers with diagrams; sketch one-stage and two-stage flow on synthetic boxes, then run the Mask R-CNN local lab from the project.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Objectness [.9,.4], классы [[.25,.75],[.8,.2]]: scores .675 и .32, классы 1,0. 2. Реализуйте rank_candidates с включённым порогом. 3. Перенос: при .5 остаётся кандидат 0; измените вероятность класса, оцените смену ранга. 4. По схемам статей нарисуйте one/two-stage поток на синтетических рамках, затем локальная лаборатория Mask R-CNN."
+          }
         }
       ],
       "exercise": {
@@ -813,8 +1188,8 @@
           "ru": "Реализуйте ядро"
         },
         "description": {
-          "en": "For each candidate, assign the highest-probability class (lowest index on ties), compute objectness*class probability, keep scores >= threshold, sort by descending score with input order for ties. Return tuples (candidate index,class index,score). This is a simplified scoring example, not a complete implementation of either detector.",
-          "ru": "Для каждого кандидата назначьте класс с максимальной вероятностью (наименьший индекс при равенстве), умножьте objectness на вероятность класса, оставьте score >= threshold и отсортируйте по убыванию score с исходным порядком при равенстве. Верните (индекс кандидата, индекс класса, score). Это упрощённый scoring, не реализация целого детектора."
+          "en": "For each candidate, assign the highest-probability class (lowest index on ties), compute objectness*class probability, keep scores >= threshold, sort by descending score with input order for ties. Return tuples (candidate index,class index,score). This is a simplified scoring example, not a complete implementation of either detector.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Для каждого кандидата назначьте класс с максимальной вероятностью (наименьший индекс при равенстве), умножьте objectness на вероятность класса, оставьте score >= threshold и отсортируйте по убыванию score с исходным порядком при равенстве. Верните (индекс кандидата, индекс класса, score). Это упрощённый scoring, не реализация целого детектора.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def rank_candidates(objectness,class_probs,threshold):\n    raise NotImplementedError",
         "hint": {
@@ -847,6 +1222,13 @@
               "ru": "Отбрасывание малой уверенности"
             },
             "expression": "rank_candidates([.2],[[.5,.5]],.2)==[]"
+          },
+          {
+            "label": {
+              "en": "Joint confidence, class and threshold",
+              "ru": "Совместный confidence, класс и порог"
+            },
+            "expression": "len(rank_candidates([.9,.4],[[.25,.75],[.8,.2]],.5))==1 and rank_candidates([.9,.4],[[.25,.75],[.8,.2]],.5)[0][:2]==(0,1)"
           }
         ]
       },
@@ -874,11 +1256,55 @@
           "en": "Faster R-CNN uses a learned proposal stage and shared features followed by refinement.",
           "ru": "Faster R-CNN использует обучаемый proposal и общие признаки, затем уточнение."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-detector-families-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given each candidate's confidence and direct per-class conditional probabilities, return every (candidate,class,score) above inclusive threshold in descending score order, not just winning class.",
+          "ru": "Для каждого confidence и class conditional probabilities верните все (candidate,class,score) ≥ порога по убыванию, не только лучший класс."
+        },
+        "starter": "def all_class_candidates(objectness,probs,threshold):\n    pass",
+        "solution": "def all_class_candidates(objectness,probs,threshold):\n    rows=[(i,k,o*p) for i,(o,row) in enumerate(zip(objectness,probs)) for k,p in enumerate(row) if o*p>=threshold]\n    return sorted(rows,key=lambda x:-x[2])",
+        "hint": {
+          "en": "Multiply independently for all class pairs; keep stable ties.",
+          "ru": "Умножьте для всех пар, равные в исходном порядке."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "all_class_candidates([1],[[.6,.4]],.3)==[(0,0,.6),(0,1,.4)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "all_class_candidates([.5,1],[[.2,.8],[.5,.5]],.5)==[(1,0,.5),(1,1,.5)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "all_class_candidates([.1],[[1]],.2)==[]"
+          }
+        ]
       }
     },
     {
       "id": "vision-detection-segmentation-unet",
-      "minutes": 50,
+      "minutes": 75,
       "title": {
         "en": "U-Net, skip connections and aligned masks",
         "ru": "U-Net, skip-связи и выравнивание масок"
@@ -901,6 +1327,18 @@
           "text": {
             "en": "U-Net builds a contracting encoder to extract context and an expanding decoder that recovers spatial detail. Encoder skip connections concatenate high-resolution features with decoder features, retaining localization cues lost through downsampling. Original U-Net cropped spatial maps before concatenating; many padded versions instead align tensor sizes explicitly. Nearest-neighbor interpolation preserves discrete mask labels, unlike bilinear interpolation. Training loss can combine per-pixel cross-entropy and Dice, but evaluation must specify how ambiguous/boundary pixels are treated.",
             "ru": "U-Net строит сжимающий encoder для контекста и расширяющий decoder для восстановления пространственных деталей. Skip-связи конкатенируют признаки encoder высокого разрешения и decoder, сохраняя локализацию, потерянную при downsampling. Исходный U-Net обрезал карты до конкатенации; многие padded-версии явно согласуют размеры. Nearest-neighbor сохраняет дискретные метки масок, в отличие от bilinear. Loss может объединять покадровую cross-entropy и Dice; при оценке явно задайте обработку границ и неоднозначных пикселей."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-unet-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "An encoder reduces spatial resolution to gather context; a decoder upsamples latent maps toward original resolution. A U-shaped network adds skip connections from encoder stages to matching decoder stages, allowing fine details that lower-resolution maps discarded. Skip concatenation grows channel width, unlike residual addition; matching H,W is essential. A final 1×1 convolution maps feature channels to per-pixel class scores. For categorical targets, nearest neighbor repeats existing IDs instead of interpolating unrelated numbers. A training loss may combine per-pixel cross entropy and region overlap; metric evaluation should preserve the mask resolution and valid label policy. High Dice can hide small boundary errors: visualize edges.",
+            "ru": "Encoder уменьшает разрешение для контекста; decoder увеличивает latent maps до исходного. U-образная сеть соединяет matching-стадии через skip, сохраняя детали, потерянные при downsampling. Конкатенация увеличивает число каналов, не как residual sum; H,W должны совпасть. Финальная 1×1 свёртка переводит признаки в scores пикселей. Для категориального target nearest повторяет ID, не смешивает числа. Loss может объединять пиксельную CE и overlap; метрика сохраняет разрешение и правила валидных меток. Высокий Dice скрывает мелкие ошибки границ: визуализируйте."
           }
         },
         {
@@ -938,6 +1376,14 @@
             "en": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
             "ru": "Оригинальная статья U-Net"
           }
+        },
+        {
+          "id": "vision-detection-segmentation-unet-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Upsample mask [[2,0],[1,3]] by 2; expect top rows [2,2,0,0] repeated and bottom [1,1,3,3] repeated. 2. Implement mask_upsample and test factor 1. 3. Transfer rectangular [[2],[0],[1]] factor 2; expect 6×2. 4. Run local minimal U-shaped network; print skip/bottleneck/output dimensions, then train the project on synthetic masks or authorized pet masks and compare Dice with simple threshold baseline.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Upsample [[2,0],[1,3]] в 2 раза: две строки [2,2,0,0], затем две [1,1,3,3]. 2. Реализуйте mask_upsample, factor 1. 3. Перенос прямоугольника [[2],[0],[1]] в 2 раза, форма 6×2. 4. Запустите локальную U-сеть, выведите skip/bottleneck/output, обучите на синтетических или разрешённых pet-масках, сравните Dice с простым порогом."
+          }
         }
       ],
       "exercise": {
@@ -947,8 +1393,8 @@
           "ru": "Реализуйте ядро"
         },
         "description": {
-          "en": "Nearest-neighbor integer-factor upsample of a nonempty rectangular categorical mask. Return expanded list of lists, never interpolate numeric class IDs.",
-          "ru": "Nearest-neighbor увеличение непустой прямоугольной категориальной маски на целый factor. Верните увеличенный список списков, не интерполируйте ID классов числами."
+          "en": "Nearest-neighbor integer-factor upsample of a nonempty rectangular categorical mask. Return expanded list of lists, never interpolate numeric class IDs.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Nearest-neighbor увеличение непустой прямоугольной категориальной маски на целый factor. Верните увеличенный список списков, не интерполируйте ID классов числами.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def mask_upsample(mask, factor):\n    raise NotImplementedError",
         "hint": {
@@ -981,6 +1427,13 @@
               "ru": "Тождество"
             },
             "expression": "mask_upsample([[2],[4]],1)==[[2],[4]]"
+          },
+          {
+            "label": {
+              "en": "Rectangular categorical upsampling",
+              "ru": "Прямоугольный nearest upsampling"
+            },
+            "expression": "mask_upsample([[2],[0],[1]],2)==[[2,2],[2,2],[0,0],[0,0],[1,1],[1,1]]"
           }
         ]
       },
@@ -1008,11 +1461,55 @@
           "en": "Interpolating category indices yields artificial numeric labels between classes.",
           "ru": "Интерполяция категориальных ID создаёт искусственные значения между классами."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-unet-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Concatenate two aligned 2D feature maps into per-pixel two-channel vectors, preserving spatial layout. Inputs have same H,W.",
+          "ru": "Конкатенируйте две выровненные 2D feature maps в двухканальные векторы пикселей, сохранив геометрию. H,W совпадают."
+        },
+        "starter": "def skip_concat(a,b):\n    pass",
+        "solution": "def skip_concat(a,b):\n    return [[[x,y] for x,y in zip(ra,rb)] for ra,rb in zip(a,b)]",
+        "hint": {
+          "en": "Concatenate channels at matching spatial coordinates.",
+          "ru": "Объединяйте каналы одной позиции."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "skip_concat([[1,2]],[[3,4]])==[[[1,3],[2,4]]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "skip_concat([[0],[1]],[[2],[3]])==[[[0,2]],[[1,3]]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "skip_concat([[1]],[[1]])==[[[1,1]]]"
+          }
+        ]
       }
     },
     {
       "id": "vision-detection-segmentation-pet-lab",
-      "minutes": 50,
+      "minutes": 75,
       "title": {
         "en": "Local lab: pet boxes and segmentation",
         "ru": "Локальная лаборатория: рамки и сегментация животных"
@@ -1035,6 +1532,18 @@
           "text": {
             "en": "Oxford-IIIT Pet Dataset's official page provides images and annotations under CC BY-SA 4.0, including head boxes and foreground/background trimaps. Preserve attribution and comply with share-alike when redistributing adaptations. Manually prepare a small disjoint animal-only subset from the official trainval/test lists; exclude photos containing people and any image with unclear rights. No automatic download is performed. In this lab use trimap labels: 1 = foreground, 2 = background, 3 = boundary; deliberately define foreground-only mask and treat boundary as background for this demonstration. Derive a full-foreground half-open box from that mask, which is not the original head-box annotation. To learn joint box and mask predictions, a Mask R-CNN adds a mask head to the Faster R-CNN approach. Code starts randomly initialized, runs on local CPU or GPU, and is a tiny training smoke experiment, not pretrained quality. Report score threshold, missing detections, box IoU and mask Dice on an untouched selected test subset. Use an explicit held-out protocol before any hyperparameter selection. The browser exercise only validates mask-to-box geometry.",
             "ru": "Официальная страница Oxford-IIIT Pet Dataset предоставляет изображения и аннотации по CC BY-SA 4.0, в том числе рамки головы и foreground/background trimaps. Укажите авторство и соблюдайте share-alike при распространении адаптаций. Вручную подготовьте небольшую непересекающуюся выборку только животных из официальных trainval/test; исключите фото с людьми и неясными правами. Автоматической загрузки нет. Метки trimap: 1 — foreground, 2 — background, 3 — boundary; для демонстрации сознательно задаём foreground-only, считая boundary фоном. Получаем полуоткрытую рамку всей области foreground из маски — это не исходная разметка рамки головы. Для совместного обучения рамок и масок Mask R-CNN добавляет mask head к Faster R-CNN. Код стартует со случайных весов на локальном CPU/GPU, это малый пробный запуск обучения, а не качество предобученной модели. Укажите порог score, пропуски, box IoU и Dice на нетронутом выбранном test. Для подбора гиперпараметров выделите отдельный validation. Браузерное задание проверяет только геометрию mask-to-box."
+          }
+        },
+        {
+          "id": "vision-detection-segmentation-pet-lab-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A local instance-segmentation sample contains an image, object boxes, class IDs and binary object masks in aligned coordinates. Oxford-IIIT Pet's provided head ROI is a different semantic target than the full foreground box derived from its trimap. This lab explicitly trains the latter: foreground IDs 1, 2 background, 3 ambiguous boundary treated as background for a simple controlled definition. One object class 'pet' is sufficient to check Mask R-CNN mechanics; label zero is background. The model emits box/mask/class confidence for instances. A short run with random weights on a small subset tests the pipeline, not production accuracy. To evaluate fairly, keep authorized train/test examples disjoint, inspect outputs and missing detections, and document resource/time limits.",
+            "ru": "Локальный instance-segmentation sample: изображение, рамки, ID класса и бинарные маски в единой геометрии. У Oxford-IIIT Pet head ROI отличается от полной foreground-рамки trimap. Лаборатория обучает вторую: 1 foreground, 2 фон, 3 неоднозначная граница считается фоном ради явного правила. Один класс pet достаточен для проверки механики Mask R-CNN, ноль — фон. Модель выдаёт box/mask/class confidence экземпляров. Короткий запуск со случайными весами на малой выборке проверяет pipeline, не production accuracy. Разделяйте разрешённые train/test, смотрите пропуски и документируйте ресурсы."
           }
         },
         {
@@ -1072,6 +1581,14 @@
             "en": "Oxford-IIIT Pet Dataset (CC BY-SA 4.0)",
             "ru": "Oxford-IIIT Pet Dataset (CC BY-SA 4.0)"
           }
+        },
+        {
+          "id": "vision-detection-segmentation-pet-lab-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. For trimap [[3,1,2],[2,2,1]], foreground coords (1,0),(2,1) yield box (1,0,3,2). 2. Implement foreground_box including empty policy. 3. Transfer: use horizontal-extreme and vertical-extreme foregrounds to test box enclosure without including boundary in target. 4. Complete provided local script: manual permitted animal-only train/test list, CC BY-SA attribution, verify overlay and one-sample loss, run bounded training, report false misses, box IoU, mask Dice, sample count and scores. No downloads in browser.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Trimap [[3,1,2],[2,2,1]], foreground (1,0),(2,1) дают (1,0,3,2). 2. Реализуйте foreground_box, правило пустой. 3. Перенос: проверьте крайние x и y, рамка содержит foreground без учёта границ. 4. Полный локальный скрипт: вручную разрешённые animal-only train/test ID, CC BY-SA/атрибуция, overlay и конечный loss на одном примере, ограниченное обучение, пропуски, box IoU, mask Dice, число образцов и scores. В браузере без скачивания."
+          }
         }
       ],
       "exercise": {
@@ -1081,8 +1598,8 @@
           "ru": "Реализуйте ядро"
         },
         "description": {
-          "en": "For a rectangular trimap, treat label 1 as foreground only. Return its half-open bounding box (x1,y1,x2,y2) or None when there is no foreground.",
-          "ru": "Для прямоугольной trimap считайте foreground только метку 1. Верните её полуоткрытую рамку (x1,y1,x2,y2) или None при отсутствии foreground."
+          "en": "For a rectangular trimap, treat label 1 as foreground only. Return its half-open bounding box (x1,y1,x2,y2) or None when there is no foreground.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Для прямоугольной trimap считайте foreground только метку 1. Верните её полуоткрытую рамку (x1,y1,x2,y2) или None при отсутствии foreground.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def foreground_box(trimap):\n    raise NotImplementedError",
         "hint": {
@@ -1115,6 +1632,13 @@
               "ru": "Нет foreground"
             },
             "expression": "foreground_box([[2,3],[3,2]]) is None"
+          },
+          {
+            "label": {
+              "en": "Separated foreground coordinates form enclosing box",
+              "ru": "Раздельные foreground-точки образуют рамку"
+            },
+            "expression": "foreground_box([[3,1,2],[2,2,1]])==(1,0,3,2)"
           }
         ]
       },
@@ -1142,6 +1666,50 @@
           "en": "A head ROI and entire foreground extent have different annotation semantics.",
           "ru": "ROI головы и вся область foreground обладают разной семантикой разметки."
         }
+      },
+      "transfer": {
+        "id": "vision-detection-segmentation-pet-lab-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Convert an Oxford-style synthetic trimap to binary foreground mask and valid mask. Foreground ID=1; boundary ID=3 ignored, all other valid pixels background.",
+          "ru": "Преобразуйте синтетическую trimap в бинарную foreground и valid mask. 1 foreground, 3 boundary ignore, остальные valid фон."
+        },
+        "starter": "def prepare_trimap(trimap):\n    pass",
+        "solution": "def prepare_trimap(trimap):\n    return [[int(v==1) for v in row] for row in trimap],[[int(v!=3) for v in row] for row in trimap]",
+        "hint": {
+          "en": "A boundary ignored is not a foreground target.",
+          "ru": "Игнорируемая граница не цель foreground."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "prepare_trimap([[1,2,3]])==([[1,0,0]],[[1,1,0]])"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "prepare_trimap([[3],[1]])==([[0],[1]],[[0],[1]])"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "prepare_trimap([[2]])==([[0]],[[1]])"
+          }
+        ]
       }
     }
   ],

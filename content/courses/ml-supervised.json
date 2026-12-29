@@ -100,7 +100,7 @@
         "en": "Map a score to probability",
         "ru": "Преобразуйте оценку в вероятность"
       },
-      "minutes": 34,
+      "minutes": 60,
       "prerequisites": [],
       "blocks": [
         {
@@ -113,6 +113,42 @@
           "text": {
             "en": "A linear score is transformed by a sigmoid to obtain a binary probability. Training minimizes log loss rather than squared errors. The threshold can be tuned separately. A positive coefficient increases log odds when other features are held fixed.\n\nA scalar score z=wᵀx+b is the log odds in the usual binary model: log[p/(1−p)]=z. At z=0, p=.5; z=2 gives p≈.881; z=−2 gives p≈.119. Thus the .5 decision boundary is z=0. A threshold of .8 moves this boundary, but does not alter fitted weights. Binary cross entropy penalizes assigning very small probability to the correct class, unlike threshold accuracy which ignores score magnitude. A sigmoid output is a probability-model prediction, not proof of real-world calibration: check on independent data and do not select thresholds on test. In code prefer numerically stable log-loss from logits.",
             "ru": "Линейная оценка преобразуется сигмоидой в вероятность. При обучении минимизируется log loss, а не квадратичная ошибка. Порог выбирается отдельно. Положительный коэффициент повышает логарифм шансов при фиксированных остальных признаках.\n\nСкалярная оценка z=wᵀx+b — log odds обычной бинарной модели: log[p/(1−p)]=z. При z=0 p=.5; z=2 даёт p≈.881; z=−2 — p≈.119. Порог .5 соответствует границе z=0. Порог .8 сдвигает границу, не меняет обученные веса. Binary cross entropy штрафует малую вероятность верного класса, в отличие от accuracy при пороге, игнорирующей величину оценки. Сигмоида даёт вероятностный прогноз, но не гарантию реальной калибровки: проверяйте на независимых данных, не выбирайте порог по test. Для численной устойчивости вычисляйте log-loss из логитов."
+          }
+        },
+        {
+          "id": "ml-supervised-logistic-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A linear classifier computes logit z=w·x+b, then sigmoid maps it to [0,1]. Log odds log(p/(1−p)) equal z. Binary cross-entropy −[y log p+(1−y)log(1−p)] penalizes confidently wrong forecasts. Fit coefficients by gradient descent or stable numerical solvers on train; probability quality and decision cutoff are separate.",
+            "ru": "Линейный классификатор вычисляет logit z=w·x+b, сигмоида переводит в [0,1]. Логарифм шансов log(p/(1−p)) равен z. Binary cross-entropy −[y log p+(1−y)log(1−p)] штрафует уверенные ошибки. Обучайте коэффициенты градиентом или численным методом на train; вероятность и порог решения — отдельно."
+          }
+        },
+        {
+          "id": "ml-supervised-logistic-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "For z=ln(3), exp(−z)=1/3, sigmoid=1/(1+1/3)=.75. If y=1, loss=−ln(.75)≈.288; if y=0, loss=−ln(.25)≈1.386. At threshold .7 prediction1; at .8 prediction0. Weights have not changed. The gradient of BCE with respect to z is p−y, so a positive sample with p=.75 pushes z upward.",
+            "ru": "При z=ln(3), exp(−z)=1/3, сигмоида=1/(1+1/3)=.75. Если y=1, loss=−ln(.75)≈.288; если y=0, loss=−ln(.25)≈1.386. Порог .7 даёт1; .8 даёт0; веса те же. Производная BCE по z равна p−y, для положительного объекта с p=.75 обновление повышает z."
+          }
+        },
+        {
+          "id": "ml-supervised-logistic-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not apply sigmoid twice to probabilities; clip probabilities or use stable logit formulas for loss. Do not tune threshold on test. Scaling affects solver stability and regularization.",
+            "ru": "Не применяйте сигмоиду дважды к вероятностям; для loss ограничивайте p или используйте устойчивые формулы logits. Не подбирайте порог по test. Масштаб влияет на решатель и регуляризацию."
           }
         },
         {
@@ -194,8 +230,8 @@
           "ru": "Практика: Вычислите сигмоиду для 0 и log(3)."
         },
         "description": {
-          "en": "Compute sigmoid of scores 0 and log(3).",
-          "ru": "Вычислите сигмоиду для 0 и log(3)."
+          "en": "Warm-up. Compute sigmoid of scores 0 and log(3). First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите сигмоиду для 0 и log(3). Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "import math\np=[]",
         "hint": {
@@ -214,6 +250,13 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "all(abs(a-b)<1e-9 for a,b in zip(p,[.5,.75]))"
+          },
+          {
+            "label": {
+              "en": "Monotonic probabilities",
+              "ru": "Монотонность вероятностей"
+            },
+            "expression": "p[0]<p[1]"
           }
         ]
       },
@@ -241,6 +284,57 @@
           "en": "The denominator is two.",
           "ru": "Знаменатель равен двум."
         }
+      },
+      "transfer": {
+        "id": "ml-supervised-logistic-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement logistic score, binary loss, and one-example gradient update. With x=[2,1], w=[0,0], b=0, y=1, lr=.2, calculate new weights and show loss falls.",
+          "ru": "Реализуйте logistic score, binary loss и градиентный шаг на одном объекте. x=[2,1],w=[0,0],b=0,y=1,lr=.2; новые веса и снижение loss."
+        },
+        "starter": "def prob(x,w,b):\n    pass\ndef loss(p,y):\n    pass\ndef update(x,y,w,b,lr):\n    pass",
+        "solution": "import math\ndef prob(x,w,b):\n    z=sum(a*c for a,c in zip(x,w))+b\n    return 1/(1+math.exp(-z)) if z>=0 else math.exp(z)/(1+math.exp(z))\ndef loss(p,y):\n    p=min(1-1e-12,max(1e-12,p))\n    return -(y*math.log(p)+(1-y)*math.log(1-p))\ndef update(x,y,w,b,lr):\n    err=prob(x,w,b)-y\n    return [v-lr*err*a for v,a in zip(w,x)], b-lr*err",
+        "hint": {
+          "en": "Use one old value p-y for every coordinate and bias.",
+          "ru": "Используйте одно старое значение p-y для всех координат и bias."
+        },
+        "explanation": {
+          "en": "At p=.5 and y=1, error=-.5; weights become [.2,.1], bias .1; probability increases and positive loss decreases.",
+          "ru": "При p=.5,y=1 ошибка-.5; веса [.2,.1], bias.1; вероятность растёт, loss падает."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Neutral score",
+              "ru": "Нейтральная оценка"
+            },
+            "expression": "prob([3,4],[0,0],0)==.5"
+          },
+          {
+            "label": {
+              "en": "Update",
+              "ru": "Обновление"
+            },
+            "expression": "update([2,1],1,[0,0],0,.2)==([.2,.1],.1)"
+          },
+          {
+            "label": {
+              "en": "Stable loss",
+              "ru": "Устойчивая loss"
+            },
+            "expression": "loss(1,0)>20 and loss(0,1)>20"
+          },
+          {
+            "label": {
+              "en": "Loss decrease",
+              "ru": "Снижение loss"
+            },
+            "expression": "loss(prob([2,1],*update([2,1],1,[0,0],0,.2)),1)<loss(.5,1)"
+          }
+        ]
       }
     },
     {
@@ -253,7 +347,7 @@
         "en": "Predict using nearby observations",
         "ru": "Прогнозируйте по близким объектам"
       },
-      "minutes": 30,
+      "minutes": 55,
       "prerequisites": [
         "ml-supervised-logistic"
       ],
@@ -268,6 +362,42 @@
           "text": {
             "en": "KNN stores training observations and predicts using the nearest k points. Distances depend on feature scale: income measured in thousands may dominate age unless scaled. Small k is sensitive to noise, large k smooths local detail. Use validation to choose k.",
             "ru": "KNN хранит обучающие объекты и предсказывает по k ближайшим. Расстояния зависят от масштаба: доход может подавить возраст без нормализации. Малое k чувствительно к шуму, большое сглаживает локальные детали. Выбирайте k по валидации."
+          }
+        },
+        {
+          "id": "ml-supervised-knn-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "KNN is a nonparametric model: it stores train samples rather than learning coefficients. For a new row compute distance to labeled training examples, select k nearest, and vote (classification) or average (regression). Squared Euclidean distance produces the same ordering as Euclidean distance. Distances become meaningless when one feature’s units dominate; learn scaling from training only.",
+            "ru": "KNN — непараметрическая модель: хранит train-объекты вместо коэффициентов. Для новой строки посчитайте расстояния, выберите k ближайших, проголосуйте (классификация) или усредните (регрессия). Квадрат евклидова расстояния даёт тот же порядок. При разном масштабе единицы доминируют; масштаб обучают только по train."
+          }
+        },
+        {
+          "id": "ml-supervised-knn-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Train (0,0)→0, (2,0)→0, (2,2)→1, (5,5)→1; query (1,1). Squared distances [2,2,2,32]. For k=3 labels [0,0,1], vote0. For k=1 equal distances require fixed tie policy, not random after seeing label. Larger k smooths boundaries but may erase local rare patterns.",
+            "ru": "Train (0,0)→0, (2,0)→0, (2,2)→1, (5,5)→1; запрос (1,1). Квадраты расстояний [2,2,2,32]. При k=3 метки [0,0,1], прогноз0. При k=1 равные расстояния требуют фиксированного tie-правила, не подбора по метке. Большой k сглаживает границу, но стирает редкие локальные паттерны."
+          }
+        },
+        {
+          "id": "ml-supervised-knn-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not include query’s own row in evaluation. Validate k, feature scaling and distance on held-out data, not train accuracy; record tie behavior. Complexity grows with train size and feature dimension.",
+            "ru": "Не включайте сам запрос в train при оценке. Проверяйте k, масштаб и метрику на validation, не train accuracy; фиксируйте равенства. Стоимость растёт с размером train и числом признаков."
           }
         },
         {
@@ -307,8 +437,8 @@
           "ru": "Практика: Предскажите по трём ближайшим точкам."
         },
         "description": {
-          "en": "Predict by three nearest points.",
-          "ru": "Предскажите по трём ближайшим точкам."
+          "en": "Warm-up. Predict by three nearest points. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Предскажите по трём ближайшим точкам. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "pts=[(0,0),(1,0),(4,1),(5,1)]\nx=4.5\npred=None",
         "hint": {
@@ -327,6 +457,13 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "pred==1"
+          },
+          {
+            "label": {
+              "en": "Uses nearest k",
+              "ru": "Использует k соседей"
+            },
+            "expression": "len(near)==3 and near[0][0] in [4,5]"
           }
         ]
       },
@@ -354,6 +491,50 @@
           "en": "Distance should not be dictated by arbitrary units.",
           "ru": "Расстояние не должно определяться произвольными единицами."
         }
+      },
+      "transfer": {
+        "id": "ml-supervised-knn-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement neighbor indices and classify for two-dimensional rows. Use squared distances, stable lower row-index ties, and smallest label on equal vote. Reject k outside 1..len(train).",
+          "ru": "Реализуйте индексы соседей и классификатор 2D. Квадраты расстояний, при равенстве меньший индекс, при равном голосе меньшая метка. Недопустимый k отклоняйте."
+        },
+        "starter": "def neighbors(X,x,k):\n    pass\ndef classify(X,y,x,k):\n    pass",
+        "solution": "def neighbors(X,x,k):\n    if not 1<=k<=len(X):raise ValueError(\"k\")\n    return sorted(range(len(X)),key=lambda i:sum((a-b)**2 for a,b in zip(X[i],x)))[:k]\ndef classify(X,y,x,k):\n    near=[y[i] for i in neighbors(X,x,k)]\n    return min(set(near),key=lambda c:(-near.count(c),c))",
+        "hint": {
+          "en": "Sort indices, then look up their labels.",
+          "ru": "Сортируйте индексы, затем получите метки."
+        },
+        "explanation": {
+          "en": "Tie policy independent of labels until voting; test distinct cases.",
+          "ru": "Правило расстояний не зависит от меток до голосования; проверьте разные случаи."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Index tie",
+              "ru": "Равные расстояния"
+            },
+            "expression": "neighbors([[0,0],[2,0],[2,2],[5,5]],[1,1],3)==[0,1,2]"
+          },
+          {
+            "label": {
+              "en": "Majority",
+              "ru": "Голосование"
+            },
+            "expression": "classify([[0,0],[2,0],[2,2],[5,5]],[0,0,1,1],[1,1],3)==0"
+          },
+          {
+            "label": {
+              "en": "Near other cluster",
+              "ru": "Другой кластер"
+            },
+            "expression": "classify([[0,0],[2,0],[2,2],[5,5]],[0,0,1,1],[5,4],1)==1"
+          }
+        ]
       }
     },
     {
@@ -366,7 +547,7 @@
         "en": "Combine class prior and likelihood",
         "ru": "Объедините априорную вероятность и правдоподобие"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-supervised-knn"
       ],
@@ -381,6 +562,54 @@
           "text": {
             "en": "Naive Bayes assumes features are conditionally independent given a class. This is rarely exactly true, but can produce useful text classifiers. Laplace smoothing avoids a zero probability for unseen tokens. Compare log-probabilities to avoid numeric underflow.",
             "ru": "Наивный Байес предполагает условную независимость признаков при известном классе. Это редко строго верно, но модель полезна для текстов. Сглаживание Лапласа предотвращает нулевые вероятности неизвестных токенов. Сравнивайте логарифмы вероятностей для устойчивости."
+          }
+        },
+        {
+          "id": "ml-supervised-bayes-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Naive Bayes models the class prior P(c) and conditional feature likelihood P(x|c). The naive assumption factors the likelihood into feature terms given class. For count text classification, estimate word probabilities from class token counts and apply additive smoothing. Use log probabilities because multiplying many small factors underflows.",
+            "ru": "Наивный Байес моделирует prior P(c) и правдоподобие P(x|c). Наивное допущение раскладывает likelihood по признакам при заданном классе. Для текстовых счётчиков оцените вероятность слова по частотам класса и сглаживанию. Логарифмы предотвращают underflow произведений малых чисел."
+          }
+        },
+        {
+          "id": "ml-supervised-bayes-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Vocabulary {red,blue,green}, class A has token counts red=3,blue=1,green=0, total4. Laplace denominator total+V=7. P(red|A)=4/7, blue=2/7, green=1/7. Document red blue with prior .5 has joint proportional score .5×4/7×2/7=4/49. Compare with another class using same vocabulary and its own counts.",
+            "ru": "Словарь {red,blue,green}, класс A: red=3,blue=1,green=0, total4. Знаменатель Laplace 4+3=7. P(red|A)=4/7, blue=2/7, green=1/7. Документ red blue при prior .5 имеет оценку .5×4/7×2/7=4/49. Сравните другой класс с тем же словарём и своими частотами."
+          }
+        },
+        {
+          "id": "ml-supervised-bayes-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "For a spam-like original toy text corpus, class prior represents proportion of training documents, while likelihood denominator counts words within that class. They answer different questions and must not be mixed. Infer a new document by summing log prior and log token likelihoods; compare scores across classes. Repeated words add repeated contributions in the multinomial model. Check one hand-built document, then estimate accuracy/precision on unseen documents; known true labels must not enter inference.",
+            "ru": "В собственном игрушечном текстовом корпусе prior класса — доля train-документов, а знаменатель likelihood — число слов этого класса. Это разные величины, не смешивайте их. Новый документ оценивают суммой log prior и log вероятностей слов; затем сравнивают классы. Повторяющееся слово даёт повторный вклад в multinomial. Проверьте один документ вручную, затем accuracy/precision на новых; на инференсе реальные метки недоступны."
+          }
+        },
+        {
+          "id": "ml-supervised-bayes-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Conditional independence is approximate; repeated correlated terms can overstate confidence. Learn vocabulary from train, not unseen test. Handle unknown tokens explicitly; do not pretend scores are calibrated without evaluation.",
+            "ru": "Условная независимость приближённа; коррелирующие слова могут завышать уверенность. Словарь только train. Неизвестные токены обрабатывайте явно; не утверждайте калибровку без оценки."
           }
         },
         {
@@ -405,10 +634,10 @@
           "ru": "Практика: Вычислите вероятность Лапласа при count=2, total=8, словаре=4."
         },
         "description": {
-          "en": "Compute Laplace likelihood with count=2, total=8, vocabulary=4.",
-          "ru": "Вычислите вероятность Лапласа при count=2, total=8, словаре=4."
+          "en": "Implement laplace(count,total,vocab_size) for add-one token likelihood. Original count2,total8,V4; compare unseen and frequent tokens.",
+          "ru": "Реализуйте laplace(count,total,vocab_size) для add-one. Исходные count2,total8,V4; неизвестный и частый токены."
         },
-        "starter": "p=None",
+        "starter": "def laplace(count,total,vocab_size):\n    pass\np=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -417,7 +646,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "p=(2+1)/(8+4)",
+        "solution": "def laplace(count,total,vocab_size):\n    return (count+1)/(total+vocab_size)\np=laplace(2,8,4)",
         "checks": [
           {
             "label": {
@@ -425,6 +654,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "p==.25"
+          },
+          {
+            "label": {
+              "en": "Unseen token",
+              "ru": "Неизвестный"
+            },
+            "expression": "laplace(0,8,4)==1/12"
+          },
+          {
+            "label": {
+              "en": "More frequent",
+              "ru": "Более частый"
+            },
+            "expression": "laplace(5,8,4)==.5"
           }
         ]
       },
@@ -452,6 +695,50 @@
           "en": "A zero likelihood cancels the product.",
           "ru": "Нулевая вероятность обнуляет произведение."
         }
+      },
+      "transfer": {
+        "id": "ml-supervised-bayes-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Fit a tiny count model from documents and class labels, with equal-word add-one smoothing and empirical priors. Predict from log scores, ignore unknown words, smallest label on ties.",
+          "ru": "Обучите счётную модель по документам и меткам: add-one и эмпирические prior. Прогноз по log-оценкам, неизвестные игнорируйте, при равенстве меньший класс."
+        },
+        "starter": "def fit_nb(docs,labels):\n    pass\ndef predict_nb(model,doc):\n    pass",
+        "solution": "import math\nfrom collections import Counter\ndef fit_nb(docs,labels):\n    vocab=set(w for doc in docs for w in doc)\n    classes=sorted(set(labels))\n    counts={c:Counter(w for doc,y in zip(docs,labels) if y==c for w in doc) for c in classes}\n    priors={c:labels.count(c)/len(labels) for c in classes}\n    return vocab,counts,priors\ndef predict_nb(model,doc):\n    vocab,counts,priors=model\n    def score(c):\n        denom=sum(counts[c].values())+len(vocab)\n        return math.log(priors[c])+sum(math.log((counts[c][w]+1)/denom) for w in doc if w in vocab)\n    return max(sorted(priors),key=score)",
+        "hint": {
+          "en": "Store vocabulary, per-class counts and prior separately.",
+          "ru": "Храните словарь, частоты классов, prior отдельно."
+        },
+        "explanation": {
+          "en": "Known class-associated words raise log likelihood; unknown ignored leaves equal-prior tie.",
+          "ru": "Слова класса повышают log-likelihood; неизвестное игнорируется и при одинаковом prior даёт равенство."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Class A word",
+              "ru": "Слово класса A"
+            },
+            "expression": "predict_nb(fit_nb([[\"sale\",\"sale\"],[\"meeting\"]],[1,0]),[\"sale\"])==1"
+          },
+          {
+            "label": {
+              "en": "Class B word",
+              "ru": "Слово класса B"
+            },
+            "expression": "predict_nb(fit_nb([[\"sale\",\"sale\"],[\"meeting\"]],[1,0]),[\"meeting\"])==0"
+          },
+          {
+            "label": {
+              "en": "Unknown and tie",
+              "ru": "Неизвестное и равенство"
+            },
+            "expression": "predict_nb(fit_nb([[\"sale\"],[\"meeting\"]],[1,0]),[\"other\"])==0"
+          }
+        ]
       }
     },
     {
@@ -464,7 +751,7 @@
         "en": "Reason about margins",
         "ru": "Разберитесь в зазорах"
       },
-      "minutes": 30,
+      "minutes": 55,
       "prerequisites": [
         "ml-supervised-bayes"
       ],
@@ -479,6 +766,54 @@
           "text": {
             "en": "A linear SVM searches for a separating hyperplane with a large margin, using hinge loss for violations. C trades regularization against violations. Kernels allow nonlinear decision boundaries by computing inner products in an implicit representation; RBF gamma controls locality. Validate C and gamma only on training data.",
             "ru": "Линейный SVM ищет разделяющую гиперплоскость с большим зазором и штрафует нарушения hinge loss. C управляет компромиссом между регуляризацией и нарушениями. Ядра позволяют нелинейное разделение через скалярные произведения в неявном пространстве; gamma RBF управляет локальностью."
+          }
+        },
+        {
+          "id": "ml-supervised-svm-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A hyperplane score w·x+b divides space at zero. Signed margin y(w·x+b) uses labels ±1; large positive margin means a correctly separated point. Hinge loss max(0,1−margin) penalizes violations, with regularization controlling weight norm. A kernel computes similarity in an implicit feature space, allowing nonlinear boundaries without constructing all features explicitly.",
+            "ru": "Гиперплоскость w·x+b разделяет пространство по нулю. Знаковый margin y(w·x+b) при метках ±1 характеризует отделение. Hinge max(0,1−margin) штрафует нарушения; регуляризация контролирует норму весов. Ядро вычисляет сходство в неявном пространстве признаков, позволяя нелинейную границу."
+          }
+        },
+        {
+          "id": "ml-supervised-svm-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Let w=[1,-1],b=0. For x=[3,1],y=1, score2, margin2, hinge0. For x=[2,1],y=-1, score1, margin−1, hinge2. For x=[1,.5],y=1, margin.5, hinge.5 although predicted class is correct. Thus hinge also penalizes examples near the boundary.",
+            "ru": "w=[1,-1],b=0. x=[3,1],y=1: score2, margin2, hinge0. x=[2,1],y=-1: score1, margin−1, hinge2. x=[1,.5],y=1: margin.5, hinge.5, хотя класс верен. Hinge штрафует и близость к границе."
+          }
+        },
+        {
+          "id": "ml-supervised-svm-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Imagine two classes in a plane separated by vertical line x=0. Rays x>0 and x<0 receive labels +1 and −1. A boundary-near point contributes more hinge penalty than a point far on the correct side. Changing C changes compromise between margin width and training violations: high C penalizes mistakes strongly, low C allows more violations for a simpler boundary. To compare models run scaled LinearSVC or SVC with a few C values on the same folds; record fit-time and class metrics.",
+            "ru": "Представьте два класса на плоскости и вертикальную границу x=0. Лучи x>0 и x<0 получают метки +1 и −1. Точка близко к границе вносит больше hinge-штрафа, чем далёкая на верной стороне. C меняет компромисс ширины зазора и train-нарушений: большой C сильнее штрафует ошибки, малый допускает их ради простой границы. Для сравнения запустите scaled LinearSVC или SVC с несколькими C на общих фолдах; запишите время fit и метрики классов."
+          }
+        },
+        {
+          "id": "ml-supervised-svm-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Labels 0/1 do not fit the displayed hinge formula without mapping. Feature scale affects margins and kernels. Validate C/kernel parameters inside training folds; do not interpret SVM raw score as probability.",
+            "ru": "Метки 0/1 не подходят формуле hinge без преобразования. Масштаб влияет на margin и ядра. C/ядро проверяйте внутри train-фолдов; score SVM не вероятность."
           }
         },
         {
@@ -503,10 +838,10 @@
           "ru": "Практика: Вычислите hinge loss для зазоров [-1,0.5,2]."
         },
         "description": {
-          "en": "Compute hinge losses for margins [-1,0.5,2].",
-          "ru": "Вычислите hinge loss для зазоров [-1,0.5,2]."
+          "en": "Implement hinge_losses(margins) for any list signed margins. Compute original [-1,.5,2], test boundary margin1, positive/wrong scores.",
+          "ru": "Реализуйте hinge_losses(margins) списка знаковых margins. Исходные [-1,.5,2], граница1 и другие."
         },
-        "starter": "margins=[-1,.5,2]\nloss=[]",
+        "starter": "margins=[-1,.5,2]\ndef hinge_losses(margins):\n    pass\nloss=[]",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -515,7 +850,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "margins=[-1,.5,2]\nloss=[max(0,1-m) for m in margins]",
+        "solution": "margins=[-1,.5,2]\ndef hinge_losses(margins):\n    return [max(0,1-m) for m in margins]\nloss=hinge_losses(margins)",
         "checks": [
           {
             "label": {
@@ -523,6 +858,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "loss==[2,.5,0]"
+          },
+          {
+            "label": {
+              "en": "Boundary",
+              "ru": "Граница"
+            },
+            "expression": "hinge_losses([1,0,-2])==[0,1,3]"
+          },
+          {
+            "label": {
+              "en": "Sufficient margins",
+              "ru": "Достаточные зазоры"
+            },
+            "expression": "hinge_losses([5,10])==[0,0]"
           }
         ]
       },
@@ -550,6 +899,50 @@
           "en": "Correct margin is at least one.",
           "ru": "Верный зазор не меньше единицы."
         }
+      },
+      "transfer": {
+        "id": "ml-supervised-svm-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement scores, per-row hinge loss and total objective mean hinge + lambda*sum(w²)/2. Evaluate correct-margin, wrong-margin and near-boundary examples.",
+          "ru": "Реализуйте score, hinge по строке и objective mean hinge + lambda*sum(w²)/2. Проверьте верный зазор, ошибку и близость к границе."
+        },
+        "starter": "def score(x,w,b):\n    pass\ndef hinge(x,y,w,b):\n    pass\ndef objective(X,y,w,b,lam):\n    pass",
+        "solution": "def score(x,w,b):\n    return sum(a*c for a,c in zip(x,w))+b\ndef hinge(x,y,w,b):\n    return max(0,1-y*score(x,w,b))\ndef objective(X,y,w,b,lam):\n    return sum(hinge(x,v,w,b) for x,v in zip(X,y))/len(y)+lam*sum(a*a for a in w)/2",
+        "hint": {
+          "en": "Compute signed margin using ±1 labels.",
+          "ru": "Знаковый margin использует ±1."
+        },
+        "explanation": {
+          "en": "Correct labels with margin below one still pay hinge; regularizer depends only on weights.",
+          "ru": "Верные метки с зазором меньше1 платят hinge; штраф зависит только от весов."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Correct margin",
+              "ru": "Верный зазор"
+            },
+            "expression": "hinge([3,1],1,[1,-1],0)==0"
+          },
+          {
+            "label": {
+              "en": "Wrong class",
+              "ru": "Ошибочный класс"
+            },
+            "expression": "hinge([2,1],-1,[1,-1],0)==2"
+          },
+          {
+            "label": {
+              "en": "Regularized objective",
+              "ru": "Регуляризованная цель"
+            },
+            "expression": "objective([[3,1],[2,1]],[1,-1],[1,-1],0,.5)==1.5"
+          }
+        ]
       }
     },
     {
@@ -562,7 +955,7 @@
         "en": "Choose splits by impurity",
         "ru": "Выбирайте разбиения по неоднородности"
       },
-      "minutes": 30,
+      "minutes": 55,
       "prerequisites": [
         "ml-supervised-svm"
       ],
@@ -577,6 +970,42 @@
           "text": {
             "en": "A tree recursively divides observations using feature thresholds. A classification split reduces weighted impurity; a regression split reduces squared error. Depth limits and minimum leaf sizes constrain overfitting. Trees are intuitive but unstable under small changes in data.",
             "ru": "Дерево рекурсивно делит объекты порогами по признакам. В классификации разбиение снижает взвешенную неоднородность, в регрессии — квадратичную ошибку. Ограничение глубины и размера листьев снижает переобучение. Деревья понятны, но нестабильны к изменениям данных."
+          }
+        },
+        {
+          "id": "ml-supervised-trees-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Decision trees learn a sequence of if-then splits. A node contains training observations; a leaf returns majority class or the regression mean. For classification Gini impurity measures mixture of labels. Choose a split by weighted child impurity, then regularize depth and minimum leaf count to prevent memorization.",
+            "ru": "Дерева решений учат цепочку условий. Узел содержит train-объекты; лист возвращает большинство или среднее. Gini характеризует смешанность меток. Выбор разбиения по взвешенной неоднородности потомков, регуляризация глубины и размера листа препятствует запоминанию."
+          }
+        },
+        {
+          "id": "ml-supervised-trees-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Parent [0,0,0,1,1,1] Gini=.5. Split left [0,0,1], right [0,1,1]; both Gini=1−(2/3)^2−(1/3)^2=4/9. Weighted=.444, gain=.0556. Split [0,0,0] and [1,1,1] gain=.5. If pure split uses a leaking future feature reject it despite strong training gain.",
+            "ru": "Родитель [0,0,0,1,1,1] Gini=.5. Разбиение [0,0,1] и [0,1,1], обе Gini=4/9. Взвешенная .444, выигрыш .0556. Чистое разбиение даёт gain=.5. Если чистота из будущего признака, отвергайте несмотря на train gain."
+          }
+        },
+        {
+          "id": "ml-supervised-trees-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Weight child impurity by number of observations, not simple mean if sizes differ. Empty child invalid. Validate tree depth rather than maximizing train purity.",
+            "ru": "Взвешивайте неоднородность по размеру детей; не простое среднее при разных размерах. Пустой ребёнок недопустим. Глубина по val, не максимум чистоты train."
           }
         },
         {
@@ -600,6 +1029,30 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-supervised-trees-lecture-theory",
+          "type": "youtube-lecture",
+          "videoId": "H4XlBTPv5rQ",
+          "title": {
+            "en": "Decision trees and nearest neighbors: theory",
+            "ru": "Деревья решений и ближайшие соседи: теория"
+          },
+          "author": "Yury Kashnitsky / mlcourse.ai",
+          "language": "en",
+          "source": "https://mlcourse.ai/book/topic03/videolecture03.html"
+        },
+        {
+          "id": "ml-supervised-trees-lecture-practice",
+          "type": "youtube-lecture",
+          "videoId": "RrVYO6Td9Js",
+          "title": {
+            "en": "Decision trees and nearest neighbors: practice",
+            "ru": "Деревья решений и ближайшие соседи: практика"
+          },
+          "author": "Yury Kashnitsky / mlcourse.ai",
+          "language": "en",
+          "source": "https://mlcourse.ai/book/topic03/videolecture03.html"
         }
       ],
       "exercise": {
@@ -609,10 +1062,10 @@
           "ru": "Практика: Вычислите Gini для 3 положительных и 1 отрицательного."
         },
         "description": {
-          "en": "Compute Gini for 3 positives and 1 negative.",
-          "ru": "Вычислите Gini для 3 положительных и 1 отрицательного."
+          "en": "Implement gini_from_counts(counts) for class-count lists; original [3,1], then pure and balanced nodes. Reject empty total.",
+          "ru": "Реализуйте gini_from_counts(counts) по частотам классов; [3,1], чистый и равный. Отклоняйте нулевой объём."
         },
-        "starter": "gini=None",
+        "starter": "def gini_from_counts(counts):\n    pass\ngini=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -621,7 +1074,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "gini=1-(3/4)**2-(1/4)**2",
+        "solution": "def gini_from_counts(counts):\n    total=sum(counts)\n    if total<=0:raise ValueError(\"empty\")\n    return 1-sum((c/total)**2 for c in counts)\ngini=gini_from_counts([3,1])",
         "checks": [
           {
             "label": {
@@ -629,6 +1082,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "gini==.375"
+          },
+          {
+            "label": {
+              "en": "Pure",
+              "ru": "Чистый"
+            },
+            "expression": "gini_from_counts([5,0])==0"
+          },
+          {
+            "label": {
+              "en": "Balanced",
+              "ru": "Равные"
+            },
+            "expression": "gini_from_counts([2,2])==.5"
+          },
+          {
+            "label": {
+              "en": "Three classes",
+              "ru": "Три класса"
+            },
+            "expression": "abs(gini_from_counts([1,1,1])-2/3)<1e-9"
           }
         ]
       },
@@ -656,6 +1130,57 @@
           "en": "One class means zero impurity.",
           "ru": "Один класс означает нулевой Gini."
         }
+      },
+      "transfer": {
+        "id": "ml-supervised-trees-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement gini and gain(parent,left,right). Evaluate a candidate with unequal children and pure split. Reject empty children.",
+          "ru": "Реализуйте gini и gain(parent,left,right). Оцените неравных потомков и чистое разбиение. Пустые дети отклоняйте."
+        },
+        "starter": "def gini(labels):\n    pass\ndef gain(parent,left,right):\n    pass",
+        "solution": "from collections import Counter\ndef gini(labels):\n    if not labels:raise ValueError(\"empty node\")\n    return 1-sum((n/len(labels))**2 for n in Counter(labels).values())\ndef gain(parent,left,right):\n    if not left or not right or len(left)+len(right)!=len(parent):raise ValueError(\"split\")\n    return gini(parent)-(len(left)*gini(left)+len(right)*gini(right))/len(parent)",
+        "hint": {
+          "en": "Multiply each child impurity by child size before dividing.",
+          "ru": "Умножьте Gini каждого ребёнка на размер, разделите на общий."
+        },
+        "explanation": {
+          "en": "Gain measures reduction of weighted mixture; pure children yield full parent impurity.",
+          "ru": "Gain — уменьшение взвешанной неоднородности; чистые дети дают всю неоднородность родителя."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Pure",
+              "ru": "Чистота"
+            },
+            "expression": "gini([1,1,1])==0"
+          },
+          {
+            "label": {
+              "en": "Mixed",
+              "ru": "Смешанность"
+            },
+            "expression": "gini([0,1])==.5"
+          },
+          {
+            "label": {
+              "en": "Perfect split",
+              "ru": "Идеальное разбиение"
+            },
+            "expression": "gain([0,0,1,1],[0,0],[1,1])==.5"
+          },
+          {
+            "label": {
+              "en": "Unequal children",
+              "ru": "Неравные дети"
+            },
+            "expression": "abs(gain([0,0,1],[0],[0,1])-1/9)<1e-9"
+          }
+        ]
       }
     },
     {
@@ -668,7 +1193,7 @@
         "en": "Constrain regression coefficients",
         "ru": "Ограничивайте коэффициенты регрессии"
       },
-      "minutes": 34,
+      "minutes": 55,
       "prerequisites": [
         "ml-supervised-trees"
       ],
@@ -683,6 +1208,42 @@
           "text": {
             "en": "Ridge penalizes squared coefficients, Lasso their absolute values; Lasso can set coefficients exactly to zero. ElasticNet mixes the two penalties and can be useful with correlated features. Scale predictors before comparing penalty effects and tune the strength on validation data.\n\nFor a single coefficient w=3 and penalty strength λ=.2, the Ridge penalty is .2×9=1.8 (if using λw² convention), while Lasso is .2×3=.6; their absolute scales depend on the defined objective. Ridge spreads shrinkage smoothly across coefficients, while the L1 kink at zero allows exact sparsity. ElasticNet combines both effects and is useful when features are correlated. Penalized models introduce bias to reduce variance, so validation error can improve while training error grows. Scaling must be fitted inside training folds: otherwise large-unit variables can appear artificially cheaper in coefficient space. Typically leave the intercept unpenalized and document convention.",
             "ru": "Ridge штрафует квадраты коэффициентов, Lasso — модули; Lasso может обнулять коэффициенты. ElasticNet сочетает два штрафа и часто полезен при коррелирующих признаках. Масштабируйте признаки и подбирайте силу штрафа по валидации.\n\nДля коэффициента w=3 и λ=.2 Ridge penalty=.2×9=1,8 (при соглашении λw²), Lasso=.2×3=.6; масштабы зависят от формулировки цели. Ridge плавно сжимает веса, излом L1 в нуле даёт точные нули. ElasticNet сочетает эффекты, полезен при коррелированных признаках. Штраф вносит bias для уменьшения variance: validation улучшается при росте train error. Scaling обучайте внутри train-fold, иначе признаки в крупных единицах искусственно дешевле в пространстве коэффициентов. Обычно intercept не штрафуют; соглашение зафиксируйте."
+          }
+        },
+        {
+          "id": "ml-supervised-regularization-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Regularization adds a charge to model loss to discourage complex weights. Ridge minimizes squared loss plus lambda times squared L2 norm; Lasso adds L1 norm, which can drive coefficients exactly to zero; ElasticNet mixes both. The intercept is commonly unpenalized. With standardized features, equal coefficient penalties have comparable meaning.",
+            "ru": "Регуляризация добавляет штраф к loss, сдерживая сложность весов. Ridge — квадратичная loss плюс lambda×квадрат L2, Lasso — L1, способная обнулять коэффициенты; ElasticNet смешивает. Intercept часто не штрафуется. Стандартизация делает штрафы коэффициентов сопоставимыми."
+          }
+        },
+        {
+          "id": "ml-supervised-regularization-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "For w=[−2,1], MSE=2, lambda=.5, L1=3, L2²=5. Ridge total=2+2.5=4.5; Lasso=2+1.5=3.5; ElasticNet with alpha=.5 and convention lambda*(alpha L1+(1−alpha)L2²) =2+.5×4=4. Library objective constants vary, so compare validation fits, not raw objective numbers across APIs.",
+            "ru": "w=[−2,1], MSE=2, lambda=.5, L1=3, L2²=5. Ridge total4.5; Lasso3.5; ElasticNet alpha=.5 и convention lambda*(alpha L1+(1−alpha)L2²) =2+.5×4=4. В библиотеках коэффициенты loss различаются; сравнивайте val, не сырые objective."
+          }
+        },
+        {
+          "id": "ml-supervised-regularization-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Regularization does not always improve quality; too high lambda underfits. Fit scaler within folds. Do not claim zero coefficient means absence of causal relationship; correlated features substitute.",
+            "ru": "Регуляризация не всегда улучшает качество; большой lambda недообучает. Scaler внутри фолдов. Нулевой вес не означает отсутствие причинной связи; коррелирующие признаки взаимозаменяются."
           }
         },
         {
@@ -707,10 +1268,10 @@
           "ru": "Практика: Вычислите L1 и квадрат L2 для [-2,1,0]."
         },
         "description": {
-          "en": "Calculate L1 and squared L2 for weights [-2,1,0].",
-          "ru": "Вычислите L1 и квадрат L2 для [-2,1,0]."
+          "en": "Implement norms(w) returning L1 and squared L2. Original [-2,1,0], compare zero vector and larger magnitudes.",
+          "ru": "Реализуйте norms(w): L1 и квадрат L2. Исходные [-2,1,0], нулевой и крупные веса."
         },
-        "starter": "w=[-2,1,0]\nl1=l2=None",
+        "starter": "w=[-2,1,0]\ndef norms(w):\n    pass\nl1=l2=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -719,7 +1280,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "w=[-2,1,0]\nl1=sum(map(abs,w))\nl2=sum(a*a for a in w)",
+        "solution": "w=[-2,1,0]\ndef norms(w):\n    return sum(map(abs,w)),sum(a*a for a in w)\nl1,l2=norms(w)",
         "checks": [
           {
             "label": {
@@ -727,6 +1288,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "l1==3 and l2==5"
+          },
+          {
+            "label": {
+              "en": "Zero weights",
+              "ru": "Нулевые веса"
+            },
+            "expression": "norms([0,0])==(0,0)"
+          },
+          {
+            "label": {
+              "en": "Magnitude comparison",
+              "ru": "Масштаб"
+            },
+            "expression": "norms([3,-4])==(7,25)"
           }
         ]
       },
@@ -754,6 +1329,57 @@
           "en": "L1 has a corner at zero.",
           "ru": "L1 имеет излом в нуле."
         }
+      },
+      "transfer": {
+        "id": "ml-supervised-regularization-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement penalty and objective under specified ElasticNet convention. Calculate several candidate objectives and show boundary alpha=0 matches Ridge, alpha=1 Lasso.",
+          "ru": "Реализуйте penalty и objective по указанной ElasticNet convention. Посчитайте кандидаты и покажите границы alpha=0 Ridge, alpha=1 Lasso."
+        },
+        "starter": "def penalty(w,lam,alpha):\n    pass\ndef objective(mse,w,lam,alpha):\n    pass",
+        "solution": "def penalty(w,lam,alpha):\n    return lam*(alpha*sum(abs(v) for v in w)+(1-alpha)*sum(v*v for v in w))\ndef objective(mse,w,lam,alpha):\n    return mse+penalty(w,lam,alpha)",
+        "hint": {
+          "en": "Separate L1 and squared L2 before mixing.",
+          "ru": "Сначала L1 и квадрат L2 отдельно, затем смесь."
+        },
+        "explanation": {
+          "en": "At alpha endpoints only one norm contributes; zero lambda returns raw loss.",
+          "ru": "При краевых alpha вклад одной нормы; lambda=0 даёт raw loss."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Ridge endpoint",
+              "ru": "Граница Ridge"
+            },
+            "expression": "penalty([-2,1],.5,0)==2.5"
+          },
+          {
+            "label": {
+              "en": "Lasso endpoint",
+              "ru": "Граница Lasso"
+            },
+            "expression": "penalty([-2,1],.5,1)==1.5"
+          },
+          {
+            "label": {
+              "en": "Mixed penalty",
+              "ru": "Смешанный штраф"
+            },
+            "expression": "objective(2,[-2,1],.5,.5)==4"
+          },
+          {
+            "label": {
+              "en": "No penalty",
+              "ru": "Без штрафа"
+            },
+            "expression": "objective(3,[99],0,.4)==3"
+          }
+        ]
       }
     },
     {
@@ -766,7 +1392,7 @@
         "en": "Design a matrix and use stable least squares",
         "ru": "Постройте матрицу признаков и устойчивую МНК"
       },
-      "minutes": 40,
+      "minutes": 60,
       "prerequisites": [
         "ml-supervised-regularization"
       ],
@@ -781,6 +1407,42 @@
           "text": {
             "en": "Multiple linear regression models a scalar target as an intercept plus a weighted sum of several predictors. Ordinary least squares (OLS) minimizes squared residuals. For polynomial regression expand features into powers and interactions; the model is still linear in coefficients. Avoid directly inverting XᵀX: QR or SVD least-squares solvers handle ill-conditioning better. Polynomial degree controls complexity and must be validated. Scale inputs if using penalties.",
             "ru": "Множественная линейная регрессия моделирует цель свободным членом и взвешенной суммой признаков. Метод наименьших квадратов (OLS) минимизирует квадраты остатков. Полиномиальная регрессия расширяет признаки степенями и взаимодействиями, оставаясь линейной по коэффициентам. Не обращайте XᵀX напрямую: QR или SVD устойчивее при плохой обусловленности. Степень полинома регулирует сложность и подбирается на валидации. Масштабируйте входы при регуляризации."
+          }
+        },
+        {
+          "id": "ml-supervised-multivariate-polynomial-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A design matrix has one row per object and one column per feature. Polynomial expansion adds nonlinear functions of inputs, but the model remains linear in unknown coefficients. With two inputs, degree two yields x, z, x², xz, z² plus intercept. OLS solves the least-squares optimization; numerical QR/SVD avoids explicit inversion when columns are collinear.",
+            "ru": "Матрица дизайна: строка объект, столбец признак. Полиномиальное расширение добавляет нелинейные функции входов, но модель линейна по неизвестным коэффициентам. Для двух входов степень2 даёт x,z,x²,xz,z² и intercept. МНК решает least squares; QR/SVD устойчивее явного обращения при коллинеарности."
+          }
+        },
+        {
+          "id": "ml-supervised-multivariate-polynomial-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "At x=2,z=3, expanded row [2,3,4,6,9]. For weights [1,0,2,−1,1] and b=3, weighted terms [2,0,8,−6,9]; sum13+b3=16. Interaction xz allows one feature’s effect to depend on the other. Raising degree adds many columns and can memorize train.",
+            "ru": "x=2,z=3: row [2,3,4,6,9]. Веса [1,0,2,−1,1], b=3: вклады [2,0,8,−6,9], сумма13+b3=16. Взаимодействие xz позволяет влиянию одного признака зависеть от другого. Рост степени добавляет столбцы и переобучает train."
+          }
+        },
+        {
+          "id": "ml-supervised-multivariate-polynomial-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Keep expansion consistent across train/test. Include intercept once; redundant bias column may be collinear with built-in intercept. Tune degree inside validation and report extrapolation limits.",
+            "ru": "Сохраняйте expansion train/test. Intercept один раз; лишний bias-столбец коллинеарен встроенному intercept. Степень по val и ограничения экстраполяции."
           }
         },
         {
@@ -820,8 +1482,8 @@
           "ru": "Вычислительная практика"
         },
         "description": {
-          "en": "Create degree-two features [x,y,x²,xy,y²] and calculate a linear score.",
-          "ru": "Создайте признаки степени два [x,y,x²,xy,y²] и рассчитайте линейную оценку."
+          "en": "Warm-up. Create degree-two features [x,y,x²,xy,y²] and calculate a linear score. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Создайте признаки степени два [x,y,x²,xy,y²] и рассчитайте линейную оценку. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def expand(x,y):\n    pass\ndef predict(x,y,w,b):\n    pass",
         "solution": "def expand(x,y):\n    return [x,y,x*x,x*y,y*y]\ndef predict(x,y,w,b):\n    return b+sum(a*c for a,c in zip(expand(x,y),w))",
@@ -847,6 +1509,13 @@
               "ru": "Прогноз"
             },
             "expression": "predict(2,3,[1,0,2,-1,1],3)==16"
+          },
+          {
+            "label": {
+              "en": "Another expansion",
+              "ru": "Дополнительное расширение"
+            },
+            "expression": "expand(0,2)==[0,2,0,0,4]"
           }
         ]
       },
@@ -874,6 +1543,50 @@
           "en": "Polynomial powers are fixed transformed predictors.",
           "ru": "Степени — фиксированные преобразования признаков."
         }
+      },
+      "transfer": {
+        "id": "ml-supervised-multivariate-polynomial-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement batch polynomial design with degree1 or2 and prediction from given weights. For degree2 include x,z,x²,xz,z². Compare additive-only and interaction rule on two inputs.",
+          "ru": "Реализуйте batch-полиномиальную матрицу степени1/2 и прогноз с весами. При degree2 x,z,x²,xz,z². Сравните аддитивное и interaction правило на двух входах."
+        },
+        "starter": "def design(rows,degree):\n    pass\ndef predict_rows(rows,w,b,degree):\n    pass",
+        "solution": "def design(rows,degree):\n    return [[x,z] if degree==1 else [x,z,x*x,x*z,z*z] for x,z in rows]\ndef predict_rows(rows,w,b,degree):\n    return [b+sum(a*v for a,v in zip(row,w)) for row in design(rows,degree)]",
+        "hint": {
+          "en": "Produce the same ordered expansion for all rows.",
+          "ru": "Для каждой строки одинаковый порядок расширения."
+        },
+        "explanation": {
+          "en": "Coefficients correspond to fixed columns; interaction can express a product absent from additive model.",
+          "ru": "Коэффициенты относятся к фиксированным столбцам; interaction выражает произведение, которого нет в аддитивной модели."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Degree one",
+              "ru": "Степень1"
+            },
+            "expression": "design([(2,3),(0,1)],1)==[[2,3],[0,1]]"
+          },
+          {
+            "label": {
+              "en": "Degree two",
+              "ru": "Степень2"
+            },
+            "expression": "design([(2,3),(0,1)],2)==[[2,3,4,6,9],[0,1,0,0,1]]"
+          },
+          {
+            "label": {
+              "en": "Pure interaction",
+              "ru": "Чистое взаимодействие"
+            },
+            "expression": "predict_rows([(2,3),(0,1)],[0,0,0,1,0],1,2)==[7,1]"
+          }
+        ]
       }
     }
   ],

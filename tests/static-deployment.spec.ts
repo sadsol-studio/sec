@@ -35,3 +35,14 @@ test("static-only deployment serves routes, client navigation and local Python w
   expect(requests.some(r=>r.url.includes("/__manifest"))).toBe(false);
   expect(requests.some(r=>r.url.includes("/api/")&&!["GET","HEAD"].includes(r.method))).toBe(false);
 });
+
+test("static-only deployment executes real SQLite in the browser",async({page})=>{
+ test.skip(process.env.SADSOL_STATIC_TEST!=="1","Requires static deployment");
+ const {catalog}=await import("../app/content/catalog");
+ const lesson=catalog.find(c=>c.id==="sql-data")!.lessons[0];
+ await page.goto("/en/courses/sql-data/"+lesson.id);
+ const task=page.locator(".sql-task").first();
+ await task.getByRole("textbox",{name:"SQL editor"}).fill(lesson.sqlPractice![0].solution);
+ await task.getByRole("button",{name:"Check SQL",exact:true}).click();
+ await expect(task.getByText("Passed independently",{exact:true})).toBeVisible({timeout:12000});
+});

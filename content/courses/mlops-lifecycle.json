@@ -99,9 +99,33 @@
         "en": "Experiment tracking with MLflow",
         "ru": "Отслеживание экспериментов MLflow"
       },
-      "minutes": 33,
+      "minutes": 75,
       "prerequisites": [],
       "blocks": [
+        {
+          "id": "mlops-lifecycle-tracking-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "An experiment is one run of a training procedure with a particular dataset, code version, parameters and random seed. Tracking means recording its inputs and outputs so later you can explain why one result differs from another. MLflow is an open-source toolkit for tracking experiments; its conceptual run record contains parameters (choices before training), metrics (measurements during or after training), and artifacts (files such as reports and models). A metric like validation loss must have a defined dataset split and calculation method. It is meaningful to compare only compatible runs.\n\nKeep validation separate from the final test set: use validation to choose a model, and reserve test data for final evaluation. A run with slightly lower validation loss may have consumed much more time; record the budget and consider both quality and cost. Track the run identifier, configuration, data version, metric direction (lower or higher is better), and artifacts. This record can be represented by a plain list locally before learning a tracking framework.",
+            "ru": "Эксперимент — один запуск процедуры обучения на конкретном датасете, версии кода, параметрах и начальном состоянии генератора случайных чисел. Отслеживание означает запись входов и выходов, чтобы потом понять различия результатов. MLflow — открытый инструментарий для учёта экспериментов; его запись запуска включает параметры (выбор до обучения), метрики (измерения во время или после) и артефакты (файлы отчётов и моделей). Метрика вроде ошибки на валидации имеет определённое разбиение данных и способ вычисления. Сравнивать можно только сопоставимые запуски.\n\nВалидация используется для выбора модели, итоговая тестовая выборка остаётся отложенной. Чуть меньшая ошибка может стоить намного больше времени; записывайте вычислительный бюджет и рассматривайте качество вместе с затратами. Храните ID запуска, конфигурацию, версию данных, направление метрики (меньше или больше лучше) и артефакты. До освоения системы учёта такой журнал можно представлять обычным списком."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-tracking-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Three runs used the same dataset and split: a loss .5, b .3, c .4. For loss lower is better, so b is selected. If run d used different validation rows, its loss .2 is not comparable without rerunning under the same protocol. With a tie, define a deterministic rule such as the lexicographically smaller ID, then document it. Common mistakes are choosing by training loss, looking at final test scores repeatedly, and comparing different units or splits. In a local MLflow laboratory, reproduce the same idea by logging a metric and a run ID for at least three controlled configurations; export a table of runs and explain your choice.",
+            "ru": "У трёх запусков одинаковые данные и разбиение: a с ошибкой .5, b с .3, c с .4. Для ошибки меньше — лучше, значит выбираем b. Если запуск d оценивался по другим строкам валидации, его .2 нельзя напрямую сравнивать. При равенстве задайте детерминированное правило, например ID, первый по алфавиту, и задокументируйте его. Типичные ошибки: выбор по обучающей ошибке, многократный просмотр финального теста, сравнение разных единиц или разбиений. В локальной лаборатории MLflow примените эту идею, записав метрику и ID не менее трёх контролируемых конфигураций; экспортируйте таблицу запусков и обоснуйте выбор."
+          }
+        },
         {
           "id": "mlops-lifecycle-tracking-course-bridge",
           "type": "markdown",
@@ -162,10 +186,10 @@
           "ru": "Практика: Выберите запуск с минимальной валидационной ошибкой."
         },
         "description": {
-          "en": "Select the run with minimum validation loss.",
-          "ru": "Выберите запуск с минимальной валидационной ошибкой."
+          "en": "Select the run with minimum validation loss.\n\nThe supplied pairs contain a run name and its validation loss. Select the name with minimum loss, not the numerical loss. Calculate the value for the three rows manually first.\n\nImplement select_best(runs) and return its result for the supplied rows as best. Empty list returns None; ties choose lexicographically smaller name.",
+          "ru": "Выберите запуск с минимальной валидационной ошибкой.\n\nКаждая пара содержит имя запуска и ошибку на валидации. Найдите имя с минимальной ошибкой, а не её числовое значение. Сначала сравните три строки вручную.\n\nРеализуйте select_best(runs), запишите итог заданных строк в best. Пустой список → None; равенство — меньшее по алфавиту имя."
         },
-        "starter": "runs=[(\"a\",.5),(\"b\",.3),(\"c\",.4)]\nbest=None",
+        "starter": "runs=[(\"a\",.5),(\"b\",.3),(\"c\",.4)]\ndef select_best(runs):\n    pass\nbest=select_best(runs)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -174,7 +198,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "runs=[(\"a\",.5),(\"b\",.3),(\"c\",.4)]\nbest=min(runs,key=lambda r:r[1])[0]",
+        "solution": "runs=[(\"a\",.5),(\"b\",.3),(\"c\",.4)]\ndef select_best(runs):\n    return min(runs,key=lambda r:(r[1],r[0]))[0] if runs else None\nbest=select_best(runs)",
         "checks": [
           {
             "label": {
@@ -182,6 +206,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "best==\"b\""
+          },
+          {
+            "label": {
+              "en": "Different runs",
+              "ru": "Другие запуски"
+            },
+            "expression": "select_best([(\"x\",.1),(\"y\",.4)])==\"x\""
+          },
+          {
+            "label": {
+              "en": "Empty collection",
+              "ru": "Нет запусков"
+            },
+            "expression": "select_best([]) is None"
+          },
+          {
+            "label": {
+              "en": "Tie",
+              "ru": "Равные ошибки"
+            },
+            "expression": "select_best([(\"a\",.2),(\"b\",.2)])==\"a\""
           }
         ]
       },
@@ -209,6 +254,57 @@
           "en": "A is the only candidate satisfying all stated guards.",
           "ru": "A — единственный кандидат, удовлетворяющий всем заданным ограничениям."
         }
+      },
+      "transfer": {
+        "id": "mlops-lifecycle-tracking-transfer",
+        "title": {
+          "en": "Select comparable runs",
+          "ru": "Выберите сопоставимые эксперименты"
+        },
+        "description": {
+          "en": "Write choose_run(runs,data_version). Each record has id, data, loss and duration. Include only the required data version and numeric nonnegative loss. Return id of lowest loss; ties prefer shorter duration, then smaller ID. No eligible runs -> None.",
+          "ru": "Напишите choose_run(runs,data_version). У каждой записи id, data, loss и duration. Берите только заданную версию данных и числовую неотрицательную ошибку. Верните id с минимальной ошибкой; при равенстве — меньшая длительность, затем меньший ID. Если подходящих нет — None."
+        },
+        "starter": "def choose_run(runs,data_version):\n    pass",
+        "hint": {
+          "en": "Filter first; sort by (loss,duration,id).",
+          "ru": "Сначала отфильтруйте, затем сравните кортеж (loss,duration,id)."
+        },
+        "explanation": {
+          "en": "The data restriction makes comparison fair; the tie-break is deterministic.",
+          "ru": "Ограничение по данным обеспечивает сопоставимость; выбор при равенстве однозначен."
+        },
+        "solution": "def choose_run(runs,data_version):\n    valid=[r for r in runs if r[\"data\"]==data_version and type(r[\"loss\"]) in (float,int) and r[\"loss\"]>=0]\n    return min(valid,key=lambda r:(r[\"loss\"],r[\"duration\"],r[\"id\"]))[\"id\"] if valid else None",
+        "checks": [
+          {
+            "label": {
+              "en": "Fair split",
+              "ru": "Сопоставимое разбиение"
+            },
+            "expression": "choose_run([dict(id=\"a\",data=\"v1\",loss=.4,duration=3),dict(id=\"b\",data=\"v2\",loss=.1,duration=1)],\"v1\")==\"a\""
+          },
+          {
+            "label": {
+              "en": "Tie by duration",
+              "ru": "Равенство по времени"
+            },
+            "expression": "choose_run([dict(id=\"a\",data=\"v1\",loss=.2,duration=3),dict(id=\"b\",data=\"v1\",loss=.2,duration=1)],\"v1\")==\"b\""
+          },
+          {
+            "label": {
+              "en": "No matching data",
+              "ru": "Нет нужных данных"
+            },
+            "expression": "choose_run([],\"v1\") is None"
+          },
+          {
+            "label": {
+              "en": "Invalid ignored",
+              "ru": "Ошибочный ввод"
+            },
+            "expression": "choose_run([dict(id=\"a\",data=\"v1\",loss=-1,duration=1)],\"v1\") is None"
+          }
+        ]
       }
     },
     {
@@ -221,11 +317,35 @@
         "en": "Data versioning with DVC",
         "ru": "Версионирование данных DVC"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "mlops-lifecycle-tracking"
       ],
       "blocks": [
+        {
+          "id": "mlops-lifecycle-dvc-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "Version control connects an experiment to an exact state of the data and code. Git is primarily designed for text source files and small artifacts. DVC (Data Version Control) records information about datasets and pipelines in version-controlled metadata while large files are stored separately in an authorized storage system. A content checksum, often a cryptographic hash, maps a byte sequence to a fixed-size digest. Changing the bytes changes the digest with overwhelming probability.\n\nA data version is more than a filename: record exact bytes, schema, acquisition date and transformations. A training run depends on the input dataset, processing code and configuration. If any dependency changes, prior artifacts may no longer correspond to the current input. A pipeline tool can detect changed dependency hashes and recompute relevant outputs. The hash supports integrity relative to a trusted manifest; it does not prove the source is trustworthy or that data is anonymized.",
+            "ru": "Контроль версий связывает эксперимент с точным состоянием данных и кода. Git в первую очередь предназначен для текстовых файлов программы и небольших артефактов. DVC (Data Version Control — контроль версий данных) записывает сведения о датасетах и конвейерах в метаданных, а большие файлы хранит отдельно в согласованном хранилище. Контрольная сумма, часто криптографический хеш, преобразует последовательность байтов в значение фиксированного размера. При изменении байтов хеш с подавляющей вероятностью меняется.\n\nВерсия данных — не только имя файла: зафиксируйте байты, схему, дату получения и преобразования. Обучение зависит от исходного датасета, кода обработки и конфигурации. Если зависимость меняется, старый результат может больше не соответствовать текущим данным. Инструмент конвейера обнаруживает изменённые хеши и пересчитывает соответствующие результаты. Хеш подтверждает целостность относительно доверенного манифеста, но не доказывает надёжность источника или анонимность."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-dvc-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "For a toy byte string b\"1,2\", the digest is computed from those bytes, not the filename. b\"1,2\" again has exactly the same digest, but b\"1,3\" has a different digest. If your manifest says data version A and the current bytes hash differently, block the release or explicitly create a new version and rerun evaluation. A CSV edited by a spreadsheet may differ even if values appear unchanged because encodings, line endings or formatting changed. Decide whether to track raw bytes, canonicalized data or both. In a real DVC lab, initialize a dedicated local project, record a synthetic CSV, modify a row and observe changed metadata; do not use a real production dataset.",
+            "ru": "Для учебной строки байтов b\"1,2\" хеш вычисляется от этих байтов, а не имени файла. Повтор b\"1,2\" даст тот же хеш, b\"1,3\" — другой. Если манифест указывает версию A, а текущие байты имеют другой хеш, приостановите выпуск либо явно оформите новую версию и повторите оценку. CSV, отредактированный таблицей, может измениться даже при визуально одинаковых значениях: другая кодировка, окончания строк или оформление. Решите, фиксируете ли сырые байты, данные в нормализованной форме или оба варианта. Для реальной лаборатории DVC создайте отдельный локальный учебный проект, зарегистрируйте искусственный CSV, измените строку и наблюдайте метаданные; не используйте рабочие датасеты."
+          }
+        },
         {
           "id": "mlops-lifecycle-dvc-theory",
           "type": "theory",
@@ -255,10 +375,10 @@
           "ru": "Практика: Сравните хэши версий двух строк байтов."
         },
         "description": {
-          "en": "Compare two byte-string version digests.",
-          "ru": "Сравните хэши версий двух строк байтов."
+          "en": "Compare two byte-string version digests.\n\nCalculate SHA-256 for the same and changed byte strings supplied. Compare digests and return the requested boolean variables. The comparison must be made on actual byte content.\n\nImplement same_content(a,b), compare SHA-256 digests, then calculate same and different for the given bytes.",
+          "ru": "Сравните хэши версий двух строк байтов.\n\nВычислите SHA-256 для одинаковой и изменённой строк байтов. Сравните хеши и заполните запрошенные логические переменные. Сравнение относится к содержимому байтов.\n\nРеализуйте same_content(a,b), сравните SHA-256; затем вычислите same и different для переданных байтов."
         },
-        "starter": "same=None\ndifferent=None",
+        "starter": "import hashlib\ndef same_content(a,b):\n    pass\nsame=same_content(b\"data\",b\"data\")\ndifferent=not same_content(b\"data\",b\"new\")",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -267,7 +387,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "import hashlib\nh=lambda b:hashlib.sha256(b).hexdigest()\nsame=h(b\"data\")==h(b\"data\")\ndifferent=h(b\"data\")!=h(b\"new\")",
+        "solution": "import hashlib\ndef same_content(a,b):\n    return hashlib.sha256(a).digest()==hashlib.sha256(b).digest()\nsame=same_content(b\"data\",b\"data\")\ndifferent=not same_content(b\"data\",b\"new\")",
         "checks": [
           {
             "label": {
@@ -275,6 +395,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "same and different"
+          },
+          {
+            "label": {
+              "en": "Equal bytes again",
+              "ru": "Одинаковые байты"
+            },
+            "expression": "same_content(b\"sample\",b\"sample\")"
+          },
+          {
+            "label": {
+              "en": "Different content",
+              "ru": "Изменённые байты"
+            },
+            "expression": "not same_content(b\"sample\",b\"changed\")"
+          },
+          {
+            "label": {
+              "en": "Empty bytes",
+              "ru": "Пустое содержимое"
+            },
+            "expression": "same_content(b\"\",b\"\")"
           }
         ]
       },
@@ -302,6 +443,57 @@
           "en": "Integrity and authorization differ.",
           "ru": "Целостность и авторизация различаются."
         }
+      },
+      "transfer": {
+        "id": "mlops-lifecycle-dvc-transfer",
+        "title": {
+          "en": "Compare a dataset manifest",
+          "ru": "Сравните манифест данных"
+        },
+        "description": {
+          "en": "Implement changed_files(old,new) for dictionaries filename -> bytes. Return sorted changed, added and removed names (one list). Compare SHA-256 digests for shared files. Input is small, synthetic, in memory.",
+          "ru": "Реализуйте changed_files(old,new) для словарей имя файла -> bytes. Верните отсортированный единый список изменённых, добавленных и удалённых имён. Для общих файлов сравните SHA-256. Ввод небольшой, учебный и находится в памяти."
+        },
+        "starter": "import hashlib\ndef changed_files(old,new):\n    pass",
+        "hint": {
+          "en": "Use the union of keys, checking existence before comparing digests.",
+          "ru": "Используйте объединение ключей; проверяйте наличие перед сравнением хешей."
+        },
+        "explanation": {
+          "en": "Each dependency must be present with expected digest.",
+          "ru": "Каждая зависимость должна присутствовать с ожидаемым хешем."
+        },
+        "solution": "import hashlib\ndef changed_files(old,new):\n    return sorted(k for k in old.keys()|new.keys() if k not in old or k not in new or hashlib.sha256(old[k]).digest()!=hashlib.sha256(new[k]).digest())",
+        "checks": [
+          {
+            "label": {
+              "en": "Modified and new",
+              "ru": "Изменён и добавлен"
+            },
+            "expression": "changed_files({\"a\":b\"1\"},{\"a\":b\"2\",\"b\":b\"x\"})==[\"a\",\"b\"]"
+          },
+          {
+            "label": {
+              "en": "Removed file",
+              "ru": "Удалённый файл"
+            },
+            "expression": "changed_files({\"a\":b\"x\",\"b\":b\"y\"},{\"b\":b\"y\"})==[\"a\"]"
+          },
+          {
+            "label": {
+              "en": "No change",
+              "ru": "Без изменений"
+            },
+            "expression": "changed_files({\"a\":b\"x\"},{\"a\":b\"x\"})==[]"
+          },
+          {
+            "label": {
+              "en": "Empty manifests",
+              "ru": "Пустые манифесты"
+            },
+            "expression": "changed_files({}, {})==[]"
+          }
+        ]
       }
     },
     {
@@ -314,11 +506,35 @@
         "en": "Orchestration and retries",
         "ru": "Оркестрация и повторные попытки"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "mlops-lifecycle-dvc"
       ],
       "blocks": [
+        {
+          "id": "mlops-lifecycle-orchestration-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "A data or training pipeline consists of tasks with dependencies. A dependency means a task cannot run until another task successfully finishes. Such a structure can be represented by a directed acyclic graph (DAG): nodes are tasks, arrows are prerequisite relations, and acyclic means that following arrows cannot return to the starting node. An orchestrator runs tasks in a valid order, knows their states and handles failures. Tasks with no unmet dependencies may run at the same time if resources allow.\n\nA retry is repeating a failed task according to a bounded policy. Idempotence means repeating a task produces the same intended effect rather than duplicating data or side effects. A transient storage error may deserve a retry; invalid input should be corrected, not retried indefinitely. Track task versions and completion status; never repeatedly start tasks already running. A failure must propagate to dependent tasks while unaffected tasks may finish.",
+            "ru": "Конвейер данных или обучения состоит из задач с зависимостями. Зависимость означает, что задача не может стартовать, пока другая успешно не завершилась. Удобная модель — ориентированный ациклический граф (DAG): вершины — задачи, стрелки — связи prerequisites; ацикличность значит, что по стрелкам нельзя вернуться к началу. Оркестратор выбирает допустимый порядок, отслеживает состояния и обрабатывает ошибки. Задачи без невыполненных зависимостей могут выполняться одновременно, если хватает ресурсов.\n\nПовтор (retry) — повторение неудачной задачи по ограниченной политике. Идемпотентность означает, что повтор даёт тот же запланированный эффект и не дублирует данные или побочные действия. Временная ошибка хранилища иногда допускает повтор, некорректный вход нужно исправлять, а не бесконечно повторять. Учитывайте версии и статусы задач; не запускайте заново уже выполняющуюся. Ошибка блокирует зависимые задачи, при этом независимые могут завершиться."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-orchestration-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Pipeline load -> clean -> fit; evaluate depends on fit and export depends on evaluate. First only load is ready. After load, clean is ready. When load and clean finish, fit can run. If clean fails, fit must not see partially prepared data. If a second independent task publish_documentation has no inputs, it may run while loading. A circular dependency such as A needs B and B needs A cannot be completed; identify and fix the graph rather than scheduling endlessly. In a real local exercise, run five small Python functions, save status and simulate a transient error; prove that the successful upstream steps are not duplicated.",
+            "ru": "Конвейер: load → clean → fit; evaluate зависит от fit, а export — от evaluate. Сначала готова только load. После неё готова clean. Когда обе завершились, стартует fit. Если clean завершилась ошибкой, fit не должна видеть частично подготовленные данные. Независимая publish_documentation без входов может выполняться параллельно. Цикл A зависит от B, B зависит от A завершить невозможно: исправляйте граф, не запускайте бесконечное планирование. В реальном локальном опыте запустите пять небольших функций, сохраните статусы и смоделируйте временную ошибку; покажите, что успешные предыдущие шаги не повторяются."
+          }
+        },
         {
           "id": "mlops-lifecycle-orchestration-theory",
           "type": "theory",
@@ -348,10 +564,10 @@
           "ru": "Практика: Верните задачи с завершёнными зависимостями."
         },
         "description": {
-          "en": "Return tasks whose dependencies are finished.",
-          "ru": "Верните задачи с завершёнными зависимостями."
+          "en": "Return tasks whose dependencies are finished.\n\nUse dependencies and the set of finished tasks. A ready task has no unfinished prerequisite and is not itself finished. Return the required list in deterministic order.\n\nImplement ready_after(deps,done) returning sorted ready names from a dependency dictionary and set of completed jobs. Then calculate ready for the supplied state.",
+          "ru": "Верните задачи с завершёнными зависимостями.\n\nИспользуйте зависимости и множество завершённых задач. Готова задача, у которой все предварительные шаги завершены и сама она ещё не завершена. Верните требуемый список в однозначном порядке.\n\nРеализуйте ready_after(deps,done), возвращающую отсортированные готовые задачи из словаря зависимостей и множества завершённых. Затем получите ready для заданного состояния."
         },
-        "starter": "deps={\"fit\":[\"clean\"],\"clean\":[\"load\"],\"load\":[]}\nready=[]",
+        "starter": "deps={\"fit\":[\"clean\"],\"clean\":[\"load\"],\"load\":[]}\ndone={\"load\"}\ndef ready_after(deps,done):\n    pass\nready=ready_after(deps,done)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -360,7 +576,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "deps={\"fit\":[\"clean\"],\"clean\":[\"load\"],\"load\":[]}\ndone={\"load\"}\nready=[k for k,v in deps.items() if k not in done and set(v)<=done]",
+        "solution": "deps={\"fit\":[\"clean\"],\"clean\":[\"load\"],\"load\":[]}\ndone={\"load\"}\ndef ready_after(deps,done):\n    return sorted(k for k,v in deps.items() if k not in done and set(v)<=done)\nready=ready_after(deps,done)",
         "checks": [
           {
             "label": {
@@ -368,6 +584,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "ready==[\"clean\"]"
+          },
+          {
+            "label": {
+              "en": "Start",
+              "ru": "Первый шаг"
+            },
+            "expression": "ready_after({\"load\":[],\"prep\":[\"load\"]},set())==[\"load\"]"
+          },
+          {
+            "label": {
+              "en": "All complete",
+              "ru": "Всё готово"
+            },
+            "expression": "ready_after({\"a\":[]},{\"a\"})==[]"
+          },
+          {
+            "label": {
+              "en": "Two parallel jobs",
+              "ru": "Параллельные задачи"
+            },
+            "expression": "ready_after({\"b\":[],\"a\":[]},set())==[\"a\",\"b\"]"
           }
         ]
       },
@@ -395,6 +632,57 @@
           "en": "Retries should not duplicate side effects.",
           "ru": "Повторы не должны дублировать эффекты."
         }
+      },
+      "transfer": {
+        "id": "mlops-lifecycle-orchestration-transfer",
+        "title": {
+          "en": "Find runnable tasks by status",
+          "ru": "Найдите задачи, которые можно запускать"
+        },
+        "description": {
+          "en": "Implement ready_tasks(deps,status). Only tasks with status \"pending\" are candidates. Every dependency must have status \"done\". Missing dependency status is not done. Return sorted names. A running or failed task must not be scheduled automatically.",
+          "ru": "Реализуйте ready_tasks(deps,status). Кандидаты имеют статус \"pending\". Все зависимости должны иметь статус \"done\". Отсутствующий статус не считается завершённым. Верните отсортированные имена. Running и failed нельзя автоматически запускать повторно."
+        },
+        "starter": "def ready_tasks(deps,status):\n    pass",
+        "hint": {
+          "en": "Check own state and all prerequisites.",
+          "ru": "Проверьте свой статус и все зависимости."
+        },
+        "explanation": {
+          "en": "This separates failed/running from pending and makes dependency checks explicit.",
+          "ru": "Отделяются неудачные/выполняющиеся задачи от ожидающих, зависимости проверяются явно."
+        },
+        "solution": "def ready_tasks(deps,status):\n    return sorted(k for k,v in deps.items() if status.get(k)==\"pending\" and all(status.get(d)==\"done\" for d in v))",
+        "checks": [
+          {
+            "label": {
+              "en": "Initial tasks",
+              "ru": "Начальные задачи"
+            },
+            "expression": "ready_tasks({\"load\":[],\"clean\":[\"load\"]},{\"load\":\"pending\",\"clean\":\"pending\"})==[\"load\"]"
+          },
+          {
+            "label": {
+              "en": "Next step",
+              "ru": "Следующий шаг"
+            },
+            "expression": "ready_tasks({\"load\":[],\"clean\":[\"load\"]},{\"load\":\"done\",\"clean\":\"pending\"})==[\"clean\"]"
+          },
+          {
+            "label": {
+              "en": "Failed dependency",
+              "ru": "Неудачная зависимость"
+            },
+            "expression": "ready_tasks({\"load\":[],\"clean\":[\"load\"]},{\"load\":\"failed\",\"clean\":\"pending\"})==[]"
+          },
+          {
+            "label": {
+              "en": "Parallel tasks",
+              "ru": "Параллельные задачи"
+            },
+            "expression": "ready_tasks({\"b\":[],\"a\":[]},{\"a\":\"pending\",\"b\":\"pending\"})==[\"a\",\"b\"]"
+          }
+        ]
       }
     },
     {
@@ -407,11 +695,35 @@
         "en": "Data and concept drift",
         "ru": "Data drift и concept drift"
       },
-      "minutes": 33,
+      "minutes": 75,
       "prerequisites": [
         "mlops-lifecycle-orchestration"
       ],
       "blocks": [
+        {
+          "id": "mlops-lifecycle-drift-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "Data drift means that the distribution of observed input features changes between reference and current data. For example, temperature in a seasonal delivery dataset may increase. Concept drift means the relationship between features and the target changes; the same feature values may now imply a different result. Input distributions can be monitored before true labels arrive. Detecting a change does not automatically prove that predictive performance declined; you need evaluation against appropriate ground truth.\n\nChoose an interpretable signal, a reference window, a minimum sample count and a threshold. A mean shift can illustrate the idea, but two distributions may have the same mean and different shapes; consider other statistics and graphs. Compare like-for-like windows (time of day, region or data source) and document the false positive tradeoff. When an alert triggers, investigate why data changed and whether the model contract is still appropriate. Retraining is a decision after validation, not an automatic reaction to any change.",
+            "ru": "Data drift (дрейф данных) означает изменение распределения входных признаков между базовым периодом и текущими данными. Например, температура в сезонном датасете доставки растёт. Concept drift (дрейф закономерности) — изменение связи признаков с целевой переменной: одинаковые признаки теперь соответствуют другому результату. Распределения входных данных можно отслеживать до появления истинных меток. Обнаруженное изменение не доказывает, что качество предсказаний ухудшилось; нужна оценка по подходящей истинной разметке.\n\nВыберите понятный сигнал, базовый период, минимальное число наблюдений и порог. Сдвиг среднего иллюстрирует идею, но два распределения с одинаковым средним могут иметь разную форму; учитывайте другие статистики и графики. Сравнивайте сопоставимые окна (время суток, регион или источник). Порог влияет на частоту ложных тревог. При тревоге выясните причину перемен и подходит ли контракт модели. Переобучение — решение после проверки, а не автоматическая реакция на любой сдвиг."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-drift-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Reference distances [2,4,6] have mean 4. Current distances [5,7,9] have mean 7, shift |7-4|=3. With threshold 2 the rule alerts. Current [4,5,6] has mean 5, shift 1 -> no alert. The threshold is strict >2 here, so equality 2 is no alert. For a tiny or empty window, return an insufficient-data status. A common mistake is to treat alerts as verified accuracy loss. Another is fitting preprocessing separately to the live window: changing preprocessing can hide actual drift. Draw the two distributions before changing your policy.",
+            "ru": "Базовые расстояния [2,4,6] имеют среднее 4. Текущие [5,7,9] — среднее 7, сдвиг |7-4|=3. При пороге 2 появляется тревога. Для [4,5,6] среднее 5, сдвиг 1 — тревоги нет. Здесь правило строго >2, поэтому равенство 2 не вызывает тревогу. Для маленького или пустого окна верните статус недостаточных данных. Частая ошибка — принять тревогу за доказанное падение точности. Другая ошибка — обучать предобработку отдельно на свежем окне: изменение предобработки может скрыть дрейф. Постройте графики распределений, прежде чем менять политику."
+          }
+        },
         {
           "id": "mlops-lifecycle-drift-theory",
           "type": "theory",
@@ -461,10 +773,10 @@
           "ru": "Практика: Обнаружьте сдвиг среднего больше 2."
         },
         "description": {
-          "en": "Detect a mean shift above 2.",
-          "ru": "Обнаружьте сдвиг среднего больше 2."
+          "en": "Detect a mean shift above 2.\n\nCompute the difference between the reference and current means using the specified rule. Determine alert from the threshold and inspect both values; do not imply that labels or accuracy were measured.\n\nImplement mean_shift(a,b) returning (absolute mean difference, alert if >2); return None if either list is empty. Evaluate the given windows into shift and alert.",
+          "ru": "Обнаружьте сдвиг среднего больше 2.\n\nВычислите разность базового и текущего средних согласно формулировке, определите сигнал по порогу и проверьте оба значения. Не утверждайте, что измерили истинные метки или качество.\n\nРеализуйте mean_shift(a,b), возвращающую (абсолютную разницу средних, тревогу при >2); пустое окно → None. Вычислите shift и alert для заданных окон."
         },
-        "starter": "shift=None\nalert=None",
+        "starter": "a,b=[1,2,3],[4,5,6]\ndef mean_shift(a,b):\n    pass\nshift,alert=mean_shift(a,b)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -473,7 +785,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "a,b=[1,2,3],[4,5,6]\nshift=abs(sum(a)/len(a)-sum(b)/len(b))\nalert=shift>2",
+        "solution": "a,b=[1,2,3],[4,5,6]\ndef mean_shift(a,b):\n    if not a or not b:return None\n    d=abs(sum(a)/len(a)-sum(b)/len(b))\n    return d,d>2\nshift,alert=mean_shift(a,b)",
         "checks": [
           {
             "label": {
@@ -481,6 +793,34 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "shift==3 and alert"
+          },
+          {
+            "label": {
+              "en": "No drift",
+              "ru": "Нет дрейфа"
+            },
+            "expression": "mean_shift([1,2,3],[1,2,3])==(0,False)"
+          },
+          {
+            "label": {
+              "en": "Equal threshold",
+              "ru": "Ровно порог"
+            },
+            "expression": "mean_shift([1,2,3],[3,4,5])==(2,False)"
+          },
+          {
+            "label": {
+              "en": "Smaller mean",
+              "ru": "Падение среднего"
+            },
+            "expression": "mean_shift([5,6,7],[1,2,3])==(4,True)"
+          },
+          {
+            "label": {
+              "en": "Empty input",
+              "ru": "Пустой ввод"
+            },
+            "expression": "mean_shift([], [1]) is None"
           }
         ]
       },
@@ -508,6 +848,57 @@
           "en": "Absolute difference equals 2, not greater.",
           "ru": "Абсолютная разность равна 2, а не больше."
         }
+      },
+      "transfer": {
+        "id": "mlops-lifecycle-drift-transfer",
+        "title": {
+          "en": "Monitor batches with a minimum sample size",
+          "ru": "Отслеживайте окна с минимальным размером"
+        },
+        "description": {
+          "en": "Implement drift_status(reference,current,threshold). If either window has fewer than 3 values, return None. Otherwise return \"alert\" if absolute difference of means is above threshold, else \"ok\". Equality is \"ok\".",
+          "ru": "Реализуйте drift_status(reference,current,threshold). Если одно из окон содержит меньше 3 значений — None. Иначе верните \"alert\", если абсолютная разница средних превышает порог, либо \"ok\". Равенство считается \"ok\"."
+        },
+        "starter": "def drift_status(reference,current,threshold):\n    pass",
+        "hint": {
+          "en": "Check window lengths before dividing by the count.",
+          "ru": "Проверьте длины до деления на число элементов."
+        },
+        "explanation": {
+          "en": "An insufficient window is different from a no-alert window.",
+          "ru": "Недостаточное окно отличается от отсутствия тревоги."
+        },
+        "solution": "def drift_status(reference,current,threshold):\n    if min(len(reference),len(current))<3: return None\n    return \"alert\" if abs(sum(reference)/len(reference)-sum(current)/len(current))>threshold else \"ok\"",
+        "checks": [
+          {
+            "label": {
+              "en": "Shift alert",
+              "ru": "Тревога"
+            },
+            "expression": "drift_status([2,4,6],[5,7,9],2)==\"alert\""
+          },
+          {
+            "label": {
+              "en": "Equal threshold",
+              "ru": "Ровно порог"
+            },
+            "expression": "drift_status([1,2,3],[3,4,5],2)==\"ok\""
+          },
+          {
+            "label": {
+              "en": "Insufficient sample",
+              "ru": "Недостаточно данных"
+            },
+            "expression": "drift_status([1,2],[3,4,5],2) is None"
+          },
+          {
+            "label": {
+              "en": "Shift down",
+              "ru": "Сдвиг вниз"
+            },
+            "expression": "drift_status([4,5,6],[0,1,2],2)==\"alert\""
+          }
+        ]
       }
     },
     {
@@ -520,11 +911,35 @@
         "en": "Registry, approval and rollback",
         "ru": "Реестр, согласование и откат"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "mlops-lifecycle-drift"
       ],
       "blocks": [
+        {
+          "id": "mlops-lifecycle-release-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "A model registry is a catalogue of reviewed model artifacts and associated metadata: version, training-data version, metrics, owner and approval status. Registering a candidate does not mean it is approved for production. A release is the action of selecting an approved candidate and deploying the matching artifact configuration to an environment. Between registration and production there should be explicit quality and integrity checks, access control, and a way to return to a previously reviewed release.\n\nRollback means restoring the earlier known-good model and its compatible preprocessing configuration. It differs from training another model, and it cannot solve every issue: data distributions may have shifted and an earlier model may now be unsuitable. Keep dependencies and the artifact identity bundled. Track promotion and rollback decisions with time and responsible person, never relying on a mutable \"latest\" alias without the underlying version.",
+            "ru": "Реестр моделей — каталог проверенных артефактов и метаданных: версия, версия обучающих данных, метрики, ответственный и статус согласования. Запись кандидата в реестр не означает разрешения использовать его в рабочей среде. Релиз — выбор согласованного кандидата и установка соответствующей конфигурации в среду. Между регистрацией и эксплуатацией нужны явные проверки качества и целостности, контроль доступа и возможность вернуться к ранее проверенному релизу.\n\nОткат означает восстановление предыдущей известной здоровой модели вместе с совместимой предобработкой. Это не обучение новой модели и не универсальное исправление: распределение данных могло измениться, старая модель может не подходить. Храните зависимости и идентификатор артефакта вместе. Фиксируйте решение о продвижении и откате, время и ответственного; не полагайтесь лишь на изменяемое имя latest без фактической версии."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-release-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Versions are 1 approved and healthy, 2 approved but unhealthy, 3 healthy but not approved. Version 1 is the only eligible restoration target: both approval and health are needed. If v1 is unavailable, do not automatically trust another version; escalate for a reviewed decision. In release tests, simulate an unapproved model with excellent metrics and ensure it cannot be promoted. For a local exercise, maintain a JSON run registry and demonstrate both successful selection and no eligible candidate.",
+            "ru": "Версия 1 согласована и здорова, версия 2 согласована, но нарушает метрики, версия 3 здорова, но не согласована. Только версия 1 допустима для восстановления: нужны одновременно согласование и здоровье. Если v1 недоступна, не доверяйте автоматически другой версии, передайте решение на проверку. В тестах имитируйте несогласованную модель с отличными метриками и убедитесь, что продвинуть её нельзя. В локальной работе создайте JSON-реестр запусков и продемонстрируйте и успешный выбор, и отсутствие подходящего кандидата."
+          }
+        },
         {
           "id": "mlops-lifecycle-release-theory",
           "type": "theory",
@@ -554,10 +969,10 @@
           "ru": "Практика: Выберите последнюю согласованную исправную версию."
         },
         "description": {
-          "en": "Select latest approved healthy version.",
-          "ru": "Выберите последнюю согласованную исправную версию."
+          "en": "Select latest approved healthy version.\n\nFilter the supplied runs by approval and health; choose the most recent version only among eligible runs. Inspect what happens when none qualifies.\n\nImplement latest_healthy(runs), choosing greatest version with approved and healthy literally True, or None. Fill version for current records.",
+          "ru": "Выберите последнюю согласованную исправную версию.\n\nОтфильтруйте запуски по согласованию и здоровью; выберите наиболее новую версию только среди допустимых. Продумайте, что произойдёт при отсутствии кандидатов.\n\nРеализуйте latest_healthy(runs): наибольшая версия с approved и healthy строго True, иначе None. Посчитайте version для заданных записей."
         },
-        "starter": "runs=[(1,True,True),(2,True,False),(3,False,True)]\nversion=None",
+        "starter": "runs=[(1,True,True),(2,True,False),(3,False,True)]\ndef latest_healthy(runs):\n    pass\nversion=latest_healthy(runs)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -566,7 +981,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "runs=[(1,True,True),(2,True,False),(3,False,True)]\nversion=max(v for v,approved,healthy in runs if approved and healthy)",
+        "solution": "runs=[(1,True,True),(2,True,False),(3,False,True)]\ndef latest_healthy(runs):\n    return max((v for v,approved,healthy in runs if approved is True and healthy is True),default=None)\nversion=latest_healthy(runs)",
         "checks": [
           {
             "label": {
@@ -574,6 +989,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "version==1"
+          },
+          {
+            "label": {
+              "en": "Latest valid",
+              "ru": "Новейшая подходящая"
+            },
+            "expression": "latest_healthy([(1,True,True),(2,True,True)])==2"
+          },
+          {
+            "label": {
+              "en": "No eligible",
+              "ru": "Нет подходящих"
+            },
+            "expression": "latest_healthy([(2,False,True)]) is None"
+          },
+          {
+            "label": {
+              "en": "Empty registry",
+              "ru": "Пустой реестр"
+            },
+            "expression": "latest_healthy([]) is None"
           }
         ]
       },
@@ -601,6 +1037,57 @@
           "en": "A known version is testable.",
           "ru": "Известную версию можно проверить."
         }
+      },
+      "transfer": {
+        "id": "mlops-lifecycle-release-transfer",
+        "title": {
+          "en": "Select a compatible approved model",
+          "ru": "Выберите совместимую согласованную модель"
+        },
+        "description": {
+          "en": "Implement select_version(items,schema). Each item has version number, approved, healthy, available and schema. Require all three booleans literally True and matching schema. Return greatest version or None.",
+          "ru": "Реализуйте select_version(items,schema). У записи есть номер version, approved, healthy, available и schema. Все три логических поля строго True, схема совпадает. Верните наибольшую версию или None."
+        },
+        "starter": "def select_version(items,schema):\n    pass",
+        "hint": {
+          "en": "Filter records then use max with a safe default.",
+          "ru": "Отфильтруйте записи, затем max с безопасным значением по умолчанию."
+        },
+        "explanation": {
+          "en": "A compatible schema and approval are mandatory for recovery.",
+          "ru": "Совместимая схема и согласование обязательны для восстановления."
+        },
+        "solution": "def select_version(items,schema):\n    return max((r[\"version\"] for r in items if r.get(\"schema\")==schema and all(r.get(k) is True for k in (\"approved\",\"healthy\",\"available\"))),default=None)",
+        "checks": [
+          {
+            "label": {
+              "en": "Healthy version",
+              "ru": "Здоровая версия"
+            },
+            "expression": "select_version([dict(version=1,schema=\"a\",approved=True,healthy=True,available=True),dict(version=2,schema=\"a\",approved=True,healthy=False,available=True)],\"a\")==1"
+          },
+          {
+            "label": {
+              "en": "Schema mismatch",
+              "ru": "Несовместимая схема"
+            },
+            "expression": "select_version([dict(version=2,schema=\"b\",approved=True,healthy=True,available=True)],\"a\") is None"
+          },
+          {
+            "label": {
+              "en": "Missing approval",
+              "ru": "Нет согласования"
+            },
+            "expression": "select_version([dict(version=1,schema=\"a\",healthy=True,available=True)],\"a\") is None"
+          },
+          {
+            "label": {
+              "en": "Empty registry",
+              "ru": "Пустой реестр"
+            },
+            "expression": "select_version([],\"a\") is None"
+          }
+        ]
       }
     }
   ],

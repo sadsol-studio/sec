@@ -38,7 +38,7 @@ test("all career choices provide valid prerequisite-ordered programs and bounded
     for(const course of courses){expect(course.requires.every(dep=>seen.has(dep))).toBe(true);seen.add(course.id);}
     const candidates=assessmentCandidates(goal);
     expect(candidates.length).toBeGreaterThan(0);
-    expect(candidates.length).toBeLessThanOrEqual(20);
+    expect(candidates.length).toBeLessThanOrEqual(36);
     expect(readinessSchema.safeParse(assessmentFor(goal,{})).success).toBe(true);
   }
   expect(routeCourses({id:"nlp-engineer"}).some(course=>course.id.startsWith("llm-"))).toBe(false);
@@ -69,7 +69,7 @@ test("honest assessment supports English, reduced motion and a different startin
     await page.getByRole("button",{name:i===questions.length-1?"Get my program":"Next",exact:true}).click();
   }
   await expect(page.getByRole("heading",{name:"Your personalized route"})).toBeVisible();
-  await expect(page.getByText("0/2",{exact:true})).toBeVisible();
+  await expect(page.getByText(`0/${questions.length}`,{exact:true})).toBeVisible();
   expect(await page.locator(".onboarding-screen").evaluate(el=>parseFloat(getComputedStyle(el).animationDuration))).toBeLessThan(0.001);
 });
 
@@ -124,4 +124,14 @@ test("merging account and guest goals never attaches another career’s diagnost
   const merged=reconcileProgress(base,local,remote);
   expect(merged.careerGoal?.id).toBe(llm.id);
   expect(merged.readiness?.goal).toBe(llm.id);
+});
+
+test("a fully prepared learner starts advanced work without receiving unearned mastery",()=>{
+ const goal={id:"cv-engineer"} as const;
+ const answers=Object.fromEntries(assessmentCandidates(goal).map(q=>[q.lesson.id,q.lesson.quiz.answer]));
+ const assessed=learningRoute(goal,assessmentFor(goal,answers),emptyProgress);
+ expect(assessed.groups.every(g=>g.quick)).toBe(true);
+ expect(assessed.next?.course.id).toBe(assessmentCandidates(goal).filter(q=>q.direction==="computer-vision").at(-1)?.course.id);
+ expect(assessed.next?.course.id).not.toBe("python-foundations");
+ expect(emptyProgress.completed).toHaveLength(0);
 });

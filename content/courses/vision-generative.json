@@ -70,7 +70,7 @@
   "lessons": [
     {
       "id": "vision-generative-autoencoders",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Autoencoders and reconstruction",
         "ru": "Автоэнкодеры и реконструкция"
@@ -91,6 +91,18 @@
           "text": {
             "en": "An autoencoder maps data to a compressed representation then reconstructs it. A bottleneck or regularization prevents a trivial copy; reconstruction loss measures information retained but can favor smoothed outputs. Reconstruction models do not automatically define a good prior for unconditional generation. Fit on training data and report errors for held-out samples.",
             "ru": "Автоэнкодер преобразует данные в сжатое представление и восстанавливает их. Bottleneck или регуляризация препятствует тривиальному копированию; reconstruction loss измеряет сохранённую информацию, но может поощрять сглаживание. Модель реконструкции не задаёт автоматически хороший prior для генерации. Обучайте на train, оценивайте на test."
+          }
+        },
+        {
+          "id": "vision-generative-autoencoders-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A reconstruction model is trained to reproduce its input, not predict external class labels. Encoder f maps x into latent z, decoder g maps z back to reconstructed x̂. Latent dimensionality or regularization forces compression; otherwise identity copying has trivial zero reconstruction error. MSE sums squared element errors and averages over n elements; compare aligned values. For a noisy input denoising autoencoder targets clean x instead of noisy copy. Compression, denoising, and unconditional sampling are distinct tasks. Assess reconstruction on held-out shapes and visualize residuals, because small mean error can hide local failures.",
+            "ru": "Реконструкция учится восстановлению входа, не внешних классов. Encoder f отображает x в latent z, decoder g — в x̂. Размер latent или regularization создают сжатие; иначе identity даст нулевую ошибку тривиально. MSE усредняет квадраты ошибок элементов; сравнивайте выровненные. Denoising autoencoder на шумном входе целится в чистый x вместо шумовой копии. Сжатие, denoising и unconditional sampling — разные задачи. Оцените held-out фигуры и residual map, малое среднее скрывает локальные ошибки."
           }
         },
         {
@@ -119,6 +131,29 @@
             "en": "Train a small torch autoencoder on synthetic shape images and visualize reconstruction error at different bottleneck sizes.",
             "ru": "Обучите малый torch-автоэнкодер на синтетических фигурах, визуализируйте ошибку при разных bottleneck."
           }
+        },
+        {
+          "id": "vision-generative-autoencoders-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compare x=[0,2,4], xhat=[1,2,3]; errors −1,0,+1, MSE=2/3. 2. Implement mse. 3. Transfer: scaling both vectors by 2 makes MSE four times larger. 4. Locally train an autoencoder on synthetic shapes with bottleneck 2 vs 8; save reconstructions/residual plots and compare held-out MSE, describe what details were lost.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. x=[0,2,4], xhat=[1,2,3], ошибки −1,0,+1, MSE=2/3. 2. Реализуйте mse. 3. Перенос: масштаб обоих вдвое даёт MSE ×4. 4. Локально автоэнкодер на синтетике с bottleneck 2/8; сохраните реконструкции/residual и held-out MSE, опишите потери деталей."
+          }
+        },
+        {
+          "id": "vision-generative-autoencoders-full-local-guide",
+          "type": "markdown",
+          "text": {
+            "en": "**Full local autoencoder experiment (PyTorch):** generated square patterns with controlled position and size. Entire held-out patterns are excluded from train by exact ID. Train two small bottleneck models with the same epochs/seed and report reconstruction MSE plus visual residuals. Shapes are synthetic, no downloaded data or pretrained weights. The goal is to measure distortion from compression; no guarantee the wider latent always wins for a short run.",
+            "ru": "**Полный локальный автоэнкодер (PyTorch):** синтетические квадраты известных координат и размера. Полные test паттерны исключены из train по точному ID. Учим две bottleneck-модели с одинаковыми эпохами/seed, сообщаем reconstruction MSE и остатки. Данные синтетические, без скачивания и весов. Измеряем искажение сжатия, широкий latent не гарантированно лучше при коротком прогоне."
+          }
+        },
+        {
+          "id": "vision-generative-autoencoders-full-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\nimport matplotlib.pyplot as plt\n# every unique pattern is known by (side,row,column)\npatterns=[(s,i,j) for s in [2,3] for i in range(8-s+1) for j in range(8-s+1)]\ndef images(patterns):\n    x=torch.zeros(len(patterns),64)\n    for k,(s,i,j) in enumerate(patterns):\n        x[k].reshape(8,8)[i:i+s,j:j+s]=1.\n    return x\ntrain=images([p for k,p in enumerate(patterns) if k%5])\ntest=images([p for k,p in enumerate(patterns) if k%5==0])\nfig,axs=plt.subplots(3,3)\nfor i in range(3): axs[0,i].imshow(test[i].reshape(8,8),vmin=0,vmax=1,cmap='gray')\nfor row,width in enumerate([2,8],1):\n    torch.manual_seed(2)\n    net=nn.Sequential(nn.Linear(64,32),nn.ReLU(),nn.Linear(32,width),\n                      nn.Linear(width,32),nn.ReLU(),nn.Linear(32,64),nn.Sigmoid())\n    opt=torch.optim.Adam(net.parameters(),lr=.01)\n    for step in range(150):\n        pred=net(train);loss=nn.functional.mse_loss(pred,train)\n        opt.zero_grad();loss.backward();opt.step()\n    with torch.no_grad():\n        pred=net(test)\n        print('latent width',width,'holdout MSE',float((pred-test).square().mean()))\n        for i in range(3):axs[row,i].imshow(pred[i].reshape(8,8),vmin=0,vmax=1,cmap='gray')\nfor ax in axs.flat:ax.axis('off')\nplt.show()"
         }
       ],
       "exercise": {
@@ -128,8 +163,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Calculate mean squared reconstruction error of aligned nonempty vectors.",
-          "ru": "Вычислите среднеквадратичную ошибку реконструкции выровненных непустых векторов."
+          "en": "Calculate mean squared reconstruction error of aligned nonempty vectors.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите среднеквадратичную ошибку реконструкции выровненных непустых векторов.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def mse(x,reconstruction):\n    raise NotImplementedError",
         "hint": {
@@ -155,6 +190,13 @@
               "ru": "Проверка 2"
             },
             "expression": "mse([0,0],[1,3])==5"
+          },
+          {
+            "label": {
+              "en": "Squared-error scaling",
+              "ru": "Масштаб квадратичной ошибки"
+            },
+            "expression": "abs(mse([0,4,8],[2,4,6])-4*mse([0,2,4],[1,2,3]))<1e-8"
           }
         ]
       },
@@ -182,11 +224,55 @@
           "en": "Reconstruction training alone does not enforce a sampleable latent prior.",
           "ru": "Одна реконструкция не навязывает удобный prior."
         }
+      },
+      "transfer": {
+        "id": "vision-generative-autoencoders-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "A crude compression baseline stores one mean per consecutive k elements, then repeats the mean to original chunk length. Handle a shorter final chunk.",
+          "ru": "Грубый baseline сжимает в среднее каждые k элементов, повторяет среднее до исходной длины блока; учтите короткий последний."
+        },
+        "starter": "def chunk_reconstruct(x,k):\n    pass",
+        "solution": "def chunk_reconstruct(x,k):\n    out=[]\n    for i in range(0,len(x),k):\n        chunk=x[i:i+k];out.extend([sum(chunk)/len(chunk)]*len(chunk))\n    return out",
+        "hint": {
+          "en": "Respect original chunk length, especially at tail.",
+          "ru": "Повторяйте длину блока, особенно хвоста."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "chunk_reconstruct([1,3,4,8],2)==[2,2,6,6]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "chunk_reconstruct([2,4,9],2)==[3,3,9]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "chunk_reconstruct([7,8],1)==[7,8]"
+          }
+        ]
       }
     },
     {
       "id": "vision-generative-vae",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Variational autoencoders",
         "ru": "Вариационные автоэнкодеры"
@@ -209,6 +295,18 @@
           "text": {
             "en": "VAE learns a distribution over latent variables, commonly diagonal Gaussian. Reparameterization expresses a differentiable sample as mean plus standard deviation multiplied by noise. The objective balances reconstruction against a KL divergence from a prior; excessive regularization can wash out details. KL is zero when the approximate posterior equals the prior.",
             "ru": "VAE обучает распределение латентных переменных, часто диагональное гауссово. Репараметризация задаёт дифференцируемую выборку как среднее плюс СКО на шум. Цель балансирует реконструкцию и KL от prior; избыточная регуляризация стирает детали. KL равен нулю, когда approximate posterior совпадает с prior."
+          }
+        },
+        {
+          "id": "vision-generative-vae-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A variational autoencoder represents a distribution q(z|x), commonly independent Gaussian latent coordinates with means μ and log variances ℓ=log σ². Reparameterization samples z=μ+exp(ℓ/2)ε, ε standard normal, allowing a gradient path through μ and ℓ. Reconstruction term encourages information about x; KL term measures divergence of q from a chosen standard-normal prior p(z), penalizing mismatch. The sum over coordinates is 1/2(μ²+exp ℓ−1−ℓ). Larger KL weight is not always better: it may suppress latent information. Assess reconstruction and samples from prior separately; averaging pixel error does not measure diversity.",
+            "ru": "VAE задаёт распределение q(z|x), часто независимые Gaussian координаты с μ и log variance ℓ=log σ². Reparameterization: z=μ+exp(ℓ/2)ε, стандартный normal ε, путь градиента к μ,ℓ. Reconstruction сохраняет x; KL измеряет отличие q от prior стандартной нормали p(z). Сумма по координатам 1/2(μ²+exp ℓ−1−ℓ). Больший вес KL не всегда лучше, подавляет latent информацию. Оценивайте восстановление и выборки prior отдельно; пиксельная ошибка не измеряет разнообразие."
           }
         },
         {
@@ -237,6 +335,14 @@
             "en": "Extend your shape autoencoder with mean and log-variance heads; sample with randn_like and compare reconstructions under two KL weights.",
             "ru": "Расширьте автоэнкодер головами mean/logvar; выбирайте randn_like и сравните реконструкции при двух KL-весах."
           }
+        },
+        {
+          "id": "vision-generative-vae-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. μ=[2,0], logvar=[0,0]: KL=2. 2. Implement gaussian_kl, check unit prior. 3. Transfer: μ=[0], logvar=log(4) gives .5(4−1−log4)≈.807. 4. Local autoencoder→VAE with separate heads, fixed seed; compare reconstruction and sample grid at two KL weights, record both losses without asserting photo-realistic generation.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. μ=[2,0],logvar=[0,0]→KL=2. 2. Реализуйте gaussian_kl, единичный prior. 3. Перенос: μ=[0],logvar=log4 даёт .5(4−1−log4)≈.807. 4. Локально автоэнкодер→VAE с двумя heads/seed; два KL-веса, реконструкции и сетка выборок, оба loss без обещания фотореализма."
+          }
         }
       ],
       "exercise": {
@@ -246,8 +352,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Calculate KL of diagonal Gaussian to unit normal using log variances.",
-          "ru": "Вычислите KL диагональной Gaussian к стандартной нормали, используя лог-дисперсии."
+          "en": "Calculate KL of diagonal Gaussian to unit normal using log variances.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите KL диагональной Gaussian к стандартной нормали, используя лог-дисперсии.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def gaussian_kl(mu,logvar):\n    raise NotImplementedError",
         "hint": {
@@ -273,6 +379,13 @@
               "ru": "Проверка 2"
             },
             "expression": "abs(gaussian_kl([1],[0])-.5)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Nonunit Gaussian variance",
+              "ru": "Неединичная Gaussian variance"
+            },
+            "expression": "abs(gaussian_kl([0],[1.3862943611198906])-.8068528194400547)<1e-8"
           }
         ]
       },
@@ -300,11 +413,55 @@
           "en": "The Gaussian formula compares against mean zero and variance one.",
           "ru": "Формула сравнивает с нулевым средним и единичной дисперсией."
         }
+      },
+      "transfer": {
+        "id": "vision-generative-vae-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given mean, log variance and fixed epsilon vectors, return reparameterized z=mu+exp(.5*logvar)*epsilon. Deterministic fixed data.",
+          "ru": "По mu,logvar и фиксированному epsilon верните z=mu+exp(.5*logvar)*epsilon. Детерминированные значения."
+        },
+        "starter": "def sample_latent(mu,logvar,epsilon):\n    pass",
+        "solution": "def sample_latent(mu,logvar,epsilon):\n    import math\n    return [m+math.exp(.5*l)*e for m,l,e in zip(mu,logvar,epsilon)]",
+        "hint": {
+          "en": "Use standard deviation exp(logvar/2), not variance.",
+          "ru": "Используйте exp(logvar/2), не variance."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "sample_latent([2,3],[0,0],[-1,1])==[1,4]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "sample_latent([0],[1.3862943611198906],[2])==[4]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "sample_latent([9],[2],[0])==[9]"
+          }
+        ]
       }
     },
     {
       "id": "vision-generative-gan",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Adversarial training",
         "ru": "Состязательное обучение"
@@ -327,6 +484,18 @@
           "text": {
             "en": "A GAN generator synthesizes data and a discriminator predicts real versus generated samples. The non-saturating generator objective encourages the discriminator to rate generated samples as real. Training is a two-model dynamic process: improving one network does not guarantee overall distribution quality. Mode collapse generates too little variety; evaluate coverage separately from quality.",
             "ru": "Генератор GAN синтезирует данные, дискриминатор отличает реальные от сгенерированных. Несатурирующая цель генератора повышает вероятность принятия генерации за реальное. Это динамика двух сетей: улучшение одной не гарантирует качество распределения. Mode collapse уменьшает разнообразие; оценивайте покрытие отдельно от качества."
+          }
+        },
+        {
+          "id": "vision-generative-gan-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A GAN trains generator G(z) from noise z and discriminator D(x), which estimates whether an example resembles training data. In alternating optimization, discriminator learns using real and generated samples; generator receives gradients through discriminator to make fake samples more plausible. Non-saturating loss −mean log D(G(z)) encourages higher realness scores for generated samples. Discriminator scores are not independent quality measures; a weak discriminator can be fooled by unrealistic data. Mode collapse means the generator produces only some modes of target distribution. Compare coverage and held-out sample diagnostics; do not train on unauthorized photos.",
+            "ru": "GAN учит generator G(z) из шума z и discriminator D(x), оценивающий похожесть на train. При чередовании D учится на реальных/генерируемых, G получает градиент через D для большей правдоподобности. Несатурирующий loss −mean log D(G(z)) повышает realness fake. Score D не независимая метрика, слабый D обманывается нереалистичным. Mode collapse — лишь часть мод целевого распределения. Сравнивайте coverage и held-out диагностику; не учите на неразрешённых фото."
           }
         },
         {
@@ -355,6 +524,14 @@
             "en": "Train tiny generator/discriminator MLPs on coordinates sampled from two synthetic clusters. Plot samples across checkpoints to diagnose coverage.",
             "ru": "Обучите малые MLP генератора/дискриминатора на координатах двух синтетических кластеров. Постройте выборки по чекпоинтам."
           }
+        },
+        {
+          "id": "vision-generative-gan-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Scores [.5,.25] give mean loss (−ln.5−ln.25)/2≈1.0397. 2. Implement gen_loss clipping near zero. 3. Transfer: adding high-score examples lowers average but cannot tell cluster coverage. 4. Locally fit toy two-cluster coordinate GAN; plot checkpoints and compare fraction of each cluster plus diversity, not only loss.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [.5,.25] дают mean loss (−ln.5−ln.25)/2≈1.0397. 2. Реализуйте gen_loss с ограничением нуля. 3. Перенос: high-score пример уменьшает среднее, но не видит coverage. 4. Локально игрушечный GAN координат двух кластеров; графики checkpoints, доли кластеров и разнообразие, не только loss."
+          }
         }
       ],
       "exercise": {
@@ -364,8 +541,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Calculate non-saturating generator loss for nonempty realness probabilities, clipping near zero.",
-          "ru": "Вычислите несатурирующий loss генератора для непустого списка вероятностей, ограничивая около нуля."
+          "en": "Calculate non-saturating generator loss for nonempty realness probabilities, clipping near zero.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите несатурирующий loss генератора для непустого списка вероятностей, ограничивая около нуля.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def gen_loss(probs):\n    raise NotImplementedError",
         "hint": {
@@ -391,6 +568,13 @@
               "ru": "Проверка 2"
             },
             "expression": "gen_loss([.9])<gen_loss([.1])"
+          },
+          {
+            "label": {
+              "en": "Non-saturating loss over multiple samples",
+              "ru": "Несатурирующий loss нескольких примеров"
+            },
+            "expression": "abs(gen_loss([.5,.25])-1.0397207708399179)<1e-8"
           }
         ]
       },
@@ -418,11 +602,55 @@
           "en": "The generator can repeatedly produce a narrow subset of the desired distribution.",
           "ru": "Генератор может выдавать узкую часть желаемого распределения."
         }
+      },
+      "transfer": {
+        "id": "vision-generative-gan-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute fraction of synthetic 2D generated points in nonoverlapping categories left (x<0) and right (x>=0); nonempty points. Diagnose one-mode output.",
+          "ru": "Вычислите доли синтетических точек в left x<0 и right x>=0, список непустой. Диагностика collapse одной моды."
+        },
+        "starter": "def cluster_fractions(points):\n    pass",
+        "solution": "def cluster_fractions(points):\n    left=sum(x<0 for x,y in points)\n    return left/len(points),(len(points)-left)/len(points)",
+        "hint": {
+          "en": "Class boundary is assigned to right explicitly.",
+          "ru": "Граница по правилу входит в right."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "cluster_fractions([(-1,0),(2,0)])==(.5,.5)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "cluster_fractions([(0,0),(1,2)])==(0,1)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "cluster_fractions([(-1,0),(-2,1),(1,1),(2,2)])==(.5,.5)"
+          }
+        ]
       }
     },
     {
       "id": "vision-generative-diffusion",
-      "minutes": 40,
+      "minutes": 100,
       "title": {
         "en": "Forward diffusion and noise targets",
         "ru": "Прямая диффузия и шумовые цели"
@@ -445,6 +673,18 @@
           "text": {
             "en": "A forward diffusion process gradually corrupts data with Gaussian noise. The marginal sample at time t can be drawn directly from clean input and noise using cumulative alpha product. A network often learns to predict noise conditioned on t; iterative reverse sampling requires a consistent scheduler and model definition. A single corruption formula is not a complete diffusion model.",
             "ru": "Прямая диффузия постепенно зашумляет данные Gaussian noise. Маргинальная выборка в момент t получается напрямую из чистых данных и шума через кумулятивное произведение alpha. Сеть часто предсказывает шум с условием t; обратная итеративная выборка требует согласованного scheduler и модели. Одна формула зашумления не является полной диффузионной моделью."
+          }
+        },
+        {
+          "id": "vision-generative-diffusion-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "The forward process adds Gaussian noise with beta schedule; alpha_t=1−beta_t and alpha_bar_t is the product of alpha up to step t. Marginal x_t combines x0 and independently sampled epsilon with coefficients sqrt(alpha_bar) and sqrt(1−alpha_bar). A time-conditioned network predicts epsilon or another clearly defined parameterization. During training sample time and noise, predict target and update with MSE. Reverse generation starts from noise and iteratively uses a corresponding schedule to move toward clean data; a denoiser trained at one corruption level is not a sampler. Train/sample conventions must agree. Use small geometric arrays to inspect noise levels and errors before training larger models.",
+            "ru": "Forward добавляет Gaussian noise по beta schedule; alpha_t=1−beta_t, alpha_bar_t — произведение alpha до t. Marginal x_t сочетает x0 и независимый epsilon с sqrt(alpha_bar),sqrt(1−alpha_bar). Временная сеть предсказывает epsilon или другую чётко заданную параметризацию. Train: выбор t и noise, прогноз цели, MSE update. Reverse начинает с шума, последовательно использует согласованный schedule для очистки; denoiser одного уровня не sampler. Train/sample соглашения должны совпасть. Малые геометрические массивы помогают изучить шум и ошибки до большой модели."
           }
         },
         {
@@ -492,6 +732,29 @@
           "language": "python",
           "runtime": "local",
           "code": "# LOCAL: PyTorch. Learn a noise predictor on synthetic geometric arrays.\nimport torch\nfrom torch import nn\ntorch.manual_seed(21)\nclean=torch.zeros(128,1,16,16)\nfor i in range(len(clean)):\n    side=2+i%5\n    a=(i*3)%(16-side+1); b=(i*7)%(16-side+1)\n    clean[i,0,a:a+side,b:b+side]=1.\n# Hold out square patterns generated separately.\ntest=torch.zeros(32,1,16,16)\nfor i in range(len(test)):\n    side=3+i%4; a=(i*5+1)%(16-side+1); b=(i*11+2)%(16-side+1)\n    test[i,0,a:a+side,b:b+side]=1.\ntrain_patterns={tuple(x.flatten().tolist()) for x in clean}\ntest=torch.stack([x for x in test if tuple(x.flatten().tolist()) not in train_patterns])\nassert len(test)>0\nalpha=torch.cumprod(1-torch.linspace(.01,.18,12),dim=0)\nnet=nn.Sequential(nn.Conv2d(2,16,3,padding=1),nn.ReLU(),nn.Conv2d(16,1,3,padding=1))\nopt=torch.optim.Adam(net.parameters(),lr=.01)\ndef noisy_batch(x,generator):\n    t=torch.randint(0,len(alpha),(len(x),),generator=generator)\n    n=torch.randn(x.shape,generator=generator)\n    a=alpha[t,None,None,None]\n    xt=a.sqrt()*x+(1-a).sqrt()*n\n    condition=(t.float()/(len(alpha)-1))[:,None,None,None].expand_as(x)\n    return torch.cat([xt,condition],dim=1),n\ng=torch.Generator().manual_seed(9)\nfor step in range(100):\n    batch,noise=noisy_batch(clean,g)\n    loss=nn.functional.mse_loss(net(batch),noise)\n    opt.zero_grad(); loss.backward(); opt.step()\nwith torch.no_grad():\n    inp,n=noisy_batch(test,torch.Generator().manual_seed(10))\n    print('test set count',len(test))\n    print('zero predictor MSE',float(n.square().mean()))\n    print('trained denoiser MSE',float((net(inp)-n).square().mean()))\n# This trains only a denoiser, not a completed diffusion sampler."
+        },
+        {
+          "id": "vision-generative-diffusion-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (60 min; theory 40 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. x=[2,0], noise=[0,2], alpha_bar=.25: [1,√3]. 2. Implement noisy and endpoints 0/1. 3. Transfer intermediate noise where both coefficients matter; inspect magnitude tolerance. 4. Run local denoiser on held-out synthetic patterns, compare zero-predictor MSE and target noise loss. Implement reverse scheduler only as separate documented project, inspect contact sheet if completed.",
+            "ru": "### Осознанная практика (60 мин; теория 40 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. x=[2,0],noise=[0,2],alpha_bar=.25→[1,√3]. 2. Реализуйте noisy, концы 0/1. 3. Перенос промежуточного шума, допуск. 4. Локальный denoiser на holdout синтетике, zero predictor MSE и noise loss. Reverse scheduler — отдельная документированная часть, contact sheet после выполнения."
+          }
+        },
+        {
+          "id": "vision-generative-diffusion-full-local-guide",
+          "type": "markdown",
+          "text": {
+            "en": "**Full local DDPM demonstration (PyTorch):** extend the noise-prediction lesson to a complete reverse sampler on small synthetic square arrays. The model learns epsilon at 20 timesteps. Reverse mean uses beta_t and predicted epsilon, while posterior variance β_t(1−alpha_bar_{t−1})/(1−alpha_bar_t) is used for t>0. At t=0 no noise is added. Inspect a generated contact sheet and held-out epsilon MSE before interpreting quality; finite sampling is not proof of successful training. No pretrained model/data. This requires a local torch environment and time to train, optional GPU speedup.",
+            "ru": "**Полная локальная демонстрация DDPM (PyTorch):** дополняем предсказание noise полным reverse sampler на малых синтетических квадратах. Сеть учит epsilon на 20 моментах. Reverse mean использует beta_t и epsilon, posterior variance β_t(1−alpha_bar_{t−1})/(1−alpha_bar_t) для t>0, при t=0 шум не добавляется. Посмотрите contact sheet и held-out epsilon MSE, конечный sampling не доказательство качества. Без предобученных данных/весов. Нужны локальный torch и время, GPU опционально."
+          }
+        },
+        {
+          "id": "vision-generative-diffusion-full-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\nimport matplotlib.pyplot as plt\ntorch.manual_seed(12)\ndevice=torch.device('cuda' if torch.cuda.is_available() else 'cpu')\nkeys=[(s,i,j) for s in [2,3,4] for i in range(8-s+1) for j in range(8-s+1)]\ndef make(keys):\n    x=torch.full((len(keys),64),-1.,device=device)\n    for k,(s,i,j) in enumerate(keys): x[k].reshape(8,8)[i:i+s,j:j+s]=1.\n    return x\ntrain=make([p for k,p in enumerate(keys) if k%5])\ntest=make([p for k,p in enumerate(keys) if k%5==0])\nT=20; beta=torch.linspace(.01,.3,T,device=device)\nalpha=1-beta; abar=alpha.cumprod(dim=0)\nnet=nn.Sequential(nn.Linear(65,128),nn.ReLU(),nn.Linear(128,128),nn.ReLU(),nn.Linear(128,64)).to(device)\noptimizer=torch.optim.Adam(net.parameters(),lr=.002)\ndef predict(x,t):\n    return net(torch.cat([x,(t.float()/T)[:,None]],dim=1))\ndef batch_loss(x):\n    t=torch.randint(T,(len(x),),device=device)\n    eps=torch.randn_like(x); a=abar[t,None]\n    noisy=a.sqrt()*x+(1-a).sqrt()*eps\n    return nn.functional.mse_loss(predict(noisy,t),eps)\nfor step in range(400):\n    batch=train[torch.randint(len(train),(64,),device=device)]\n    loss=batch_loss(batch);optimizer.zero_grad();loss.backward();optimizer.step()\nnet.eval()\nwith torch.no_grad():\n    print('test noise MSE',float(torch.stack([batch_loss(test) for _ in range(8)]).mean()))\n    x=torch.randn(9,64,device=device)\n    for i in reversed(range(T)):\n        t=torch.full((len(x),),i,device=device,dtype=torch.long)\n        mean=(x-beta[i]/(1-abar[i]).sqrt()*predict(x,t))/alpha[i].sqrt()\n        if i>0:\n            variance=beta[i]*(1-abar[i-1])/(1-abar[i])\n            x=mean+variance.sqrt()*torch.randn_like(x)\n        else:x=mean\n    assert torch.isfinite(x).all()\n    fig,axs=plt.subplots(3,3)\n    for ax,s in zip(axs.flat,x.cpu()):\n        ax.imshow(s.reshape(8,8),vmin=-1,vmax=1,cmap='gray');ax.axis('off')\n    plt.show()\n    print('generated',len(x),'finite samples; inspect diversity and fidelity')"
         }
       ],
       "exercise": {
@@ -501,8 +764,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Apply the diffusion marginal formula to aligned vectors; alpha_bar is in [0,1].",
-          "ru": "Примените формулу маргинального зашумления к выровненным векторам; alpha_bar в [0,1]."
+          "en": "Apply the diffusion marginal formula to aligned vectors; alpha_bar is in [0,1].\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Примените формулу маргинального зашумления к выровненным векторам; alpha_bar в [0,1].\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def noisy(x,noise,alpha_bar):\n    raise NotImplementedError",
         "hint": {
@@ -535,6 +798,13 @@
               "ru": "Проверка 3"
             },
             "expression": "noisy([4],[0],.25)==[2]"
+          },
+          {
+            "label": {
+              "en": "Both clean and noise contributions",
+              "ru": "Вклад и clean, и noise"
+            },
+            "expression": "abs(noisy([2,0],[0,2],.25)[0]-1)<1e-8 and abs(noisy([2,0],[0,2],.25)[1]-3**.5)<1e-8"
           }
         ]
       },
@@ -562,11 +832,55 @@
           "en": "The clean coefficient approaches zero and noise coefficient approaches one.",
           "ru": "Коэффициент чистого сигнала стремится к нулю, шума — к единице."
         }
+      },
+      "transfer": {
+        "id": "vision-generative-diffusion-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute cumulative alpha_bar sequence from a declared beta schedule (all beta in [0,1]); not just each alpha alone.",
+          "ru": "Вычислите накопленный alpha_bar из beta schedule [0,1], не отдельные alpha."
+        },
+        "starter": "def cumulative_alpha(beta):\n    pass",
+        "solution": "def cumulative_alpha(beta):\n    a=1.;out=[]\n    for b in beta:\n        a*=1-b;out.append(a)\n    return out",
+        "hint": {
+          "en": "Multiply previous cumulative alpha by 1-beta.",
+          "ru": "Умножайте прошлый product на 1-beta."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "cumulative_alpha([.5,.5,.5])==[.5,.25,.125]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "cumulative_alpha([0,0,1])==[1,1,0]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "cumulative_alpha([])==[]"
+          }
+        ]
       }
     },
     {
       "id": "vision-generative-evaluation",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Generation quality, diversity and provenance",
         "ru": "Качество, разнообразие и происхождение генераций"
@@ -589,6 +903,18 @@
           "text": {
             "en": "Generated image evaluation must distinguish perceptual quality, coverage and copying. A model may reproduce training images or generate convincing but inaccurate scenes. Use held-out references, nearest-neighbor checks and conditional correctness separately. On synthetic labeled data, class coverage is a transparent baseline; it does not replace FID or human evaluation on complex images. Record source rights, model version and known limitations.",
             "ru": "Оценка генераций разделяет восприятие, покрытие и копирование. Модель может повторять обучающие изображения или генерировать убедительные, но неверные сцены. Применяйте тестовые эталоны, анализ ближайших соседей и условную корректность отдельно. На синтетической разметке покрытие классов — прозрачный baseline, не замена FID или оценке человека на сложных изображениях. Записывайте лицензии, версию и ограничения."
+          }
+        },
+        {
+          "id": "vision-generative-evaluation-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Generation quality combines fidelity (samples look like target distribution), diversity (different valid outcomes) and novelty (not direct memorization). Class coverage counts unique represented classes among K known synthetic categories; it is transparent but ignores frequency balance, within-class variation and quality. Feature-distribution distances or perceptual metrics depend on chosen feature extractor and data size; no metric alone proves appropriateness. Nearest-training neighbors help flag copying but similarity can arise naturally in simple shape domains. Keep generated data separate from train/test references, record seed, source data rights and model version. Report failure cases and label synthetic material.",
+            "ru": "Качество генераций включает fidelity (соответствие распределению), diversity (разные допустимые результаты) и novelty (не копирование). Coverage считает представленные классы из K синтетических; прозрачно, но не видит баланс, внутриклассовое разнообразие и качество. Метрики feature distributions/восприятия зависят от extractor и данных, одна не доказывает корректность. Ближайшие train-соседи выявляют копирование, но сходство естественно для простых фигур. Разделите generated/train/test, храните seed, права и версию. Отчёт об ошибках и маркировка синтетики."
           }
         },
         {
@@ -617,6 +943,14 @@
             "en": "Create a generated-sample contact sheet and compare nearest training samples, class coverage and held-out reconstruction metrics. Keep all data synthetic.",
             "ru": "Создайте таблицу генераций и сравните ближайшие train-примеры, покрытие классов и тестовые метрики реконструкции. Все данные синтетические."
           }
+        },
+        {
+          "id": "vision-generative-evaluation-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Labels [0,2,2,4] with K=5 cover 3/5. 2. Implement coverage and reject out-of-range labels. 3. Transfer: twenty additional duplicates of category 2 must not change coverage. 4. Complete project with held-out generated pattern samples or denoiser-only label. Compare class balance, nearest train vs holdout and noise loss; save contact sheet only when actual sampler exists.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [0,2,2,4], K=5 дают 3/5. 2. Реализуйте coverage, отклоните вне диапазона. 3. Перенос: 20 дубликатов класса 2 не меняют coverage. 4. Проект: held-out генерации либо честная отметка denoiser-only. Баланс, ближайшие train/holdout, noise loss; contact sheet только при sampler."
+          }
         }
       ],
       "exercise": {
@@ -626,8 +960,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute class coverage for K allowed synthetic classes.",
-          "ru": "Вычислите покрытие K допустимых синтетических классов."
+          "en": "Compute class coverage for K allowed synthetic classes.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите покрытие K допустимых синтетических классов.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def coverage(labels,k):\n    raise NotImplementedError",
         "hint": {
@@ -660,6 +994,13 @@
               "ru": "Проверка 3"
             },
             "expression": "coverage([0,1],2)==1"
+          },
+          {
+            "label": {
+              "en": "Duplicates do not increase class coverage",
+              "ru": "Дубликаты не увеличивают coverage"
+            },
+            "expression": "coverage([0,2,2,4]+[2]*20,5)==3/5"
           }
         ]
       },
@@ -687,6 +1028,50 @@
           "en": "Class presence does not measure fidelity, novelty or internal variety.",
           "ru": "Наличие класса не измеряет достоверность, новизну или внутриклассовое разнообразие."
         }
+      },
+      "transfer": {
+        "id": "vision-generative-evaluation-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Return class counts and frequency vector for labels in [0,k); empty set has zero frequencies, preserving k entries.",
+          "ru": "Верните class counts и частоты для labels [0,k), пустой список — нулевые частоты длины k."
+        },
+        "starter": "def label_distribution(labels,k):\n    pass",
+        "solution": "def label_distribution(labels,k):\n    counts=[0]*k\n    for l in labels:counts[l]+=1\n    return counts,[c/len(labels) if labels else 0 for c in counts]",
+        "hint": {
+          "en": "Coverage and frequency are distinct; count every occurrence.",
+          "ru": "Coverage и частоты разные, считайте все повторения."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "label_distribution([0,2,2,0],3)==([2,0,2],[.5,0,.5])"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "label_distribution([],2)==([0,0],[0,0])"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "label_distribution([1,1],2)==([0,2],[0,1])"
+          }
+        ]
       }
     }
   ],

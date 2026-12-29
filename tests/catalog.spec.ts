@@ -14,7 +14,7 @@ test("course landing page and lesson are independent and localized", async ({ re
   expect(await course.text()).toContain("Python foundations");
   const lesson = await request.get("/ru/courses/python-foundations/python-variables");
   expect(lesson.status()).toBe(200);
-  expect(await lesson.text()).toContain("Переменные и типы");
+  expect(await lesson.text()).toContain("Первая программа Python: переменные и арифметика");
 });
 
 test("lesson IDs cannot be borrowed by another course", async ({ request }) => {
@@ -31,14 +31,14 @@ test("unknown courses return 404", async ({ request }) => {
 test("new learners start with Python and maintain separate course progress", async ({ page }) => {
   await page.goto("/en");
   await page.getByRole("link", { name: "Start course" }).click({ timeout: 6000 });
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Variables and types");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your first Python program: variables and arithmetic");
   await page.getByRole("button", { name: "Mark lesson complete" }).click();
   await expect(page.getByRole("button", { name: "Mark as incomplete" })).toBeVisible();
   await page.getByRole("link", { name: "My profile" }).click();
-  await expect(page.locator(".profile-panel").filter({ hasText: "Python foundations" })).toContainText("1 of 12 lessons complete");
+  await expect(page.locator(".profile-panel").filter({ hasText: "Python foundations" })).toContainText("1 of 14 lessons complete");
   await expect(page.locator(".profile-panel").filter({ hasText: "Linear regression" })).toContainText("0 of 3 lessons complete");
   await page.goto("/en");
-  await expect(page.getByRole("link", { name: "Continue course" })).toHaveAttribute("href", /python-functions$/);
+  await expect(page.getByRole("link", { name: "Continue course" })).toHaveAttribute("href", /python-function-basics$/);
 });
 
 test("catalog rejects globally duplicate lesson IDs and unknown course prerequisites", async () => {

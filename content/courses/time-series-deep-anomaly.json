@@ -71,7 +71,7 @@
   "lessons": [
     {
       "id": "time-series-deep-anomaly-tensors",
-      "minutes": 38,
+      "minutes": 65,
       "title": {
         "en": "Windows and sequence tensors",
         "ru": "Окна и тензоры последовательностей"
@@ -111,6 +111,42 @@
           }
         },
         {
+          "id": "time-series-deep-anomaly-tensors-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Neural sequence data are usually batches of windows with shape (batch,time,features). A sequence model must know which axis is time and which are simultaneous features. Labels may be a single next value, vector of future steps, or class. Padding to common length requires masks if padded positions are not genuine observations.",
+            "ru": "Neural sequence data обычно batch окон формы (batch,time,features). Модель различает ось времени и одновременных признаков. Цель: следующее число, вектор будущего или класс. Padding до общей длины требует mask, если добавленные позиции не наблюдения."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-tensors-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Rows [[1,10],[2,20],[3,30],[4,40]], lookback2 next target first feature. Windows [[[1,10],[2,20]],[[2,20],[3,30]]] shape (2,2,2), labels [3,4]. Flattening each window would produce shape (2,4) and remove explicit time axis.",
+            "ru": "Строки [[1,10],[2,20],[3,30],[4,40]], lookback2, цель первое поле. Окна [[[1,10],[2,20]],[[2,20],[3,30]]] форма (2,2,2), метки [3,4]. Flatten даёт (2,4), убирает явную ось времени."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-tensors-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not create overlapping train and test windows by shuffling them indiscriminately. Fit all normalization on train; labels and future observations must not enter feature window.",
+            "ru": "Не перемешивайте пересекающиеся train/test окна. Нормализация по train; label и будущее вне feature окна."
+          }
+        },
+        {
           "id": "time-series-deep-anomaly-tensors-example",
           "type": "code",
           "language": "python",
@@ -132,8 +168,8 @@
           "ru": "Практика: Окна и тензоры последовательностей"
         },
         "description": {
-          "en": "Return full width-k windows over aligned feature rows without target labels.",
-          "ru": "Верните все полные окна ширины k по выровненным строкам признаков без целей."
+          "en": "Warm-up. Return full width-k windows over aligned feature rows without target labels. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните все полные окна ширины k по выровненным строкам признаков без целей. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def windows(x,k):\n    pass",
         "hint": {
@@ -186,11 +222,55 @@
           "en": "N−T−H+1=8−3−2+1=4.",
           "ru": "N−T−H+1=8−3−2+1=4."
         }
+      },
+      "transfer": {
+        "id": "time-series-deep-anomaly-tensors-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Build multivariate input windows and future target vector of length horizon for target_col; output X shape (N,lookback,F), y (N,horizon).",
+          "ru": "Постройте многомерные окна и вектор целей длиной horizon для target_col; X (N,lookback,F), y (N,horizon)."
+        },
+        "starter": "def build(rows,lookback,horizon,target_col):\n    pass",
+        "solution": "def build(rows,lookback,horizon,target_col):\n    X=[];y=[]\n    for end in range(lookback,len(rows)-horizon+1):\n        X.append(rows[end-lookback:end]);y.append([r[target_col] for r in rows[end:end+horizon]])\n    return X,y",
+        "hint": {
+          "en": "Slice features before future targets.",
+          "ru": "Срез features заканчивается перед целями."
+        },
+        "explanation": {
+          "en": "Separate time and features and preserve future-target order.",
+          "ru": "Разделены время и признаки, сохранён порядок целей."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Window structure",
+              "ru": "Структура"
+            },
+            "expression": "build([[1,10],[2,20],[3,30],[4,40]],2,1,0)==([[[1,10],[2,20]],[[2,20],[3,30]]],[[3],[4]])"
+          },
+          {
+            "label": {
+              "en": "Horizon",
+              "ru": "Горизонт"
+            },
+            "expression": "build([[1,10],[2,20],[3,30],[4,40]],2,2,1)[1]==[[30,40]]"
+          },
+          {
+            "label": {
+              "en": "No window",
+              "ru": "Нет окна"
+            },
+            "expression": "build([[1,10]],2,1,0)==([],[])"
+          }
+        ]
       }
     },
     {
       "id": "time-series-deep-anomaly-recurrent",
-      "minutes": 38,
+      "minutes": 65,
       "title": {
         "en": "RNN, LSTM and GRU",
         "ru": "RNN, LSTM и GRU"
@@ -213,6 +293,42 @@
           "text": {
             "en": "A recurrent layer updates hidden state at each observation from current features and previous state. LSTM and GRU gates regulate which information survives. Training over long sequences can be hard; truncated windows and gradient clipping are ordinary techniques, but check whether truncation removes important temporal information.\n\nToy recurrence h_t=.5h_{t−1}+x_t, h_0=0, for x=[1,2,0] yields hidden states [1,2.5,1.25]. LSTM/GRU replace fixed retention with learned gates, allowing some earlier information to persist when useful. The state flows across time within each coherent sequence, but must not mix unrelated windows or future validation observations. Compare with a persistence baseline forecasting the last value; recurrent models can fail when recent observations do not capture external changes. Monitor long-horizon error separately from one-step teacher-forced error.",
             "ru": "Рекуррентный слой обновляет скрытое состояние при каждом наблюдении из текущих признаков и прошлого состояния. В LSTM и GRU вентили регулируют сохранение информации. Обучение длинных последовательностей затруднено; укороченные окна и ограничение градиентов могут помочь, но проверяйте, не теряется ли важная дальняя зависимость.\n\nИгрушечный recurrence h_t=.5h_{t−1}+x_t при h_0=0,x=[1,2,0] даёт [1,2.5,1.25]. LSTM/GRU заменяют фиксированное удержание обучаемыми gates, сохраняют полезную прошлую информацию. State течёт внутри согласованного ряда, не смешивает независимые окна или будущий validation. Сравните persistence baseline с последним значением; RNN ошибается при внешних изменениях, отсутствующих в недавнем контексте. Дальнюю ошибку измеряйте отдельно от одношаговой teacher-forced."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-recurrent-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "RNN updates hidden state from previous state and current input, allowing sequence context. Long gradients involve products of transition Jacobians and can vanish/explode. LSTM uses gated cell state and GRU combines update/reset gates; neither guarantees long-range memory. Teacher forcing uses known prior targets during training, while free-running forecasts use predictions.",
+            "ru": "RNN обновляет hidden по предыдущему состоянию и текущему входу. Длинные градиенты — произведения якобианов, могут затухать/взрываться. LSTM управляет cell state gates, GRU update/reset; долгую память не гарантируют. Teacher forcing использует известные прошлые target при train, свободный прогноз — свои предсказания."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-recurrent-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Toy h_t=.5hprev+x_t, h0=0, x=[1,2,0] gives h1=1,h2=2.5,h3=1.25. Input order [0,2,1] yields 0,2,2; different final state despite same values. Derivative of h3 wrt h0=.5³=.125, illustrating decay.",
+            "ru": "Toy h_t=.5hprev+x_t, h0=0,x=[1,2,0]→1,2.5,1.25. Порядок [0,2,1]→0,2,2; финальное состояние другое при тех же значениях. Производная h3 по h0=.5³=.125 показывает затухание."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-recurrent-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Ensure padding masks or sequence lengths, correct state reset between independent windows, chronological validation. Toy recurrence is not a trained LSTM; local framework lab is needed for actual training.",
+            "ru": "Проверяйте padding masks/длины, сброс состояния между независимыми окнами, хронологическую val. Toy рекурсия не обученная LSTM; реальное обучение локально."
           }
         },
         {
@@ -241,8 +357,8 @@
           "ru": "Практика: RNN, LSTM и GRU"
         },
         "description": {
-          "en": "Compute every state in the simple recurrence h=decay*h+(1-decay)*x, starting at zero.",
-          "ru": "Вычислите все состояния рекурсии h=decay*h+(1-decay)*x с нулевого состояния."
+          "en": "Warm-up. Compute every state in the simple recurrence h=decay*h+(1-decay)*x, starting at zero. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите все состояния рекурсии h=decay*h+(1-decay)*x с нулевого состояния. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def states(xs,decay):\n    pass",
         "hint": {
@@ -291,11 +407,55 @@
           "en": "Hidden state summarizes prior context.",
           "ru": "Скрытое состояние обобщает предшествующий контекст."
         }
+      },
+      "transfer": {
+        "id": "time-series-deep-anomaly-recurrent-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement scalar recurrence and input-free rollout using coefficient a. Return hidden history and future hidden predictions when future inputs are assumed zero. Verify reset between independent sequences.",
+          "ru": "Реализуйте скалярную рекурсию и rollout без будущих входов с коэффициентом a. Верните hidden history и прогноз состояний при нулевых будущих входах. Проверьте независимый сброс."
+        },
+        "starter": "def recurrent(xs,a,h0,horizon):\n    pass",
+        "solution": "def recurrent(xs,a,h0,horizon):\n    h=h0;history=[]\n    for x in xs:\n        h=a*h+x;history.append(h)\n    future=[]\n    for _ in range(horizon):\n        h=a*h;future.append(h)\n    return history,future",
+        "hint": {
+          "en": "State updates depend on previous result, not independent computation.",
+          "ru": "Обновление зависит от прошлого состояния."
+        },
+        "explanation": {
+          "en": "With no future input, state is multiplied by a each step.",
+          "ru": "Без будущего входа состояние умножается на a каждый шаг."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "History",
+              "ru": "История"
+            },
+            "expression": "recurrent([1,2,0],.5,0,0)==([1,2.5,1.25],[])"
+          },
+          {
+            "label": {
+              "en": "Future decay",
+              "ru": "Затухание"
+            },
+            "expression": "recurrent([2],.5,0,2)==([2],[1,.5])"
+          },
+          {
+            "label": {
+              "en": "Initial state",
+              "ru": "Начальное состояние"
+            },
+            "expression": "recurrent([],1,3,2)==([],[3,3])"
+          }
+        ]
       }
     },
     {
       "id": "time-series-deep-anomaly-attention",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Temporal attention and future masks",
         "ru": "Временное внимание и маски будущего"
@@ -321,6 +481,54 @@
           }
         },
         {
+          "id": "time-series-deep-anomaly-attention-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Temporal attention combines value vectors using query-dependent softmax weights. Scores from future timestamps must be masked in causal forecasting so the representation at time t cannot read observations after t. Padding mask is distinct: it excludes artificial positions. Scaled score prevents extreme logits for wider embeddings.",
+            "ru": "Temporal attention объединяет value по softmax весам query. Будущие timestamp маскируют в causal прогнозе: представление t не видит наблюдений после t. Padding mask отдельно исключает искусственные позиции. Масштаб score предотвращает крайние logits широких embeddings."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-attention-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "At t=1 in three positions, scores [0,ln3,10], values [2,6,100]. Causal allowed first two, exponentials1,3; weights [.25,.75,0], output5. Without mask future score10 dominates output near100; this is severe leakage, even if test loss looks good.",
+            "ru": "При t=1 из трёх позиций scores [0,ln3,10], values [2,6,100]. Разрешены первые две, exp1,3; веса [.25,.75,0], выход5. Без mask score10 доминирует, выход около100 — сильная утечка."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-attention-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Causal attention supports many forecasting architectures but leakage can also happen in feature preparation. If input windows include the future target in a value vector, masking only a later token is insufficient. Build tensors with history ending at forecast origin, then construct each allowed attention row with indices no later than its query. Test mask by deliberately changing a future value and verifying earlier outputs unchanged. Padding should be excluded even if it lies earlier in index order. Long attention consumes roughly sequence length squared scores, so check memory on local runs.",
+            "ru": "Causal attention полезен прогнозным архитектурам, но утечка бывает в признаках. Если будущий target попал в value, маски позднего токена недостаточно. Стройте окна до origin, разрешайте в каждой строке attention только индексы не позже query. Проверьте, меняя будущий value: прежние выходы неизменны. Padding исключают даже при раннем индексе. Длинный attention требует примерно квадрат длины score, проверяйте память локально."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-attention-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Use stable softmax subtracting maximum over allowed positions. Ensure mask direction (past allowed). Check no all-masked row, no future-based normalization.",
+            "ru": "Устойчивая softmax: вычесть максимум разрешённых. Проверьте направление mask, отсутствие полностью замаскированных строк, нормировка не по будущим."
+          }
+        },
+        {
           "id": "time-series-deep-anomaly-attention-example",
           "type": "code",
           "language": "python",
@@ -334,8 +542,8 @@
           "ru": "Практика: Временное внимание и маски будущего"
         },
         "description": {
-          "en": "Build an n by n allowed-attention mask where row i can inspect j<=i.",
-          "ru": "Постройте маску разрешённого внимания n на n, где строка i видит j<=i."
+          "en": "Warm-up. Build an n by n allowed-attention mask where row i can inspect j<=i. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Постройте маску разрешённого внимания n на n, где строка i видит j<=i. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def causal(n):\n    pass",
         "hint": {
@@ -384,11 +592,55 @@
           "en": "Only information known by the query time is permitted.",
           "ru": "Разрешена только известная к моменту запроса информация."
         }
+      },
+      "transfer": {
+        "id": "time-series-deep-anomaly-attention-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement causal_scalar(scores,values,t) returning weighted sum of positions <=t using stable softmax. Check future logit/value perturbation does not affect output.",
+          "ru": "Реализуйте causal_scalar(scores,values,t): взвешенная сумма <=t, устойчивая softmax. Изменение будущего не влияет на выход."
+        },
+        "starter": "def causal_scalar(scores,values,t):\n    pass",
+        "solution": "import math\ndef causal_scalar(scores,values,t):\n    allowed=scores[:t+1];m=max(allowed)\n    w=[math.exp(s-m) for s in allowed]\n    return sum(a*b for a,b in zip(w,values[:t+1]))/sum(w)",
+        "hint": {
+          "en": "Slice before computing max or exponentials.",
+          "ru": "Срез до max и экспонент."
+        },
+        "explanation": {
+          "en": "Future values never contribute to score normalization or output.",
+          "ru": "Будущие значения не в нормировке и выходе."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Equal weights",
+              "ru": "Равные веса"
+            },
+            "expression": "causal_scalar([0,0,10],[2,6,100],1)==4"
+          },
+          {
+            "label": {
+              "en": "Future perturbation",
+              "ru": "Будущее"
+            },
+            "expression": "causal_scalar([0,0,-1000],[2,6,-99],1)==4"
+          },
+          {
+            "label": {
+              "en": "First token",
+              "ru": "Первая позиция"
+            },
+            "expression": "causal_scalar([9,100],[7,10],0)==7"
+          }
+        ]
       }
     },
     {
       "id": "time-series-deep-anomaly-multistep",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Direct and recursive horizons",
         "ru": "Прямой и рекурсивный горизонт"
@@ -414,6 +666,54 @@
           }
         },
         {
+          "id": "time-series-deep-anomaly-multistep-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Forecast horizons are often multiple steps. Recursive strategy fits one-step predictor and feeds forecasts back as future inputs; errors compound. Direct strategy trains horizon-specific predictors, or one multi-output model forecasts all horizons at once. Evaluate each horizon and compare using same forecast origin.",
+            "ru": "Горизонт часто многошаговый. Recursive обучает one-step и подставляет собственные прогнозы, ошибки копятся. Direct обучает отдельные горизонты или многоцелевую модель сразу. Оценка по каждому горизонту и общему origin."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-multistep-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Last value10, one-step rule x+2: recursive [12,14,16]. Direct horizon-specific forecasts [11,15,17]. Actual [12,13,15]; recursive absolute errors [0,1,1], direct [1,2,2]. Compare horizon table; one lucky origin does not establish strategy superiority.",
+            "ru": "Последнее10, правило x+2: recursive [12,14,16]. Direct [11,15,17]. Факт [12,13,15]; ошибки recursive [0,1,1], direct [1,2,2]. Сравните по горизонтам; один origin не доказывает превосходство."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-multistep-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "For rolling-origin evaluation, choose a sequence of forecast origins whose full horizon is observed in test, then produce all H forecasts before revealing those H targets. Error matrix has rows origins and columns horizon offsets. Average each column to compare deterioration at longer horizons. Do not average only whichever horizons a model happened to finish. For recursive versus direct comparison use the same horizon count, origins, input window and target units. A model can excel at t+1 but fail at t+7, which changes the operational decision.",
+            "ru": "Для rolling-origin выберите origins, чей полный горизонт наблюдается в test, и сформируйте все H прогнозов до просмотра целей. Матрица ошибок: строки origins, столбцы горизонтов. Усредните столбцы, чтобы увидеть ухудшение на дальних шагах. Не усредняйте только завершённые моделью горизонты. При сравнении recursive/direct одинаковые H, origins, длина окна и единицы. Модель может быть хороша t+1 и плоха t+7, меняя деловое решение."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-multistep-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not replace recursive inputs with true future values (teacher forcing during evaluation is not free-run). Evaluate direct vs recursive on identical origins and horizons.",
+            "ru": "Не подменяйте recursive входы фактами (teacher forcing на оценке не free-run). Direct и recursive по одинаковым origin/horizon."
+          }
+        },
+        {
           "id": "time-series-deep-anomaly-multistep-example",
           "type": "code",
           "language": "python",
@@ -427,8 +727,8 @@
           "ru": "Практика: Прямой и рекурсивный горизонт"
         },
         "description": {
-          "en": "Return MAE at each horizon from nonempty rectangular actual/predicted matrices.",
-          "ru": "Верните MAE каждого горизонта по непустым прямоугольным матрицам фактов и прогнозов."
+          "en": "Warm-up. Return MAE at each horizon from nonempty rectangular actual/predicted matrices. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните MAE каждого горизонта по непустым прямоугольным матрицам фактов и прогнозов. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def horizon_mae(y,p):\n    pass",
         "hint": {
@@ -477,11 +777,55 @@
           "en": "A single aggregate can hide distant forecast failures.",
           "ru": "Одна сводная метрика скрывает проблемы дальнего прогноза."
         }
+      },
+      "transfer": {
+        "id": "time-series-deep-anomaly-multistep-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement recursive forecast with scalar affine rule, and horizon MAE from multiple origin rows (each row has same horizon length).",
+          "ru": "Реализуйте recursive forecast по affine правилу и MAE по горизонтам из нескольких origin-строк одинаковой длины."
+        },
+        "starter": "def recursive(last,w,b,horizon):\n    pass\ndef horizon_mae(actual,pred):\n    pass",
+        "solution": "def recursive(last,w,b,horizon):\n    out=[]\n    for _ in range(horizon):\n        last=w*last+b;out.append(last)\n    return out\ndef horizon_mae(actual,pred):\n    errors=[[abs(a-b) for a,b in zip(y,p)] for y,p in zip(actual,pred)]\n    return [sum(col)/len(col) for col in zip(*errors)]",
+        "hint": {
+          "en": "Use forecasts as new input; average errors column-wise.",
+          "ru": "Новые входы — прогнозы; ошибки усредняйте по столбцам."
+        },
+        "explanation": {
+          "en": "Separate horizon metrics uncover increasing error over time.",
+          "ru": "Метрики по горизонтам выявляют рост ошибки."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Recursive",
+              "ru": "Рекурсия"
+            },
+            "expression": "recursive(10,1,2,3)==[12,14,16]"
+          },
+          {
+            "label": {
+              "en": "Horizon MAE",
+              "ru": "MAE горизонта"
+            },
+            "expression": "horizon_mae([[12,13],[8,10]],[[12,14],[10,13]])==[1,2]"
+          },
+          {
+            "label": {
+              "en": "Empty horizon",
+              "ru": "Пустой горизонт"
+            },
+            "expression": "recursive(10,1,2,0)==[]"
+          }
+        ]
       }
     },
     {
       "id": "time-series-deep-anomaly-anomaly",
-      "minutes": 35,
+      "minutes": 65,
       "title": {
         "en": "Anomaly scoring and alert quality",
         "ru": "Оценка аномалий и качества сигналов"
@@ -507,6 +851,42 @@
           }
         },
         {
+          "id": "time-series-deep-anomaly-anomaly-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Forecast-based anomaly detection computes residual magnitude and flags unusual values; reconstruction-based methods measure representation reconstruction error. Threshold converts score to alert. Calibrate threshold from training/validation, account for seasonal variance and alert fatigue. Incident labels may be delayed or grouped over consecutive time points, so event-level and point-level metrics differ.",
+            "ru": "Forecast anomaly использует модуль остатка, reconstruction — ошибку восстановления. Порог превращает score в сигнал. Калибруйте на train/val, учитывайте сезонную дисперсию и усталость от сигналов. Метки инцидентов задерживаются или группируют соседние точки; event и point метрики различаются."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-anomaly-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Actual [10,12,20,11], forecast [11,11,12,12] gives residual magnitudes [1,1,8,1]. At threshold5 only index2 flagged. Labels [0,0,1,0] → TP1,FP0,FN0. Threshold1 with >= would flag all and precision .25 although recall1.",
+            "ru": "Факт [10,12,20,11], прогноз [11,11,12,12] → модули [1,1,8,1]. Порог5 помечает индекс2. Метки [0,0,1,0] → TP1,FP0,FN0. Порог1 с >= отмечает всё, precision .25 при recall1."
+          }
+        },
+        {
+          "id": "time-series-deep-anomaly-anomaly-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not set threshold after inspecting final events. Report timing/duration and review costs. A flagged point is not evidence of attack or defect; verify in approved environment.",
+            "ru": "Не выбирайте порог по итоговым событиям. Учитывайте время/длительность, цену проверок. Сигнал не доказательство атаки или дефекта; проверяйте в согласованной среде."
+          }
+        },
+        {
           "id": "time-series-deep-anomaly-anomaly-worked-example",
           "type": "markdown",
           "text": {
@@ -528,8 +908,8 @@
           "ru": "Практика: Оценка аномалий и качества сигналов"
         },
         "description": {
-          "en": "Flag observations when absolute prediction error strictly exceeds threshold.",
-          "ru": "Отметьте наблюдения, когда модуль ошибки строго превышает порог."
+          "en": "Warm-up. Flag observations when absolute prediction error strictly exceeds threshold. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Отметьте наблюдения, когда модуль ошибки строго превышает порог. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def flags(y,p,threshold):\n    pass",
         "hint": {
@@ -582,6 +962,50 @@
           "en": "The middle value equals the threshold and separates the two flagged positions.",
           "ru": "Середина равна порогу и разделяет две отмеченные позиции."
         }
+      },
+      "transfer": {
+        "id": "time-series-deep-anomaly-anomaly-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement residual flagging and evaluation returning TP,FP,FN,precision,recall from known synthetic labels. Zero-denominator returns zero. Compare thresholds.",
+          "ru": "Реализуйте flags по остаткам и оценку TP,FP,FN,precision,recall синтетических меток. Нулевой знаменатель даёт0. Сравните пороги."
+        },
+        "starter": "def flags(y,p,threshold):\n    pass\ndef evaluate(labels,preds):\n    pass",
+        "solution": "def flags(y,p,threshold):\n    return [int(abs(a-b)>=threshold) for a,b in zip(y,p)]\ndef evaluate(labels,preds):\n    tp=sum(a==b==1 for a,b in zip(labels,preds));fp=sum(a==0 and b==1 for a,b in zip(labels,preds));fn=sum(a==1 and b==0 for a,b in zip(labels,preds))\n    return tp,fp,fn,tp/(tp+fp) if tp+fp else 0,tp/(tp+fn) if tp+fn else 0",
+        "hint": {
+          "en": "Calculate score first, threshold second, label counts last.",
+          "ru": "Score, затем порог, затем счётчики меток."
+        },
+        "explanation": {
+          "en": "Lower threshold may increase alerts and recall but hurt precision.",
+          "ru": "Низкий порог увеличивает сигналы и recall, может снизить precision."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Flag spike",
+              "ru": "Выброс"
+            },
+            "expression": "flags([10,12,20,11],[11,11,12,12],5)==[0,0,1,0]"
+          },
+          {
+            "label": {
+              "en": "Perfect",
+              "ru": "Верный сигнал"
+            },
+            "expression": "evaluate([0,0,1,0],[0,0,1,0])==(1,0,0,1,1)"
+          },
+          {
+            "label": {
+              "en": "All alerts",
+              "ru": "Все сигналы"
+            },
+            "expression": "evaluate([0,0,1,0],[1,1,1,1])==(1,3,0,.25,1)"
+          }
+        ]
       }
     }
   ],

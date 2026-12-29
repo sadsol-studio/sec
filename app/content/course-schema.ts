@@ -46,6 +46,18 @@ export const exerciseSchema = z.strictObject({
 });
 export type Exercise = z.infer<typeof exerciseSchema>;
 
+export const sqlPracticeSchema = z.strictObject({
+  id, title: enRu, description: enRu,
+  setup: z.string().max(16000), starter: z.string().min(1).max(16000),
+  hint: enRu, explanation: enRu, solution: z.string().min(1).max(16000),
+  checks: z.array(z.strictObject({
+    label: enRu, query: z.string().min(1).max(3000).optional(),
+    columns: z.array(z.string().max(200)).max(30),
+    rows: z.array(z.array(z.union([z.string().max(1000),z.number().finite(),z.null()])).max(30)).max(100),
+  }).refine(v=>v.rows.every(row=>row.length===v.columns.length),"SQL rows and columns must agree")).min(1).max(8),
+});
+export type SqlPractice = z.infer<typeof sqlPracticeSchema>;
+
 const lessonSchema = z.strictObject({
   id,
   minutes: z.number().int().positive(),
@@ -55,6 +67,7 @@ const lessonSchema = z.strictObject({
   blocks: z.array(blockSchema).min(1),
   exercise: exerciseSchema.optional(),
   transfer: exerciseSchema.optional(),
+  sqlPractice: z.array(sqlPracticeSchema).min(2).max(4).optional(),
   quiz: z.strictObject({
     question: enRu, choices: z.array(enRu).min(2), answer: z.number().int().nonnegative(), explanation: enRu,
   }).refine((quiz) => quiz.answer < quiz.choices.length, "The answer must match one of the choices"),
@@ -94,6 +107,7 @@ export const courseSchema = z.strictObject({
       ctx.addIssue({ code: "custom", path: ["lessons", index], message: "Lesson IDs must be unique and prerequisites must precede the lesson" });
     }
     earlier.add(lesson.id);
+    if(lesson.sqlPractice && new Set(lesson.sqlPractice.map(task=>task.id)).size!==lesson.sqlPractice.length){ctx.addIssue({code:"custom",path:["lessons",index,"sqlPractice"],message:"SQL practice IDs must be unique"});}
     if (lesson.transfer && !lesson.exercise) ctx.addIssue({code:"custom",path:["lessons",index,"transfer"],message:"An alternative task requires a primary exercise"});
     if (new Set(lesson.blocks.map((block) => block.id)).size !== lesson.blocks.length) {
       ctx.addIssue({ code: "custom", path: ["lessons", index, "blocks"], message: "Block IDs must be unique within a lesson" });

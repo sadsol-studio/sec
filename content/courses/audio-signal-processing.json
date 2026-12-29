@@ -70,7 +70,7 @@
   "lessons": [
     {
       "id": "audio-signal-processing-sampling",
-      "minutes": 40,
+      "minutes": 50,
       "title": {
         "en": "Samples, rate and aliasing",
         "ru": "Отсчёты, частота и алиасинг"
@@ -91,6 +91,18 @@
           "text": {
             "en": "Digital audio stores measurements at discrete times. For ideal band-limited sampling, frequencies above half the sample rate cannot be recovered unambiguously. A resampler should apply appropriate anti-alias filtering before downsampling. Amplitude normalization is separate from sample rate and must not be confused with bit depth or clipping. Work with generated signals or recordings you are authorized to use.",
             "ru": "Цифровое аудио хранит измерения в дискретные моменты. При идеальной дискретизации ограниченного по полосе сигнала частоты выше половины частоты отсчётов не восстанавливаются однозначно. Resampler применяет антиалиасинговый фильтр до понижения частоты. Нормировка амплитуды отличается от частоты, битовой глубины и clipping. Используйте синтетику или разрешённые записи."
+          }
+        },
+        {
+          "id": "audio-signal-processing-sampling-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Sound pressure varies continuously in time; a waveform array stores measured amplitudes at sampling instants n/fs, where fs is samples/second. Sample rate determines time spacing, not loudness. Mono has one sequence; stereo has two simultaneous channel sequences. Duration N/fs uses samples per channel. Frequency f is cycles per second in Hertz, amplitude is signal magnitude. Under ideal band limitation, fs/2 is Nyquist limit; a frequency above it can become an apparent lower frequency (alias). Anti-alias filtering removes unsupported frequencies before downsampling. Quantization sets amplitude precision; clipping occurs when values exceed representable range. Keep generated signals modest and never listen loudly.",
+            "ru": "Давление звука меняется непрерывно; массив waveform хранит амплитуды в моменты n/fs, fs — отсчёты/с. Sample rate задаёт временной шаг, не громкость. Mono — одна последовательность, stereo две синхронные. Длительность N/fs использует отсчёты на канал. f — циклы/с в Герцах, amplitude — величина сигнала. При идеальном ограничении полосы fs/2 — Nyquist; частота выше превращается в кажущуюся низкую (alias). Anti-alias фильтрует перед downsampling. Quantization задаёт точность амплитуды, clipping при выходе за пределы. Синтетические сигналы слабой амплитуды, не слушайте громко."
           }
         },
         {
@@ -136,6 +148,14 @@
           "id": "interactive-experiment",
           "type": "visualization",
           "kind": "signal"
+        },
+        {
+          "id": "audio-signal-processing-sampling-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. A mono 8000-sample clip at 8kHz lasts 1s; 4000 samples at 16kHz lasts .25s. 2. Implement duration and inspect invalid sample rate. 3. Transfer: same samples at twice fs halves duration. 4. Locally generate a nonmusical 1kHz tone (amplitude .1), decimate by 2 and compare naive versus scipy resample_poly for a frequency above new Nyquist. Plot spectrum; predict alias before computing.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Mono 8000 при 8 кГц — 1 с, 4000 при 16 кГц — .25 с. 2. Реализуйте duration, недопустимый sample rate. 3. Перенос: те же отсчёты при удвоении fs дают половину длительности. 4. Синтетический немузыкальный тон 1 кГц (.1), decimation ×2; сравните с scipy resample_poly для частоты выше нового Nyquist, спектр и ожидаемый alias."
+          }
         }
       ],
       "exercise": {
@@ -145,8 +165,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute the duration of a sequence of audio samples.",
-          "ru": "Вычислите длительность последовательности аудиоотсчётов."
+          "en": "Compute the duration of a sequence of audio samples.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите длительность последовательности аудиоотсчётов.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def duration(samples,sample_rate):\n    raise NotImplementedError",
         "hint": {
@@ -172,6 +192,13 @@
               "ru": "Проверка 2"
             },
             "expression": "duration([0]*8000,16000)==.5"
+          },
+          {
+            "label": {
+              "en": "Same samples, different sampling rates",
+              "ru": "Те же отсчёты, разная частота"
+            },
+            "expression": "duration([0]*4000,16000)==.25 and duration([0]*4000,8000)==.5"
           }
         ]
       },
@@ -199,11 +226,55 @@
           "en": "Content above the new Nyquist frequency aliases into the retained band.",
           "ru": "Частоты выше новой Nyquist попадают в оставшуюся полосу и искажают её."
         }
+      },
+      "transfer": {
+        "id": "audio-signal-processing-sampling-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given duration seconds and sample rate, return rounded expected sample count and Nyquist limit. Nonnegative duration, positive rate; use Python round.",
+          "ru": "По секундам и sample rate верните округлённое число отсчётов и Nyquist. Неотрицательная длительность, положительная частота; Python round."
+        },
+        "starter": "def sample_plan(seconds,fs):\n    pass",
+        "solution": "def sample_plan(seconds,fs):\n    return round(seconds*fs),fs/2",
+        "hint": {
+          "en": "Count is duration times sample rate; Nyquist is half rate.",
+          "ru": "Число = время × частота, Nyquist половина."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "sample_plan(.25,16000)==(4000,8000)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "sample_plan(1,8000)==(8000,4000)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "sample_plan(0,44100)==(0,22050)"
+          }
+        ]
       }
     },
     {
       "id": "audio-signal-processing-windows",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Framing and windows",
         "ru": "Кадрирование и окна"
@@ -226,6 +297,18 @@
           "text": {
             "en": "Speech and environmental sounds change over time, so analysis usually uses overlapping short windows. A window limits discontinuities at frame boundaries: Hann reduces sidelobes compared with a rectangular window at the cost of broader peaks. Hop size controls temporal sampling, while frame duration controls how much of the signal contributes. This example drops incomplete final frames explicitly.",
             "ru": "Речь и окружающие звуки меняются во времени, поэтому анализ использует короткие перекрывающиеся окна. Окно ограничивает разрывы на границах: Hann уменьшает боковые лепестки относительно прямоугольного, но расширяет пики. Hop задаёт временной шаг, длительность окна — объём сигнала. В примере неполные финальные окна явно отбрасываются."
+          }
+        },
+        {
+          "id": "audio-signal-processing-windows-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A frame is a contiguous subset of waveform; its length N determines observed time N/fs. Hop H is distance between frame starts, not frame duration. With H<N, adjacent frames share samples and yield overlapping observations; with H>N, gaps form. A window w[n] multiplies each sample by a taper to reduce discontinuities at frame boundaries before spectral analysis. A Hann window approaches zero at ends; it reduces spectral sidelobes but changes amplitude and spreads main lobes. The formulas depend on symmetric versus periodic Hann and padding conventions. Count frames from starts allowed by complete length; libraries may center/pad them.",
+            "ru": "Frame — непрерывная часть волны; длина N задаёт время N/fs. Hop H — расстояние начал, не длительность. H<N — перекрытие; H>N — зазоры. Окно w[n] умножает каждый sample на taper, уменьшая разрывы до спектра. Hann стремится к нулю на краях, снижает sidelobes, меняет амплитуду и ширину главного лепестка. Формулы зависят от symmetric/periodic Hann и padding. Число кадров по допустимым полным началам; библиотеки могут center/pad."
           }
         },
         {
@@ -254,6 +337,14 @@
             "en": "Use torch.hann_window and torch.stft on a generated chirp of known length. Compare hops while keeping n_fft fixed.",
             "ru": "Примените torch.hann_window и torch.stft для синтетического chirp известной длины. Сравните hop при фиксированном n_fft."
           }
+        },
+        {
+          "id": "audio-signal-processing-windows-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Samples 0..9, size=4,hop=3: starts 0,3,6, frames [0..3],[3..6],[6..9]. 2. Implement frames with no padding, test exact length and short input. 3. Transfer hop=5 yields starts 0,5; last sample 9 missed on purpose. 4. Local torch/scipy frame a chirp with two hops, keep FFT fixed; record shape and time spacing.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. 0..9,size=4,hop=3: начала 0,3,6, кадры [0..3],[3..6],[6..9]. 2. Реализуйте frames без padding, точная/короткая длина. 3. Перенос hop=5: 0,5; 9 намеренно пропущен. 4. Локально torch/scipy кадрируйте chirp двумя hop при том же FFT, запишите shape и временной шаг."
+          }
         }
       ],
       "exercise": {
@@ -263,8 +354,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Split samples into complete overlapping frames without padding.",
-          "ru": "Разбейте отсчёты на полные перекрывающиеся кадры без padding."
+          "en": "Split samples into complete overlapping frames without padding.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Разбейте отсчёты на полные перекрывающиеся кадры без padding.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def frames(x,size,hop):\n    raise NotImplementedError",
         "hint": {
@@ -290,6 +381,13 @@
               "ru": "Проверка 2"
             },
             "expression": "frames([1],3,1)==[]"
+          },
+          {
+            "label": {
+              "en": "Gapped frames and incomplete tail",
+              "ru": "Кадры с зазором и неполный хвост"
+            },
+            "expression": "frames(list(range(10)),4,5)==[[0,1,2,3],[5,6,7,8]]"
           }
         ]
       },
@@ -317,11 +415,55 @@
           "en": "The same frame length is evaluated at denser time positions.",
           "ru": "То же окно оценивается в более плотных временных позициях."
         }
+      },
+      "transfer": {
+        "id": "audio-signal-processing-windows-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Multiply each complete overlapping frame by provided window coefficients. Use length(window) as frame size; no padding.",
+          "ru": "Умножьте каждый полный перекрывающийся кадр на коэффициенты окна. length(window) — размер кадра, без padding."
+        },
+        "starter": "def windowed_frames(x,window,hop):\n    pass",
+        "solution": "def windowed_frames(x,window,hop):\n    k=len(window)\n    return [[x[i+j]*window[j] for j in range(k)] for i in range(0,len(x)-k+1,hop)]",
+        "hint": {
+          "en": "Index coefficients relative to frame, not waveform start.",
+          "ru": "Индекс коэффициентов внутри окна."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "windowed_frames([1,2,3,4],[0,1],1)==[[0,2],[0,3],[0,4]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "windowed_frames([2,4,6],[.5,.5],2)==[[1,2]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "windowed_frames([1],[1,1],1)==[]"
+          }
+        ]
       }
     },
     {
       "id": "audio-signal-processing-spectrum",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "DFT, STFT and frequency bins",
         "ru": "DFT, STFT и частотные бины"
@@ -344,6 +486,18 @@
           "text": {
             "en": "The DFT represents a finite waveform as complex frequency coefficients. Magnitudes describe amplitude by bin, while phase matters for waveform reconstruction. STFT computes a windowed DFT per frame and creates a time-frequency matrix. With FFT length N, adjacent bins are separated by fs/N; zero padding increases bin density but does not create new measured information.",
             "ru": "DFT представляет конечную волну комплексными частотными коэффициентами. Модули описывают амплитуду бина, фаза важна для восстановления. STFT вычисляет оконный DFT каждого кадра, формируя частотно-временную матрицу. При FFT длины N бины разделены fs/N; zero padding увеличивает плотность бинов, но не создаёт новых измерений."
+          }
+        },
+        {
+          "id": "audio-signal-processing-spectrum-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A frequency component is a sinusoidal pattern. The DFT measures similarity of finite samples x[n] to complex rotating patterns exp(−j2πkn/N), where j²=−1, n indexes time samples, k frequency bin and N transform length. The complex coefficient stores magnitude and phase; magnitude measures strength and phase relative timing. For real waveforms negative-frequency coefficients are conjugates, so one-sided representations often keep bins 0…N/2. STFT repeats DFT on windowed frames, producing frequency×time maps. Bin spacing is fs/N; longer observed windows improve discrimination at cost of time localization. FFT computes DFT efficiently and does not invent new information.",
+            "ru": "Частотная компонента — синусоидальный паттерн. DFT измеряет сходство конечных x[n] с комплексными вращениями exp(−j2πkn/N), j²=−1, n индекс времени, k частотный бин, N длина преобразования. Комплексный коэффициент хранит magnitude и phase: силу и относительное время. У вещественного сигнала отрицательные частоты сопряжены, one-sided хранит 0…N/2. STFT повторяет DFT по оконным кадрам, даёт карту частота×время. Шаг бинов fs/N; длинное окно отличает частоты лучше ценой временной локализации. FFT вычисляет DFT быстро, не создаёт информацию."
           }
         },
         {
@@ -377,6 +531,14 @@
           "id": "audio-signal-processing-spectrum-guided-visualization",
           "type": "visualization",
           "kind": "signal"
+        },
+        {
+          "id": "audio-signal-processing-spectrum-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compute DFT bin 0 for [1,2,3,4]: sum 10. Bin 2: 1−2+3−4=−2. 2. Implement dft_bin; inspect complex and magnitude. 3. Transfer check both distinct bins and known DC. 4. Locally generate chirp with known starting/ending frequency, compute scipy STFT and visualize ridge; compare increasing N with fixed fs and shorter window to separate actual resolution from zero padding.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. DFT bin0 у [1,2,3,4] — сумма 10; bin2=1−2+3−4=−2. 2. Реализуйте dft_bin, комплекс/модуль. 3. Перенос: оба бина, известный DC. 4. Синтетический chirp с известными границами частоты, scipy STFT, гребень; сравните N при fs фиксированном и короткое окно, отделяя resolution от padding."
+          }
         }
       ],
       "exercise": {
@@ -386,8 +548,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Implement one DFT coefficient of a nonempty real-valued frame.",
-          "ru": "Реализуйте один DFT-коэффициент непустого вещественного кадра."
+          "en": "Implement one DFT coefficient of a nonempty real-valued frame.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Реализуйте один DFT-коэффициент непустого вещественного кадра.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def dft_bin(x,k):\n    raise NotImplementedError",
         "hint": {
@@ -420,6 +582,13 @@
               "ru": "Проверка 3"
             },
             "expression": "abs(dft_bin([1,1,1,1],1))<1e-8"
+          },
+          {
+            "label": {
+              "en": "DC and alternating-frequency bins",
+              "ru": "DC и чередующиеся частоты"
+            },
+            "expression": "abs(dft_bin([1,2,3,4],0)-10)<1e-8 and abs(dft_bin([1,2,3,4],2)+2)<1e-8"
           }
         ]
       },
@@ -447,11 +616,55 @@
           "en": "Padding interpolates the sampled spectrum but adds no signal observations.",
           "ru": "Padding интерполирует спектр, не добавляя измерений сигнала."
         }
+      },
+      "transfer": {
+        "id": "audio-signal-processing-spectrum-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute unnormalized one-sided DFT power from a nonempty real signal using bins 0..floor(N/2). Return list of magnitude squared.",
+          "ru": "Вычислите ненормированные one-sided DFT мощности непустого вещественного сигнала, бины 0..floor(N/2). Верните квадрат модуля."
+        },
+        "starter": "def power_spectrum(x):\n    pass",
+        "solution": "def power_spectrum(x):\n    import math,cmath\n    n=len(x)\n    return [abs(sum(v*cmath.exp(-2j*math.pi*k*j/n) for j,v in enumerate(x)))**2 for k in range(n//2+1)]",
+        "hint": {
+          "en": "Enumerate nonnegative frequency bins and sum complex coefficients.",
+          "ru": "Переберите неотрицательные бины, сумма комплексных коэффициентов."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "abs(power_spectrum([1,1,1,1])[0]-16)<1e-8 and power_spectrum([1,1,1,1])[1]<1e-8"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "abs(power_spectrum([1,-1,1,-1])[2]-16)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "len(power_spectrum([1,2,3]))==2"
+          }
+        ]
       }
     },
     {
       "id": "audio-signal-processing-mel",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Mel filterbanks and MFCC",
         "ru": "Mel-фильтробанки и MFCC"
@@ -474,6 +687,18 @@
           "text": {
             "en": "Mel frequency approximates human pitch perception with nonlinear spacing; a mel filterbank groups linear-frequency power into overlapping bands. Log compression reduces dynamic range, and a DCT of log-mel features produces MFCC coefficients. A mel representation discards phase and some spectral detail, so exact waveform recovery from it is not generally possible. Match preprocessing to the model checkpoint.",
             "ru": "Mel-шкала приближает восприятие высоты нелинейным шагом; mel-фильтробанк группирует линейные мощности частот перекрывающимися полосами. Лог-компрессия снижает динамический диапазон, DCT log-mel даёт MFCC. Mel-признаки теряют фазу и детали, поэтому точное восстановление волны обычно невозможно. Препроцессинг должен соответствовать checkpoint."
+          }
+        },
+        {
+          "id": "audio-signal-processing-mel-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A power spectrum gives one energy per linear-frequency bin. Mel features multiply this vector by a filterbank matrix: each row weights a group of overlapping frequencies. The mel scale maps Hz nonlinearly; for the specified HTK formula 0→0 and 700Hz→2595 log10(2)≈781.17. Implementations may use Slaney spacing instead; do not mix. Log compression makes large dynamic ranges manageable and needs a positive floor. MFCC applies a discrete cosine transform to log-mel energies, combining bands into cepstral coefficients. ASR checkpoints expect exact sample rate, n_fft, hop, filter count and scaling; interpreting arbitrary features as interchangeable creates domain mismatch.",
+            "ru": "Power spectrum даёт энергию по линейному бину. Mel умножает вектор на filterbank matrix: строка взвешивает перекрывающиеся частоты. Mel-шкала нелинейна; по HTK 0→0,700 Гц→2595 log10(2)≈781.17. Реализация может использовать Slaney, не смешивайте. Log compression снижает динамический диапазон, нужен положительный floor. MFCC применяет DCT к log-mel, создавая cepstral коэффициенты. ASR checkpoint ожидает sample rate,n_fft,hop,filter count и scaling; произвольная подмена меняет распределение."
           }
         },
         {
@@ -518,6 +743,14 @@
           "language": "python",
           "runtime": "local",
           "code": "# LOCAL: NumPy and librosa 0.11, matplotlib. No recording/upload/download.\nimport numpy as np\nimport librosa\nimport matplotlib.pyplot as plt\nsr=16000\nt=np.arange(sr)/sr\n# Non-musical synthetic chirp, modest amplitude; do not play at high levels.\ny=.15*np.sin(2*np.pi*(300*t+500*t*t))\nn_fft=512; hop=128\nS=librosa.stft(y,n_fft=n_fft,hop_length=hop,center=False)\nmel=librosa.feature.melspectrogram(S=np.abs(S)**2,sr=sr,n_fft=n_fft,n_mels=32)\nfig,axs=plt.subplots(3,1,figsize=(7,6))\naxs[0].plot(t,y); axs[0].set_title('waveform')\naxs[1].imshow(librosa.power_to_db(np.abs(S)**2,ref=np.max),origin='lower',aspect='auto'); axs[1].set_title('STFT dB')\naxs[2].imshow(librosa.power_to_db(mel,ref=np.max),origin='lower',aspect='auto'); axs[2].set_title('log mel')\nplt.tight_layout(); plt.show()\nprint('S,mel shapes',S.shape,mel.shape)"
+        },
+        {
+          "id": "audio-signal-processing-mel-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compute HTK mel for 0,700,1400 Hz (0,≈781,≈1238). 2. Implement hz_to_mel and check monotonicity. 3. Transfer: verify Hz doubling changes mel by nonconstant factor. 4. Run provided local librosa plot of waveform, STFT, log-mel; vary n_mels 16/32 and hop 64/128, record shapes and ridge position. Keep sr fixed and report convention.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. HTK mel для 0,700,1400 Гц (0,≈781,≈1238). 2. Реализуйте hz_to_mel, monotonicity. 3. Перенос: удвоение Hz не удваивает mel. 4. Готовый локальный librosa waveform/STFT/log-mel, n_mels 16/32 и hop 64/128, размеры и гребень, sr неизменен, convention указан."
+          }
         }
       ],
       "exercise": {
@@ -527,8 +760,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Apply the specified HTK-style mel conversion to nonnegative frequencies.",
-          "ru": "Примените указанный HTK-подобный mel перевод к неотрицательным частотам."
+          "en": "Apply the specified HTK-style mel conversion to nonnegative frequencies.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Примените указанный HTK-подобный mel перевод к неотрицательным частотам.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def hz_to_mel(freq):\n    raise NotImplementedError",
         "hint": {
@@ -554,6 +787,13 @@
               "ru": "Проверка 2"
             },
             "expression": "abs(hz_to_mel([1000])[0]-999.985537)<1e-3"
+          },
+          {
+            "label": {
+              "en": "Nonlinear mel frequency mapping",
+              "ru": "Нелинейная mel-шкала"
+            },
+            "expression": "abs(hz_to_mel([700])[0]-2595*0.3010299956639812)<1e-8 and hz_to_mel([1400])[0]<2*hz_to_mel([700])[0]"
           }
         ]
       },
@@ -581,11 +821,55 @@
           "en": "Different sample rates, filterbanks and log scaling change feature values and shapes.",
           "ru": "Разные частоты, filterbank и log scaling меняют значения и форму."
         }
+      },
+      "transfer": {
+        "id": "audio-signal-processing-mel-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Apply a toy mel filterbank (matrix of weights) to a power vector; return one weighted band energy per row, without log.",
+          "ru": "Примените игрушечный mel filterbank (матрица весов) к power-вектору, энергия полосы по строке, без log."
+        },
+        "starter": "def filterbank(power,weights):\n    pass",
+        "solution": "def filterbank(power,weights):\n    return [sum(a*b for a,b in zip(power,row)) for row in weights]",
+        "hint": {
+          "en": "Dot product of each band row with power.",
+          "ru": "Скалярное произведение каждой полосы с power."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "filterbank([1,4,9],[[.5,.5,0],[0,.5,.5]])==[2.5,6.5]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "filterbank([0,0],[[1,1]])==[0]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "filterbank([3,7],[[1,0],[0,1]])==[3,7]"
+          }
+        ]
       }
     },
     {
       "id": "audio-signal-processing-snr",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Noise, clipping and SNR",
         "ru": "Шум, clipping и SNR"
@@ -608,6 +892,18 @@
           "text": {
             "en": "Signal-to-noise ratio compares powers, not peak amplitudes. A dB value uses ten times log10 of the power ratio (or twenty for amplitude ratios under matching assumptions). Without a clean aligned reference, a noise estimate is uncertain. Clipping is nonlinear distortion and cannot be undone by simple normalization; check file levels and avoid hearing damage.",
             "ru": "SNR сравнивает мощности, не пиковые амплитуды. dB использует десятикратный log10 отношения мощностей (или двадцатикратный для амплитуд при соответствующих условиях). Без чистого выровненного эталона оценка шума неопределённа. Clipping — нелинейное искажение, простая нормировка не восстанавливает сигнал; проверяйте уровни и берегите слух."
+          }
+        },
+        {
+          "id": "audio-signal-processing-snr-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "An observed noisy waveform can be modeled x=s+n for clean signal s and additive noise n. For aligned arrays, power is proportional to mean square; same length allows using sums of squares in SNR ratio. Decibel expresses ratio logarithmically: 10 log10(power ratio), equivalently 20 log10 RMS amplitude ratio. Positive SNR means stronger signal power; zero means equal; negative means noise dominates. Clipping is nonlinear and not recoverable by simple filtering. Report noise method and reference alignment, and distinguish known synthetic SNR from estimated real quality. In experiments set noise scale from RMS target before addition.",
+            "ru": "Наблюдение x=s+n модель чистого s и аддитивного n. Мощность пропорциональна среднему квадрату; равные длины позволяют суммы квадратов. Децибел логарифм отношения: 10 log10(power ratio), эквивалент 20 log10 отношения RMS. Положительный SNR — сильнее сигнал, ноль — равны, отрицательный — доминирует шум. Clipping нелинеен, не восстанавливается простой фильтрацией. Укажите шум/выравнивание, известный synthetic SNR отдельно от реальной оценки. Масштаб шума через RMS-цель до добавления."
           }
         },
         {
@@ -636,6 +932,29 @@
             "en": "Generate a noisy waveform at three known SNR levels, apply a low-pass filter on suitable synthetic tone/noise and compare measured SNR before and after.",
             "ru": "Сгенерируйте шумовую волну при трёх известных SNR, примените low-pass к подходящему синтетическому тону/шуму и сравните SNR."
           }
+        },
+        {
+          "id": "audio-signal-processing-snr-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Signal [1,−1], noise [2,−2] ratio 1/4, SNR≈−6.02 dB. 2. Implement snr_db, infinity for known zero noise. 3. Transfer: noise larger than signal gives negative dB. 4. Project: generate nonmusic tone/chirp/noise, set noise amplitude for 0,10,20 dB, apply low-pass suitable case, compare measured SNR and plotted spectrograms, describe aliasing/time-frequency tradeoffs.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [1,−1] и noise [2,−2], ratio 1/4, SNR≈−6.02 dB. 2. Реализуйте snr_db, infinity при нулевом шуме. 3. Перенос: шум сильнее сигнала даёт отрицательное dB. 4. Проект: немузыкальный tone/chirp/noise, уровни 0,10,20 dB, подходящий low-pass, SNR и спектрограммы, aliasing/компромиссы."
+          }
+        },
+        {
+          "id": "audio-signal-processing-snr-full-local-guide",
+          "type": "markdown",
+          "text": {
+            "en": "**Full local experiment (NumPy/SciPy):** a synthetic 300 Hz tone with high-frequency noise is known exactly. Use an RMS ratio to generate controlled SNR levels, filter with a low-pass and compare reference SNR, including reconstruction distortion from filtering. Run and record six SNR values. The initial measured SNR should be near the requested levels (floating point tolerance), then error may improve if the noise is outside the signal band. Repeat with a noise band near 300 Hz and report lower separation. No private recordings or copyrighted music.",
+            "ru": "**Полный локальный эксперимент (NumPy/SciPy):** синтетический тон 300 Гц и высокочастотный шум известны точно. Через отношение RMS задаём SNR, low-pass фильтрует, сравниваем эталонный SNR с учётом искажения фильтра. Запишите шесть значений. Исходный SNR близок к заданному с допуском, далее может улучшиться при шуме вне полосы сигнала. Повторите при шуме около 300 Гц и объясните худшее разделение. Без приватных записей или защищённой музыки."
+          }
+        },
+        {
+          "id": "audio-signal-processing-snr-full-local-lab",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import numpy as np\nfrom scipy import signal\nimport matplotlib.pyplot as plt\nsr=8000; t=np.arange(sr)/sr\nclean=.12*np.sin(2*np.pi*300*t)\nrng=np.random.default_rng(9)\nnoise=rng.normal(size=len(t))\n# retain high-frequency band to illustrate separable noise\nhp=signal.butter(3,1800,btype='highpass',fs=sr,output='sos')\nnoise=signal.sosfiltfilt(hp,noise)\nlp=signal.butter(4,700,btype='lowpass',fs=sr,output='sos')\ndef snr(s,n): return float(10*np.log10(np.sum(s*s)/np.sum(n*n)))\nout=[]\nfor db in [0,10,20]:\n    scaled=noise*np.linalg.norm(clean)/(np.linalg.norm(noise)*10**(db/20))\n    x=clean+scaled\n    y=signal.sosfiltfilt(lp,x)\n    before=snr(clean,scaled); after=snr(clean,y-clean)\n    out.append((db,before,after))\n    assert abs(db-before)<1e-8\nprint('requested, before, after',out)\nplt.plot(t[:150],x[:150],label='noisy');plt.plot(t[:150],y[:150],label='filtered')\nplt.plot(t[:150],clean[:150],label='reference');plt.legend();plt.show()"
         }
       ],
       "exercise": {
@@ -645,8 +964,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute SNR for matched signal and noise vectors with positive signal power.",
-          "ru": "Вычислите SNR выровненных векторов сигнала и шума с положительной мощностью сигнала."
+          "en": "Compute SNR for matched signal and noise vectors with positive signal power.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите SNR выровненных векторов сигнала и шума с положительной мощностью сигнала.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def snr_db(signal,noise):\n    raise NotImplementedError",
         "hint": {
@@ -679,6 +998,13 @@
               "ru": "Проверка 3"
             },
             "expression": "snr_db([1],[1])==0"
+          },
+          {
+            "label": {
+              "en": "Noise-dominated negative SNR",
+              "ru": "Отрицательный SNR при сильном шуме"
+            },
+            "expression": "abs(snr_db([1,-1],[2,-2])+6.020599913279624)<1e-8"
           }
         ]
       },
@@ -706,6 +1032,50 @@
           "en": "Clipped peaks discarded information before volume was changed.",
           "ru": "Срезанные пики потеряли информацию до изменения громкости."
         }
+      },
+      "transfer": {
+        "id": "audio-signal-processing-snr-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute scaled noise vector achieving desired SNR in dB relative to aligned nonzero signal/noise. Example signal=[2], noise=[1], SNR 0 means scaled noise [2].",
+          "ru": "Масштабируйте ненулевой шум для заданного SNR относительно ненулевого сигнала. signal=[2],noise=[1],SNR 0 даёт [2]."
+        },
+        "starter": "def noise_at_snr(signal,noise,db):\n    pass",
+        "solution": "def noise_at_snr(signal,noise,db):\n    import math\n    scale=math.sqrt(sum(x*x for x in signal)/sum(x*x for x in noise))/10**(db/20)\n    return [scale*x for x in noise]",
+        "hint": {
+          "en": "Amplitude ratio uses 20 log10, not 10.",
+          "ru": "Отношение амплитуд: 20 log10, не 10."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "noise_at_snr([2],[1],0)==[2]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "abs(noise_at_snr([10],[1],20)[0]-1)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "noise_at_snr([1,-1],[2,2],0)==[1,1]"
+          }
+        ]
       }
     }
   ],

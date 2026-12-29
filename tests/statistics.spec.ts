@@ -15,7 +15,7 @@ test("actual lesson completion creates history and weekly goal persists", async 
   await page.getByRole("button", { name: "Mark lesson complete" }).click({timeout:6000});
   await page.getByRole("link", { name: "My profile" }).click();
   await expect(page.getByRole("heading", { name: "Learning statistics" })).toBeVisible();
-  await expect(page.getByText("Lesson completed: Variables and types")).toBeVisible();
+  await expect(page.getByText("Lesson completed: Your first Python program: variables and arithmetic")).toBeVisible();
   await page.getByLabel("Weekly goal (minutes)").fill("90");
   await page.getByRole("button", {name: "Save weekly goal"}).click();
   await expect(page.getByText("Weekly goal saved")).toBeVisible();

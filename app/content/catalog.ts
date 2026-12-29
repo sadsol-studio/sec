@@ -16,7 +16,7 @@ export function validateCatalog(manifests: unknown[]): Course[] {
     for (const lesson of course.lessons) {
       if (lessonIds.has(lesson.id)) throw new Error(`Duplicate lesson ID: ${lesson.id}`);
       lessonIds.add(lesson.id);
-      for (const exercise of [lesson.exercise,lesson.transfer]) if (exercise) {
+      for (const exercise of [lesson.exercise,lesson.transfer,...(lesson.sqlPractice??[])]) if (exercise) {
         if (exerciseIds.has(exercise.id)) throw new Error(`Duplicate exercise ID: ${exercise.id}`);
         exerciseIds.add(exercise.id);
       }

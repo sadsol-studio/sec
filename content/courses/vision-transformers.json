@@ -70,7 +70,7 @@
   "lessons": [
     {
       "id": "vision-transformers-patches",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Patch embedding",
         "ru": "Эмбеддинги патчей"
@@ -91,6 +91,18 @@
           "text": {
             "en": "A ViT divides an image into fixed-size patches, flattens each and projects to a token dimension D. A 224×224 image with 16×16 patches has 196 patch tokens. Token order matters even if attention itself can reorder tokens equivariantly; learned or fixed positional information supplies spatial locations. Non-divisible dimensions require explicit resize or padding.",
             "ru": "ViT разделяет изображение на патчи фиксированного размера, разворачивает каждый и проецирует в токен размерности D. Изображение 224×224 с патчами 16×16 имеет 196 токенов. Порядок важен даже если attention эквивариантен к перестановке; позиционные признаки указывают координаты. Некратные размеры требуют явного resize или padding."
+          }
+        },
+        {
+          "id": "vision-transformers-patches-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Tokens are vectors representing parts of an input. For vision, a patch is a small P×P region; flatten its P²C intensity values, then project them into d-dimensional embedding with learned weights. N=(H/P)(W/P) when divisible; the image becomes a sequence (N,d) and image batch becomes (B,N,d). A class token may be appended but is not obligatory. Patch size trades granularity and cost: large regions mix details, small increase tokens. Ordering must be consistent with positions; padding or cropping changes the physical regions. A patch projection can be implemented via conv with kernel and stride P, avoiding explicit flattened copies while computing the same linear map per patch.",
+            "ru": "Токены — векторы частей входа. Патч P×P — небольшой регион; разверните P²C интенсивностей и проецируйте обучаемыми весами в d-embedding. N=(H/P)(W/P) при кратности; image превращается в (N,d), batch в (B,N,d). Class token может добавляться, но необязателен. Размер патча меняет детали и стоимость: крупный смешивает информацию, мелкий увеличивает токены. Порядок согласуйте с позициями; padding/crop меняют регионы. Проекцию реализует conv с kernel=stride=P: та же линейная операция на патче без явных копий flattened."
           }
         },
         {
@@ -128,6 +140,14 @@
             "en": "An Image is Worth 16x16 Words",
             "ru": "Vision Transformer: статья"
           }
+        },
+        {
+          "id": "vision-transformers-patches-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Use image [[1,2,3,4],[5,6,7,8]]; P=2 gives [[1,2,5,6],[3,4,7,8]]. 2. Implement patches, test row-major and nondivisible rejection. 3. Transfer rectangular shape, predict N=2; then change P=1, N=8. 4. Local Conv2d(1,8,kernel_size=2,stride=2) on (3,1,2,4) yields (3,8,1,2), reshape to (3,2,8), inspect equivalence to flattened projection.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [[1,2,3,4],[5,6,7,8]], P=2 даёт [[1,2,5,6],[3,4,7,8]]. 2. Реализуйте patches, порядок строк и отклонение некратности. 3. Перенос прямоугольника N=2; P=1→N=8. 4. Conv2d(1,8,2,stride=2) на (3,1,2,4) даёт (3,8,1,2), reshape (3,2,8), сравните с flattened-проекцией."
+          }
         }
       ],
       "exercise": {
@@ -137,8 +157,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Split a 2D image into non-overlapping flatten patches in row-major order.",
-          "ru": "Разделите 2D-изображение на непересекающиеся плоские патчи по строкам."
+          "en": "Split a 2D image into non-overlapping flatten patches in row-major order.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Разделите 2D-изображение на непересекающиеся плоские патчи по строкам.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def patches(x,p):\n    raise NotImplementedError",
         "hint": {
@@ -164,6 +184,13 @@
               "ru": "Проверка 2"
             },
             "expression": "patches([[1,2],[3,4]],2)==[[1,2,3,4]]"
+          },
+          {
+            "label": {
+              "en": "Rectangular row-major patch order",
+              "ru": "Порядок патчей прямоугольника"
+            },
+            "expression": "patches([[1,2,3,4],[5,6,7,8]],2)==[[1,2,5,6],[3,4,7,8]]"
           }
         ]
       },
@@ -191,11 +218,55 @@
           "en": "There are four patches along each of two axes.",
           "ru": "По четыре патча вдоль каждой оси."
         }
+      },
+      "transfer": {
+        "id": "vision-transformers-patches-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Reconstruct a grayscale image from flattened square patch tokens in row-major order, given image dimensions and P.",
+          "ru": "Восстановите серое изображение из плоских квадратных патч-токенов построчно, по размерам и P."
+        },
+        "starter": "def unpatch(tokens,h,w,p):\n    pass",
+        "solution": "def unpatch(tokens,h,w,p):\n    x=[[0]*w for _ in range(h)];n=0\n    for i in range(0,h,p):\n        for j in range(0,w,p):\n            for a in range(p):\n                for b in range(p):x[i+a][j+b]=tokens[n][a*p+b]\n            n+=1\n    return x",
+        "hint": {
+          "en": "Invert the patch flatten order; position index matters.",
+          "ru": "Обратите flatten в том же порядке патчей."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "unpatch([[1,2,5,6],[3,4,7,8]],2,4,2)==[[1,2,3,4],[5,6,7,8]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "unpatch([[1],[2],[3],[4]],2,2,1)==[[1,2],[3,4]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "unpatch([[1,2,3,4]],2,2,2)==[[1,2],[3,4]]"
+          }
+        ]
       }
     },
     {
       "id": "vision-transformers-attention",
-      "minutes": 40,
+      "minutes": 50,
       "title": {
         "en": "Scaled dot-product attention",
         "ru": "Масштабированный dot-product attention"
@@ -218,6 +289,18 @@
           "text": {
             "en": "Attention uses query-key similarity to assign a weighted mixture of values to each query. Dividing by sqrt(d) limits typical score growth with key dimension; stable softmax subtracts each score row maximum. Multiple heads learn different projections, not manually assigned semantic meanings. Standard dense attention costs quadratic storage in sequence length.",
             "ru": "Attention использует сходство query/key для взвешивания values каждого запроса. Деление на sqrt(d) сдерживает рост оценок с размерностью; устойчивый softmax вычитает максимум строки. Головы учат разные проекции, а не вручную назначенные смыслы. Плотный attention требует квадратичной памяти по длине последовательности."
+          }
+        },
+        {
+          "id": "vision-transformers-attention-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Each query asks what to retrieve from a set of keys; key-query dot product measures learned compatibility. Value is content returned from the position, not necessarily equal to its key. For key dimension d, divide by sqrt(d) to keep typical score scale from growing with dimension. Softmax over key positions creates nonnegative weights summing to one; multiply values by weights and sum. Self-attention uses queries/keys/values projected from all patch tokens, so remote patches can interact directly. Multihead repeats in independent projection spaces then combines; output shape remains tied to query count. Masked positions are blocked before softmax where applicable. Attention weights are not automatically causal explanations.",
+            "ru": "Query задаёт, что извлечь из keys; скалярное query-key произведение — выученная совместимость. Value — возвращаемое содержимое, не обязательно key. При размерности d деление sqrt(d) сдерживает рост scores. Softmax по позициям keys даёт неотрицательные веса с суммой 1; взвешиваем values. Self-attention проецирует Q/K/V из патч-токенов, дальние патчи взаимодействуют. Multihead повторяет в разных пространствах и объединяет, число выходов = queries. Недоступные позиции маскируются до softmax. Веса attention не автоматическое причинное объяснение."
           }
         },
         {
@@ -263,6 +346,14 @@
           "id": "vision-transformers-attention-guided-visualization",
           "type": "visualization",
           "kind": "attention"
+        },
+        {
+          "id": "vision-transformers-attention-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. q=[1,0], keys=[[0,1],[0,−1]], values=[[2,0],[4,6]]. Both scores zero, output [3,3]. 2. Implement attend stable softmax. 3. Transfer: equal compatibility across multidimensional values must average each dimension independently. 4. In PyTorch with B=2,N=4,d=8, heads=2, inspect MultiheadAttention output (2,4,8) and attention row sums, visualize pattern for synthetic patches.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. q=[1,0], keys=[[0,1],[0,−1]], values=[[2,0],[4,6]]. Scores нули, output [3,3]. 2. Реализуйте attend и stable softmax. 3. Перенос: равная совместимость многомерных values усредняет каждый признак отдельно. 4. PyTorch B=2,N=4,d=8, heads=2, выход MultiheadAttention (2,4,8), суммы строк, паттерн на синтетике."
+          }
         }
       ],
       "exercise": {
@@ -272,8 +363,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute one attention output vector for a single query, nonempty key and value lists.",
-          "ru": "Вычислите выход attention одного запроса, непустых ключей и значений."
+          "en": "Compute one attention output vector for a single query, nonempty key and value lists.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите выход attention одного запроса, непустых ключей и значений.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def attend(q,keys,values):\n    raise NotImplementedError",
         "hint": {
@@ -299,6 +390,13 @@
               "ru": "Проверка 2"
             },
             "expression": "abs(attend([1],[[0],[0]],[[5],[7]])[0]-6)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Vector values with equal compatibility",
+              "ru": "Векторные values и равная совместимость"
+            },
+            "expression": "attend([1,0],[[0,1],[0,-1]],[[2,0],[4,6]])==[3,3]"
           }
         ]
       },
@@ -326,11 +424,55 @@
           "en": "Every query interacts with every key, producing N squared scores.",
           "ru": "Каждый query взаимодействует с каждым key, образуя N² оценок."
         }
+      },
+      "transfer": {
+        "id": "vision-transformers-attention-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute softmax attention weights from already scaled scores with Boolean valid-key flags; invalid positions weight 0. If all masked, return zeros.",
+          "ru": "Softmax weights из масштабированных scores с флагами valid keys, invalid 0. Если все masked, верните нули."
+        },
+        "starter": "def masked_weights(scores,valid):\n    pass",
+        "solution": "def masked_weights(scores,valid):\n    import math\n    allowed=[s for s,v in zip(scores,valid) if v]\n    if not allowed:return [0.]*len(scores)\n    m=max(allowed)\n    values=[math.exp(s-m) if v else 0. for s,v in zip(scores,valid)]\n    return [x/sum(values) for x in values]",
+        "hint": {
+          "en": "Take max from valid keys only; exclude invalid from denominator.",
+          "ru": "Максимум только valid, invalid исключены из знаменателя."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "masked_weights([1000,0,0],[False,True,True])==[0,.5,.5]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "masked_weights([5,2],[False,False])==[0,0]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "abs(sum(masked_weights([1,2,3],[True,False,True]))-1)<1e-8"
+          }
+        ]
       }
     },
     {
       "id": "vision-transformers-position",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Positional information and pooling",
         "ru": "Позиционная информация и pooling"
@@ -353,6 +495,18 @@
           "text": {
             "en": "Without positional information, self-attention treats the sequence as an unordered collection up to output permutation. Image classification can average patch tokens or use a learned class token. Mean pooling is cheap but spatially invariant; adding learned coordinate embeddings helps distinguish arrangements. When changing resolution, positional grids may need interpolation while special tokens remain separate.",
             "ru": "Без позиционных признаков self-attention относится к последовательности как к неупорядоченному набору с точностью до перестановки выхода. Классификация может усреднять токены или использовать обучаемый class token. Mean pooling дешёв, но пространственно инвариантен; позиционные эмбеддинги различают расположение. При изменении разрешения позиционные сетки могут интерполироваться отдельно от специальных токенов."
+          }
+        },
+        {
+          "id": "vision-transformers-position-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Positional information solves a limitation of self-attention: without positions, permuting inputs simply permutes outputs. A learned table or sinusoidal scheme assigns different representations to positions, allowing identical content at different locations to interact differently. Mean pooling compresses N tokens to one d-vector by feature-wise average; class token offers a trainable aggregation alternative. Pure mean pooling ignores order, even if you add a fixed set of positions before a linear mean, because sums commute; nonlinear processing must relate content and position. At new resolution interpolate position grid carefully and separate special tokens. Test order sensitivity using paired toy images with swapped shapes.",
+            "ru": "Позиционная информация решает ограничение self-attention: без неё перестановка входов переставляет выходы. Таблица learned или sinusoidal задаёт разные позиции, одинаковое содержимое взаимодействует иначе. Mean pooling сжимает N токенов в d-вектор средним по признакам; class token — обучаемый агрегатор. Чистое усреднение не видит порядок даже с фиксированными позициями перед линейным mean, потому что сумма коммутирует; нужна нелинейная связь содержимого и позиции. При новом разрешении интерполируйте сетку отдельно от special tokens. Проверьте порядок на парных рисунках."
           }
         },
         {
@@ -381,6 +535,14 @@
             "en": "Train a tiny transformer to classify left-right versus right-left toy patterns; compare with and without positional embeddings.",
             "ru": "Обучите маленький трансформер отличать порядок игрушечных паттернов слева-направо и наоборот; сравните с позиционными признаками и без."
           }
+        },
+        {
+          "id": "vision-transformers-position-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compute pool [[0,2],[2,4],[4,0]]=[2,2]. 2. Implement mean_pool; reverse tokens and compare. 3. Transfer: append token [2,2] to same set; mean unchanged. 4. Build two synthetic 8×8 patterns left/right and reversed; after encoder compare prediction with and without positions using the local tiny ViT experiment.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Pool [[0,2],[2,4],[4,0]]=[2,2]. 2. Реализуйте mean_pool, разверните порядок и сравните. 3. Перенос: добавьте [2,2], среднее неизменно. 4. Два рисунка 8×8 слева/справа и наоборот; с encoder сравните прогноз с/без позиции в локальном tiny ViT."
+          }
         }
       ],
       "exercise": {
@@ -390,8 +552,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Average nonempty token vectors across tokens.",
-          "ru": "Усредните непустые векторы токенов вдоль последовательности."
+          "en": "Average nonempty token vectors across tokens.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Усредните непустые векторы токенов вдоль последовательности.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def mean_pool(tokens):\n    raise NotImplementedError",
         "hint": {
@@ -417,6 +579,13 @@
               "ru": "Проверка 2"
             },
             "expression": "mean_pool([[5]])==[5]"
+          },
+          {
+            "label": {
+              "en": "Append the mean, preserve pooled vector",
+              "ru": "Добавление среднего сохраняет mean"
+            },
+            "expression": "mean_pool([[0,2],[2,4],[4,0],[2,2]])==[2,2]"
           }
         ]
       },
@@ -444,11 +613,55 @@
           "en": "Addition and averaging are permutation-invariant.",
           "ru": "Сложение и усреднение инвариантны к перестановкам."
         }
+      },
+      "transfer": {
+        "id": "vision-transformers-position-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Mean pool only valid tokens given Boolean mask; use all-zero vector if none valid (token vector list nonempty).",
+          "ru": "Mean pooling только valid-токенов; если нет eligible, нулевой вектор (список токенов непустой)."
+        },
+        "starter": "def masked_pool(tokens,valid):\n    pass",
+        "solution": "def masked_pool(tokens,valid):\n    kept=[t for t,v in zip(tokens,valid) if v]\n    return [sum(t[j] for t in kept)/len(kept) if kept else 0 for j in range(len(tokens[0]))]",
+        "hint": {
+          "en": "Remove masked tokens from both sum and denominator.",
+          "ru": "Masked исключены из суммы и знаменателя."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "masked_pool([[1,2],[99,99],[3,4]],[True,False,True])==[2,3]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "masked_pool([[1,2]],[False])==[0,0]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "masked_pool([[2],[4]],[True,True])==[3]"
+          }
+        ]
       }
     },
     {
       "id": "vision-transformers-contrastive",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Contrastive visual representations",
         "ru": "Контрастивные представления"
@@ -471,6 +684,18 @@
           "text": {
             "en": "Self-supervised methods can build representations without human class labels, e.g. two augmentations of the same source as a positive pair. Contrastive losses push paired embeddings together relative to negatives; an overly aggressive augmentation may destroy the task-relevant signal. Cosine similarity compares direction rather than magnitude. Collapse remains a concern when objectives provide insufficient diversity.",
             "ru": "Self-supervised методы строят представления без ручных классов, например по двум аугментациям одного оригинала. Контрастивный loss сближает пары относительно негативов; чрезмерная аугментация уничтожает сигнал задачи. Косинусная близость сравнивает направление вместо величины. При недостаточном разнообразии цели возможен collapse."
+          }
+        },
+        {
+          "id": "vision-transformers-contrastive-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Representations are feature vectors that hopefully preserve relevant similarity and separate distinct data. A positive pair can be two label-preserving views of one synthetic shape; negatives represent other examples under the declared objective. Cosine similarity is dot product divided by product of Euclidean lengths, between −1 and 1 for nonzero vectors. It ignores scale, distinguishes opposite directions, and has no defined direction at zero norm. A simple contrastive objective raises relative score of positives, often with temperature and many negatives. If positives inadvertently change semantics or all embeddings collapse to one vector, similarity becomes misleading. Validate downstream utility on held-out examples.",
+            "ru": "Представления — векторы признаков, сохраняющие нужное сходство и различия. Positive pair — два допустимых вида одной синтетической фигуры, negatives — другие примеры по указанной цели. Cosine: скалярное произведение / произведение евклидовых норм, от −1 до 1 для ненулевых векторов. Игнорирует масштаб, различает противоположные, нулевая норма не задаёт направления. Контрастивная цель повышает относительную оценку positives, часто применяет temperature и negatives. Если аугментация меняет смысл или всё схлопывается в один вектор, similarity вводит в заблуждение. Проверяйте пользу на holdout."
           }
         },
         {
@@ -511,6 +736,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=4howBU7THbM"
+        },
+        {
+          "id": "vision-transformers-contrastive-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compare u=[1,0], v=[−2,0], w=[2,2]; cosine −1 and 1/√2. 2. Implement cosine, handle zero norm. 3. Transfer: scale both compatible vectors and compare the score. 4. Locally generate circles/squares with controlled augmentations, collect embeddings from a small trained encoder; plot positive-vs-negative cosine histograms. Compare a random encoder and trained one; do not equate all high scores with quality.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. u=[1,0], v=[−2,0], w=[2,2]; cosine −1 и 1/√2. 2. Реализуйте cosine, нулевая норма. 3. Перенос: масштабируйте оба вектора и сравните. 4. Локально фигуры с контролируемыми аугментациями, эмбеддинги малого encoder; гистограммы positive/negative cosine, сравнение random/trained. Высокие scores не равны качеству."
+          }
         }
       ],
       "exercise": {
@@ -520,8 +753,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute cosine similarity; return zero when a norm is zero.",
-          "ru": "Вычислите косинусную близость; при нулевой норме верните 0."
+          "en": "Compute cosine similarity; return zero when a norm is zero.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите косинусную близость; при нулевой норме верните 0.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def cosine(u,v):\n    raise NotImplementedError",
         "hint": {
@@ -554,6 +787,13 @@
               "ru": "Проверка 3"
             },
             "expression": "cosine([0,0],[1,1])==0"
+          },
+          {
+            "label": {
+              "en": "Opposite and diagonal embeddings",
+              "ru": "Противоположные и диагональные эмбеддинги"
+            },
+            "expression": "abs(cosine([3,0],[-2,0])+1)<1e-8 and abs(cosine([1,0],[2,2])-2**-.5)<1e-8"
           }
         ]
       },
@@ -581,11 +821,55 @@
           "en": "Identical embeddings cannot discriminate examples.",
           "ru": "Одинаковые эмбеддинги не отличают примеры."
         }
+      },
+      "transfer": {
+        "id": "vision-transformers-contrastive-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given anchor and candidate embeddings, return index of maximum cosine similarity; define zero norm similarity as 0, ties choose smallest.",
+          "ru": "По anchor и candidate embeddings верните индекс максимального cosine; нулевая норма=0, равенство — меньший индекс."
+        },
+        "starter": "def nearest_embedding(anchor,candidates):\n    pass",
+        "solution": "def nearest_embedding(anchor,candidates):\n    import math\n    def sim(v):\n        denom=math.sqrt(sum(x*x for x in anchor)*sum(x*x for x in v))\n        return sum(x*y for x,y in zip(anchor,v))/denom if denom else 0\n    return max(range(len(candidates)),key=lambda i:sim(candidates[i]))",
+        "hint": {
+          "en": "Compare cosine rather than Euclidean length.",
+          "ru": "Сравнивайте cosine, не длину."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "nearest_embedding([1,0],[[0,2],[-2,0],[3,0]])==2"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "nearest_embedding([1,1],[[2,2],[0,5]])==0"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "nearest_embedding([0,0],[[1,0],[2,3]])==0"
+          }
+        ]
       }
     },
     {
       "id": "vision-transformers-cost",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Scaling vision transformers",
         "ru": "Масштабирование ViT"
@@ -608,6 +892,18 @@
           "text": {
             "en": "Reducing patch size increases token count quadratically for a fixed image side, and dense attention cost then rises approximately as the fourth power of inverse patch size. Local/windowed attention reduces score count by restricting interactions but must communicate across windows through added mechanisms. Compare latency and memory on target hardware rather than only FLOP estimates.",
             "ru": "Уменьшение патча увеличивает число токенов квадратично для фиксированной стороны изображения, а dense attention требует примерно четвёртой степени обратного размера патча. Оконный attention ограничивает взаимодействия, но требует дополнительных механизмов связи между окнами. Сравнивайте задержку и память на целевом устройстве, не только FLOPs."
+          }
+        },
+        {
+          "id": "vision-transformers-cost-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Compute and memory are related but not identical. N tokens make N² score elements per standard dense head; multiply by head count and batch for the raw score tensor. Actual memory also contains projected Q,K,V, activations saved for training, weights and gradients; optimized implementations may avoid fully materializing the matrix. Smaller patch size changes N quadratically in both image axes, which means N² grows rapidly. Local/windowed attention reduces interaction pairs but restricts receptive field unless windows communicate. Compare measured latency with model parameter count and theoretical score count; time also depends on kernel efficiency/hardware. Fix batch, precision and resolution under comparison.",
+            "ru": "Вычисления и память связаны, не равны. N токенов дают N² scores на dense head; умножьте на heads и batch для тензора оценок. Память содержит Q,K,V, сохранённые активации, веса/градиенты; оптимизированный kernel может не материализовать матрицу. Меньший патч квадратично увеличивает N по двум осям, N² растёт резко. Windowed attention уменьшает пары, но ограничивает связи без обмена окон. Сравнивайте измеренную latency, параметры и теоретические scores; время зависит от kernel/hardware. Фиксируйте batch, precision, resolution."
           }
         },
         {
@@ -643,6 +939,14 @@
           "language": "python",
           "runtime": "local",
           "code": "# LOCAL: PyTorch, no network downloads. Tiny spatial-order toy task.\nimport torch\nfrom torch import nn\ntorch.manual_seed(17)\ndef samples(n,seed):\n    g=torch.Generator().manual_seed(seed)\n    y=torch.randint(0,2,(n,),generator=g)\n    x=torch.randn(n,1,8,8,generator=g)*.08\n    for i,label in enumerate(y):\n        col=0 if int(label)==0 else 4\n        x[i,0,:,col:col+4]+=1.\n    return x,y\nx,y=samples(128,2)\nxt,yt=samples(64,3)\nclass TinyViT(nn.Module):\n    def __init__(self,position):\n        super().__init__()\n        self.patch=nn.Conv2d(1,8,4,stride=4)\n        self.position=nn.Parameter(torch.randn(1,4,8)*.02) if position else None\n        self.encoder=nn.TransformerEncoder(nn.TransformerEncoderLayer(\n            8,2,dim_feedforward=16,dropout=0.,batch_first=True),1)\n        self.head=nn.Linear(8,2)\n    def forward(self,x):\n        z=self.patch(x).flatten(2).transpose(1,2)\n        if self.position is not None: z=z+self.position\n        return self.head(self.encoder(z).mean(1))\nfor positional in [False,True]:\n    torch.manual_seed(17)\n    net=TinyViT(positional)\n    opt=torch.optim.Adam(net.parameters(),lr=.01)\n    for step in range(100):\n        opt.zero_grad()\n        loss=nn.functional.cross_entropy(net(x),y)\n        loss.backward(); opt.step()\n    net.eval()\n    with torch.no_grad():\n        print(positional, float((net(xt).argmax(1)==yt).float().mean()))"
+        },
+        {
+          "id": "vision-transformers-cost-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. For (H,W)=(16,32), P=4, N=4×8=32, scores=1024. 2. Implement score_count; halve P and check factor 16. 3. Transfer non-square image. 4. Complete local ViT positional ablation with fixed seeds, then compare CPU latency and parameter count against CNN on the same generated shape split; plot accuracy/time and report failures, not guaranteed gains.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. (H,W)=(16,32),P=4,N=4×8=32,scores=1024. 2. Реализуйте score_count, при половине P фактор 16. 3. Перенос прямоугольника. 4. Полный локальный ViT positional ablation с seed, сравните CPU latency и параметры CNN на тех же синтетических splits; график accuracy/time и ошибки, не обещайте прирост."
+          }
         }
       ],
       "exercise": {
@@ -652,8 +956,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute the dense attention score count for divisible H,W,P, excluding extra tokens.",
-          "ru": "Вычислите число оценок dense attention при кратных H,W,P, без дополнительных токенов."
+          "en": "Compute the dense attention score count for divisible H,W,P, excluding extra tokens.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите число оценок dense attention при кратных H,W,P, без дополнительных токенов.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def score_count(h,w,p):\n    raise NotImplementedError",
         "hint": {
@@ -679,6 +983,13 @@
               "ru": "Проверка 2"
             },
             "expression": "score_count(32,32,4)==4096"
+          },
+          {
+            "label": {
+              "en": "Non-square token grid and scaling",
+              "ru": "Прямоугольная сетка и масштаб"
+            },
+            "expression": "score_count(16,32,4)==1024 and score_count(16,32,2)==16384"
           }
         ]
       },
@@ -706,6 +1017,50 @@
           "en": "Token count grows by four, and score count squares this growth.",
           "ru": "Число токенов растёт в четыре раза, число оценок — в квадрате."
         }
+      },
+      "transfer": {
+        "id": "vision-transformers-cost-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute raw dense score-tensor bytes given B batch, H heads, N tokens, bytes_per_value. This is not complete GPU memory.",
+          "ru": "Посчитайте байты dense score-тензора по B batch,H heads,N tokens,bytes/value. Не вся GPU память."
+        },
+        "starter": "def score_bytes(batch,heads,tokens,bytes_per_value):\n    pass",
+        "solution": "def score_bytes(batch,heads,tokens,bytes_per_value):\n    return batch*heads*tokens*tokens*bytes_per_value",
+        "hint": {
+          "en": "Multiply N² by batch, heads and element size.",
+          "ru": "N² умножьте на batch, heads, байты элемента."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "score_bytes(2,4,16,2)==4096"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "score_bytes(1,1,8,4)==256"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "score_bytes(1,2,16,2)==4*score_bytes(1,2,8,2)"
+          }
+        ]
       }
     }
   ],

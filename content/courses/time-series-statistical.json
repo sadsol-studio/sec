@@ -60,7 +60,7 @@
   "lessons": [
     {
       "id": "time-series-statistical-stationarity",
-      "minutes": 38,
+      "minutes": 60,
       "title": {
         "en": "Stationarity and differencing",
         "ru": "Стационарность и разности"
@@ -92,6 +92,42 @@
           }
         },
         {
+          "id": "time-series-statistical-stationarity-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Weak stationarity means constant mean/variance and covariance depending on lag rather than time. Trending or seasonal levels often violate it. Differencing uses x_t−x_(t−1), seasonal difference x_t−x_(t−s). It can reduce level trends but excessive differencing increases noise. Test stationarity with diagnostics and domain understanding, not one plot.",
+            "ru": "Слабая стационарность — постоянные mean/variance и covariance от лага, не времени. Тренд/сезонность часто нарушают её. Разность x_t−x_(t−1), сезонная x_t−x_(t−s). Это уменьшает тренд, но чрезмерные разности усиливают шум. Диагностика и предметный контекст, не один график."
+          }
+        },
+        {
+          "id": "time-series-statistical-stationarity-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Levels [10,13,16,19] have differences [3,3,3]; constant trend becomes constant increment. Forecast future difference3, inverse difference adds to last observed19→22, then25. Seasonal period2 differences [16−10,19−13]=[6,6].",
+            "ru": "Уровни [10,13,16,19] дают [3,3,3]; тренд превращается в постоянное приращение. Прогноз разности3, восстановление от19→22,25. Сезонность2: [16−10,19−13]=[6,6]."
+          }
+        },
+        {
+          "id": "time-series-statistical-stationarity-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not use future actual level in multistep inverse transformation. Difference order chosen on train/validation. Missing time steps need handling before differencing.",
+            "ru": "Не используйте будущий факт уровня в обратном многошаговом преобразовании. Порядок разности по train/val. Пропуски времени сначала обработайте."
+          }
+        },
+        {
           "id": "time-series-statistical-stationarity-example",
           "type": "code",
           "language": "python",
@@ -105,8 +141,8 @@
           "ru": "Практика: Стационарность и разности"
         },
         "description": {
-          "en": "Compute lag-k differences for a series. Assume k>=1.",
-          "ru": "Вычислите разности с лагом k. k>=1."
+          "en": "Warm-up. Compute lag-k differences for a series. Assume k>=1. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите разности с лагом k. k>=1. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def differences(xs,k):\n    pass",
         "hint": {
@@ -155,11 +191,55 @@
           "en": "Linear increments become constant under first differencing.",
           "ru": "Линейные приращения становятся постоянными после первых разностей."
         }
+      },
+      "transfer": {
+        "id": "time-series-statistical-stationarity-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement difference(xs,lag) and inverse ordinary forecast(last,changes) to reconstruct future levels recursively.",
+          "ru": "Реализуйте difference(xs,lag) и восстановление ordinary forecast(last,changes) рекурсивным накоплением."
+        },
+        "starter": "def difference(xs,lag):\n    pass\ndef restore(last,changes):\n    pass",
+        "solution": "def difference(xs,lag):\n    return [xs[i]-xs[i-lag] for i in range(lag,len(xs))]\ndef restore(last,changes):\n    out=[]\n    for change in changes:\n        last+=change;out.append(last)\n    return out",
+        "hint": {
+          "en": "Difference needs lag earlier sample; restoration accumulates.",
+          "ru": "Разности нужен предыдущий lag; восстановление накопительное."
+        },
+        "explanation": {
+          "en": "Inversion retains time order and starts from last available observation.",
+          "ru": "Восстановление сохраняет порядок и начинается с последнего доступного наблюдения."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Ordinary",
+              "ru": "Обычная"
+            },
+            "expression": "difference([10,13,16,19],1)==[3,3,3]"
+          },
+          {
+            "label": {
+              "en": "Seasonal",
+              "ru": "Сезонная"
+            },
+            "expression": "difference([10,13,16,19],2)==[6,6]"
+          },
+          {
+            "label": {
+              "en": "Restore",
+              "ru": "Восстановление"
+            },
+            "expression": "restore(19,[3,3,-2])==[22,25,23]"
+          }
+        ]
       }
     },
     {
       "id": "time-series-statistical-smoothing",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Exponential smoothing",
         "ru": "Экспоненциальное сглаживание"
@@ -182,6 +262,42 @@
           "text": {
             "en": "Simple exponential smoothing updates a level estimate with alpha*y_t+(1-alpha)*previous_level. Alpha near one prioritizes recent observations; alpha near zero gives a slower response. It represents a changing level rather than trend or seasonal structure. Holt methods add trend; Holt-Winters adds seasonal components.",
             "ru": "Простое экспоненциальное сглаживание обновляет уровень по формуле alpha*y_t+(1-alpha)*previous_level. Alpha около единицы даёт высокий вес последним значениям; около нуля — медленную реакцию. Оно описывает меняющийся уровень, но не тренд или сезонность. Методы Хольта добавляют тренд, Хольта—Уинтерса — сезонность."
+          }
+        },
+        {
+          "id": "time-series-statistical-smoothing-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Simple exponential smoothing maintains level l_t=alpha*x_t+(1−alpha)l_(t−1). Alpha controls responsiveness: large alpha reacts fast; small filters noise. The next-step forecast equals latest level; simple smoothing cannot represent persistent slope or seasonality without extensions (Holt/Holt-Winters).",
+            "ru": "Простое экспоненциальное сглаживание хранит уровень l_t=alpha*x_t+(1−alpha)l_(t−1). Большая alpha реагирует быстро, малая подавляет шум. Прогноз равен последнему уровню; простое сглаживание не описывает тренд/сезонность без Holt/Holt-Winters."
+          }
+        },
+        {
+          "id": "time-series-statistical-smoothing-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Values [8,12,10], l0=8, alpha=.5. After12 level=10; after10 level=10; next forecast10. Alpha1 gives exact latest observation; alpha0 retains initial level. Forecast errors for fit should compare one-step prediction before updating with new observation.",
+            "ru": "[8,12,10], l0=8, alpha=.5. После12 уровень10, после10 уровень10, прогноз10. Alpha1 — последнее, alpha0 — начальное. Ошибки one-step сравнивают прогноз до обновления фактом."
+          }
+        },
+        {
+          "id": "time-series-statistical-smoothing-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not evaluate fitted levels at same time as observations as if forecasts; record previous level first. Select alpha via chronological validation, not test.",
+            "ru": "Не оценивайте одинаковые по времени fitted levels как прогноз; сначала предыдущий уровень. Alpha по временной val, не test."
           }
         },
         {
@@ -214,8 +330,8 @@
           "ru": "Практика: Экспоненциальное сглаживание"
         },
         "description": {
-          "en": "Return the final smoothed level initialized from the first observation, 0<=alpha<=1.",
-          "ru": "Верните итоговый сглаженный уровень с инициализацией первым наблюдением, 0<=alpha<=1."
+          "en": "Warm-up. Return the final smoothed level initialized from the first observation, 0<=alpha<=1. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните итоговый сглаженный уровень с инициализацией первым наблюдением, 0<=alpha<=1. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def smooth(xs,alpha):\n    pass",
         "hint": {
@@ -275,11 +391,55 @@
           "en": "Equal weight gives average of 8 and 12.",
           "ru": "Равные веса дают среднее 8 и 12."
         }
+      },
+      "transfer": {
+        "id": "time-series-statistical-smoothing-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement one-step fitted predictions from first observation, level updates, and fixed-horizon future forecast. Return historical predictions for rows after first and repeated final level.",
+          "ru": "Реализуйте one-step прогнозы после первого наблюдения, обновления уровня и fixed-horizon будущий прогноз. Верните исторические прогнозы и повтор финального уровня."
+        },
+        "starter": "def smooth(xs,alpha,horizon):\n    pass",
+        "solution": "def smooth(xs,alpha,horizon):\n    level=xs[0];pred=[]\n    for x in xs[1:]:\n        pred.append(level)\n        level=alpha*x+(1-alpha)*level\n    return pred,[level]*horizon",
+        "hint": {
+          "en": "Append level before seeing actual observation.",
+          "ru": "Добавляйте уровень до факта."
+        },
+        "explanation": {
+          "en": "Future flat forecast follows simple level-only model.",
+          "ru": "Плоское будущее соответствует модели только уровня."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Smoothing",
+              "ru": "Сглаживание"
+            },
+            "expression": "smooth([8,12,10],.5,2)==([8,10],[10,10])"
+          },
+          {
+            "label": {
+              "en": "Alpha one",
+              "ru": "Alpha1"
+            },
+            "expression": "smooth([8,12,10],1,1)==([8,12],[10])"
+          },
+          {
+            "label": {
+              "en": "Alpha zero",
+              "ru": "Alpha0"
+            },
+            "expression": "smooth([8,12,10],0,2)==([8,8],[8,8])"
+          }
+        ]
       }
     },
     {
       "id": "time-series-statistical-autoregression",
-      "minutes": 38,
+      "minutes": 65,
       "title": {
         "en": "Autoregression and ARIMA",
         "ru": "Авторегрессия и ARIMA"
@@ -302,6 +462,42 @@
           "text": {
             "en": "An AR(p) model predicts from p lagged values using estimated coefficients. ARIMA combines autoregression, differencing and moving-average error terms; the MA part uses past errors, not a simple sliding mean of observed values. Seasonal ARIMA includes seasonal counterparts. Estimate orders and coefficients on training data, then check residual autocorrelation and forecast quality.\n\nAn AR(1) with constant 1 and coefficient .6 predicts 1+.6·5=4 at the next step when last value is 5. A two-step recursive forecast uses predicted value 4, yielding 3.4, so errors can accumulate. ARIMA's differencing changes modeled series, and the moving average component models lagged random innovations, not rolling average smoothing of raw observations. Fit orders on training and check residual autocorrelation; heavy remaining structure suggests omitted dynamics. Compare with naive last-value or seasonal persistence and report performance by horizon.",
             "ru": "Модель AR(p) прогнозирует по p задержанным значениям с оцениваемыми коэффициентами. ARIMA объединяет авторегрессию, разности и компоненты скользящего среднего ошибок; MA использует прошлые ошибки, а не обычное среднее наблюдений. Сезонная ARIMA добавляет сезонные аналоги. Оценивайте порядки и коэффициенты на обучении, проверяйте автокорреляцию остатков и качество.\n\nAR(1) с константой 1 и коэффициентом .6 при последнем 5 прогнозирует 1+.6·5=4. Двухшаговый recursive использует прогноз 4, даёт 3,4 и копит ошибки. Differencing ARIMA меняет ряд, MA моделирует лаговые случайные ошибки, не rolling average сырых наблюдений. Порядок подбирайте по train, проверяйте autocorrelation остатков: структура указывает на пропущенную динамику. Сравните last-value/seasonal persistence и метрики по горизонту."
+          }
+        },
+        {
+          "id": "time-series-statistical-autoregression-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Autoregression predicts a value from past values: AR(p) combines p lags and intercept. MA(q) represents influence of past innovations, not a simple moving average of observations. ARIMA combines AR and MA after differencing d times. Parameters estimated on past data; diagnostics and stationarity constraints matter.",
+            "ru": "Autoregression предсказывает значения по прошлым: AR(p) комбинирует p лагов и intercept. MA(q) — влияние прошлых innovations, не простое скользящее среднее. ARIMA сочетает AR/MA после d разностей. Параметры по прошлому; диагностика и стационарность важны."
+          }
+        },
+        {
+          "id": "time-series-statistical-autoregression-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "AR(1) x_t=2+.5*x_(t−1); last8 gives6, then5, then4.5 by recursion. Long-run fixed point μ=2+.5μ→4. AR(2) with x_t=1+.6*xprev+.2*xprevprev, previous4,5 gives1+3+.8=4.8.",
+            "ru": "AR(1) x_t=2+.5*xprev, last8→6,5,4.5 рекурсивно. Фиксированная точка μ=2+.5μ→4. AR(2):1+.6*xprev+.2*xprevprev, 4,5→1+3+.8=4.8."
+          }
+        },
+        {
+          "id": "time-series-statistical-autoregression-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not evaluate fixed-origin forecasts with actual intermediate values. AR coefficient magnitude affects stability. Use local statsmodels for genuine fitted ARIMA; browser calculations here are arithmetic with given coefficients.",
+            "ru": "Не используйте промежуточный факт при fixed-origin. Коэффициенты AR влияют на устойчивость. Для реального обучения ARIMA нужен локальный statsmodels; браузер здесь считает заданные коэффициенты."
           }
         },
         {
@@ -346,8 +542,8 @@
           "ru": "Практика: Авторегрессия и ARIMA"
         },
         "description": {
-          "en": "Compute recursive AR forecast given intercept and lag coefficients in most-recent-first order.",
-          "ru": "Вычислите рекурсивный прогноз AR по интерсепту и лаговым коэффициентам от самого свежего."
+          "en": "Warm-up. Compute recursive AR forecast given intercept and lag coefficients in most-recent-first order. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите рекурсивный прогноз AR по интерсепту и лаговым коэффициентам от самого свежего. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def ar_forecast(xs,c,coef,h):\n    pass",
         "hint": {
@@ -400,11 +596,55 @@
           "en": "First forecast=5, second=1+.5×5=3.5.",
           "ru": "Первый прогноз 5, второй 1+0,5×5=3,5."
         }
+      },
+      "transfer": {
+        "id": "time-series-statistical-autoregression-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement recursive AR forecast from history, intercept and coefficients ordered newest-to-oldest. Verify AR(1), AR(2), and zero horizon.",
+          "ru": "Реализуйте рекурсивный AR из истории, intercept и коэффициентов от нового лага к старому. Проверьте AR(1), AR(2), horizon0."
+        },
+        "starter": "def ar_forecast(history,b,coef,horizon):\n    pass",
+        "solution": "def ar_forecast(history,b,coef,horizon):\n    values=history[:];out=[]\n    for _ in range(horizon):\n        y=b+sum(c*values[-i-1] for i,c in enumerate(coef))\n        values.append(y);out.append(y)\n    return out",
+        "hint": {
+          "en": "Append forecast to history, use newest value at index -1.",
+          "ru": "Добавляйте прогноз, новый лаг -1."
+        },
+        "explanation": {
+          "en": "Multi-step uses forecasts as lags once actual observations run out.",
+          "ru": "Multi-step подставляет прогнозы как лаги после окончания фактов."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "AR1",
+              "ru": "AR1"
+            },
+            "expression": "ar_forecast([8],2,[.5],3)==[6,5,4.5]"
+          },
+          {
+            "label": {
+              "en": "AR2",
+              "ru": "AR2"
+            },
+            "expression": "abs(ar_forecast([4,5],1,[.6,.2],1)[0]-4.8)<1e-9"
+          },
+          {
+            "label": {
+              "en": "No horizon",
+              "ru": "Пустой горизонт"
+            },
+            "expression": "ar_forecast([1],0,[1],0)==[]"
+          }
+        ]
       }
     },
     {
       "id": "time-series-statistical-residuals",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Residual diagnostics",
         "ru": "Диагностика остатков"
@@ -430,6 +670,54 @@
           }
         },
         {
+          "id": "time-series-statistical-residuals-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Residual is observed minus fitted or forecast value. Residual diagnostics look for remaining temporal structure, systematic bias, changing variance and extreme misses. Lag autocorrelation is a normalized relation between errors separated by steps: persistent positive correlation suggests unused information, not automatically proof of a specific missing model.",
+            "ru": "Остаток — факт минус fitted/forecast. Диагностика ищет остаточную временную структуру, смещение, меняющуюся дисперсию и крайние ошибки. Lag autocorrelation — нормированная связь остатков через шаг: устойчивое положительное значение указывает на неиспользованную информацию, не доказывает конкретную модель."
+          }
+        },
+        {
+          "id": "time-series-statistical-residuals-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Residuals [-2,-1,1,2] mean0. Lag1 cross products 2,−1,2 sum3. Denominator total squared centered residuals 4+1+1+4=10. A simple ACF estimator=3/10=.3. Mean zero does not remove autocorrelation. For alternating [1,-1,1,-1], lag1=−3/4.",
+            "ru": "[-2,-1,1,2] mean0. Lag1 произведения 2,−1,2 сумма3. Знаменатель квадраты 4+1+1+4=10. Простая ACF=3/10=.3. Нулевое среднее не убирает автокорреляцию. Для [1,-1,1,-1] lag1=−3/4."
+          }
+        },
+        {
+          "id": "time-series-statistical-residuals-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "After fitting a forecasting model, produce genuine one-step-ahead residuals by forecasting before each new observation. Plot errors over time; clusters of large positive errors suggest missed trends or changing variance. For an AR model, compare ACF at lags1,2 and seasonal lags. Repeated autocorrelation may justify trying additional lag or seasonal model using training/validation; keep final test until model chosen. An estimated confidence band for ACF relies on assumptions, and a small sample can show large apparent spikes by chance.",
+            "ru": "После fit соберите настоящие one-step остатки, прогнозируя до каждого факта. График ошибок во времени: серии больших положительных могут указывать на тренд или меняющуюся дисперсию. Для AR смотрите ACF лагов1,2 и сезонного. Повторяющаяся связь может оправдать новый lag/сезонную модель по train/val; test до выбора сохраните. Доверительная граница ACF зависит от предпосылок, малый ряд даёт случайные пики."
+          }
+        },
+        {
+          "id": "time-series-statistical-residuals-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "ACF definitions vary in finite sample denominator, state convention. Constant residual series has no variance. Avoid refitting after viewing final holdout and still claiming untouched test.",
+            "ru": "Конвенции ACF различаются знаменателем, укажите правило. Постоянный ряд не имеет дисперсии. Не переобучайте после holdout и не называйте его независимым."
+          }
+        },
+        {
           "id": "time-series-statistical-residuals-example",
           "type": "code",
           "language": "python",
@@ -443,8 +731,8 @@
           "ru": "Практика: Диагностика остатков"
         },
         "description": {
-          "en": "Return average signed residual given actual and predicted nonempty values.",
-          "ru": "Верните средний знаковый остаток для непустых фактических и прогнозных значений."
+          "en": "Warm-up. Return average signed residual given actual and predicted nonempty values. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните средний знаковый остаток для непустых фактических и прогнозных значений. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def bias(y,p):\n    pass",
         "hint": {
@@ -493,11 +781,55 @@
           "en": "Check absolute errors and temporal dependence too.",
           "ru": "Проверяйте также абсолютные ошибки и временную зависимость."
         }
+      },
+      "transfer": {
+        "id": "time-series-statistical-residuals-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement mean-centered autocorrelation for lag k, denominator total centered squares; None if zero variance. Evaluate two patterns and report possible remaining temporal structure.",
+          "ru": "Реализуйте mean-centered ACF лага k, знаменатель сумма квадратов; None при нулевой дисперсии. Два ряда и остаточная структура."
+        },
+        "starter": "def acf(xs,k):\n    pass",
+        "solution": "def acf(xs,k):\n    m=sum(xs)/len(xs);z=[v-m for v in xs];den=sum(v*v for v in z)\n    return sum(z[i]*z[i-k] for i in range(k,len(z)))/den if den else None",
+        "hint": {
+          "en": "Center once using sample mean.",
+          "ru": "Центрируйте один раз средним."
+        },
+        "explanation": {
+          "en": "Positive/negative lag correlation reveals dependence even when average error zero.",
+          "ru": "Положительная/отрицательная связь лага выявляет зависимость и при mean0."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Positive lag",
+              "ru": "Положительный лаг"
+            },
+            "expression": "acf([-2,-1,1,2],1)==.3"
+          },
+          {
+            "label": {
+              "en": "Alternation",
+              "ru": "Чередование"
+            },
+            "expression": "acf([1,-1,1,-1],1)==-.75"
+          },
+          {
+            "label": {
+              "en": "Constant",
+              "ru": "Константа"
+            },
+            "expression": "acf([3,3,3],1) is None"
+          }
+        ]
       }
     },
     {
       "id": "time-series-statistical-intervals",
-      "minutes": 35,
+      "minutes": 55,
       "title": {
         "en": "Prediction intervals",
         "ru": "Прогнозные интервалы"
@@ -523,6 +855,54 @@
           }
         },
         {
+          "id": "time-series-statistical-intervals-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A prediction interval describes uncertainty for future outcome, not confidence interval of an estimated mean. A simple residual-quantile interval picks lower and upper empirical residual quantiles on validation data and adds to forecast; this assumes residual distribution remains similar. Evaluate empirical coverage and width on later independent data.",
+            "ru": "Prediction interval — неопределённость будущего результата, не confidence interval среднего параметра. Простой интервал residual-quantile берёт нижний и верхний квантили ошибок на val и прибавляет к прогнозу; предполагается сходство распределений остатков. Проверяйте coverage и ширину на новых данных."
+          }
+        },
+        {
+          "id": "time-series-statistical-intervals-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Validation residuals [-3,-2,0,1,4], use min/max as illustrative endpoints (not calibrated 95%). Forecast20 gives [17,24]. Actual22 covered, 26 outside. For three intervals [17,24],[10,12],[0,5] and actual [22,13,3], coverage2/3, average width(7+2+5)/3=14/3.",
+            "ru": "Validation residuals [-3,-2,0,1,4], min/max как учебные границы (не калиброванные95%). Forecast20→[17,24], факт22 внутри,26 вне. Три интервала [17,24],[10,12],[0,5], факт [22,13,3]: coverage2/3, ширина14/3."
+          }
+        },
+        {
+          "id": "time-series-statistical-intervals-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "For empirical residual intervals choose quantiles separately by horizon if enough validation origins exist, because long-horizon errors often widen. For 95% intervals, small sample makes quantile estimates unstable; count validation coverage, test coverage and widths, plus uncertainty. A system may need asymmetric offsets if underprediction costs more than overprediction, but that changes intended decision rule, not guaranteed nominal coverage. Record which residuals calibrated intervals; do not reuse final test for calibration.",
+            "ru": "Для residual-интервалов подбирайте квантили по horizon отдельно при достаточных val origins: долгие прогнозы шире. Для 95% интервала малая выборка делает квантили нестабильными; учитывайте coverage на val и test, ширину, неопределённость. При дорогой недооценке могут быть асимметричные границы, но это меняет решение, не гарантирует номинальное покрытие. Укажите остатки калибровки; финальный test не перекалибровывайте."
+          }
+        },
+        {
+          "id": "time-series-statistical-intervals-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not claim nominal coverage from small samples. Check time-dependent residuals, horizon, changing variance. Wider interval improves coverage but reduces usefulness; report both.",
+            "ru": "Не обещайте номинальное покрытие по малой выборке. Учитывайте зависимость остатков, horizon, дисперсию. Шире повышает покрытие, снижает полезность; сообщайте оба."
+          }
+        },
+        {
           "id": "time-series-statistical-intervals-example",
           "type": "code",
           "language": "python",
@@ -536,8 +916,8 @@
           "ru": "Практика: Прогнозные интервалы"
         },
         "description": {
-          "en": "Return the fraction of actual values captured by their inclusive intervals.",
-          "ru": "Верните долю фактических значений, попавших в свои интервалы с включёнными границами."
+          "en": "Warm-up. Return the fraction of actual values captured by their inclusive intervals. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните долю фактических значений, попавших в свои интервалы с включёнными границами. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def coverage(y,intervals):\n    pass",
         "hint": {
@@ -586,6 +966,50 @@
           "en": "Coverage and sharpness are both relevant.",
           "ru": "Важны и покрытие, и узость интервалов."
         }
+      },
+      "transfer": {
+        "id": "time-series-statistical-intervals-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement intervals(preds,lower,upper) adding residual offsets; evaluate actual coverage and average width with inclusive endpoints.",
+          "ru": "Реализуйте intervals(preds,lower,upper) с offset остатков; coverage и средняя ширина с включёнными границами."
+        },
+        "starter": "def intervals(preds,lower,upper):\n    pass\ndef evaluate(y,limits):\n    pass",
+        "solution": "def intervals(preds,lower,upper):\n    if lower>upper:raise ValueError(\"bounds\")\n    return [(p+lower,p+upper) for p in preds]\ndef evaluate(y,limits):\n    return sum(lo<=a<=hi for a,(lo,hi) in zip(y,limits))/len(y),sum(hi-lo for lo,hi in limits)/len(limits)",
+        "hint": {
+          "en": "Measure interval width and whether each actual value is inside.",
+          "ru": "Считайте ширину и факт внутри границ."
+        },
+        "explanation": {
+          "en": "Coverage and width are both necessary; endpoints are included.",
+          "ru": "Нужны coverage и ширина; границы включены."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Interval",
+              "ru": "Интервал"
+            },
+            "expression": "intervals([20],-3,4)==[(17,24)]"
+          },
+          {
+            "label": {
+              "en": "Coverage",
+              "ru": "Покрытие"
+            },
+            "expression": "evaluate([22,13,3],[(17,24),(10,12),(0,5)])==(2/3,14/3)"
+          },
+          {
+            "label": {
+              "en": "Endpoint",
+              "ru": "Граница"
+            },
+            "expression": "evaluate([4],[(4,4)])==(1,0)"
+          }
+        ]
       }
     }
   ],

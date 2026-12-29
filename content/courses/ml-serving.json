@@ -99,9 +99,33 @@
         "en": "Batch, online and streaming inference",
         "ru": "Пакетный, онлайн и потоковый инференс"
       },
-      "minutes": 33,
+      "minutes": 75,
       "prerequisites": [],
       "blocks": [
+        {
+          "id": "ml-serving-modes-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "Inference is applying a trained model to new input. In batch inference, many records are collected and processed together, for example a nightly demand forecast. In online inference, a single incoming request receives a result quickly; an API often serves it. Stream inference processes an ongoing sequence of events and may keep state over a time window. The application chooses based on how soon a prediction is needed and how many records arrive.\n\nA batch is a group of examples passed together. Larger batches may improve hardware utilization, but require memory and may increase waiting time. Define an explicit policy for remaining records whose count is below batch size. Preserve the correct association between a prediction and its input ID; losing ordering can produce wrong recommendations even if model math is correct. Separate model result from system errors and track failed records for a retry policy.",
+            "ru": "Инференс — применение обученной модели к новым данным. Пакетный инференс собирает много записей и обрабатывает вместе, например ночной прогноз спроса. Онлайн-инференс быстро отвечает на отдельный входящий запрос, часто через API. Потоковый инференс обрабатывает непрерывную последовательность событий и может хранить состояние за временное окно. Подход выбирают по сроку, в который нужен результат, и объёму входов.\n\nПартия (batch) — группа примеров, переданных вместе. Большие партии могут повысить использование вычислительных ресурсов, но занимают память и увеличивают ожидание. Определите правило для оставшихся записей, которых меньше размера партии. Сохраняйте связь предсказания с ID входа: ошибка порядка может выдать неверную рекомендацию даже при правильных вычислениях модели. Отделяйте результат модели от ошибки сервиса и учитывайте неудачные записи для повторной обработки."
+          }
+        },
+        {
+          "id": "ml-serving-modes-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Seven records A..G and batch size 3 produce [A,B,C], [D,E,F], [G]. The last partial batch must not be discarded. A service waiting for three requests forever might leave G waiting indefinitely; a short timeout or explicit flush is needed. If processing returns outputs in a different order, match predictions by ID instead of assuming position. In a real experiment, process 100 synthetic rows individually and in batches of 10; verify the same predictions and compare elapsed time, not just maximum throughput.",
+            "ru": "Семь записей A..G и размер партии 3 дают [A,B,C], [D,E,F], [G]. Последнюю неполную партию нельзя терять. Сервис, бесконечно ожидающий три запроса, оставит G без ответа; нужен тайм-аут или явное завершение накопления. Если результаты приходят не по порядку, связывайте предсказания по ID, а не позиции. В практическом опыте обработайте 100 искусственных строк по отдельности и группами из 10; сравните прогнозы и прошедшее время, а не только максимальную пропускную способность."
+          }
+        },
         {
           "id": "ml-serving-modes-course-bridge",
           "type": "markdown",
@@ -151,10 +175,10 @@
           "ru": "Практика: Разбейте записи на пакеты по три."
         },
         "description": {
-          "en": "Split records into batches of size 3.",
-          "ru": "Разбейте записи на пакеты по три."
+          "en": "Split records into batches of size 3.\n\nUse slicing or a loop to create consecutive batches of size 3; retain the final partial batch and preserve order.\n\nImplement make_batches(rows), returning consecutive groups of three; call it for supplied rows.",
+          "ru": "Разбейте записи на пакеты по три.\n\nИспользуйте срезы или цикл для последовательных партий по 3; сохраните последнюю неполную партию и порядок.\n\nРеализуйте make_batches(rows), возвращающую последовательные группы по три; вызовите для заданных строк."
         },
-        "starter": "batches=[]",
+        "starter": "rows=list(range(8))\ndef make_batches(rows):\n    pass\nbatches=make_batches(rows)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -163,7 +187,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "rows=list(range(8))\nbatches=[rows[i:i+3] for i in range(0,len(rows),3)]",
+        "solution": "rows=list(range(8))\ndef make_batches(rows):\n    return [rows[i:i+3] for i in range(0,len(rows),3)]\nbatches=make_batches(rows)",
         "checks": [
           {
             "label": {
@@ -171,6 +195,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "batches==[[0,1,2],[3,4,5],[6,7]]"
+          },
+          {
+            "label": {
+              "en": "Smaller input",
+              "ru": "Меньший ввод"
+            },
+            "expression": "make_batches([1,2])==[[1,2]]"
+          },
+          {
+            "label": {
+              "en": "Exactly three",
+              "ru": "Ровно три"
+            },
+            "expression": "make_batches([1,2,3])==[[1,2,3]]"
+          },
+          {
+            "label": {
+              "en": "Empty",
+              "ru": "Пусто"
+            },
+            "expression": "make_batches([])==[]"
           }
         ]
       },
@@ -198,6 +243,57 @@
           "en": "Results are needed periodically.",
           "ru": "Результаты нужны периодически."
         }
+      },
+      "transfer": {
+        "id": "ml-serving-modes-transfer",
+        "title": {
+          "en": "Build a generic batch planner",
+          "ru": "Постройте планировщик партий"
+        },
+        "description": {
+          "en": "Implement batches_for(records,size). Size is a positive integer. Preserve input order, return lists, include partial final group. Empty input -> []; invalid size -> None. Do not change records.",
+          "ru": "Реализуйте batches_for(records,size). Размер — положительное целое. Сохраните порядок, верните списки, включите последнюю неполную группу. Пустой ввод → []; неверный размер → None. Не меняйте records."
+        },
+        "starter": "def batches_for(records,size):\n    pass",
+        "hint": {
+          "en": "Step through indices with range(0,len(records),size).",
+          "ru": "Используйте range(0,len(records),size)."
+        },
+        "explanation": {
+          "en": "The final slice automatically preserves unfilled records.",
+          "ru": "Последний срез автоматически сохраняет оставшиеся записи."
+        },
+        "solution": "def batches_for(records,size):\n    if type(size) is not int or size<1: return None\n    return [list(records[i:i+size]) for i in range(0,len(records),size)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Partial batch",
+              "ru": "Неполная партия"
+            },
+            "expression": "batches_for(list(range(7)),3)==[[0,1,2],[3,4,5],[6]]"
+          },
+          {
+            "label": {
+              "en": "Large batch",
+              "ru": "Большой размер"
+            },
+            "expression": "batches_for([1,2],5)==[[1,2]]"
+          },
+          {
+            "label": {
+              "en": "Empty input",
+              "ru": "Пустой ввод"
+            },
+            "expression": "batches_for([],2)==[]"
+          },
+          {
+            "label": {
+              "en": "Bad size",
+              "ru": "Неверный размер"
+            },
+            "expression": "batches_for([1],0) is None"
+          }
+        ]
       }
     },
     {
@@ -210,11 +306,35 @@
         "en": "Inference API contracts",
         "ru": "Контракты API инференса"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-serving-modes"
       ],
       "blocks": [
+        {
+          "id": "ml-serving-api-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "A service contract defines how a client asks a model to predict and what response it receives. API means application programming interface; the request contains input fields, while the response contains a result or a structured error. Validate explicitly before invoking the model. Input errors such as wrong type, missing field or values outside a documented range are distinct from internal failures such as unavailable model artifacts. The client should be able to distinguish them without receiving confidential stack traces or raw data.\n\nA prediction service should associate each input with the model and preprocessing version. Document exact units and response fields. If the model expects a finite number, do not accept a string or bool as an accidental number. Machine-readable status codes help clients handle errors; for HTTP a descriptive code 400 denotes invalid request, whereas 500 denotes an internal service failure. The exercise uses a local dictionary rather than making an actual server request.",
+            "ru": "Контракт сервиса определяет, как клиент запрашивает прогноз и какой ответ получает. API — интерфейс программирования приложения; запрос содержит входные поля, ответ — результат или структурированную ошибку. Проверяйте вход до вызова модели. Ошибки неверного типа, пропущенного поля и значения вне диапазона отличаются от внутренних проблем, например недоступного артефакта. Клиент должен различать их без получения конфиденциальных трассировок или сырых данных.\n\nСвязывайте вход с версией модели и предобработки. Документируйте единицы и поля ответа. Если модель ожидает конечное число, не принимайте строку или bool автоматически. Машиночитаемый статус помогает обработать ошибку: в HTTP 400 означает некорректный запрос, 500 — внутреннюю ошибку сервиса. Здесь используется локальный словарь вместо рабочего сервера."
+          }
+        },
+        {
+          "id": "ml-serving-api-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Toy service estimates y=2*x+1. For x=3 response prediction 7; x=\"3\" is invalid if numeric input is required. If x=NaN, the numeric type may be correct but result is not a meaningful finite number. A dictionary containing error instead of prediction is easy for a client to handle. Common mistake: a broad exception returns status 200 with an error string, so downstream treats failure as prediction. For local practice write tests for x=0, negative values, bool, string and NaN before introducing an HTTP framework.",
+            "ru": "Учебный сервис предсказывает y=2*x+1. При x=3 прогноз 7; x=\"3\" недопустим, если ожидается число. При x=NaN тип может быть числовым, но результат не является конечным осмысленным значением. Словарь с error вместо prediction клиенту проще обработать. Частая ошибка: обработчик исключения возвращает статус 200 со строкой ошибки, и следующий компонент принимает её за прогноз. В локальной практике тестируйте x=0, отрицательные значения, bool, строку и NaN до подключения HTTP-фреймворка."
+          }
+        },
         {
           "id": "ml-serving-api-theory",
           "type": "theory",
@@ -259,10 +379,10 @@
           "ru": "Практика: Сформируйте ответ для корректных чисел и неверных значений."
         },
         "description": {
-          "en": "Implement a response for valid numeric inputs and invalid values.",
-          "ru": "Сформируйте ответ для корректных чисел и неверных значений."
+          "en": "Implement a response for valid numeric inputs and invalid values.\n\nRead the provided response contract in the checks. Return structured results only for valid numeric inputs, and a predictable error for invalid values.\n\nThe model returns 2*x for a finite int/float (not bool), with version v1. Invalid values return exactly {\"status\":400}.",
+          "ru": "Сформируйте ответ для корректных чисел и неверных значений.\n\nПрочитайте контракт ответа в проверках. Возвращайте структурированный результат только для корректных чисел и однозначную ошибку для остальных.\n\nМодель возвращает 2*x для конечного int/float (не bool) с версией v1. Некорректный ввод возвращает ровно {\"status\":400}."
         },
-        "starter": "def serve(x):\n    pass",
+        "starter": "import math\ndef serve(x):\n    pass",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -271,7 +391,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "def serve(x):\n    if type(x) not in (int,float): return {\"status\":400}\n    return {\"status\":200,\"version\":\"v1\",\"prediction\":2*x}",
+        "solution": "import math\ndef serve(x):\n    if type(x) not in (int,float) or not math.isfinite(x): return {\"status\":400}\n    return {\"status\":200,\"version\":\"v1\",\"prediction\":2*x}",
         "checks": [
           {
             "label": {
@@ -279,6 +399,34 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "serve(3)=={\"status\":200,\"version\":\"v1\",\"prediction\":6} and serve(\"3\")=={\"status\":400}"
+          },
+          {
+            "label": {
+              "en": "Zero value",
+              "ru": "Ноль"
+            },
+            "expression": "serve(0)=={\"status\":200,\"version\":\"v1\",\"prediction\":0}"
+          },
+          {
+            "label": {
+              "en": "Reject bool",
+              "ru": "Отклонить bool"
+            },
+            "expression": "serve(True)=={\"status\":400}"
+          },
+          {
+            "label": {
+              "en": "Reject infinity",
+              "ru": "Отклонить бесконечность"
+            },
+            "expression": "serve(float(\"inf\"))=={\"status\":400}"
+          },
+          {
+            "label": {
+              "en": "Reject NaN",
+              "ru": "Отклонить NaN"
+            },
+            "expression": "serve(float(\"nan\"))=={\"status\":400}"
           }
         ]
       },
@@ -306,6 +454,64 @@
           "en": "Predictors assume their input contract.",
           "ru": "Модель ожидает корректный контракт."
         }
+      },
+      "transfer": {
+        "id": "ml-serving-api-transfer",
+        "title": {
+          "en": "Validate a request and return a response",
+          "ru": "Проверьте запрос и верните ответ"
+        },
+        "description": {
+          "en": "Implement predict_response(req). Require a dictionary with exactly x, finite number -100..100, not bool. Valid output {\"status\":200,\"prediction\":2*x+1}; invalid output {\"status\":400,\"error\":\"invalid_input\"}.",
+          "ru": "Реализуйте predict_response(req). Нужен словарь ровно с x, конечным числом от -100 до 100, не bool. Правильный ответ {\"status\":200,\"prediction\":2*x+1}; неправильный {\"status\":400,\"error\":\"invalid_input\"}."
+        },
+        "starter": "import math\ndef predict_response(req):\n    pass",
+        "hint": {
+          "en": "Check structure and type before doing math.",
+          "ru": "Проверьте структуру и тип до вычисления."
+        },
+        "explanation": {
+          "en": "The model is never called with invalid inputs.",
+          "ru": "Модель не вызывается с некорректными данными."
+        },
+        "solution": "import math\ndef predict_response(req):\n    if isinstance(req,dict) and set(req)=={\"x\"}:\n        x=req[\"x\"]\n        if type(x) in (int,float) and math.isfinite(x) and -100<=x<=100: return {\"status\":200,\"prediction\":2*x+1}\n    return {\"status\":400,\"error\":\"invalid_input\"}",
+        "checks": [
+          {
+            "label": {
+              "en": "Prediction",
+              "ru": "Прогноз"
+            },
+            "expression": "predict_response({\"x\":3})=={\"status\":200,\"prediction\":7}"
+          },
+          {
+            "label": {
+              "en": "Negative input",
+              "ru": "Отрицательный ввод"
+            },
+            "expression": "predict_response({\"x\":-2})=={\"status\":200,\"prediction\":-3}"
+          },
+          {
+            "label": {
+              "en": "Missing field",
+              "ru": "Нет поля"
+            },
+            "expression": "predict_response({})[\"status\"]==400"
+          },
+          {
+            "label": {
+              "en": "Reject bool/string",
+              "ru": "Отклонить типы"
+            },
+            "expression": "predict_response({\"x\":True})[\"status\"]==400 and predict_response({\"x\":\"3\"})[\"status\"]==400"
+          },
+          {
+            "label": {
+              "en": "Range",
+              "ru": "Диапазон"
+            },
+            "expression": "predict_response({\"x\":101})[\"status\"]==400"
+          }
+        ]
       }
     },
     {
@@ -318,11 +524,35 @@
         "en": "Latency, throughput and batching",
         "ru": "Задержка, пропускная способность и batching"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-serving-api"
       ],
       "blocks": [
+        {
+          "id": "ml-serving-latency-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "Latency is elapsed time for one request between its start and completion. Throughput is the number of completed requests or examples per unit time. They describe different properties: a batch may finish many requests per second but each waits longer while accumulating the batch. Measure end-to-end latency from a consistent boundary, including queues, data processing and model execution. The 95th percentile, p95, describes a high-latency tail: at least roughly 95 percent of observations are at or below it according to the chosen definition.\n\nUsing nearest-rank percentile, sort n latencies and take the element at rank ceil(0.95*n), counting ranks from one. This definition is simple and reproducible; other libraries interpolate, so report your method. Measure in the same units and use enough data. Do not estimate service throughput by summing individual latency values when requests run concurrently; measure total completed requests divided by observed wall time.",
+            "ru": "Задержка — время одного запроса от старта до завершения. Пропускная способность — число завершённых запросов или примеров за единицу времени. Это разные свойства: партия может повысить число запросов в секунду, но каждый дольше ждёт накопления группы. Измеряйте задержку от согласованной границы, включая ожидание в очереди, обработку данных и модель. 95-й процентиль, p95, описывает медленные запросы: примерно 95 процентов наблюдений не превышают его в соответствии с выбранным методом.\n\nВ методе ближайшего ранга сортируют n задержек и выбирают элемент с рангом ceil(0.95*n), считая ранги с единицы. Метод однозначен; другие библиотеки могут интерполировать, поэтому указывайте определение. Используйте одинаковые единицы и достаточно наблюдений. Не оценивайте пропускную способность суммой задержек отдельных запросов, если они обрабатываются параллельно: делите число завершившихся запросов на прошедшее время по часам."
+          }
+        },
+        {
+          "id": "ml-serving-latency-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Suppose 20 sorted request latencies in ms are 1,2,...,20. The nearest rank for p95 is ceil(19)=19; Python index 18 gives 19 ms. For five requests [12,14,16,18,90], ceil(4.75)=5, so p95=90 ms. If 100 requests complete during 2 seconds, throughput=50 requests/s, no matter how individual latencies overlap. Common mistake: use zero-based index ceil(p*n) directly, which can be out of range. Another is comparing milliseconds against seconds. In a local benchmark, use multiple repeats, warm-up and identical data.",
+            "ru": "Пусть 20 отсортированных задержек в мс равны 1,2,...,20. Ближайший ранг p95 — ceil(19)=19; индекс Python 18 даёт 19 мс. Для пяти запросов [12,14,16,18,90] ceil(4.75)=5, p95=90 мс. Если 100 запросов завершились за 2 секунды, пропускная способность 50 запросов/с независимо от перекрытия задержек. Типичная ошибка: использовать индекс ceil(p*n) без вычитания единицы, что может выйти за диапазон. Другая — сравнить миллисекунды с секундами. В локальном бенчмарке применяйте повторения, прогрев и одинаковые данные."
+          }
+        },
         {
           "id": "ml-serving-latency-theory",
           "type": "theory",
@@ -360,10 +590,10 @@
           "ru": "Практика: Вычислите throughput и p95 методом ближайшего ранга."
         },
         "description": {
-          "en": "Compute throughput and nearest-rank p95.",
-          "ru": "Вычислите throughput и p95 методом ближайшего ранга."
+          "en": "Compute throughput and nearest-rank p95.\n\nFrom provided observations compute completed requests per second and nearest-rank p95. State units, and do not use mean in place of tail latency.\n\nImplement summarize(latencies,completed,seconds) returning requests/s and nearest-rank p95. No observations, nonpositive time, negative completed count -> None. Here the 5 recorded latencies are a sample from 100 completed requests during 5 seconds.",
+          "ru": "Вычислите throughput и p95 методом ближайшего ранга.\n\nПо переданным наблюдениям вычислите число завершённых запросов в секунду и p95 методом ближайшего ранга. Укажите единицы; не заменяйте хвост распределения средним.\n\nРеализуйте summarize(latencies,completed,seconds): запросы/с и p95 ближайшего ранга. Нет наблюдений, время <=0 или отрицательное число завершённых → None. Пять переданных задержек — выборка из 100 запросов за 5 секунд."
         },
-        "starter": "throughput=p95=None",
+        "starter": "import math\nt=[1,2,3,4,20]\ndef summarize(latencies,completed,seconds):\n    pass\nthroughput,p95=summarize(t,100,5)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -372,7 +602,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "import math\nt=[1,2,3,4,20]\nthroughput=100/5\np95=sorted(t)[math.ceil(.95*len(t))-1]",
+        "solution": "import math\nt=[1,2,3,4,20]\ndef summarize(latencies,completed,seconds):\n    if not latencies or seconds<=0 or completed<0:return None\n    ordered=sorted(latencies)\n    return completed/seconds,ordered[math.ceil(.95*len(ordered))-1]\nthroughput,p95=summarize(t,100,5)",
         "checks": [
           {
             "label": {
@@ -380,6 +610,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "throughput==20 and p95==20"
+          },
+          {
+            "label": {
+              "en": "Five requests",
+              "ru": "Пять запросов"
+            },
+            "expression": "summarize([12,14,16,18,90],30,3)==(10,90)"
+          },
+          {
+            "label": {
+              "en": "Empty observations",
+              "ru": "Нет наблюдений"
+            },
+            "expression": "summarize([],0,2) is None"
+          },
+          {
+            "label": {
+              "en": "One observation",
+              "ru": "Один запрос"
+            },
+            "expression": "summarize([7],1,2)==(.5,7)"
           }
         ]
       },
@@ -407,6 +658,57 @@
           "en": "ceil(.75×4)=3, giving the third sorted value.",
           "ru": "ceil(0,75×4)=3, третий элемент сортировки."
         }
+      },
+      "transfer": {
+        "id": "ml-serving-latency-transfer",
+        "title": {
+          "en": "Calculate latency and throughput report",
+          "ru": "Рассчитайте отчёт задержек"
+        },
+        "description": {
+          "en": "Implement metrics(latencies_ms,elapsed_seconds). Empty latencies or elapsed<=0 -> None. Otherwise return (requests_per_second,p95_ms); nearest rank. Do not alter input.",
+          "ru": "Реализуйте metrics(latencies_ms,elapsed_seconds). Пустой список или elapsed<=0 → None. Иначе верните (запросы_в_секунду,p95_мс), используя ближайший ранг. Вход не изменяйте."
+        },
+        "starter": "import math\ndef metrics(latencies_ms,elapsed_seconds):\n    pass",
+        "hint": {
+          "en": "Sort a copy and subtract one from the rank.",
+          "ru": "Отсортируйте копию и вычтите единицу из ранга."
+        },
+        "explanation": {
+          "en": "The two metrics use different units and denominators.",
+          "ru": "Метрики используют разные единицы и знаменатели."
+        },
+        "solution": "import math\ndef metrics(latencies_ms,elapsed_seconds):\n    if not latencies_ms or elapsed_seconds<=0: return None\n    seq=sorted(latencies_ms)\n    return len(seq)/elapsed_seconds,seq[math.ceil(.95*len(seq))-1]",
+        "checks": [
+          {
+            "label": {
+              "en": "Five requests",
+              "ru": "Пять запросов"
+            },
+            "expression": "metrics([12,14,16,18,90],2)==(2.5,90)"
+          },
+          {
+            "label": {
+              "en": "Twenty ranks",
+              "ru": "Двадцать рангов"
+            },
+            "expression": "metrics(list(range(1,21)),4)==(5,19)"
+          },
+          {
+            "label": {
+              "en": "Unsorted",
+              "ru": "Неотсортированный ввод"
+            },
+            "expression": "metrics([30,2,5],1)==(3,30)"
+          },
+          {
+            "label": {
+              "en": "Invalid denominator",
+              "ru": "Неверный знаменатель"
+            },
+            "expression": "metrics([1],0) is None"
+          }
+        ]
       }
     },
     {
@@ -419,11 +721,35 @@
         "en": "Container images and environments",
         "ru": "Контейнеры и окружения"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-serving-latency"
       ],
       "blocks": [
+        {
+          "id": "ml-serving-containers-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "A container packages a process with its runtime dependencies and filesystem view so the same application can run consistently in different environments. A container image is the immutable recipe/output used to start instances; the container itself is a running instance. Containers share the host kernel rather than shipping a full separate operating system. This distinction matters for resource accounting and security. An image is not a security guarantee: avoid unnecessary packages, use reviewed base images and a non-root user, and limit CPU, memory and access.\n\nSeparate application files, persistent data and secrets. The model artifact should be available through an approved versioned path; credentials belong outside the image, and writable data directories should be narrow. A resource policy is a set of explicit allowed limits. A smaller serving image and bounded processes help predictable deployment. The practice uses an in-memory configuration policy instead of manipulating a real host or container infrastructure.",
+            "ru": "Контейнер упаковывает процесс с зависимостями и представлением файловой системы, чтобы программа запускалась одинаково в разных средах. Образ контейнера — неизменяемый результат сборки, из которого запускаются экземпляры; контейнер — работающий экземпляр. Контейнеры используют ядро хоста, а не отдельную полную операционную систему. Это важно для потребления ресурсов и безопасности. Образ не гарантирует защиту: исключайте лишние пакеты, используйте проверенные базовые образы и пользователя без root, ограничивайте процессор, память и доступ.\n\nРазделяйте файлы программы, постоянные данные и секреты. Артефакт модели должен находиться по согласованному версионированному пути; пароли и ключи не должны встраиваться в образ, а доступные для записи каталоги — быть ограничены. Политика ресурсов — явно заданные допустимые пределы. Компактный образ сервиса применения модели и ограниченные процессы помогают прогнозировать нагрузку. Практикум использует учебную конфигурацию в памяти, не реальные хосты или контейнеры."
+          }
+        },
+        {
+          "id": "ml-serving-containers-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "A toy policy demands non-root runtime and memory <=512 MiB. Candidate A uses user=1000 and memory=256, so allowed. B uses root user=0, blocked even with memory 128. C uses user=1000 but memory=2048, blocked. Missing fields are not approval. CPU and memory limits affect performance and stability; measure actual requirements under test load before picking real production limits. In a local lab on your own isolated machine, compare a package containing training dependencies with a minimal serving package, record size and startup requirements; do not alter system-level settings.",
+            "ru": "Учебная политика требует запуск не от root и память <=512 МиБ. Кандидат A использует user=1000 и memory=256, значит разрешён. B использует root (user=0), блокируется даже при памяти 128. C использует user=1000, но memory=2048, тоже блокируется. Отсутствие поля не считается согласованием. Ограничения процессора и памяти влияют на производительность; реальные пределы выбирайте после измерений на тестовой нагрузке. В лаборатории на своём изолированном компьютере сравните пакет обучения с минимальным пакетом сервиса, запишите размеры и требования запуска; не меняйте системные параметры."
+          }
+        },
         {
           "id": "ml-serving-containers-theory",
           "type": "theory",
@@ -453,8 +779,8 @@
           "ru": "Практика: Проверьте простую политику ресурсов и non-root."
         },
         "description": {
-          "en": "Check a simple non-root resource policy.",
-          "ru": "Проверьте простую политику ресурсов и non-root."
+          "en": "Check a simple non-root resource policy.\n\nCheck the exact fields defined by the supplied policy. Missing or invalid fields must not allow a container by accident.\n\nRequire positive integer user (non-root) and numeric nonboolean memory_mb >0 and <=1024. Missing/invalid fields are rejected.",
+          "ru": "Проверьте простую политику ресурсов и non-root.\n\nПроверьте точные поля заданной политики. Пропущенное или неверное поле не должно случайно разрешать контейнер.\n\nРазрешайте положительный целый user (не root) и числовую, не логическую memory_mb >0 и <=1024. Пропуски/ошибки отклоняйте."
         },
         "starter": "def approved(config):\n    pass",
         "hint": {
@@ -465,7 +791,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "def approved(config):\n    return config[\"user\"]!=0 and 0<config[\"memory_mb\"]<=1024",
+        "solution": "def approved(config):\n    u,m=config.get(\"user\"),config.get(\"memory_mb\")\n    return type(u) is int and u>0 and type(m) in (int,float) and 0<m<=1024",
         "checks": [
           {
             "label": {
@@ -473,6 +799,34 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "approved({\"user\":1000,\"memory_mb\":512}) and not approved({\"user\":0,\"memory_mb\":512})"
+          },
+          {
+            "label": {
+              "en": "Limit boundary",
+              "ru": "Граница лимита"
+            },
+            "expression": "approved({\"user\":1000,\"memory_mb\":1024})"
+          },
+          {
+            "label": {
+              "en": "Reject too high",
+              "ru": "Превышение"
+            },
+            "expression": "not approved({\"user\":1,\"memory_mb\":1025})"
+          },
+          {
+            "label": {
+              "en": "Missing field",
+              "ru": "Нет поля"
+            },
+            "expression": "not approved({\"user\":1})"
+          },
+          {
+            "label": {
+              "en": "Reject bool",
+              "ru": "Логический тип"
+            },
+            "expression": "not approved({\"user\":True,\"memory_mb\":1})"
           }
         ]
       },
@@ -500,6 +854,57 @@
           "en": "Keep secrets outside image history.",
           "ru": "Секреты не должны попадать в историю образа."
         }
+      },
+      "transfer": {
+        "id": "ml-serving-containers-transfer",
+        "title": {
+          "en": "Check an isolated resource contract",
+          "ru": "Проверьте контракт ресурсов"
+        },
+        "description": {
+          "en": "Implement secure_config(c) for a synthetic config: uid positive integer, memory_mib integer 64..512, read_only literally True. Return True only if all conditions hold; missing fields and booleans as numbers are invalid.",
+          "ru": "Реализуйте secure_config(c) для учебной конфигурации: uid — положительное целое, memory_mib — целое 64..512, read_only строго True. Верните True при всех условиях; отсутствующий параметр и bool вместо числа недопустимы."
+        },
+        "starter": "def secure_config(c):\n    pass",
+        "hint": {
+          "en": "Use .get with type checks before numeric comparisons.",
+          "ru": "Используйте .get и проверку типа до числового сравнения."
+        },
+        "explanation": {
+          "en": "A single violated mandatory rule blocks the release.",
+          "ru": "Нарушение одного обязательного правила блокирует выпуск."
+        },
+        "solution": "def secure_config(c):\n    u,m=c.get(\"uid\"),c.get(\"memory_mib\")\n    return type(u) is int and u>0 and type(m) is int and 64<=m<=512 and c.get(\"read_only\") is True",
+        "checks": [
+          {
+            "label": {
+              "en": "Safe config",
+              "ru": "Корректно"
+            },
+            "expression": "secure_config(dict(uid=1000,memory_mib=256,read_only=True))"
+          },
+          {
+            "label": {
+              "en": "Root user",
+              "ru": "Root"
+            },
+            "expression": "not secure_config(dict(uid=0,memory_mib=256,read_only=True))"
+          },
+          {
+            "label": {
+              "en": "Memory cap",
+              "ru": "Лимит"
+            },
+            "expression": "not secure_config(dict(uid=1000,memory_mib=513,read_only=True))"
+          },
+          {
+            "label": {
+              "en": "Missing flag",
+              "ru": "Нет флага"
+            },
+            "expression": "not secure_config(dict(uid=1000,memory_mib=128))"
+          }
+        ]
       }
     },
     {
@@ -512,11 +917,35 @@
         "en": "Canary, shadow and rollback",
         "ru": "Canary, shadow и откат"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-serving-containers"
       ],
       "blocks": [
+        {
+          "id": "ml-serving-canary-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "A canary release applies a new version to a small portion of real requests while the stable version handles the rest. A shadow release copies approved input to a candidate model for comparison without using its prediction to act on users. Both require agreed privacy handling, monitoring metrics, and a clear policy for stopping. Do not compare canary and stable versions on incompatible request mixes: selection bias can make a candidate appear better simply because it receives easier requests.\n\nDecide thresholds before the rollout and observe operational signals (errors and latency) plus model metrics if available. Without true labels, model accuracy is not yet known. A rollback changes the serving version back to a previously reviewed compatible release; rehearse it in staging. A gate is a deterministic decision: continue only if all mandatory comparisons pass. Include minimum sample size and treat missing metrics as insufficient data rather than success.",
+            "ru": "Canary-релиз направляет небольшую долю запросов в новую версию, а остальные обслуживает стабильная. Shadow-релиз запускает кандидата на согласованной копии входа для сравнения, но его прогноз не используется для действий по отношению к пользователю. Обе процедуры требуют согласованной работы с данными, метрик мониторинга и правил остановки. Не сравнивайте версии на несопоставимых наборах запросов: смещение отбора может создать видимость превосходства, если кандидат получает более простые примеры.\n\nЗадайте пороги до запуска и наблюдайте операционные показатели ошибок и задержки, а также метрики модели при наличии меток. Если истинных меток нет, точность пока неизвестна. Откат возвращает ранее проверенную совместимую версию; репетируйте его в учебной среде. Барьер — однозначное решение: продвигайте только если все обязательные сравнения успешны. Укажите минимальное число наблюдений и считайте отсутствие метрик недостатком данных, а не успехом."
+          }
+        },
+        {
+          "id": "ml-serving-canary-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "A candidate handles 200 requests, 2 errors (1%) and p95=190 ms. Policy: error fraction at most 2% and p95 at most 250 ms, at least 100 requests. That passes operational checks. For 200 requests, 5 errors -> 2.5%, so stop even if latency is excellent. With only 10 requests and zero errors there is insufficient evidence. Do not equate pass with guaranteed statistical improvement or safety. For a local release rehearsal, generate two synthetic windows and record why a gate passes, holds or stops.",
+            "ru": "Кандидат обработал 200 запросов, 2 ошибки (1%) и p95=190 мс. Политика: доля ошибок не выше 2%, p95 не выше 250 мс, не менее 100 запросов. Операционные проверки пройдены. При 200 запросах и 5 ошибках получаем 2,5%, значит стоп даже при низкой задержке. При 10 запросах и нуле ошибок данных недостаточно. Успешные проверки не доказывают статистическое улучшение или безопасность. Для учебной репетиции сформируйте два синтетических окна и запишите причину каждого решения."
+          }
+        },
         {
           "id": "ml-serving-canary-theory",
           "type": "theory",
@@ -554,8 +983,8 @@
           "ru": "Практика: Проверьте canary по ошибкам и p95."
         },
         "description": {
-          "en": "Gate a canary by error rate and p95 latency.",
-          "ru": "Проверьте canary по ошибкам и p95."
+          "en": "Gate a canary by error rate and p95 latency.\n\nCalculate error fraction with the given denominator, then compare each metric to the lesson’s threshold. Any failed criterion blocks the gate.\n\nPolicy: error fraction <=1%, p95 <=100ms; reject total<=0, negative numbers and errors>total.",
+          "ru": "Проверьте canary по ошибкам и p95.\n\nРассчитайте долю ошибок с нужным знаменателем и сравните каждую метрику с порогом урока. Любая непройденная проверка блокирует выпуск.\n\nПолитика: ошибки <=1%, p95 <=100мс; отклоняйте total<=0, отрицательные числа и errors>total."
         },
         "starter": "def accept(errors,total,p95):\n    pass",
         "hint": {
@@ -566,7 +995,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "def accept(errors,total,p95):\n    return total>0 and errors/total<=.01 and p95<=100",
+        "solution": "def accept(errors,total,p95):\n    return total>0 and 0<=errors<=total and 0<=p95<=100 and errors/total<=.01",
         "checks": [
           {
             "label": {
@@ -574,6 +1003,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "accept(1,100,80) and not accept(2,100,80) and not accept(0,100,101)"
+          },
+          {
+            "label": {
+              "en": "Boundary equality",
+              "ru": "Граница"
+            },
+            "expression": "accept(1,100,100)"
+          },
+          {
+            "label": {
+              "en": "Zero denominator",
+              "ru": "Ноль запросов"
+            },
+            "expression": "not accept(0,0,50)"
+          },
+          {
+            "label": {
+              "en": "Invalid values",
+              "ru": "Некорректные метрики"
+            },
+            "expression": "not accept(-1,100,80) and not accept(0,100,-1)"
           }
         ]
       },
@@ -601,6 +1051,64 @@
           "en": "4% exceeds the predefined threshold.",
           "ru": "4% выше заранее заданного порога."
         }
+      },
+      "transfer": {
+        "id": "ml-serving-canary-transfer",
+        "title": {
+          "en": "Implement explicit canary decisions",
+          "ru": "Реализуйте явные решения canary"
+        },
+        "description": {
+          "en": "Implement rollout(errors,total,p95). Return \"insufficient\" for total<100, invalid counts or negative latency; \"stop\" if errors/total>.02 or p95>250; otherwise \"continue\". Use the stated exact thresholds.",
+          "ru": "Реализуйте rollout(errors,total,p95). Верните \"insufficient\" при total<100, неверных счётчиках или отрицательной задержке; \"stop\" при errors/total>.02 либо p95>250; иначе \"continue\". Используйте точные пороги."
+        },
+        "starter": "def rollout(errors,total,p95):\n    pass",
+        "hint": {
+          "en": "Validate counts and sample size before division.",
+          "ru": "Проверьте счётчики и объём до деления."
+        },
+        "explanation": {
+          "en": "A missing sample is different from acceptable performance.",
+          "ru": "Недостаточная выборка отличается от приемлемой работы."
+        },
+        "solution": "def rollout(errors,total,p95):\n    if total<100 or not 0<=errors<=total or p95<0: return \"insufficient\"\n    return \"stop\" if errors/total>.02 or p95>250 else \"continue\"",
+        "checks": [
+          {
+            "label": {
+              "en": "Allowed",
+              "ru": "Прошёл"
+            },
+            "expression": "rollout(2,200,190)==\"continue\""
+          },
+          {
+            "label": {
+              "en": "Error signal",
+              "ru": "Ошибки"
+            },
+            "expression": "rollout(5,200,100)==\"stop\""
+          },
+          {
+            "label": {
+              "en": "Latency signal",
+              "ru": "Задержка"
+            },
+            "expression": "rollout(1,200,251)==\"stop\""
+          },
+          {
+            "label": {
+              "en": "Sample size",
+              "ru": "Размер выборки"
+            },
+            "expression": "rollout(0,10,1)==\"insufficient\""
+          },
+          {
+            "label": {
+              "en": "Boundary equality",
+              "ru": "Границы"
+            },
+            "expression": "rollout(2,100,250)==\"continue\""
+          }
+        ]
       }
     }
   ],

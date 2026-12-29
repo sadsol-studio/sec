@@ -38,7 +38,7 @@ export function Quiz({ lesson, locale, passed, onPass, onOutcome, disabled=false
         ))}
       </fieldset>
       <button className="button secondary" type="submit" disabled={answer === null || disabled || !mounted}>{ru ? "Проверить ответ" : "Check answer"}</button>
-      <div role="status" className="quiz-feedback">
+      <div role="status" className="quiz-feedback" data-result={result??undefined}>
         {result === "right" && <>{ru ? "Верно." : "Correct."} {lesson.quiz.explanation[locale]}</>}
         {result === "wrong" && (ru ? "Попробуйте ещё раз." : "Try again.")}
       </div>

@@ -20,7 +20,7 @@
   "lessons": [
     {
       "id": "from-data-to-prediction",
-      "minutes": 12,
+      "minutes": 50,
       "title": {
         "en": "From data to a prediction",
         "ru": "От данных к предсказанию"
@@ -69,6 +69,42 @@
           }
         },
         {
+          "id": "from-data-to-prediction-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A feature is a measured input available before prediction; a target is the observed answer during training. A model family specifies candidate functions, and parameters determine which member is used. For one feature, slope w is the predicted change in target for a one-unit feature increase; intercept b is the prediction at x=0, meaningful only if zero is within the relevant domain. Training estimates w,b from observations, prediction applies the fixed learned rule.",
+            "ru": "Признак — измеренный вход, доступный до прогноза; цель — наблюдаемый ответ при обучении. Семейство моделей задаёт допустимые функции, параметры выбирают одну из них. Для одного признака наклон w — изменение прогноза при увеличении входа на единицу; b — прогноз при x=0, осмысленный лишь если ноль относится к предметной области. Обучение оценивает w,b по объектам, прогноз применяет фиксированное правило."
+          }
+        },
+        {
+          "id": "from-data-to-prediction-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "For a synthetic ticket-price example x=minutes and y=cost, choose w=3 units/minute and b=10. At x=2, multiply 3×2=6, then add10→16. At x=5 get25; difference 9 for three minutes confirms slope. At x=0 model returns10; outside observed range, extrapolation is not guaranteed. A constant baseline predicts train-target mean independently of x.",
+            "ru": "В синтетической задаче x=минуты и y=цена, пусть w=3 ед./мин и b=10. При x=2 умножаем 3×2=6, прибавляем10→16. При x=5 получаем25; разница9 за три минуты подтверждает наклон. При x=0 прогноз10; за пределами диапазона экстраполяция не гарантирована. Baseline среднего предсказывает среднюю цель train независимо от x."
+          }
+        },
+        {
+          "id": "from-data-to-prediction-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not mix feature units with coefficients: converting minutes to seconds changes numerical slope. Do not use actual target as an input or tune parameters after inspecting a final test. Check prediction at x=0 and a one-unit increment before trusting code.",
+            "ru": "Не смешивайте единицы признака и коэффициента: перевод минут в секунды меняет наклон. Не подавайте реальную цель на вход и не подбирайте параметры после просмотра финального теста. Проверьте x=0 и увеличение x на единицу до доверия к коду."
+          }
+        },
+        {
           "id": "theory-2",
           "type": "theory",
           "heading": {
@@ -93,11 +129,99 @@
           "runtime": "browser",
           "expectedOutput": "11"
         }
-      ]
+      ],
+      "transfer": {
+        "id": "from-data-to-prediction-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement a reusable affine predictor and a batch function. Given slope2.5, intercept4, predict for [0,2,6]; also test negative slope. Compare with hand calculation.",
+          "ru": "Реализуйте линейно-аффинный прогноз и batch-функцию. При наклоне2.5, intercept4 получите [0,2,6]; проверьте отрицательный наклон. Сверьтесь с ручным расчётом."
+        },
+        "starter": "def predict(x,w,b):\n    pass\ndef batch(xs,w,b):\n    pass",
+        "solution": "def predict(x,w,b):\n    return w*x+b\ndef batch(xs,w,b):\n    return [predict(x,w,b) for x in xs]",
+        "hint": {
+          "en": "Compute each value independently and preserve input order.",
+          "ru": "Вычислите по одному значению, сохраните порядок."
+        },
+        "explanation": {
+          "en": "The intercept and slope act separately; a zero input returns b, then each unit changes output by w.",
+          "ru": "Intercept и slope действуют отдельно; нулевой вход даёт b, каждый шаг изменяет выход на w."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Batch results",
+              "ru": "Прогнозы"
+            },
+            "expression": "batch([0,2,6],2.5,4)==[4,9,19]"
+          },
+          {
+            "label": {
+              "en": "Negative slope",
+              "ru": "Отрицательный наклон"
+            },
+            "expression": "predict(3,-2,7)==1"
+          },
+          {
+            "label": {
+              "en": "Empty batch",
+              "ru": "Пустой пакет"
+            },
+            "expression": "batch([],2,1)==[]"
+          }
+        ]
+      },
+      "exercise": {
+        "id": "from-data-to-prediction-practice",
+        "title": {
+          "en": "Guided practice",
+          "ru": "Практика с подсказками"
+        },
+        "description": {
+          "en": "Calculate the predictions of y=3x+10 for inputs [0,2,5], then differences from the measured targets [12,15,25]. Return both lists.",
+          "ru": "Рассчитайте прогнозы y=3x+10 для [0,2,5], затем остатки относительно измеренных [12,15,25]. Верните оба списка."
+        },
+        "starter": "xs=[0,2,5]\ny=[12,15,25]\npred=[]\nresidual=[]",
+        "solution": "xs=[0,2,5]\ny=[12,15,25]\npred=[3*x+10 for x in xs]\nresidual=[a-b for a,b in zip(y,pred)]",
+        "hint": {
+          "en": "Multiply input by slope, add intercept, then actual minus prediction.",
+          "ru": "Умножьте вход на slope, прибавьте intercept, затем факт минус прогноз."
+        },
+        "explanation": {
+          "en": "The fixed model predicts before looking at labels; residuals are measured after predictions.",
+          "ru": "Фиксированная модель прогнозирует до просмотра меток; остатки считаются после."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Predictions",
+              "ru": "Прогнозы"
+            },
+            "expression": "pred==[10,16,25]"
+          },
+          {
+            "label": {
+              "en": "Residuals",
+              "ru": "Остатки"
+            },
+            "expression": "residual==[2,-1,0]"
+          },
+          {
+            "label": {
+              "en": "One per input",
+              "ru": "По одному на вход"
+            },
+            "expression": "len(pred)==len(xs)==len(residual)"
+          }
+        ]
+      }
     },
     {
       "id": "measure-the-error",
-      "minutes": 14,
+      "minutes": 50,
       "title": {
         "en": "Measure the error",
         "ru": "Измеряем ошибку"
@@ -148,6 +272,42 @@
           }
         },
         {
+          "id": "measure-the-error-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A residual is actual minus predicted; signed errors reveal direction, but averaging them can hide opposite mistakes. The absolute loss uses |residual|, squared loss uses residual². MSE averages squared losses, RMSE restores target units. Training optimizes a chosen loss; evaluation may report several metrics and compare all models on the same data.",
+            "ru": "Остаток — факт минус прогноз; знак отражает направление, но среднее знаковых ошибок скрывает противоположные промахи. Абсолютная ошибка берёт модуль, квадратичная — квадрат. MSE усредняет квадраты, RMSE возвращает единицы цели. При обучении оптимизируют loss; при оценке сравнивают модели по метрикам на одинаковых данных."
+          }
+        },
+        {
+          "id": "measure-the-error-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Actual [3,5,9], prediction [4,3,9]. Residuals [-1,2,0]; signed mean1/3, absolute sum3→MAE1; squares [1,4,0] sum5→MSE5/3, RMSE≈1.291. If residual2 grows to4, squared term becomes16, making MSE more sensitive to extremes.",
+            "ru": "Факт [3,5,9], прогноз [4,3,9]. Остатки [-1,2,0]; знаковое среднее1/3, сумма модулей3→MAE1; квадраты [1,4,0] сумма5→MSE5/3, RMSE≈1.291. При росте остатка2 до4 квадрат становится16, поэтому MSE чувствительнее к крайним ошибкам."
+          }
+        },
+        {
+          "id": "measure-the-error-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Check equal lengths and nonempty data before using zip; otherwise tails are silently dropped. A lower training loss does not prove better test quality. Report units: MSE target units squared; MAE and RMSE target units.",
+            "ru": "Проверяйте равную длину и непустой ввод до zip; иначе хвосты исчезают. Малый train loss не доказывает качества test. Указывайте единицы: MSE в квадрате единиц цели; MAE/RMSE в исходных."
+          }
+        },
+        {
           "id": "theory-2",
           "type": "theory",
           "heading": {
@@ -180,8 +340,8 @@
           "ru": "Напишите функцию MSE"
         },
         "description": {
-          "en": "Your function takes two nonempty lists of equal length. Return the mean of the squared differences between actual values and predictions.",
-          "ru": "Функция принимает два непустых списка одинаковой длины. Верните среднее квадратов разностей между значениями и предсказаниями."
+          "en": "Warm-up. Your function takes two nonempty lists of equal length. Return the mean of the squared differences between actual values and predictions. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Функция принимает два непустых списка одинаковой длины. Верните среднее квадратов разностей между значениями и предсказаниями. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def mean_squared_error(actual, predicted):\n    # Replace this line with your implementation.\n    return 0\n",
         "hint": {
@@ -216,11 +376,55 @@
             "expression": "mean_squared_error([0, 0, 0, 0], [1, 1, 1, 0]) == 0.75"
           }
         ]
+      },
+      "transfer": {
+        "id": "measure-the-error-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement error_summary(actual,predicted) returning mean residual, MAE, RMSE. Reject unequal or empty arrays with ValueError. Compare two forecasts for target [10,12,14] and explain signs.",
+          "ru": "Реализуйте error_summary(actual,predicted): средний остаток, MAE, RMSE. При разных размерах или пустых массивах ValueError. Сравните два прогноза для [10,12,14], объясните знаки."
+        },
+        "starter": "def error_summary(y,p):\n    pass",
+        "solution": "import math\ndef error_summary(y,p):\n    if not y or len(y)!=len(p): raise ValueError(\"invalid arrays\")\n    e=[a-b for a,b in zip(y,p)]\n    return sum(e)/len(e),sum(abs(v) for v in e)/len(e),math.sqrt(sum(v*v for v in e)/len(e))",
+        "hint": {
+          "en": "Use residuals a-b, then separate statistic for each loss.",
+          "ru": "Используйте остатки a-b, затем отдельную статистику каждой ошибки."
+        },
+        "explanation": {
+          "en": "The residual mean can be zero even with nonzero absolute and root squared error.",
+          "ru": "Средний остаток может быть нулём при ненулевых MAE и RMSE."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Balanced residuals",
+              "ru": "Сбалансированные остатки"
+            },
+            "expression": "error_summary([10,12],[8,14])==(0,2,2)"
+          },
+          {
+            "label": {
+              "en": "Perfect prediction",
+              "ru": "Точный прогноз"
+            },
+            "expression": "error_summary([3],[3])==(0,0,0)"
+          },
+          {
+            "label": {
+              "en": "Underprediction sign",
+              "ru": "Знак недооценки"
+            },
+            "expression": "error_summary([3,5],[2,4])==(1,1,1)"
+          }
+        ]
       }
     },
     {
       "id": "fit-the-line",
-      "minutes": 16,
+      "minutes": 60,
       "title": {
         "en": "Fit the line",
         "ru": "Подбираем прямую"
@@ -268,6 +472,42 @@
           "text": {
             "en": "The gradient describes the local slope of the loss for each parameter. Gradient descent subtracts a fraction of that gradient from the parameters. The fraction is called the learning rate.\n\nFor one sample x=2,y=5 and prediction wx+b with w=1,b=0, predicted ŷ=2. With the MSE convention L=(ŷ−y)², loss=9 and gradients dL/dw=2(ŷ−y)x=−12, dL/db=−6. At rate .1, new w=2.2 and b=.6; prediction becomes 5, loss zero for this one sample. For multiple samples average per-example gradients before updating. A rate that is too large can overshoot and diverge; a very small rate may need many updates. Plot loss over iterations and compare against a constant-mean baseline. The linear MSE objective is convex in w,b, but unique parameters require sufficient feature variation; fitting one sample has many solutions.",
             "ru": "Градиент описывает, как меняется функция потерь при изменении каждого параметра. При градиентном спуске из параметров вычитают градиент, умноженный на скорость обучения.\n\nДля x=2,y=5, прогноза wx+b с w=1,b=0, ŷ=2. При MSE L=(ŷ−y)², loss=9, dL/dw=2(ŷ−y)x=−12, dL/db=−6. При rate .1 новое w=2,2,b=.6, прогноз 5 и на этом одном примере loss ноль. Для нескольких примеров усредняйте градиенты перед обновлением. Слишком большой шаг перескакивает минимум, слишком малый требует много итераций. Постройте loss по итерациям и сравните с константой-mean baseline. Линейная MSE выпукла по w,b, но уникальность параметров требует вариативности признаков; один пример допускает много решений."
+          }
+        },
+        {
+          "id": "fit-the-line-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Least squares estimates slope and intercept by minimizing MSE. For differentiable loss, the gradient tells how loss changes with each parameter: ∂MSE/∂w=2/n Σ(pred−y)x and ∂MSE/∂b=2/n Σ(pred−y). Gradient descent subtracts learning rate times gradient. For a one-feature affine model the objective is convex, but very large steps can still diverge. A closed-form least-squares solution is another way of finding its minimum.",
+            "ru": "МНК оценивает наклон и intercept минимизацией MSE. Градиент дифференцируемой loss показывает изменение по параметрам: ∂MSE/∂w=2/n Σ(pred−y)x, ∂MSE/∂b=2/n Σ(pred−y). Градиентный спуск вычитает произведение learning rate и градиента. Для аффинной модели цель выпукла, но чрезмерный шаг приводит к расходимости. Аналитическое МНК — другой способ найти минимум."
+          }
+        },
+        {
+          "id": "fit-the-line-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Train (0,1),(1,3), initial w=b=0. Predictions [0,0], errors [-1,-3]. n=2, dw=(-1×0)+(-3×1)=-3, db=-4. With lr=.1, w=.3,b=.4; new predictions [.4,.7], residuals [-.6,-2.3], MSE=(.36+5.29)/2=2.825 instead of5. Repeat using the updated parameters.",
+            "ru": "Train (0,1),(1,3), старт w=b=0. Прогнозы [0,0], ошибки [-1,-3]. n=2, dw=(-1×0)+(-3×1)=-3, db=-4. При lr=.1 w=.3,b=.4; прогнозы [.4,.7], ошибки [-.6,-2.3], MSE=(.36+5.29)/2=2.825 вместо5. Повторите с новыми параметрами."
+          }
+        },
+        {
+          "id": "fit-the-line-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Update both weights from the same old predictions, not one after another using mixed state. If loss grows, inspect learning rate and feature scale. For test choose a new x after fitting; do not change w,b based on its error.",
+            "ru": "Обновляйте оба параметра по одним старым прогнозам, не смешивайте состояния. При росте loss проверьте шаг и масштаб. Для test берите новый x после обучения; не меняйте w,b по его ошибке."
           }
         },
         {
@@ -354,7 +594,95 @@
           "language": "en",
           "source": "https://www.youtube.com/watch?v=4b4MUYve_U8"
         }
-      ]
+      ],
+      "transfer": {
+        "id": "fit-the-line-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement step and fit using simultaneous gradient updates for MSE. Return the final w,b and initial/final loss; compare lr=.05 and larger steps on [0,1,2] target [1,3,5].",
+          "ru": "Реализуйте step и fit с одновременным обновлением для MSE. Верните w,b и начальную/финальную loss; сравните lr=.05 и больший шаг на [0,1,2], y=[1,3,5]."
+        },
+        "starter": "def step(xs,ys,w,b,lr):\n    pass\ndef fit(xs,ys,lr,steps):\n    pass",
+        "solution": "def step(xs,ys,w,b,lr):\n    err=[w*x+b-y for x,y in zip(xs,ys)]\n    n=len(xs)\n    return w-lr*2*sum(e*x for e,x in zip(err,xs))/n,b-lr*2*sum(err)/n\ndef fit(xs,ys,lr,steps):\n    w=b=0.0\n    loss=lambda w,b:sum((w*x+b-y)**2 for x,y in zip(xs,ys))/len(xs)\n    initial=loss(w,b)\n    for _ in range(steps): w,b=step(xs,ys,w,b,lr)\n    return w,b,initial,loss(w,b)",
+        "hint": {
+          "en": "Keep old errors in a list before updating either parameter.",
+          "ru": "Храните ошибки до обновления обоих параметров."
+        },
+        "explanation": {
+          "en": "A small finite step reduces the error, and many steps approach true line w=2,b=1 for perfect toy data.",
+          "ru": "Малый шаг снижает ошибку, много шагов приближают w=2,b=1 на идеальных данных."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Known first update",
+              "ru": "Первый шаг"
+            },
+            "expression": "step([0,1],[1,3],0,0,.1)==(.30000000000000004,.4)"
+          },
+          {
+            "label": {
+              "en": "Loss improves",
+              "ru": "Наблюдаемое снижение"
+            },
+            "expression": "fit([0,1,2],[1,3,5],.05,20)[3]<fit([0,1,2],[1,3,5],.05,20)[2]"
+          },
+          {
+            "label": {
+              "en": "Converges on toy line",
+              "ru": "Сходимость"
+            },
+            "expression": "abs(fit([0,1,2],[1,3,5],.05,400)[0]-2)<.01 and abs(fit([0,1,2],[1,3,5],.05,400)[1]-1)<.01"
+          }
+        ]
+      },
+      "exercise": {
+        "id": "fit-the-line-practice",
+        "title": {
+          "en": "Guided practice",
+          "ru": "Практика с подсказками"
+        },
+        "description": {
+          "en": "Calculate MSE gradient on train x=[0,1], y=[1,3] at weights w=b=0, then one step with lr=.1. Store dw,db,w,b and MSE before/after.",
+          "ru": "Рассчитайте MSE градиент для train x=[0,1], y=[1,3] при w=b=0, затем шаг lr=.1. Сохраните dw,db,w,b и MSE до/после."
+        },
+        "starter": "x=[0,1]\ny=[1,3]\nw=b=0.0\nlr=.1\ndw=db=old=new=None",
+        "solution": "x=[0,1]\ny=[1,3]\nw=b=0.0\nlr=.1\nerr=[w*v+b-t for v,t in zip(x,y)]\nold=sum(e*e for e in err)/len(err)\ndw=2*sum(e*v for e,v in zip(err,x))/len(x)\ndb=2*sum(err)/len(x)\nw-=lr*dw\nb-=lr*db\nnew=sum((w*v+b-t)**2 for v,t in zip(x,y))/len(x)",
+        "hint": {
+          "en": "Use errors from old w,b for both derivatives.",
+          "ru": "Используйте ошибки старых w,b для обоих градиентов."
+        },
+        "explanation": {
+          "en": "Both weights update from same old gradient. MSE falls on this simple batch.",
+          "ru": "Оба веса обновлены по одному старому градиенту. MSE падает на простом batch."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Gradient",
+              "ru": "Градиент"
+            },
+            "expression": "dw==-3 and db==-4"
+          },
+          {
+            "label": {
+              "en": "Update",
+              "ru": "Обновление"
+            },
+            "expression": "abs(w-.3)<1e-9 and abs(b-.4)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Loss",
+              "ru": "Loss"
+            },
+            "expression": "old==5 and abs(new-2.825)<1e-9"
+          }
+        ]
+      }
     }
   ],
   "direction": "machine-learning",

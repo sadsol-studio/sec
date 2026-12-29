@@ -101,7 +101,7 @@
   "lessons": [
     {
       "id": "vision-classification-baseline",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Linear classification and logits",
         "ru": "Линейная классификация и логиты"
@@ -122,6 +122,18 @@
           "text": {
             "en": "Flattening an image makes a vector suitable for a linear classifier. Each class receives a score from its weight vector; this baseline is useful to reveal label errors before expensive training. It does not exploit spatial locality and is sensitive to shifts. Softmax converts scores into normalized weights, but those weights are not necessarily calibrated probabilities.",
             "ru": "Развёртка изображения создаёт вектор для линейного классификатора. Каждый класс получает оценку от вектора весов; такой baseline выявляет ошибки разметки до дорогого обучения. Он не учитывает пространственную локальность и чувствителен к сдвигам. Softmax нормирует оценки, но не гарантирует калиброванные вероятности."
+          }
+        },
+        {
+          "id": "vision-classification-baseline-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Classification maps an input to one label from a declared set. A training example pairs an input image x with its known class y; a prediction is a label inferred without accessing y. Flattening converts H×W pixel values into D=H·W features; RGB additionally multiplies D by three. A class k has weights w_k∈R^D and scalar bias b_k. The dot product sums products of matching features, producing logit z_k. Compare logits for a winning class; softmax converts them to normalized positive scores but need not be calibrated. Fit weights on training data, choose model on validation and report independent test. A linear classifier separates representations by hyperplanes, so changing pixel locations can affect scores despite same shape.",
+            "ru": "Классификация переводит вход в метку из объявленного набора. Обучающий пример связывает изображение x с известным y; прогноз выводит метку, не имея y. Flatten превращает H×W в D=H·W признаков; RGB ещё умножает D на 3. Класс k имеет веса w_k∈R^D и скалярное смещение b_k. Скалярное произведение складывает соответствующие произведения и даёт логит z_k. Сравнивайте логиты для победителя; softmax нормирует положительные оценки, не гарантируя калибровку. Учите train, выбирайте на validation, оценивайте независимый test. Линейный классификатор разделяет представления гиперплоскостями; сдвиг пикселей меняет scores при прежней форме."
           }
         },
         {
@@ -150,6 +162,14 @@
             "en": "In torchvision, use synthetic 8x8 shapes, flatten them and train nn.Linear(64,2). Test on shifted shapes.",
             "ru": "В torchvision создайте синтетические фигуры 8×8, разверните и обучите nn.Linear(64,2). Проверьте на сдвинутых фигурах."
           }
+        },
+        {
+          "id": "vision-classification-baseline-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Flatten [[1,0],[0,1]] and define two opposing classes' weights. 2. Compute logits for x=[2,−1,3], W=[[1,0,1],[0,2,−1]], b=[1,0]; expect [6,−5], class 0 wins. 3. Implement logits and test shapes manually. 4. Transfer: design shifted binary patterns; compare predictions on original and shifted versions, then locally fit nn.Linear on shape labels and record a shift-induced mistake.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Разверните [[1,0],[0,1]], задайте веса двух классов. 2. Для x=[2,−1,3], W=[[1,0,1],[0,2,−1]], b=[1,0] ожидается [6,−5], класс 0. 3. Реализуйте logits, вручную проверьте размеры. 4. Перенос: придумайте сдвинутые бинарные рисунки, сравните прогнозы; локально обучите nn.Linear на метках фигур и сохраните ошибку при сдвиге."
+          }
         }
       ],
       "exercise": {
@@ -159,8 +179,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute all logits for a flattened feature vector.",
-          "ru": "Вычислите логиты для вектора признаков."
+          "en": "Compute all logits for a flattened feature vector.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите логиты для вектора признаков.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def logits(x,W,b):\n    raise NotImplementedError",
         "hint": {
@@ -186,6 +206,13 @@
               "ru": "Проверка 2"
             },
             "expression": "logits([0],[[99]],[4])==[4]"
+          },
+          {
+            "label": {
+              "en": "Three-feature, two-class scores",
+              "ru": "Оценки двух классов из трёх признаков"
+            },
+            "expression": "logits([2,-1,3],[[1,0,1],[0,2,-1]],[1,0])==[6,-5]"
           }
         ]
       },
@@ -213,11 +240,55 @@
           "en": "Probability calibration and classification accuracy differ.",
           "ru": "Калибровка вероятностей и точность классификации — разные свойства."
         }
+      },
+      "transfer": {
+        "id": "vision-classification-baseline-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Return index of highest score for each sample of a batch of logit vectors; ties choose the smallest index. Keep scores separate from labels.",
+          "ru": "Верните индекс максимального логита каждого примера батча; при равенстве меньший индекс. Оценки отдельно от меток."
+        },
+        "starter": "def predict_batch(batch):\n    pass",
+        "solution": "def predict_batch(batch):\n    return [max(range(len(row)),key=lambda k:row[k]) for row in batch]",
+        "hint": {
+          "en": "Argmax over class axis, not across examples.",
+          "ru": "Argmax по классам, не по примерам."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "predict_batch([[1,2],[3,1]])==[1,0]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "predict_batch([[0,0,0],[-2,-1,-3]])==[0,1]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "predict_batch([])==[]"
+          }
+        ]
       }
     },
     {
       "id": "vision-classification-conv",
-      "minutes": 40,
+      "minutes": 50,
       "title": {
         "en": "Convolutional layers and dimensions",
         "ru": "Свёрточные слои и размеры"
@@ -240,6 +311,18 @@
           "text": {
             "en": "Convolutional filters share parameters across locations and recognize patterns locally. Stacking layers expands the receptive field. Stride trades spatial detail for reduced computation; padding controls output shape and border behavior. Pooling can reduce sensitivity to small shifts but loses exact position, so use task-appropriate downsampling.",
             "ru": "Свёрточные фильтры используют общие параметры для разных координат и распознают локальные паттерны. Стек слоёв увеличивает рецептивное поле. Stride обменивает пространственные детали на меньшие вычисления; padding определяет размер и границы. Pooling снижает чувствительность к малым сдвигам, но теряет точное положение."
+          }
+        },
+        {
+          "id": "vision-classification-conv-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A CNN preserves spatial arrangement by applying learned kernels to local image patches. The input typically B×C×H×W holds B images and C channels. One output filter has a weight for each input channel and spatial kernel location; Cout filters make Cout response channels. A stride s moves the kernel by s pixels; padding p adds border values. Each axis output is floor((n+2p−k)/s)+1 for dilation=1, because complete windows must fit. Pooling aggregates nearby responses but loses exact location. A network combines local filters into larger receptive fields over layers, creating a useful inductive bias for visual patterns. Never flatten without knowing resulting sizes.",
+            "ru": "CNN сохраняет пространственную форму, применяя обучаемые ядра к локальным окнам. Вход обычно B×C×H×W — B изображений и C каналов. Один фильтр имеет вес на каждый канал и позицию ядра, Cout фильтров создают Cout каналов откликов. Stride s сдвигает ядро на s, padding p добавляет края. Выход оси floor((n+2p−k)/s)+1 при dilation=1: окно должно помещаться целиком. Pooling агрегирует соседей, теряя точность координат. Стек расширяет receptive field, даёт подходящее предположение о визуальных паттернах. Не flatten без знания размеров."
           }
         },
         {
@@ -285,6 +368,14 @@
           "id": "interactive-experiment",
           "type": "visualization",
           "kind": "convolution"
+        },
+        {
+          "id": "vision-classification-conv-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compute sizes for 28×28 input, k=5,p=2,s=1 (28), then k=2,p=0,s=2 (14). 2. Implement outsize for one axis; test odd dimensions. 3. Transfer: n=9,k=3,p=1,s=2 must yield 5. 4. Locally create tensor (2,1,28,28), conv 1→8 and maxpool 2; print sizes (2,8,28,28)→(2,8,14,14), verify parameter count including biases 8·25+8=208.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Посчитайте 28×28,k=5,p=2,s=1 (28), потом k=2,p=0,s=2 (14). 2. Реализуйте outsize одной оси, проверьте нечётные размеры. 3. Перенос: n=9,k=3,p=1,s=2 даёт 5. 4. Локально тензор (2,1,28,28), conv 1→8 и maxpool 2; формы (2,8,28,28)→(2,8,14,14), параметры с bias 8·25+8=208."
+          }
         }
       ],
       "exercise": {
@@ -294,8 +385,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Return the output size for a standard convolution along one spatial axis.",
-          "ru": "Верните размер обычной свёртки вдоль одной оси."
+          "en": "Return the output size for a standard convolution along one spatial axis.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Верните размер обычной свёртки вдоль одной оси.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def outsize(n,k,p,s):\n    raise NotImplementedError",
         "hint": {
@@ -321,6 +412,13 @@
               "ru": "Проверка 2"
             },
             "expression": "outsize(7,3,0,1)==5"
+          },
+          {
+            "label": {
+              "en": "Odd sizes and shape-preserving padding",
+              "ru": "Нечётные размеры и сохраняющий форму padding"
+            },
+            "expression": "outsize(9,3,1,2)==5 and outsize(28,5,2,1)==28"
           }
         ]
       },
@@ -348,11 +446,55 @@
           "en": "The same small kernel is applied at many positions.",
           "ru": "Одно малое ядро применяется в разных местах."
         }
+      },
+      "transfer": {
+        "id": "vision-classification-conv-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "For Conv2d without dilation, compute (output_h,output_w,parameter_count) for input height/width, input/output channels, square kernel, common padding/stride, with a bias per output channel.",
+          "ru": "Для Conv2d без dilation вычислите (Hout,Wout,параметры) по H,W,Cin,Cout, квадратному ядру, общим padding/stride, bias на выходной канал."
+        },
+        "starter": "def conv_report(h,w,cin,cout,k,p,s):\n    pass",
+        "solution": "def conv_report(h,w,cin,cout,k,p,s):\n    return ((h+2*p-k)//s+1,(w+2*p-k)//s+1,cout*(cin*k*k+1))",
+        "hint": {
+          "en": "Apply spatial formula separately; parameter count independent of H,W.",
+          "ru": "Формула по каждой оси, параметры не зависят от H,W."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "conv_report(28,28,1,8,5,2,1)==(28,28,208)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "conv_report(9,7,3,4,3,1,2)==(5,4,112)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "conv_report(8,6,2,2,1,0,1)==(8,6,6)"
+          }
+        ]
       }
     },
     {
       "id": "vision-classification-learning",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Classification loss and learning",
         "ru": "Функция потерь классификации"
@@ -375,6 +517,18 @@
           "text": {
             "en": "Cross-entropy penalizes small probability assigned to the correct class. Calculate it from logits via logsumexp to avoid overflow. During training, gradients propagate into filters. Keep evaluation independent of training; selecting hyperparameters on final test data biases reported accuracy. Dropout and augmentation are training-time choices, not arbitrary test changes.",
             "ru": "Кросс-энтропия штрафует малую вероятность верного класса. Вычисляйте её из логитов через logsumexp, избегая переполнения. При обучении градиенты проходят к фильтрам. Оценка должна быть независима: подбор гиперпараметров по тесту завышает точность. Dropout и аугментации относятся к обучению, а не произвольной модификации теста."
+          }
+        },
+        {
+          "id": "vision-classification-learning-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Training requires a numerical loss that changes smoothly with logits; selecting argmax itself is not a useful differentiable objective. For logits z_k, softmax p_k=e^{z_k}/sum_j e^{z_j}; categorical cross entropy is −log p_y for the true class y. Equivalent logsumexp subtracts true logit, which enables stable computation using max subtraction. A confident wrong prediction has larger loss than an uncertain wrong one. Backward computes parameter gradients and optimizer steps update weights; validation measures generalization without updates. Use raw logits with standard cross-entropy implementations. Track loss separately from accuracy: the model can become more confident while accuracy stays fixed.",
+            "ru": "Обучению нужна числовая loss, гладко меняющаяся с логитами; сам argmax непригоден как дифференцируемая цель. Для z_k softmax p_k=e^{z_k}/sum_j e^{z_j}; cross entropy = −log p_y для верного y. Эквивалент logsumexp минус верный логит вычисляется устойчиво вычитанием максимума. Уверенный неверный ответ имеет большую ошибку, чем неуверенный. Backward считает градиенты, optimizer обновляет веса; validation измеряет без updates. Передавайте сырые logits стандартной cross entropy. Loss отдельно от accuracy: confidence меняется при той же точности."
           }
         },
         {
@@ -403,6 +557,14 @@
             "en": "Train a small CNN using CrossEntropyLoss; log train and validation loss separately; try two learning rates and evaluate the untouched test set once.",
             "ru": "Обучите малую CNN с CrossEntropyLoss; отдельно записывайте train/validation loss, сравните две скорости обучения и один раз оцените нетронутый тест."
           }
+        },
+        {
+          "id": "vision-classification-learning-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compare [2,0] for y=0 and y=1, expect loss ≈.127 vs 2.127. 2. Implement stable cross_entropy; test [1000,1000] and [−1000,−1000]. 3. Transfer: add 500 to all logits and demonstrate identical loss. 4. In a local CNN, train on a clean batch first; verify loss finite and decreases, then use train/validation curves on full data. Keep test untouched for final comparison.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Сравните [2,0] при y=0 и y=1, loss≈.127 и 2.127. 2. Реализуйте stable cross_entropy; проверьте [1000,1000] и [−1000,−1000]. 3. Перенос: прибавьте 500 всем логитам, loss тот же. 4. Локальная CNN: сначала чистый батч, убедитесь в конечном снижающемся loss, потом train/validation curves всего набора. Test оставьте на финал."
+          }
         }
       ],
       "exercise": {
@@ -412,8 +574,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute stable single-example cross-entropy from logits.",
-          "ru": "Вычислите устойчивую кросс-энтропию одного примера из логитов."
+          "en": "Compute stable single-example cross-entropy from logits.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите устойчивую кросс-энтропию одного примера из логитов.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def cross_entropy(z,y):\n    raise NotImplementedError",
         "hint": {
@@ -439,6 +601,13 @@
               "ru": "Проверка 2"
             },
             "expression": "abs(cross_entropy([1000,1000],0)-0.69314718056)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Logit shift invariance",
+              "ru": "Инвариант общего сдвига логитов"
+            },
+            "expression": "abs(cross_entropy([2,0],1)-cross_entropy([502,500],1))<1e-8"
           }
         ]
       },
@@ -466,11 +635,55 @@
           "en": "A held-out validation split guides selection, and the test split estimates generalization.",
           "ru": "Validation используется для подбора; test оценивает обобщение."
         }
+      },
+      "transfer": {
+        "id": "vision-classification-learning-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute average stable cross entropy of a batch of logit vectors and correct index labels, not equal-weight averages of separate batches.",
+          "ru": "Вычислите среднюю устойчивую cross entropy батча logits и верных индексов, а не равное усреднение разных батчей."
+        },
+        "starter": "def batch_ce(logits,labels):\n    pass",
+        "solution": "def batch_ce(logits,labels):\n    import math\n    values=[]\n    for z,y in zip(logits,labels):\n        m=max(z)\n        values.append(m+math.log(sum(math.exp(v-m) for v in z))-z[y])\n    return sum(values)/len(values)",
+        "hint": {
+          "en": "Calculate stable loss per sample then average.",
+          "ru": "Устойчивая потеря каждого примера, затем среднее."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "abs(batch_ce([[0,0],[0,0]],[0,1])-.69314718056)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "abs(batch_ce([[2,0],[2,0]],[0,1])-1.12692801104)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "batch_ce([[1000,1000]],[0])<.7"
+          }
+        ]
       }
     },
     {
       "id": "vision-classification-metrics",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Confusion and macro metrics",
         "ru": "Матрица ошибок и macro-метрики"
@@ -493,6 +706,18 @@
           "text": {
             "en": "Overall accuracy can hide failure on a minority class. A confusion matrix counts true/predicted pairs, with row conventions documented. Recall measures how many true members of a class are recovered; precision measures how many predicted members are correct. Macro averaging weights classes equally, while micro aggregates counts; neither replaces per-class inspection.",
             "ru": "Общая точность скрывает провал на редком классе. Матрица ошибок считает пары истинной и предсказанной меток; укажите ориентацию строк. Recall измеряет найденную долю истинного класса; precision — верную долю предсказаний класса. Macro одинаково взвешивает классы, micro агрегирует количества; обе метрики не заменяют анализа по классам."
+          }
+        },
+        {
+          "id": "vision-classification-metrics-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A confusion matrix is a table indexed by true class row and predicted class column. Diagonal counts correct predictions; off-diagonal cells specify which mistake occurred. For class c, TP=m[c,c], FN=sum(row c)−TP, FP=sum(column c)−TP. Recall is TP/(TP+FN), precision TP/(TP+FP); zero denominators need an explicit convention. Accuracy totals all diagonal entries divided by observation count. Macro averages class-wise metrics equally, whereas micro combines all counts first. Choose metrics based on the actual concern, report sample sizes, and inspect class-specific errors before adjusting the model. A small held-out subset has noisy estimates.",
+            "ru": "Confusion matrix — таблица со строкой true и столбцом predicted. Диагональ верные, вне диагонали — тип ошибки. Для c: TP=m[c,c], FN=sum(row c)−TP, FP=sum(column c)−TP. Recall=TP/(TP+FN), precision=TP/(TP+FP), нулевой знаменатель требует правила. Accuracy делит диагональ на число примеров. Macro усредняет равно по классам, micro сначала объединяет счётчики. Выбирайте метрики по задаче, сообщайте число образцов, анализируйте класс до правок. Малая выборка даёт шумные оценки."
           }
         },
         {
@@ -526,6 +751,14 @@
           "id": "vision-classification-metrics-guided-visualization",
           "type": "visualization",
           "kind": "confusion"
+        },
+        {
+          "id": "vision-classification-metrics-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. For truth [0,0,0,1,2] and predictions [0,1,0,2,2], draw a 3×3 table, expected [[2,1,0],[0,0,1],[0,0,1]]. 2. Implement confusion. 3. Compute accuracy=3/5 and recall [2/3,0,1], macro recall 5/9. 4. Transfer: compare a majority-only predictor on imbalanced shapes. Plot a confusion matrix locally and explain at least one off-diagonal error, not just aggregate accuracy.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Для truth [0,0,0,1,2], predicted [0,1,0,2,2] постройте 3×3 [[2,1,0],[0,0,1],[0,0,1]]. 2. Реализуйте confusion. 3. Посчитайте accuracy=3/5, recall [2/3,0,1], macro 5/9. 4. Перенос: сравните majority-only на несбалансированных фигурах; локально постройте матрицу и объясните одну ошибку вне диагонали."
+          }
         }
       ],
       "exercise": {
@@ -535,8 +768,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Build a k by k confusion matrix with true rows and predicted columns.",
-          "ru": "Постройте матрицу k×k, строки — истина, столбцы — предсказания."
+          "en": "Build a k by k confusion matrix with true rows and predicted columns.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Постройте матрицу k×k, строки — истина, столбцы — предсказания.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def confusion(y,p,k):\n    raise NotImplementedError",
         "hint": {
@@ -562,6 +795,13 @@
               "ru": "Проверка 2"
             },
             "expression": "confusion([2],[1],3)==[[0,0,0],[0,0,0],[0,1,0]]"
+          },
+          {
+            "label": {
+              "en": "Three-class asymmetric confusion",
+              "ru": "Асимметричная матрица трёх классов"
+            },
+            "expression": "confusion([0,0,0,1,2],[0,1,0,2,2],3)==[[2,1,0],[0,0,1],[0,0,1]]"
           }
         ]
       },
@@ -589,11 +829,55 @@
           "en": "Macro computes each class score first, then averages them.",
           "ru": "Macro сначала вычисляет метрику для каждого класса, затем усредняет."
         }
+      },
+      "transfer": {
+        "id": "vision-classification-metrics-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given a confusion matrix with true rows, return (accuracy, per-class recall); use 0 recall for absent true class.",
+          "ru": "По confusion matrix true rows верните (accuracy,recall по классам); отсутствующему истинному классу recall 0."
+        },
+        "starter": "def recall_report(m):\n    pass",
+        "solution": "def recall_report(m):\n    total=sum(map(sum,m))\n    return sum(row[i] for i,row in enumerate(m))/total,[row[i]/sum(row) if sum(row) else 0 for i,row in enumerate(m)]",
+        "hint": {
+          "en": "Diagonal over grand total for accuracy; per row for recall.",
+          "ru": "Диагональ/всё для accuracy; по строке для recall."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "recall_report([[2,1,0],[0,0,1],[0,0,1]])==(.6,[2/3,0,1])"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "recall_report([[3,0],[0,0]])==(1,[1,0])"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "recall_report([[0,2],[1,0]])==(0,[0,0])"
+          }
+        ]
       }
     },
     {
       "id": "vision-classification-transfer",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Transfer learning and leakage",
         "ru": "Transfer learning и утечки"
@@ -616,6 +900,18 @@
           "text": {
             "en": "A pretrained backbone provides useful representations but domain mismatch can reduce their value. Freeze it initially and optimize a small classification head, then optionally fine-tune with a smaller learning rate. Keep BatchNorm state and train/eval mode consistent. Prevent leakage from near-duplicate files or augmented versions of the same original by splitting groups before augmentation.",
             "ru": "Предобученный backbone даёт полезные представления, но несовпадение домена снижает их ценность. Сначала заморозьте его и обучите небольшую голову, затем при необходимости fine-tune с меньшим learning rate. Соблюдайте режимы train/eval и состояние BatchNorm. Предотвращайте утечки дубликатов и аугментаций, разделяя группы до аугментации."
+          }
+        },
+        {
+          "id": "vision-classification-transfer-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Transfer learning starts from a model learned on a source task, with backbone features and a task-specific head. Freezing means gradients do not update selected weights; it does not automatically set evaluation mode for stateful modules like BatchNorm. Fine-tuning updates some or all weights, usually with a smaller learning rate to preserve useful representations. Checkpoint preprocessing and input geometry must match the architecture. A frozen baseline measures whether representations transfer before spending compute on fine-tuning. Separately, avoid data leakage: separate groups of originals before augmentation rather than randomizing individual variants. Group IDs should refer to shared underlying data, not model labels.",
+            "ru": "Transfer learning начинает с модели исходной задачи: backbone-признаки и голова новой. Freeze означает отсутствие обновления весов, не автоматический eval для BatchNorm. Fine-tuning обновляет часть/всё, обычно меньшим learning rate для сохранения признаков. Preprocessing и геометрия должны соответствовать checkpoint. Frozen baseline проверяет перенос до затрат fine-tuning. Отдельно исключите leakage: делите группы оригиналов до аугментации, не случайно варианты. Group ID обозначает общий исходник, не метку класса."
           }
         },
         {
@@ -653,6 +949,14 @@
             "en": "PyTorch vision tutorial",
             "ru": "Практикум PyTorch для изображений"
           }
+        },
+        {
+          "id": "vision-classification-transfer-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Simulate group IDs: train=['part-a','part-b','part-b'], test=['part-c','part-b']; find shared group 'part-b'. 2. Implement group_overlap, remove entire leaking groups and recheck. 3. Transfer: duplicate IDs and order variations must not create repeated overlap results. 4. In local ResNet18 weights=None, freeze all but fc, print trainable parameters and compare eval/train mode behavior. Only if using official weights, obtain permission and document its source.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. ID: train=['part-a','part-b','part-b'], test=['part-c','part-b']; пересечение 'part-b'. 2. Реализуйте group_overlap, уберите пересекающуюся группу целиком и проверьте. 3. Перенос: дубликаты и порядок не должны повторять результат. 4. В ResNet18 weights=None заморозьте всё кроме fc, выведите trainable и сравните train/eval. Официальные веса только при разрешении с указанием источника."
+          }
         }
       ],
       "exercise": {
@@ -662,8 +966,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Detect original-image group IDs present in both splits.",
-          "ru": "Найдите ID групп исходных изображений, присутствующих в обоих сплитах."
+          "en": "Detect original-image group IDs present in both splits.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Найдите ID групп исходных изображений, присутствующих в обоих сплитах.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def group_overlap(train,test):\n    raise NotImplementedError",
         "hint": {
@@ -689,6 +993,13 @@
               "ru": "Проверка 2"
             },
             "expression": "group_overlap(['a'],['z'])==[]"
+          },
+          {
+            "label": {
+              "en": "Unique sorted overlapping originals",
+              "ru": "Уникальные отсортированные пересечения"
+            },
+            "expression": "group_overlap(['z','a','z'],['a','z','a'])==['a','z']"
           }
         ]
       },
@@ -716,11 +1027,55 @@
           "en": "Grouping originals prevents variants of a training image leaking to evaluation.",
           "ru": "Группировка оригиналов не допускает попадания вариантов train в оценку."
         }
+      },
+      "transfer": {
+        "id": "vision-classification-transfer-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given rows (sample_id,group_id), return train/test lists of sample IDs assigning every group in test_groups entirely to test, preserving input order.",
+          "ru": "Строки (sample_id,group_id): верните train/test списки sample ID, целиком уводя test_groups в test, порядок сохранён."
+        },
+        "starter": "def split_groups(rows,test_groups):\n    pass",
+        "solution": "def split_groups(rows,test_groups):\n    train=[];test=[]\n    for sid,gid in rows:\n        (test if gid in test_groups else train).append(sid)\n    return train,test",
+        "hint": {
+          "en": "Partition by source identity, not by sample identifier.",
+          "ru": "Делите по источнику, не ID примера."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "split_groups([('a1','a'),('b1','b'),('a2','a')],{'a'})==(['b1'],['a1','a2'])"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "split_groups([('a','x')],set())==(['a'],[])"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "split_groups([('a','x'),('b','x')],{'x'})==([],['a','b'])"
+          }
+        ]
       }
     },
     {
       "id": "vision-classification-resnet",
-      "minutes": 50,
+      "minutes": 75,
       "title": {
         "en": "Residual networks and architectural tradeoffs",
         "ru": "Residual Networks и компромиссы архитектуры"
@@ -743,6 +1098,18 @@
           "text": {
             "en": "A residual block learns a correction F(x) that is added to a shortcut h(x). Identity shortcuts provide a direct information and gradient path when spatial and channel dimensions agree. When the block changes resolution or width, learned 1×1 projection can align the shortcut with F(x). Original ResNet uses stacks of such blocks; ResNet-18 uses basic two-convolution blocks while deeper variants may use bottlenecks. BatchNorm behavior differs between training and inference. A deeper architecture can cost more memory and time, and should be compared with an equally trained smaller baseline rather than selected by depth alone.",
             "ru": "Residual-блок учит поправку F(x), прибавляемую к shortcut h(x). Identity shortcut даёт прямой путь информации и градиентам при совпадении пространственных и канальных размеров. При изменении разрешения или ширины обучаемая проекция 1×1 может согласовать shortcut с F(x). Оригинальная ResNet складывает такие блоки: ResNet-18 использует basic-блоки с двумя свёртками, более глубокие варианты могут использовать bottleneck. BatchNorm различается в train и eval. Более глубокая архитектура требует больше памяти/времени; сравнивайте её с одинаково обученным меньшим baseline, не выбирайте только по глубине."
+          }
+        },
+        {
+          "id": "vision-classification-resnet-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A deep stack can be hard to optimize even when enough parameters exist. A residual block uses y=F(x)+h(x), where F is learned transformation and h is shortcut. If shortcut is identity, derivative includes I plus derivative of F, creating a direct path rather than requiring every gradient to pass through all nonlinear layers. It does not guarantee stable gradients for any network, and normalized/activation choices still matter. When input and output shape differ, h can be a learned linear projection (typically 1×1 convolution). ResNet basic blocks and bottlenecks use different compute and parameters; compare empirical cost and accuracy instead of treating depth alone as better.",
+            "ru": "Глубокий стек трудно оптимизировать даже при достаточных параметрах. Residual-блок y=F(x)+h(x), F — обучаемое преобразование, h — shortcut. При identity производная включает I плюс производную F, существует прямой путь, не только через все нелинейности. Это не гарантирует устойчивость любой сети, важны нормировка/активации. При разных формах h — обучаемая проекция (обычно 1×1 свёртка). Basic и bottleneck ResNet различаются вычислениями; сравнивайте качество/стоимость, не одну глубину."
           }
         },
         {
@@ -792,6 +1159,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=aVJy4O5TOk8"
+        },
+        {
+          "id": "vision-classification-resnet-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Use x=[2,3], F=[1,−1]: expected [3,2]. 2. Implement residual_add with projection; test shape matching. 3. Transfer to projection [[1,0],[0,2],[1,1]] with residual [−2,1,0]; output [0,7,5]. 4. Run existing local ResNet18 code, print intermediate shapes, compare parameter counts of plain CNN and ResNet; evaluate under the identical synthetic or licensed digit setup.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. x=[2,3], F=[1,−1] дают [3,2]. 2. Реализуйте residual_add с проекцией и проверьте формы. 3. Перенос: projection [[1,0],[0,2],[1,1]], residual [−2,1,0]; [0,7,5]. 4. Запустите локальный ResNet18, выведите формы, сравните параметры простой CNN и ResNet на одинаковой синтетике/разрешённых цифрах."
+          }
         }
       ],
       "exercise": {
@@ -801,8 +1176,8 @@
           "ru": "Реализуйте ядро"
         },
         "description": {
-          "en": "Given vectors x and residual, optionally project x with a row-major matrix before adding the residual. Reject output-length mismatch; without projection use identity shortcut.",
-          "ru": "Для векторов x и residual при необходимости спроецируйте x матрицей построчно, затем прибавьте residual. Отклоните несовпадение выходных длин; без проекции используйте identity shortcut."
+          "en": "Given vectors x and residual, optionally project x with a row-major matrix before adding the residual. Reject output-length mismatch; without projection use identity shortcut.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Для векторов x и residual при необходимости спроецируйте x матрицей построчно, затем прибавьте residual. Отклоните несовпадение выходных длин; без проекции используйте identity shortcut.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def residual_add(x, residual, projection=None):\n    raise NotImplementedError",
         "hint": {
@@ -835,6 +1210,13 @@
               "ru": "Изменение ширины проекцией"
             },
             "expression": "residual_add([2,3],[1],[[1,2]])==[9]"
+          },
+          {
+            "label": {
+              "en": "Projection to a wider residual vector",
+              "ru": "Проекция в более широкий residual"
+            },
+            "expression": "residual_add([2,3],[-2,1,0],[[1,0],[0,2],[1,1]])==[0,7,5]"
           }
         ]
       },
@@ -862,11 +1244,55 @@
           "en": "Addition requires compatible dimensions; 1×1 convolution can align channels and stride.",
           "ru": "Сложение требует совместимых размеров; свёртка 1×1 может согласовать каналы и stride."
         }
+      },
+      "transfer": {
+        "id": "vision-classification-resnet-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute trainable parameter count for a simplified residual block with two 3×3 convolutions (Cin→Cout→Cout), plus a 1×1 projection if channels differ; each convolution has bias. Ignore normalization.",
+          "ru": "Посчитайте параметры residual: две 3×3 Cin→Cout→Cout и 1×1 projection при разных каналах, везде bias. Без normalization."
+        },
+        "starter": "def residual_params(cin,cout):\n    pass",
+        "solution": "def residual_params(cin,cout):\n    n=cout*(cin*9+1)+cout*(cout*9+1)\n    if cin!=cout:n+=cout*(cin+1)\n    return n",
+        "hint": {
+          "en": "Sum each layer independently; projection only on width change.",
+          "ru": "Сумма по слоям, projection при смене ширины."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "residual_params(2,2)==76"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "residual_params(1,2)==62"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "residual_params(1,1)==20"
+          }
+        ]
       }
     },
     {
       "id": "vision-classification-digit-lab",
-      "minutes": 50,
+      "minutes": 75,
       "title": {
         "en": "Local lab: classification and augmentation",
         "ru": "Локальная лаборатория: классификация и аугментация"
@@ -889,6 +1315,18 @@
           "text": {
             "en": "Use the UCI Optical Recognition of Handwritten Digits dataset, DOI 10.24432/C50P49, CC BY 4.0. The official preprocessed optdigits.tra and optdigits.tes files contain 64 integer features per item (8×8 intensity values in 0..16), plus a digit label. Download manually from the official source after reading its license; retain creator/source attribution. Keep the official train/test split and train augmentation on train only. Compare two runs started from the same random seed: original images versus small bounded shifts. Do not flip digits arbitrarily, since the label may change or the sample become unrealistic. The lab recognizes digit content only, never authorship, writer identity or biometrics. Measure held-out accuracy under the same test set. Local code requires PyTorch and NumPy; no pretrained weights or automatic dataset download. Results depend on data/hardware and are not automatically graded.",
             "ru": "Используйте UCI Optical Recognition of Handwritten Digits, DOI 10.24432/C50P49, CC BY 4.0. Исходные предобработанные файлы optdigits.tra и optdigits.tes содержат 64 целочисленных признака (яркость 8×8 в 0..16) и метку цифры. Скачайте вручную из официального источника после ознакомления с лицензией; сохраните атрибуцию авторов/источника. Не смешивайте официальный train/test; аугментацию применяйте только к train. Сравните два запуска с одинаковым seed: исходные изображения и малые сдвиги. Не переворачивайте цифры произвольно: метка может измениться. Лаборатория распознаёт содержимое цифры, не авторство, личность писавшего или биометрию. Измерьте accuracy на одинаковом test. Локальный код требует PyTorch и NumPy; нет автоматической загрузки данных или весов. Результат зависит от данных/устройства и автоматически не оценивается."
+          }
+        },
+        {
+          "id": "vision-classification-digit-lab-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "An augmentation is a controlled transformation intended to preserve the target class while adding realistic variation at training time. A small translation can shift a digit without changing its label; flipping certain digits changes meaning and is inappropriate. Zero filling differs from wraparound: pixels leaving the image disappear, rather than reappearing on the opposite side. Dataset UCI Optical Recognition of Handwritten Digits is preprocessed to 8×8 grayscale intensities and class 0–9, enabling a small CNN experiment. Train/test originate from different writer subsets in the official split; never use writer identity as a prediction goal. Compare fixed training conditions with and without augmentation and measure class-level outcomes rather than expecting guaranteed improvement.",
+            "ru": "Аугментация — контролируемое преобразование, сохраняющее метку и добавляющее вариативность в train. Малый сдвиг цифры может сохранить класс; переворот некоторых цифр меняет смысл. Zero filling отличается от wraparound: вышедшие пиксели исчезают, не появляются на противоположном краю. UCI Optical Recognition of Handwritten Digits предобработан до 8×8 серых интенсивностей и класса 0–9, подходит для маленькой CNN. Официальные группы train/test записаны разными авторами, авторство не цель прогноза. Сравните одинаковые условия с/без аугментации, разберите качество по классам, не ожидайте гарантированного роста."
           }
         },
         {
@@ -926,6 +1364,14 @@
             "en": "Optical Recognition of Handwritten Digits (CC BY 4.0)",
             "ru": "Распознавание рукописных цифр UCI (CC BY 4.0)"
           }
+        },
+        {
+          "id": "vision-classification-digit-lab-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Translate [[1,2,3],[4,5,6]] by dy=1,dx=−1. Expected [[0,0,0],[2,3,0]]. 2. Implement translation, predict identity and overflow cases. 3. Transfer: combine vertical/horizontal shifts, verify exact shape and no wrap-around. 4. Complete the provided local project: official UCI files only, CC BY 4.0 source attribution; inspect 65 columns, compare five-epoch fixed-seed runs, record confusion table with held-out test after settings are fixed; deliver script and mistakes.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Сдвиньте [[1,2,3],[4,5,6]] на dy=1,dx=−1. Ожидается [[0,0,0],[2,3,0]]. 2. Реализуйте сдвиг, предскажите identity/выход за край. 3. Перенос: сочетайте вертикальный/горизонтальный сдвиги, проверьте точную форму и отсутствие wraparound. 4. Полная локальная лаборатория: UCI официальные файлы, CC BY 4.0/атрибуция; 65 столбцов, сравните два прогона 5 эпох с seed, сохраните матрицу test после фиксации условий, сдайте скрипт и ошибки."
+          }
         }
       ],
       "exercise": {
@@ -935,8 +1381,8 @@
           "ru": "Реализуйте ядро"
         },
         "description": {
-          "en": "Shift an image by dy rows and dx columns, pad missing samples with zeros, preserve dimensions (no wraparound). Auto-checks verify only this augmentation component.",
-          "ru": "Сдвиньте изображение на dy строк и dx столбцов, отсутствующие значения заполните нулями, сохраните размеры (без wraparound). Автопроверки только этого ядра аугментации."
+          "en": "Shift an image by dy rows and dx columns, pad missing samples with zeros, preserve dimensions (no wraparound). Auto-checks verify only this augmentation component.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Сдвиньте изображение на dy строк и dx столбцов, отсутствующие значения заполните нулями, сохраните размеры (без wraparound). Автопроверки только этого ядра аугментации.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def translate_zero(image, dy, dx):\n    raise NotImplementedError",
         "hint": {
@@ -969,6 +1415,13 @@
               "ru": "Без переноса края"
             },
             "expression": "translate_zero([[1,2],[3,4]],2,0)==[[0,0],[0,0]]"
+          },
+          {
+            "label": {
+              "en": "Combined row-column translation",
+              "ru": "Сдвиг двух координат"
+            },
+            "expression": "translate_zero([[1,2,3],[4,5,6]],1,-1)==[[0,0,0],[2,3,0]]"
           }
         ]
       },
@@ -996,6 +1449,50 @@
           "en": "The held-out data must be untouched by training and model selection.",
           "ru": "Тестовые данные должны быть независимы от обучения и подбора."
         }
+      },
+      "transfer": {
+        "id": "vision-classification-digit-lab-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given original and candidate augmented binary images (same shape), return True if the candidate retains at least the fraction min_retained of original foreground pixel count; reject an empty original. This is a quality check, not class semantics.",
+          "ru": "Даны исходная/аугментированная бинарные картинки одной формы. True если сохранена доля foreground count не менее min_retained; пустой оригинал отклонить. Это не семантика класса."
+        },
+        "starter": "def retains_foreground(before,after,min_retained):\n    pass",
+        "solution": "def retains_foreground(before,after,min_retained):\n    n=sum(map(sum,before))\n    return n>0 and sum(map(sum,after))/n>=min_retained",
+        "hint": {
+          "en": "Check original foreground count before ratio.",
+          "ru": "Исходный foreground до отношения."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "retains_foreground([[1,1]],[[0,1]],.5)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "not retains_foreground([[1,1]],[[0,1]],.75)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "not retains_foreground([[0]],[[0]],0)"
+          }
+        ]
       }
     }
   ],

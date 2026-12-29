@@ -74,20 +74,20 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
     return (
       <>
         <div className="sidebar-top">
-          <Link className="wordmark" to={`${base}/home`} onClick={() => dialog.current?.close()} aria-label="sadsol. ml">
+          <Link viewTransition className="wordmark" to={`${base}/home`} onClick={() => dialog.current?.close()} aria-label="sadsol. ml">
             <strong>sadsol.</strong><span>ml</span>
           </Link>
         </div>
         <nav className="nav-links" aria-label={ru ? "Учебное пространство" : "Workspace"}>
           {Object.entries(pages).map(([path, [en, russian, Icon]]) => (
-            <NavLink key={path} to={path ? `${base}/${path}` : base} end={!path} onClick={() => dialog.current?.close()}>
+            <NavLink viewTransition key={path} to={path ? `${base}/${path}` : base} end={!path} onClick={() => dialog.current?.close()}>
               <Icon size={19} aria-hidden="true" />
               {ru ? russian : en}
             </NavLink>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <NavLink className="identity" to={`${base}/profile`} onClick={() => dialog.current?.close()}>
+          <NavLink viewTransition className="identity" to={`${base}/profile`} onClick={() => dialog.current?.close()}>
             <UserCircle size={30} weight="thin" aria-hidden="true" />
             <span><strong>{accountName || (ru ? "Гость" : "Guest learner")}</strong><small>{ru ? "Мой профиль" : "My profile"}</small></span>
           </NavLink>
@@ -116,8 +116,8 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
             <span className="breadcrumb-current">{context}</span>
           </div>
           <div className="top-actions">
-            {!accountName&&<Link className="header-login" to={`/${locale}/account?from=welcome`} aria-label={ru?"Войти в аккаунт":"Sign in to account"}><UserCircle size={23} weight="regular" aria-hidden="true"/><span>{ru?"Войти":"Sign in"}</span></Link>}
-            <Link className="locale-switch" to={localePath} lang={alternateLocale} hrefLang={alternateLocale} aria-label={ru ? "English" : "Русский"}>
+            {!accountName&&<Link viewTransition className="header-login" to={`/${locale}/account?from=welcome`} aria-label={ru?"Войти в аккаунт":"Sign in to account"}><UserCircle size={23} weight="regular" aria-hidden="true"/><span>{ru?"Войти":"Sign in"}</span></Link>}
+            <Link viewTransition className="locale-switch" to={localePath} lang={alternateLocale} hrefLang={alternateLocale} aria-label={ru ? "English" : "Русский"}>
               <span aria-hidden="true">{alternateLocale.toUpperCase()}</span>
             </Link>
             <details className="theme-menu" ref={themeDetails} onKeyDown={(event) => {

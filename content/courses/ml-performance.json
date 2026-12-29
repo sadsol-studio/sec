@@ -89,9 +89,21 @@
         "en": "Reproducible benchmarks",
         "ru": "Воспроизводимые бенчмарки"
       },
-      "minutes": 33,
+      "minutes": 50,
       "prerequisites": [],
       "blocks": [
+        {
+          "id": "ml-performance-benchmark-foundation-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Concept from first principles",
+            "ru": "Понятие с нуля"
+          },
+          "text": {
+            "en": "A benchmark measures performance of a declared workload on a specific system. Latency is time per request or batch; throughput is items completed per unit time; peak memory is another independent metric. Warm-up lets initialization, cache and compilation settle. Measure repeated runs with a monotonic clock, report median and tail percentile, and keep model quality/input/output unchanged. GPU operations can be asynchronous; synchronize around the timed work.",
+            "ru": "Benchmark измеряет заявленную нагрузку на конкретной системе. Latency — время запроса/батча; throughput — элементы за время; peak memory отдельная метрика. Warm-up позволяет завершить инициализацию, cache/компиляцию. Повторяйте измерения монотонными часами, сообщайте медиану и хвостовой percentile, сохраняйте качество/вход/выход. GPU операции асинхронны; синхронизируйте измеряемую работу."
+          }
+        },
         {
           "id": "ml-performance-benchmark-course-bridge",
           "type": "markdown",
@@ -128,35 +140,92 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-performance-benchmark-worked-detail",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example — step by step**\n\n1. Timings [100,10,11,12,13] ms include one warm-up; discard 100 according to a predeclared policy, not because it looks slow.\n2. Sorted steady runs [10,11,12,13], median=(11+12)/2=11.5 ms.\n3. Nearest-rank p95 index ceil(.95*4)=4, value 13 ms; small sample makes tail estimate unreliable.\n4. Report all raw times and repeat with at least 30 measured runs.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Времена [100,10,11,12,13] ms включают один warm-up; убираем 100 по заранее объявленной политике, не потому что медленный.\n2. steady [10,11,12,13], median=(11+12)/2=11.5 ms.\n3. nearest-rank p95 index ceil(.95*4)=4, 13 ms; малая выборка делает хвост ненадёжным.\n4. Сообщите raw times и повторите минимум 30 измерений."
+          }
+        },
+        {
+          "id": "ml-performance-benchmark-debug-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Diagnostic checklist",
+            "ru": "Диагностика"
+          },
+          "text": {
+            "en": "Do not report the fastest run only. Ensure timer units match and warmup is defined before measuring. Verify results match; a faster implementation returning the wrong answer is invalid.",
+            "ru": "Не сообщайте только fastest run. Проверьте единицы таймера и политику warmup до измерений. Проверьте равенство результатов; ошибочный быстрый вариант невалиден."
+          }
+        },
+        {
+          "id": "ml-performance-benchmark-study-transfer",
+          "type": "markdown",
+          "text": {
+            "en": "**50 minutes: 20 theory (40%), 30 practice (60%).** Spend 8 minutes on notation, 7 on the worked calculation, 5 on diagnostics and quiz; optional video is additional.\n\n**Browser practice (15 min):** implement the function contract, compute the provided example manually, run checks and one additional custom case. This tests the mathematical concept only, not multi-device performance.\n\n**Independent transfer (15 min):** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Run local lab comparing two ways to compute sum of squares for the same seeded list; discard a documented warmup, report median/p95 and equal outputs. Repeat with a smaller list and explain overhead variance. Record commands, actual outputs and system limitations in notes. Local code may need Python packages or hardware; measure only authorized local workloads.",
+            "ru": "**50 минут: 20 теория (40%), 30 практика (60%).** 8 минут на обозначения, 7 на разобранный расчёт, 5 на диагностику и квиз; видео дополнительно.\n\n**Браузерная практика (15 мин):** реализуйте контракт, вручную посчитайте пример, запустите проверки и дополнительный собственный случай. Это проверка математического понятия, не производительности нескольких устройств.\n\n**Самостоятельный перенос (15 мин):** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Запустите локальную lab двух способов суммы квадратов одного seeded списка; уберите объявленный прогрев, сообщите median/p95 и равные выходы. Повторите на меньшем списке, объясните шум overhead. Запишите команды, фактические результаты и ограничения системы. Локальный код может требовать библиотеки/оборудование; измеряйте только собственные локальные задачи."
+          }
+        },
+        {
+          "id": "ml-performance-benchmark-local-experiment",
+          "type": "markdown",
+          "text": {
+            "en": "**Local experiment — not browser Python.** Python standard library, no GPU required. Run three warmups and 30 measured runs for each implementation; exact timing depends on hardware. Both answers must match. The faster variant is not predetermined. Repeat with 500 elements.",
+            "ru": "**Локальный эксперимент — не браузерный Python.** Стандартный Python, GPU не нужен. Три прогрева и 30 замеров каждого варианта; точные времена зависят от железа. Ответы должны совпасть. Быстрый вариант неизвестен заранее. Повторите на 500 элементах."
+          }
+        },
+        {
+          "id": "ml-performance-benchmark-local-experiment-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import random,time,statistics,math\nrng=random.Random(17)\nxs=[rng.randrange(1000) for _ in range(50000)]\ndef baseline():\n    result=0\n    for x in xs:result+=x*x\n    return result\ndef alternative():\n    return sum(x*x for x in xs)\nassert baseline()==alternative()\nfor name,f in [('loop',baseline),('generator',alternative)]:\n    for _ in range(3):f()\n    times=[]\n    for _ in range(30):\n        t=time.perf_counter_ns();f()\n        times.append((time.perf_counter_ns()-t)/1e6)\n    ordered=sorted(times)\n    print(name,'median ms',statistics.median(times),'p95 ms',ordered[math.ceil(.95*len(ordered))-1])\n"
         }
       ],
       "exercise": {
         "id": "ml-performance-benchmark-practice",
         "title": {
-          "en": "Practice: Compute median steady-state latency ignoring first value.",
-          "ru": "Практика: Вычислите медиану без первого значения."
+          "en": "Implement a reusable calculation",
+          "ru": "Реализуйте переиспользуемый расчёт"
         },
         "description": {
-          "en": "Compute median steady-state latency ignoring first value.",
-          "ru": "Вычислите медиану без первого значения."
+          "en": "Implement timing_summary(times,warmup) returning median and nearest-rank p95 of remaining positive timings; None if nothing remains.",
+          "ru": "Реализуйте timing_summary(times,warmup) → median и nearest-rank p95 оставшихся положительных измерений; None если ничего нет."
         },
-        "starter": "median=None",
+        "starter": "def timing_summary(times,warmup):\n    pass",
         "hint": {
-          "en": "Compute from the given observations.",
-          "ru": "Вычислите по данным наблюдениям."
+          "en": "Use the worked formula, then test boundary conditions before timing any real job.",
+          "ru": "Используйте разобранную формулу, затем проверьте граничные случаи до измерений реальной задачи."
         },
         "explanation": {
-          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
-          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+          "en": "The implementation generalizes the worked calculation to other input values; the checks compare independent cases.",
+          "ru": "Реализация обобщает разобранный расчёт на другие входы; проверки сравнивают независимые случаи."
         },
-        "solution": "import statistics\nmedian=statistics.median([100,10,11,12,13][1:])",
+        "solution": "import statistics,math\ndef timing_summary(times,warmup):\n    selected=sorted(times[warmup:])\n    if not selected:return None\n    return statistics.median(selected),selected[math.ceil(.95*len(selected))-1]",
         "checks": [
           {
             "label": {
-              "en": "Expected result",
-              "ru": "Ожидаемый результат"
+              "en": "Case 1",
+              "ru": "Случай 1"
             },
-            "expression": "median==11.5"
+            "expression": "timing_summary([100,10,11,12,13],1)==(11.5,13)"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "timing_summary([5],0)==(5,5)"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "timing_summary([5],1) is None"
           }
         ]
       },
@@ -184,6 +253,50 @@
           "en": "Latency speedup=base/new=20/16=1.25.",
           "ru": "Ускорение задержки=base/new=20/16=1,25."
         }
+      },
+      "transfer": {
+        "id": "ml-performance-benchmark-transfer",
+        "title": {
+          "en": "Independent practice: batch_throughput",
+          "ru": "Самостоятельная практика: batch_throughput"
+        },
+        "description": {
+          "en": "Convert batch latencies in milliseconds to observed throughput over all batches of equal size.",
+          "ru": "Переведите задержки батчей в миллисекундах в throughput всех батчей одинакового размера."
+        },
+        "starter": "def batch_throughput(times_ms,size):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def batch_throughput(times_ms,size):\n    return size*len(times_ms)*1000/sum(times_ms)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "batch_throughput([10,10],5)==500"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "batch_throughput([1000],2)==2"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "batch_throughput([5,15],1)==100"
+          }
+        ]
       }
     },
     {
@@ -196,11 +309,23 @@
         "en": "CPU profiling and vectorization",
         "ru": "Профилирование CPU и векторизация"
       },
-      "minutes": 33,
+      "minutes": 50,
       "prerequisites": [
         "ml-performance-benchmark"
       ],
       "blocks": [
+        {
+          "id": "ml-performance-cpu-foundation-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Concept from first principles",
+            "ru": "Понятие с нуля"
+          },
+          "text": {
+            "en": "CPU profiling breaks execution into call paths and time spent; a bottleneck is the part limiting total speed. Deterministic cProfile traces Python function calls, while sampling tools periodically observe stacks. Vectorization moves array loops into compiled kernels, reducing Python-level overhead, but conversion and allocations can erase savings. Start by finding expensive stage, then make one controlled change.",
+            "ru": "CPU profiling разбивает выполнение на call paths и затраты времени; bottleneck ограничивает общее ускорение. cProfile отслеживает Python-вызовы, sampling периодически наблюдает стек. Vectorization переносит циклы в compiled kernels, уменьшая Python overhead, но conversion/allocations могут съесть выигрыш. Сначала найдите дорогую стадию, затем одна контролируемая правка."
+          }
+        },
         {
           "id": "ml-performance-cpu-theory",
           "type": "theory",
@@ -248,35 +373,92 @@
           "author": "MIT CSAIL / The Missing Semester",
           "language": "en",
           "source": "https://missing.csail.mit.edu/2020/debugging-profiling/"
+        },
+        {
+          "id": "ml-performance-cpu-worked-detail",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example — step by step**\n\n1. Read=15ms, parse=40ms, predict=30ms, total 85ms.\n2. Parse consumes 40/85≈47%.\n3. Halving parse gives total 65ms and speedup 85/65≈1.31, not 2×.\n4. Reprofile after change; bottleneck may move to prediction.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Read=15ms, parse=40ms, predict=30ms, total 85ms.\n2. Parse 40/85≈47%.\n3. Уменьшение parse вдвое даёт total 65ms и speedup 85/65≈1.31, не 2×.\n4. Повторите profile; bottleneck может перейти к predict."
+          }
+        },
+        {
+          "id": "ml-performance-cpu-debug-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Diagnostic checklist",
+            "ru": "Диагностика"
+          },
+          "text": {
+            "en": "Ensure profiler overhead does not contaminate benchmark. Compare making arrays from lists versus reusing existing arrays; measure conversion separately. Distinguish inclusive and self time.",
+            "ru": "Profiling overhead не должен загрязнять benchmark. Сравните создание массива из списка и переиспользование готового; измеряйте conversion отдельно. Отличайте inclusive и self time."
+          }
+        },
+        {
+          "id": "ml-performance-cpu-study-transfer",
+          "type": "markdown",
+          "text": {
+            "en": "**50 minutes: 20 theory (40%), 30 practice (60%).** Spend 8 minutes on notation, 7 on the worked calculation, 5 on diagnostics and quiz; optional video is additional.\n\n**Browser practice (15 min):** implement the function contract, compute the provided example manually, run checks and one additional custom case. This tests the mathematical concept only, not multi-device performance.\n\n**Independent transfer (15 min):** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Profile local scalar/array computation with cProfile, identify top function by cumulative time. If NumPy installed, compare vectorization including/excluding conversion; verify identical numerical results within tolerance. Write table of raw timings, dominant function and actual speedup. Record commands, actual outputs and system limitations in notes. Local code may need Python packages or hardware; measure only authorized local workloads.",
+            "ru": "**50 минут: 20 теория (40%), 30 практика (60%).** 8 минут на обозначения, 7 на разобранный расчёт, 5 на диагностику и квиз; видео дополнительно.\n\n**Браузерная практика (15 мин):** реализуйте контракт, вручную посчитайте пример, запустите проверки и дополнительный собственный случай. Это проверка математического понятия, не производительности нескольких устройств.\n\n**Самостоятельный перенос (15 мин):** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Профилируйте локальное скалярное/array вычисление cProfile, найдите top по cumulative time. При NumPy сравните vectorization с/без conversion; проверьте равенство результатов с допуском. Таблица raw times, функции, фактического ускорения. Запишите команды, фактические результаты и ограничения системы. Локальный код может требовать библиотеки/оборудование; измеряйте только собственные локальные задачи."
+          }
+        },
+        {
+          "id": "ml-performance-cpu-local-experiment",
+          "type": "markdown",
+          "text": {
+            "en": "**Local experiment — not browser Python.** Install NumPy locally. Profile the Python loop and separately time both implementations on identical seeded data. Numerical comparison uses tolerance because reduction order can differ. Report actual timings; BLAS threading and array size affect results.",
+            "ru": "**Локальный эксперимент — не браузерный Python.** Установите NumPy локально. Profile цикла и отдельно измерьте обе реализации на одинаковых seeded данных. Сравнение с допуском из-за порядка сумм. Запишите реальные timings; влияют BLAS threads/размер массива."
+          }
+        },
+        {
+          "id": "ml-performance-cpu-local-experiment-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import cProfile,pstats,io,time,statistics\nimport numpy as np\nrng=np.random.default_rng(5)\nx=rng.normal(size=100000)\nvalues=x.tolist()\ndef python_sum():\n    total=0.\n    for item in values:total+=item*item\n    return total\ndef vector_sum():return np.dot(x,x)\nassert np.isclose(python_sum(),vector_sum(),rtol=1e-10)\nprofile=cProfile.Profile()\nprofile.runcall(python_sum)\nreport=io.StringIO()\npstats.Stats(profile,stream=report).sort_stats('cumulative').print_stats(5)\nprint(report.getvalue())\nfor f in [python_sum,vector_sum]:\n    f()\n    times=[]\n    for _ in range(10):\n        t=time.perf_counter();f();times.append((time.perf_counter()-t)*1000)\n    print(f.__name__,statistics.median(times))\n"
         }
       ],
       "exercise": {
         "id": "ml-performance-cpu-practice",
         "title": {
-          "en": "Practice: Find the greatest cumulative self-time.",
-          "ru": "Практика: Найдите функцию с максимальным self-time."
+          "en": "Implement a reusable calculation",
+          "ru": "Реализуйте переиспользуемый расчёт"
         },
         "description": {
-          "en": "Find the greatest cumulative self-time.",
-          "ru": "Найдите функцию с максимальным self-time."
+          "en": "Implement bottleneck(times) mapping stage names to nonnegative times. Return (slowest_stage, fraction_of_total), or None for empty/zero total. Ties use insertion order.",
+          "ru": "Реализуйте bottleneck(times): имена стадий и неотрицательные времена. Верните (самая медленная, доля общего), None при пустом/нулевом total. Равенство — порядок вставки."
         },
-        "starter": "hot=None",
+        "starter": "def bottleneck(times):\n    pass",
         "hint": {
-          "en": "Compute from the given observations.",
-          "ru": "Вычислите по данным наблюдениям."
+          "en": "Use the worked formula, then test boundary conditions before timing any real job.",
+          "ru": "Используйте разобранную формулу, затем проверьте граничные случаи до измерений реальной задачи."
         },
         "explanation": {
-          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
-          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+          "en": "The implementation generalizes the worked calculation to other input values; the checks compare independent cases.",
+          "ru": "Реализация обобщает разобранный расчёт на другие входы; проверки сравнивают независимые случаи."
         },
-        "solution": "times={\"read\":15,\"parse\":40,\"predict\":30}\nhot=max(times,key=times.get)",
+        "solution": "def bottleneck(times):\n    total=sum(times.values())\n    if not times or total==0:return None\n    stage=max(times,key=times.get)\n    return stage,times[stage]/total",
         "checks": [
           {
             "label": {
-              "en": "Expected result",
-              "ru": "Ожидаемый результат"
+              "en": "Case 1",
+              "ru": "Случай 1"
             },
-            "expression": "hot==\"parse\""
+            "expression": "bottleneck({\"read\":15,\"parse\":40,\"predict\":30})==(\"parse\",40/85)"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "bottleneck({\"a\":2,\"b\":2})==(\"a\",.5)"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "bottleneck({\"idle\":0}) is None"
           }
         ]
       },
@@ -304,6 +486,50 @@
           "en": "Measurement prevents misdirected effort.",
           "ru": "Измерение предотвращает бесполезную работу."
         }
+      },
+      "transfer": {
+        "id": "ml-performance-cpu-transfer",
+        "title": {
+          "en": "Independent practice: accelerate",
+          "ru": "Самостоятельная практика: accelerate"
+        },
+        "description": {
+          "en": "Estimate total time after accelerating one named stage by factor, preserving every other stage.",
+          "ru": "Оцените общее время после ускорения одной стадии, сохранив все остальные."
+        },
+        "starter": "def accelerate(times,stage,factor):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def accelerate(times,stage,factor):\n    return sum(v/factor if k==stage else v for k,v in times.items())",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "accelerate({\"a\":40,\"b\":30}, \"a\",2)==50"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "accelerate({\"a\":10},\"a\",1)==10"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "accelerate({\"a\":10,\"b\":8},\"b\",4)==12"
+          }
+        ]
       }
     },
     {
@@ -316,11 +542,23 @@
         "en": "GPU compute and memory",
         "ru": "Вычисления GPU и память"
       },
-      "minutes": 30,
+      "minutes": 50,
       "prerequisites": [
         "ml-performance-cpu"
       ],
       "blocks": [
+        {
+          "id": "ml-performance-gpu-foundation-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Concept from first principles",
+            "ru": "Понятие с нуля"
+          },
+          "text": {
+            "en": "GPU acceleration benefits workloads with enough parallel arithmetic. CPU prepares inputs; memory transfer moves them to device; kernels operate in parallel and may launch asynchronously. Large batch sizes improve utilization up to memory capacity, but activation and temporary storage increase. Raw tensor bytes = product(shape) × bytes per element; CUDA memory measurements also include allocator and buffers.",
+            "ru": "GPU ускоряет задачи с достаточным параллелизмом. CPU готовит входы, memory transfer переносит на устройство, kernels параллельны и могут запускаться асинхронно. Большие batch повышают utilization до предела памяти; активации и temporary storage растут. Сырые байты = произведение shape × bytes; CUDA memory включает allocator/buffers."
+          }
+        },
         {
           "id": "ml-performance-gpu-theory",
           "type": "theory",
@@ -341,35 +579,92 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-performance-gpu-worked-detail",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example — step by step**\n\n1. Tensor (1024,1024), float32: 1,048,576 elements×4=4,194,304 bytes.\n2. Divide by 2²⁰: 4 MiB (not 4 MB decimal).\n3. float16 needs 2 MiB for raw storage; actual training also holds parameters, gradients, optimizer state and intermediate activations.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Тензор (1024,1024), float32: 1 048 576 элементов×4=4 194 304 байта.\n2. Разделите на 2²⁰: 4 MiB (не 4 десятичных MB).\n3. float16 требует 2 MiB raw storage; при обучении есть параметры, градиенты, optimizer state, активации."
+          }
+        },
+        {
+          "id": "ml-performance-gpu-debug-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Diagnostic checklist",
+            "ru": "Диагностика"
+          },
+          "text": {
+            "en": "Synchronize before/after GPU kernel timing. Avoid accidental CPU/GPU transfers inside measured loops; separate transfer and compute time. On CPU-only machines explicitly report GPU not tested.",
+            "ru": "Синхронизируйте до/после замера GPU. Избегайте скрытых CPU/GPU transfer внутри цикла; разделяйте перенос и вычисление. На CPU-only явно отметьте GPU не проверен."
+          }
+        },
+        {
+          "id": "ml-performance-gpu-study-transfer",
+          "type": "markdown",
+          "text": {
+            "en": "**50 minutes: 20 theory (40%), 30 practice (60%).** Spend 8 minutes on notation, 7 on the worked calculation, 5 on diagnostics and quiz; optional video is additional.\n\n**Browser practice (15 min):** implement the function contract, compute the provided example manually, run checks and one additional custom case. This tests the mathematical concept only, not multi-device performance.\n\n**Independent transfer (15 min):** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Compute raw memory for shapes (32,256,512) and (64,256,512) float32/float16; predict effect of doubling batch. Run local device benchmark if CUDA exists, print peak allocation and synchronized median; otherwise run CPU baseline only. Record commands, actual outputs and system limitations in notes. Local code may need Python packages or hardware; measure only authorized local workloads.",
+            "ru": "**50 минут: 20 теория (40%), 30 практика (60%).** 8 минут на обозначения, 7 на разобранный расчёт, 5 на диагностику и квиз; видео дополнительно.\n\n**Браузерная практика (15 мин):** реализуйте контракт, вручную посчитайте пример, запустите проверки и дополнительный собственный случай. Это проверка математического понятия, не производительности нескольких устройств.\n\n**Самостоятельный перенос (15 мин):** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Посчитайте raw memory (32,256,512) и (64,256,512) float32/float16; эффект удвоения batch. Локально device benchmark при CUDA, peak allocation и синхронная median; иначе только CPU baseline. Запишите команды, фактические результаты и ограничения системы. Локальный код может требовать библиотеки/оборудование; измеряйте только собственные локальные задачи."
+          }
+        },
+        {
+          "id": "ml-performance-gpu-local-experiment",
+          "type": "markdown",
+          "text": {
+            "en": "**Local experiment — not browser Python.** PyTorch local/Colab. GPU only if CUDA actually exists; otherwise report CPU only. Inputs preallocated outside timing, synchronize before and after GPU operations. Repeat with 128 and 1024 dimensions and explain possible different scaling.",
+            "ru": "**Локальный эксперимент — не браузерный Python.** PyTorch локально/Colab. GPU только при наличии CUDA, иначе сообщите CPU-only. Входы заранее вне таймера, синхронизация GPU до/после. Повторите 128 и 1024, объясните масштабирование."
+          }
+        },
+        {
+          "id": "ml-performance-gpu-local-experiment-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import time,statistics,torch\ntorch.manual_seed(1)\nfor dev in (['cpu','cuda'] if torch.cuda.is_available() else ['cpu']):\n    x=torch.randn(512,512,device=dev)\n    if dev=='cuda':torch.cuda.reset_peak_memory_stats()\n    def sync():\n        if dev=='cuda':torch.cuda.synchronize()\n    for _ in range(3):z=x@x\n    sync();times=[]\n    for _ in range(20):\n        sync();t=time.perf_counter();z=x@x;sync()\n        times.append((time.perf_counter()-t)*1000)\n    print(dev,'median ms',statistics.median(times),'shape',tuple(z.shape))\n    if dev=='cuda':print('peak allocated MiB',torch.cuda.max_memory_allocated()/1024**2)\n"
         }
       ],
       "exercise": {
         "id": "ml-performance-gpu-practice",
         "title": {
-          "en": "Practice: Estimate raw tensor memory in MiB for 1024x1024 float32.",
-          "ru": "Практика: Оцените память тензора 1024x1024 float32 в МиБ."
+          "en": "Implement a reusable calculation",
+          "ru": "Реализуйте переиспользуемый расчёт"
         },
         "description": {
-          "en": "Estimate raw tensor memory in MiB for 1024x1024 float32.",
-          "ru": "Оцените память тензора 1024x1024 float32 в МиБ."
+          "en": "Implement tensor_mib(shape,bytes_per_element) returning raw storage in MiB.",
+          "ru": "Реализуйте tensor_mib(shape,bytes_per_element) → сырой размер MiB."
         },
-        "starter": "mib=None",
+        "starter": "def tensor_mib(shape,bytes_per_element):\n    pass",
         "hint": {
-          "en": "Compute from the given observations.",
-          "ru": "Вычислите по данным наблюдениям."
+          "en": "Use the worked formula, then test boundary conditions before timing any real job.",
+          "ru": "Используйте разобранную формулу, затем проверьте граничные случаи до измерений реальной задачи."
         },
         "explanation": {
-          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
-          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+          "en": "The implementation generalizes the worked calculation to other input values; the checks compare independent cases.",
+          "ru": "Реализация обобщает разобранный расчёт на другие входы; проверки сравнивают независимые случаи."
         },
-        "solution": "mib=1024*1024*4/(1024**2)",
+        "solution": "import math\ndef tensor_mib(shape,bytes_per_element):\n    return math.prod(shape)*bytes_per_element/(1024**2)",
         "checks": [
           {
             "label": {
-              "en": "Expected result",
-              "ru": "Ожидаемый результат"
+              "en": "Case 1",
+              "ru": "Случай 1"
             },
-            "expression": "mib==4"
+            "expression": "tensor_mib((1024,1024),4)==4"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "tensor_mib((1024,1024),2)==2"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "tensor_mib((0,16),4)==0"
           }
         ]
       },
@@ -397,6 +692,50 @@
           "en": "More examples create more activations.",
           "ru": "Больше объектов создают больше активаций."
         }
+      },
+      "transfer": {
+        "id": "ml-performance-gpu-transfer",
+        "title": {
+          "en": "Independent practice: max_batch",
+          "ru": "Самостоятельная практика: max_batch"
+        },
+        "description": {
+          "en": "Calculate max whole batch size from memory budget MiB and bytes per sample (raw storage only).",
+          "ru": "Вычислите максимальное целое число примеров из memory budget MiB и bytes/sample (только raw storage)."
+        },
+        "starter": "def max_batch(mib,bytes_per_sample):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def max_batch(mib,bytes_per_sample):\n    return int(mib*1024**2//bytes_per_sample)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "max_batch(1,1024)==1024"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "max_batch(.5,1024**2)==0"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "max_batch(2,1024**2)==2"
+          }
+        ]
       }
     },
     {
@@ -409,11 +748,23 @@
         "en": "Mixed precision and quantization",
         "ru": "Смешанная точность и квантование"
       },
-      "minutes": 30,
+      "minutes": 50,
       "prerequisites": [
         "ml-performance-gpu"
       ],
       "blocks": [
+        {
+          "id": "ml-performance-precision-foundation-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Concept from first principles",
+            "ru": "Понятие с нуля"
+          },
+          "text": {
+            "en": "Mixed precision chooses different numerical formats for operations; lower precision may improve memory/compute, but accumulation and sensitive operations may need higher precision. Quantization stores or computes with fewer bits using scale and zero point: for symmetric int8, q=round(x/scale) clipped to −127…127; dequantized x̂=q·scale. Measure approximation error and downstream quality instead of assuming equivalent outputs.",
+            "ru": "Mixed precision выбирает форматы операций; Lower precision может улучшить compute/memory, но аккумуляция/чувствительные операции требуют высокой точности. Quantization хранит/считает меньшим числом бит с scale и zero point: symmetric int8 q=round(x/scale) с clipping −127…127; деквантизация x̂=q·scale. Измеряйте ошибку аппроксимации и downstream качество."
+          }
+        },
         {
           "id": "ml-performance-precision-theory",
           "type": "theory",
@@ -434,35 +785,92 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-performance-precision-worked-detail",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example — step by step**\n\n1. Values [−1,0,.4,1], scale=1/127.\n2. Quantized values approximately [−127,0,51,127].\n3. Dequantized .4 becomes 51/127≈.4016; error≈.0016.\n4. int8 raw storage is 1 byte versus float32 4; actual model includes metadata/unquantized parameters.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Значения [−1,0,.4,1], scale=1/127.\n2. Quantized примерно [−127,0,51,127].\n3. Деквантизированное .4 становится 51/127≈.4016; error≈.0016.\n4. int8 raw storage 1 байт против float32 4; реальная модель содержит metadata и неквантизованные параметры."
+          }
+        },
+        {
+          "id": "ml-performance-precision-debug-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Diagnostic checklist",
+            "ru": "Диагностика"
+          },
+          "text": {
+            "en": "Scale positive; an all-zero tensor requires special handling. Calibration on unrepresentative data can clip unseen ranges; estimate quality on independent test inputs, measure latency on the actual target device.",
+            "ru": "Scale положительный; нулевой тензор требует особого случая. Calibration на нерепрезентативных данных может обрезать unseen ranges; оцените качество на независимых тестовых входах, latency на целевом устройстве."
+          }
+        },
+        {
+          "id": "ml-performance-precision-study-transfer",
+          "type": "markdown",
+          "text": {
+            "en": "**50 minutes: 20 theory (40%), 30 practice (60%).** Spend 8 minutes on notation, 7 on the worked calculation, 5 on diagnostics and quiz; optional video is additional.\n\n**Browser practice (15 min):** implement the function contract, compute the provided example manually, run checks and one additional custom case. This tests the mathematical concept only, not multi-device performance.\n\n**Independent transfer (15 min):** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Quantize values [−2,−1.1,.1,1.7,2] with scale=2/127, compare dequantized values, MAE and max error. Repeat scale=1/127 and observe saturation. Run local float32/mixed precision experiment if available and compare errors and latency. Record commands, actual outputs and system limitations in notes. Local code may need Python packages or hardware; measure only authorized local workloads.",
+            "ru": "**50 минут: 20 теория (40%), 30 практика (60%).** 8 минут на обозначения, 7 на разобранный расчёт, 5 на диагностику и квиз; видео дополнительно.\n\n**Браузерная практика (15 мин):** реализуйте контракт, вручную посчитайте пример, запустите проверки и дополнительный собственный случай. Это проверка математического понятия, не производительности нескольких устройств.\n\n**Самостоятельный перенос (15 мин):** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Квантуйте [−2,−1.1,.1,1.7,2] при scale=2/127, сравните dequantized, MAE и max error. Повторите scale=1/127 — наблюдайте saturation. Локально float32/mixed precision при наличии, сравните ошибки и latency. Запишите команды, фактические результаты и ограничения системы. Локальный код может требовать библиотеки/оборудование; измеряйте только собственные локальные задачи."
+          }
+        },
+        {
+          "id": "ml-performance-precision-local-experiment",
+          "type": "markdown",
+          "text": {
+            "en": "**Local experiment — not browser Python.** Pure Python toy calibration experiment: scale on train, report error on independent test. Smaller scale may increase saturation, larger scale increase rounding error. This is numerical simulation, not accelerated int8 inference; do not assert latency gain from it.",
+            "ru": "**Локальный эксперимент — не браузерный Python.** Игрушечная калибровка pure Python: scale на train, ошибка на независимом test. Меньший scale может усилить saturation, больший округление. Это численная симуляция, не ускоренный int8 inference; latency не заявляйте."
+          }
+        },
+        {
+          "id": "ml-performance-precision-local-experiment-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import math,random,statistics\nrng=random.Random(4)\ntrain=[rng.uniform(-2,2) for _ in range(100)]\ntest=[rng.uniform(-2.5,2.5) for _ in range(100)]\nscale=max(map(abs,train))/127\nfor s in [scale,scale/2,scale*2]:\n    q=[max(-127,min(127,round(x/s))) for x in test]\n    deq=[v*s for v in q]\n    errors=[abs(a-b) for a,b in zip(test,deq)]\n    print('scale',round(s,5),'MAE',round(statistics.mean(errors),5),'max',round(max(errors),5),'saturated',sum(abs(v)==127 for v in q))\n"
         }
       ],
       "exercise": {
         "id": "ml-performance-precision-practice",
         "title": {
-          "en": "Practice: Compute size ratio int8 vs float32.",
-          "ru": "Практика: Рассчитайте отношение размеров int8 к float32."
+          "en": "Implement a reusable calculation",
+          "ru": "Реализуйте переиспользуемый расчёт"
         },
         "description": {
-          "en": "Compute size ratio int8 vs float32.",
-          "ru": "Рассчитайте отношение размеров int8 к float32."
+          "en": "Implement quantize(xs,scale) returning symmetric int8 integers, clip to [-127,127]. Return dequantized values separately as the second list. scale>0.",
+          "ru": "Реализуйте quantize(xs,scale) → symmetric int8 integers, clipping [-127,127]; вторым списком dequantized значения. scale>0."
         },
-        "starter": "ratio=None",
+        "starter": "def quantize(xs,scale):\n    pass",
         "hint": {
-          "en": "Compute from the given observations.",
-          "ru": "Вычислите по данным наблюдениям."
+          "en": "Use the worked formula, then test boundary conditions before timing any real job.",
+          "ru": "Используйте разобранную формулу, затем проверьте граничные случаи до измерений реальной задачи."
         },
         "explanation": {
-          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
-          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+          "en": "The implementation generalizes the worked calculation to other input values; the checks compare independent cases.",
+          "ru": "Реализация обобщает разобранный расчёт на другие входы; проверки сравнивают независимые случаи."
         },
-        "solution": "ratio=1/4",
+        "solution": "def quantize(xs,scale):\n    q=[max(-127,min(127,round(x/scale))) for x in xs]\n    return q,[i*scale for i in q]",
         "checks": [
           {
             "label": {
-              "en": "Expected result",
-              "ru": "Ожидаемый результат"
+              "en": "Case 1",
+              "ru": "Случай 1"
             },
-            "expression": "ratio==.25"
+            "expression": "quantize([-10,0,10],.1)[0]==[-100,0,100]"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "quantize([-1000,1000],1)==([-127,127],[-127,127])"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "quantize([0,2],.5)==([0,4],[0.,2.])"
           }
         ]
       },
@@ -490,6 +898,50 @@
           "en": "Precision tradeoffs vary by hardware and task.",
           "ru": "Компромиссы зависят от устройства и задачи."
         }
+      },
+      "transfer": {
+        "id": "ml-performance-precision-transfer",
+        "title": {
+          "en": "Independent practice: quant_error",
+          "ru": "Самостоятельная практика: quant_error"
+        },
+        "description": {
+          "en": "Compute MAE and maximum reconstruction error from equal nonempty vectors.",
+          "ru": "Вычислите MAE и max reconstruction error равных непустых векторов."
+        },
+        "starter": "def quant_error(xs,reconstructed):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def quant_error(xs,reconstructed):\n    e=[abs(a-b) for a,b in zip(xs,reconstructed)]\n    return sum(e)/len(e),max(e)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "quant_error([1,2],[1,2])==(0,0)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "quant_error([0,2],[0,0])==(1,2)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "quant_error([-1,3],[0,2])==(1,1)"
+          }
+        ]
       }
     },
     {
@@ -502,11 +954,23 @@
         "en": "Optimization tradeoffs and Amdahl",
         "ru": "Компромиссы оптимизации и закон Амдала"
       },
-      "minutes": 34,
+      "minutes": 50,
       "prerequisites": [
         "ml-performance-precision"
       ],
       "blocks": [
+        {
+          "id": "ml-performance-tradeoffs-foundation-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Concept from first principles",
+            "ru": "Понятие с нуля"
+          },
+          "text": {
+            "en": "Amdahl’s law expresses end-to-end limits of optimizing one fraction p of work by factor s. The unchanged fraction (1−p) stays the same. Total normalized time is (1−p)+p/s; speedup is reciprocal. Even infinite acceleration cannot improve unchanged work. For quality-sensitive ML, performance gain is useful only if the task metric stays within a predeclared tolerance.",
+            "ru": "Закон Амдала выражает end-to-end предел улучшения доли p в s раз. Неизменная доля (1−p) остаётся. Нормированное время (1−p)+p/s; ускорение — обратное. Бесконечное ускорение не улучшит остальной код. Для ML выигрыш важен только при сохранении task metric в заранее заданном допуске."
+          }
+        },
         {
           "id": "ml-performance-tradeoffs-theory",
           "type": "theory",
@@ -540,35 +1004,77 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-performance-tradeoffs-worked-detail",
+          "type": "markdown",
+          "text": {
+            "en": "**Worked example — step by step**\n\n1. Baseline 100ms: 80ms kernel, 20ms unchanged.\n2. Kernel 4× faster → 20ms.\n3. New total 40ms, speedup 100/40=2.5×.\n4. Infinite kernel speedup leaves 20ms: theoretical limit 5×.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Baseline 100ms: 80ms kernel, 20ms неизменно.\n2. Kernel быстрее 4× → 20ms.\n3. Новый total 40ms, speedup 100/40=2.5×.\n4. Бесконечное ускорение оставляет 20ms: теоретический предел 5×."
+          }
+        },
+        {
+          "id": "ml-performance-tradeoffs-debug-detail",
+          "type": "theory",
+          "heading": {
+            "en": "Diagnostic checklist",
+            "ru": "Диагностика"
+          },
+          "text": {
+            "en": "Measured fraction p must represent the fixed workload and baseline. Reprofile after optimization; overhead may change, so Amdahl is a model not an experimental result. Check accuracy/memory and do not hide regressions.",
+            "ru": "Измеренная доля p должна соответствовать фиксированной нагрузке и baseline. Повторите profile: overhead меняется, Amdahl — модель, не фактический эксперимент. Проверяйте accuracy/memory, не скрывайте регрессии."
+          }
+        },
+        {
+          "id": "ml-performance-tradeoffs-study-transfer",
+          "type": "markdown",
+          "text": {
+            "en": "**50 minutes: 20 theory (40%), 30 practice (60%).** Spend 8 minutes on notation, 7 on the worked calculation, 5 on diagnostics and quiz; optional video is additional.\n\n**Browser practice (15 min):** implement the function contract, compute the provided example manually, run checks and one additional custom case. This tests the mathematical concept only, not multi-device performance.\n\n**Independent transfer (15 min):** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: For p=.1,.5,.9 and s=2,4,100, make a 3×3 speedup table. Then use measured profile from CPU lesson, predict total speedup, optimize one stage, measure and explain mismatch. Apply a quality guardrail in final report. Record commands, actual outputs and system limitations in notes. Local code may need Python packages or hardware; measure only authorized local workloads.",
+            "ru": "**50 минут: 20 теория (40%), 30 практика (60%).** 8 минут на обозначения, 7 на разобранный расчёт, 5 на диагностику и квиз; видео дополнительно.\n\n**Браузерная практика (15 мин):** реализуйте контракт, вручную посчитайте пример, запустите проверки и дополнительный собственный случай. Это проверка математического понятия, не производительности нескольких устройств.\n\n**Самостоятельный перенос (15 мин):** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Для p=.1,.5,.9 и s=2,4,100 составьте таблицу 3×3. Затем используйте измеренный profile CPU урока, предскажите ускорение, оптимизируйте стадию, измерьте и объясните расхождение. Примените quality guardrail в отчёте. Запишите команды, фактические результаты и ограничения системы. Локальный код может требовать библиотеки/оборудование; измеряйте только собственные локальные задачи."
+          }
         }
       ],
       "exercise": {
         "id": "ml-performance-tradeoffs-practice",
         "title": {
-          "en": "Practice: Calculate speedup for p=.8, s=4.",
-          "ru": "Практика: Рассчитайте ускорение p=.8, s=4."
+          "en": "Implement a reusable calculation",
+          "ru": "Реализуйте переиспользуемый расчёт"
         },
         "description": {
-          "en": "Calculate speedup for p=.8, s=4.",
-          "ru": "Рассчитайте ускорение p=.8, s=4."
+          "en": "Implement amdahl(p,s) for 0≤p≤1 and positive speedup s. Return theoretical end-to-end speedup.",
+          "ru": "Реализуйте amdahl(p,s) при 0≤p≤1 и положительном s. Верните теоретическое end-to-end ускорение."
         },
-        "starter": "speed=None",
+        "starter": "def amdahl(p,s):\n    pass",
         "hint": {
-          "en": "Compute from the given observations.",
-          "ru": "Вычислите по данным наблюдениям."
+          "en": "Use the worked formula, then test boundary conditions before timing any real job.",
+          "ru": "Используйте разобранную формулу, затем проверьте граничные случаи до измерений реальной задачи."
         },
         "explanation": {
-          "en": "The reference solution follows the definition and checks its result against an independent expected value.",
-          "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
+          "en": "The implementation generalizes the worked calculation to other input values; the checks compare independent cases.",
+          "ru": "Реализация обобщает разобранный расчёт на другие входы; проверки сравнивают независимые случаи."
         },
-        "solution": "p,s=.8,4\nspeed=1/((1-p)+p/s)",
+        "solution": "def amdahl(p,s):\n    return 1/((1-p)+p/s)",
         "checks": [
           {
             "label": {
-              "en": "Expected result",
-              "ru": "Ожидаемый результат"
+              "en": "Case 1",
+              "ru": "Случай 1"
             },
-            "expression": "abs(speed-2.5)<1e-9"
+            "expression": "abs(amdahl(.8,4)-2.5)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Case 2",
+              "ru": "Случай 2"
+            },
+            "expression": "amdahl(0,100)==1"
+          },
+          {
+            "label": {
+              "en": "Case 3",
+              "ru": "Случай 3"
+            },
+            "expression": "amdahl(1,4)==4"
           }
         ]
       },
@@ -596,6 +1102,50 @@
           "en": "Remaining half of execution cannot be removed.",
           "ru": "Оставшуюся половину времени убрать нельзя."
         }
+      },
+      "transfer": {
+        "id": "ml-performance-tradeoffs-transfer",
+        "title": {
+          "en": "Independent practice: accept",
+          "ru": "Самостоятельная практика: accept"
+        },
+        "description": {
+          "en": "Decide whether a measured optimization passes quality guardrail and improves latency; both conditions required.",
+          "ru": "Решите, проходит ли оптимизация quality guardrail и улучшает latency; нужны оба условия."
+        },
+        "starter": "def accept(base,new,old_q,new_q,tol):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def accept(base,new,old_q,new_q,tol):\n    return new<base and new_q>=old_q-tol",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "accept(10,5,.9,.89,.02)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "not accept(10,5,.9,.8,.02)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "not accept(5,10,.9,.9,.02)"
+          }
+        ]
       }
     }
   ],

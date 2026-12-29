@@ -17,7 +17,7 @@ export function RouteAssessment({ locale, state, route, goal }: { locale: Locale
   const weak = saved && candidates.find(({lesson}) => saved.answers[lesson.id] === false);
   return <section className="route-assessment plain-panel">
     <h2>{ru ? "Входная диагностика маршрута" : "Route readiness assessment"}</h2>
-    <p>{ru ? "По два вопроса из направлений выбранного маршрута. Можно ответить «Не знаю». Это ориентир, а не оценка компетентности; ответы не засчитывают навыки." : "Two questions from each available direction of your route. Choose “I don’t know” if needed. Results guide study but do not constitute skill evidence."}</p>
+    <p>{ru ? "До трёх вопросов по каждому направлению, от основ до продвинутого уровня. Можно ответить «Не знаю». Это ориентир, а не оценка компетентности; ответы не засчитывают навыки." : "Up to three questions per direction, from foundations to advanced topics. Choose “I don’t know” if needed. Results guide study but do not constitute skill evidence."}</p>
     {saved && <div className="plan-result"><h3>{ru ? "Результаты диагностики" : "Readiness results"}</h3>
       <p>{candidates.filter(({lesson})=>saved.answers[lesson.id]===true).length}/{candidates.filter(({lesson})=>Object.hasOwn(saved.answers,lesson.id)).length} {ru ? "верных ответов" : "correct answers"}</p>
       <ul>{route.map(id=>{const group=candidates.filter(item=>item.direction.id===id&&Object.hasOwn(saved.answers,item.lesson.id));return group.length>0?<li key={id}>{directions.find(d=>d.id===id)?.title[locale]}: {group.filter(({lesson})=>saved.answers[lesson.id]).length}/{group.length}</li>:null})}</ul>

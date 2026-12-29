@@ -43,7 +43,15 @@ export function assessmentCandidates(goal:CareerGoal){
   const courses=routeCourses(goal);
   return effectiveDirections(goal).flatMap(id=>{
     const available=courses.filter(course=>directionIdForCourse(course.direction)===id);
-    return available.slice(0,2).map((course,index)=>({course,lesson:course.lessons[index===0?0:Math.floor(course.lessons.length/2)],direction:id}));
+    const choices=[{course:available[0],position:0,level:"foundation" as const},{course:available[Math.floor((available.length-1)/2)],position:.5,level:"application" as const},{course:available[available.length-1],position:1,level:"advanced" as const}];
+    const seen=new Set<string>();
+    return choices.flatMap(({course,position,level})=>{
+      if(!course)return [];
+      const lesson=course.lessons[Math.floor((course.lessons.length-1)*position)];
+      if(!lesson||seen.has(lesson.id))return [];
+      seen.add(lesson.id);
+      return [{course,lesson,direction:id,level}];
+    });
   });
 }
 export function assessmentFor(goal:CareerGoal, answers:Record<string,number>):ReadinessAssessment{
@@ -59,9 +67,33 @@ export function learningRoute(goal:CareerGoal, readiness:ReadinessAssessment|nul
     return {id, title:directions.find(d=>d.id===id)!.title, total:questions.length, correct, answered:answered.length, quick:questions.length>0&&answered.length===questions.length&&correct===questions.length};
   });
   const remaining=courses.flatMap(course=>course.lessons.filter(lesson=>!progress.completed.includes(lesson.id)||!progress.passed.includes(lesson.id)).map(lesson=>({course,lesson})));
-  const weak=remaining.find(({course})=>!groups.find(group=>group.id===directionIdForCourse(course.direction))?.quick);
-  // A passed short diagnostic recommends accelerating a block, never marks its skills complete.
-  const next=weak??remaining[0]??null;
+  const gaps=groups.filter(group=>!group.quick);
+  let weak:typeof remaining[number]|undefined;
+  for(const group of gaps){
+    const questions=candidates.filter(q=>q.direction===group.id);
+    const gap=questions.find(q=>!valid||valid.answers[q.lesson.id]!==true);
+    const groupRemaining=remaining.filter(({course})=>directionIdForCourse(course.direction)===group.id);
+    if(!groupRemaining.length)continue;
+    const targetIndex=gap?courses.findIndex(course=>course.id===gap.course.id):-1;
+    const later=groupRemaining.find(item=>courses.findIndex(course=>course.id===item.course.id)>=targetIndex);
+    weak=later??groupRemaining[0];
+    break;
+  }
+  // Assessment informs a starting point but keeps the prerequisite-ordered route visible.
+  // A fully answered diagnostic should not send an advanced learner back to variables.
+  // Recommend a capstone-level lesson in the chosen specialization without marking prerequisites complete.
+  const focus:Partial<Record<CareerGoal["id"],DirectionId>>={
+    "cv-engineer":"computer-vision","nlp-engineer":"nlp-llm","llm-engineer":"nlp-llm",
+    "rl-engineer":"reinforcement-learning","audio-engineer":"audio-speech","forecasting-engineer":"time-series",
+    "recsys-engineer":"recommendation","data-scientist":"machine-learning","deep-learning-engineer":"deep-learning",
+    "ml-engineer":"ml-systems","mlops-engineer":"ml-systems","mlsecops-engineer":"ml-systems",
+    "ai-researcher":"ml-research","python-developer":"programming","ml-mathematics":"mathematics",
+  };
+  const advanced=valid&&groups.every(group=>group.quick)
+    ? [...candidates].reverse().find(q=>q.direction===(focus[goal.id]??"machine-learning")&&q.level==="advanced")
+    : undefined;
+  const applied=advanced?remaining.find(item=>item.lesson.id===advanced.lesson.id)??remaining.find(item=>item.course.id===advanced.course.id):undefined;
+  const next=weak??applied??remaining[0]??null;
   return {courses,groups,next,correct:groups.reduce((s,g)=>s+g.correct,0),total:groups.reduce((s,g)=>s+g.total,0)};
 }
 export function goalLabel(goal:CareerGoal,locale:Locale){return goal.id==="custom"?goal.title:careerGoals[goal.id].description[locale];}

@@ -90,7 +90,7 @@
         "en": "Choose and fit imputation",
         "ru": "Выбирайте и обучайте заполнение"
       },
-      "minutes": 33,
+      "minutes": 55,
       "prerequisites": [],
       "blocks": [
         {
@@ -103,6 +103,42 @@
           "text": {
             "en": "Missingness may itself convey information, but a missing entry is not necessarily zero. Fit mean or median imputation only on train, preserve a missingness indicator when appropriate, and consider why data are missing. Deletion can bias the sample.\n\nGiven a feature [2,4,missing,8], the observed training median is 4; fill a later missing test value using 4, not a median fitted over train plus test. A missing-value indicator distinguishes actual 4 from an imputed 4 if missingness carries legitimate predictive information. Missingness can be unrelated to values, related to observed covariates, or dependent on unavailable values; the distinction matters conceptually but cannot always be established from records alone. Compare imputation strategies on validation and avoid treating all missing values as zero unless zero truly represents absence.",
             "ru": "Пропуск иногда несёт информацию, но пустое значение не обязательно ноль. Среднее или медиану вычисляйте только на train, при необходимости сохраняйте индикатор пропуска и изучайте причины. Удаление строк способно сместить выборку.\n\nПризнак [2,4,пропуск,8] имеет наблюдаемую train-медиану 4; заполните поздний test-пропуск 4, не медианой train+test. Индикатор пропуска отличает реальную 4 от imputеd 4, если пропуск несёт допустимую информацию. Пропуск может не зависеть от значений, зависеть от наблюдаемых covariates или недоступных значений; по одним записям не всегда различить. Сравните imputation на validation, не заменяйте всё нулями, если ноль не означает отсутствие."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-missing-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A missing value may mean unmeasured, not applicable, or a failed collection, not numeric zero. Imputation learns a rule from train data: mean is sensitive to extremes, median uses order, mode for categories. A missingness indicator can preserve information about measurement process; validate whether it helps without exploiting forbidden proxies.",
+            "ru": "Пропуск означает ненаблюдение, неприменимость или сбой сбора, не числовой ноль. Imputation обучает правило по train: среднее чувствительно к выбросам, медиана к рангу, мода для категорий. Индикатор пропуска сохраняет информацию о процессе измерения; проверяйте пользу без запрещённых proxy."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-missing-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Train [2,None,4,100] observed [2,4,100], mean≈35.33, median4. Replace train missing and future missing with selected statistic4; future [None,8] becomes [4,8]. Missing flags [1,0] state which entries were filled. Adding test1000 to statistic is leakage.",
+            "ru": "Train [2,None,4,100] observed [2,4,100], среднее35.33, медиана4. Заполните train и будущие пропуски выбранной4; [None,8]→[4,8]. Индикаторы [1,0] отмечают заполнение. Добавить test1000 к статистике — утечка."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-missing-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Never drop rows blindly; missingness may bias sample. Handle all-missing train column explicitly. Fit imputer inside each CV fold.",
+            "ru": "Не удаляйте строки вслепую; пропуски меняют выборку. Полностью пропущенный train-столбец обрабатывайте явно. Imputer внутри CV."
           }
         },
         {
@@ -130,10 +166,10 @@
           "ru": "Практика: Заполните None средним обучающих 2 и 6."
         },
         "description": {
-          "en": "Impute None using train values 2 and 6.",
-          "ru": "Заполните None средним обучающих 2 и 6."
+          "en": "Fit a mean from non-missing training values. Implement fit_mean(train) and fill(values,mean); reproduce filled=[2,4,6] for train, then fill a separate future example. Do not refit.",
+          "ru": "Обучите среднее по непустым train. Реализуйте fit_mean(train), fill(values,mean); получите filled=[2,4,6] для train, затем заполните новый набор без refit."
         },
-        "starter": "train=[2,None,6]\nfilled=[]",
+        "starter": "train=[2,None,6]\ndef fit_mean(train):\n    pass\ndef fill(values,mean):\n    pass\nfilled=[]",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -142,7 +178,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "train=[2,None,6]\nobserved=[v for v in train if v is not None]\nmean=sum(observed)/len(observed)\nfilled=[mean if v is None else v for v in train]",
+        "solution": "train=[2,None,6]\ndef fit_mean(train):\n    observed=[v for v in train if v is not None]\n    return sum(observed)/len(observed)\ndef fill(values,mean):\n    return [mean if v is None else v for v in values]\nmean=fit_mean(train)\nfilled=fill(train,mean)",
         "checks": [
           {
             "label": {
@@ -150,6 +186,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "filled==[2,4,6]"
+          },
+          {
+            "label": {
+              "en": "Training mean",
+              "ru": "Среднее train"
+            },
+            "expression": "fit_mean([10,None,20])==15"
+          },
+          {
+            "label": {
+              "en": "Transform held-out",
+              "ru": "Отложенные"
+            },
+            "expression": "fill([100,None],mean)==[100,4]"
+          },
+          {
+            "label": {
+              "en": "No missing input",
+              "ru": "Без пропуска"
+            },
+            "expression": "fill([1,2],4)==[1,2]"
           }
         ]
       },
@@ -177,6 +234,50 @@
           "en": "Validation must imitate unseen observations.",
           "ru": "Валидация должна имитировать новые данные."
         }
+      },
+      "transfer": {
+        "id": "ml-feature-engineering-missing-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement fit_median and transform returning filled values and missing flags. Reject all-missing training. Apply to separate test lists without changing learned median.",
+          "ru": "Реализуйте fit_median и transform: заполнение и флаги. All-missing train отклоняйте. Разные test без изменения медианы."
+        },
+        "starter": "def fit_median(train):\n    pass\ndef transform(values,median):\n    pass",
+        "solution": "from statistics import median\ndef fit_median(train):\n    observed=[x for x in train if x is not None]\n    if not observed:raise ValueError(\"empty observed\")\n    return median(observed)\ndef transform(values,stat):\n    return [stat if x is None else x for x in values],[int(x is None) for x in values]",
+        "hint": {
+          "en": "Keep fit and transform separate.",
+          "ru": "Разделите fit и transform."
+        },
+        "explanation": {
+          "en": "Median from observed training rows remains fixed through all transformations.",
+          "ru": "Медиана train остаётся фиксированной."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Robust median",
+              "ru": "Устойчивая медиана"
+            },
+            "expression": "fit_median([2,None,4,100])==4"
+          },
+          {
+            "label": {
+              "en": "Indicators",
+              "ru": "Индикаторы"
+            },
+            "expression": "transform([None,8],4)==([4,8],[1,0])"
+          },
+          {
+            "label": {
+              "en": "No refit",
+              "ru": "Без refit"
+            },
+            "expression": "transform([1000,None],4)==([1000,4],[0,1])"
+          }
+        ]
       }
     },
     {
@@ -189,7 +290,7 @@
         "en": "Handle unseen categories",
         "ru": "Обрабатывайте новые категории"
       },
-      "minutes": 30,
+      "minutes": 55,
       "prerequisites": [
         "ml-feature-engineering-missing"
       ],
@@ -204,6 +305,54 @@
           "text": {
             "en": "One-hot encoding maps a category to separate binary columns. Ordinal encoding assumes a meaningful order; arbitrary numeric labels can introduce false distances. Learn category vocabulary on train and reserve an unknown handling rule. Target encoding must be fit inside folds to avoid leakage.",
             "ru": "One-hot превращает категорию в отдельные бинарные столбцы. Ordinal предполагает смысловой порядок; произвольные числа создают ложные расстояния. Словарь категорий учите на train, предусмотрите неизвестные значения. Target encoding вычисляйте внутри фолдов во избежание утечки."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-encoding-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A nominal category is a name without inherent rank; one-hot representation adds binary columns and avoids artificial distance. Ordinal encoding is appropriate for real order but distances between levels still may not reflect magnitude. Learn categories on train, define unknown handling; target encodings use labels and need out-of-fold or training-only computation.",
+            "ru": "Номинальная категория — имя без порядка; one-hot добавляет бинарные столбцы без ложного расстояния. Ordinal подходит реальному порядку, но расстояние уровней не обязательно измеримо. Словарь по train, неизвестные явно; target encoding использует метки и требует out-of-fold."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-encoding-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Train [red,blue,red], sorted vocab [blue,red]. Red→[0,1], blue→[1,0]. Test green→[0,0] under ignore policy. If green added as third column during inference, model dimensions no longer match; if encoded by numeric rank, arbitrary code differences influence KNN incorrectly.",
+            "ru": "Train [red,blue,red], sorted vocab [blue,red]. Red→[0,1], blue→[1,0]. Test green→[0,0] при ignore. Новый третий столбец на inference ломает форму; произвольный числовой код искажает расстояния KNN."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-encoding-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Choose encoding by meaning. A numeric room count should stay numeric; nominal region code should not be treated as a magnitude. For a vocabulary of 20 regions, one-hot adds 20 columns; compare memory and model suitability before expanding huge vocabularies. Keep a map from output columns to raw field and encoder version so deployed model receives exactly the same shape.",
+            "ru": "Выбирайте encoding по смыслу. Число комнат сохраняйте числом; код региона не должен становиться величиной. Словарь 20 регионов добавит 20 one-hot столбцов; до расширения большого словаря оцените память и пригодность модели. Храните карту выходных столбцов к исходным полям и версию encoder, чтобы развёрнутая модель получала ту же форму."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-encoding-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Record vocabulary order and unknown/missing convention. Never compute target encoding on full dataset before splitting. Rare levels may need pooling based on training frequency.",
+            "ru": "Фиксируйте порядок словаря и неизвестное/пропуск. Target encoding не по всем данным до split. Редкие уровни могут объединяться по train-частоте."
           }
         },
         {
@@ -231,10 +380,10 @@
           "ru": "Практика: Закодируйте red, blue по словарю blue, red."
         },
         "description": {
-          "en": "One-hot encode rows red, blue with vocabulary blue, red.",
-          "ru": "Закодируйте red, blue по словарю blue, red."
+          "en": "Implement encode(values,vocab) for one-hot categorical columns with all-zero vector for unknown. Preserve vocab order. Encode red/blue then a novel category without adding columns.",
+          "ru": "Реализуйте encode(values,vocab) one-hot, для unknown вектор нулей. Сохраняйте порядок. Кодируйте red/blue и новый класс без добавления столбцов."
         },
-        "starter": "rows=[]",
+        "starter": "vocab=[\"blue\",\"red\"]\ndef encode(values,vocab):\n    pass\nrows=[]",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -243,7 +392,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "vocab=[\"blue\",\"red\"]\nrows=[[int(item==v) for v in vocab] for item in [\"red\",\"blue\"]]",
+        "solution": "vocab=[\"blue\",\"red\"]\ndef encode(values,vocab):\n    return [[int(item==v) for v in vocab] for item in values]\nrows=encode([\"red\",\"blue\"],vocab)",
         "checks": [
           {
             "label": {
@@ -251,6 +400,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "rows==[[0,1],[1,0]]"
+          },
+          {
+            "label": {
+              "en": "Unknown handling",
+              "ru": "Неизвестный класс"
+            },
+            "expression": "encode([\"green\"],vocab)==[[0,0]]"
+          },
+          {
+            "label": {
+              "en": "Fixed vocabulary order",
+              "ru": "Порядок"
+            },
+            "expression": "encode([\"x\",\"y\"],[\"y\",\"x\"])==[[0,1],[1,0]]"
           }
         ]
       },
@@ -278,6 +441,50 @@
           "en": "Distances become misleading for nominal categories.",
           "ru": "Расстояния категорий без порядка искажаются."
         }
+      },
+      "transfer": {
+        "id": "ml-feature-engineering-encoding-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Fit deterministic sorted vocabulary from train and encode with explicit unknown indicator appended. Test known and unknown categories; shape must never change.",
+          "ru": "Обучите сортированный словарь train и кодируйте с отдельным индикатором unknown. Известные/неизвестные; ширина неизменна."
+        },
+        "starter": "def fit_vocab(train):\n    pass\ndef encode(values,vocab):\n    pass",
+        "solution": "def fit_vocab(train):\n    return sorted(set(train))\ndef encode(values,vocab):\n    return [[int(v==c) for c in vocab]+[int(v not in vocab)] for v in values]",
+        "hint": {
+          "en": "Append unknown flag after all train columns.",
+          "ru": "Добавьте unknown после train-столбцов."
+        },
+        "explanation": {
+          "en": "Unknown flag distinguishes novel category from a valid one-hot row while preserving schema.",
+          "ru": "Флаг отличает новую категорию при фиксированной форме."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Vocabulary",
+              "ru": "Словарь"
+            },
+            "expression": "fit_vocab([\"b\",\"a\",\"b\"])==[\"a\",\"b\"]"
+          },
+          {
+            "label": {
+              "en": "Known/unknown",
+              "ru": "Известное/неизвестное"
+            },
+            "expression": "encode([\"b\",\"c\",\"a\"],[\"a\",\"b\"])==[[0,1,0],[0,0,1],[1,0,0]]"
+          },
+          {
+            "label": {
+              "en": "Same width",
+              "ru": "Ширина"
+            },
+            "expression": "all(len(r)==3 for r in encode([\"z\",\"a\"],[\"a\",\"b\"]))"
+          }
+        ]
       }
     },
     {
@@ -290,7 +497,7 @@
         "en": "Normalize numerical features",
         "ru": "Нормализуйте числовые признаки"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-feature-engineering-encoding"
       ],
@@ -305,6 +512,54 @@
           "text": {
             "en": "Standardization uses the training mean and standard deviation. Robust scaling uses median and interquartile range to mitigate outliers. A log transform compresses heavy tails, with care about zeros and negatives. Trees are often less sensitive to monotonic scaling; metric-based models are sensitive.",
             "ru": "Стандартизация использует среднее и стандартное отклонение train. Robust scaling использует медиану и межквартильный размах для устойчивости к выбросам. Логарифм сжимает тяжёлые хвосты, но требует учёта нулей и отрицательных значений. Деревья обычно менее чувствительны к монотонному преобразованию, метрические модели — чувствительны."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-scaling-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Standardization maps each feature x to (x−mean)/std, typically using train population variance. Min-max scaling uses range; robust scaling uses median and IQR. Scaling improves numerical conditioning, changes distance geometry and affects penalties. For trees monotonic transformations often preserve candidate order.",
+            "ru": "Стандартизация x→(x−mean)/std по train, обычно population variance. Min-max использует размах, robust — медиану/IQR. Масштаб влияет на обусловленность, расстояния и штрафы. У деревьев монотонное преобразование часто сохраняет порядок кандидатов."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-scaling-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Train [2,4,6] has mean4 and std√(8/3)≈1.633. x=8 yields (8−4)/1.633≈2.45. Train min2/max6 yields min-max x=8→1.5, not necessarily [0,1] on new data. Standardized train mean0, variance1.",
+            "ru": "Train [2,4,6]: среднее4, std√(8/3)≈1.633; x=8 →2.45. Min-max train min2/max6: x=8→1.5, новые данные могут быть вне [0,1]. Train после стандартизации mean0, variance1."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-scaling-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Compare two measurements: mass [50,60,70] kg and distance [1000,2000,3000] m. Difference between first and second is 10 kg vs 1000 m, so raw Euclidean distance mostly reflects distance. After feature-wise standardization both differences are comparable because each is one step of its observed variation. This does not mean every feature is equally predictive: it only removes arbitrary changes of numerical scale. Try a model with and without scaling on identical validation folds.",
+            "ru": "Сравните измерения mass [50,60,70] кг и distance [1000,2000,3000] м. Разность первого и второго — 10 кг против 1000 м, поэтому сырое евклидово расстояние почти целиком зависит от distance. После стандартизации по столбцам обе разности сопоставимы: каждая отражает шаг наблюдаемого разброса. Это не означает одинаковую предсказательную пользу: лишь удаляет произвольное влияние единиц. Сравните модель со scaling и без на одних val-фолдах."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-scaling-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Constant features have std0; choose explicit handling (scale1 or remove). Do not re-fit on test. A heavy tail can dominate mean/std; validate robust alternatives.",
+            "ru": "У постоянного признака std0; правило scale1 или убрать. Не refit test. Тяжёлый хвост влияет на mean/std; проверяйте robust варианты."
           }
         },
         {
@@ -344,10 +599,10 @@
           "ru": "Практика: Стандартизируйте 8 со средним 4 и std 2."
         },
         "description": {
-          "en": "Standardize 8 using training mean 4 and std 2.",
-          "ru": "Стандартизируйте 8 со средним 4 и std 2."
+          "en": "Implement standardize(x,center,scale) using training parameters (scale > 0). Compute z for 8 with mean4/std2, then a value below mean and an unchanged mean.",
+          "ru": "Реализуйте standardize(x,center,scale) с train-статистиками (scale>0). z для 8 со средним4/std2, затем ниже среднего и само среднее."
         },
-        "starter": "z=None",
+        "starter": "def standardize(x,center,scale):\n    pass\nz=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -356,7 +611,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "z=(8-4)/2",
+        "solution": "def standardize(x,center,scale):\n    if scale<=0:raise ValueError(\"scale\")\n    return (x-center)/scale\nz=standardize(8,4,2)",
         "checks": [
           {
             "label": {
@@ -364,6 +619,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "z==2"
+          },
+          {
+            "label": {
+              "en": "Below mean",
+              "ru": "Ниже среднего"
+            },
+            "expression": "standardize(0,4,2)==-2"
+          },
+          {
+            "label": {
+              "en": "At mean",
+              "ru": "В центре"
+            },
+            "expression": "standardize(4,4,2)==0"
           }
         ]
       },
@@ -391,6 +660,50 @@
           "en": "Median depends on ranks.",
           "ru": "Медиана зависит от рангов."
         }
+      },
+      "transfer": {
+        "id": "ml-feature-engineering-scaling-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Fit column means and population scales on rows, using scale1 for constant columns; transform new rows with fixed parameters.",
+          "ru": "Обучите средние и population scale по столбцам, scale1 для констант; преобразуйте новые строки."
+        },
+        "starter": "def fit_scaler(rows):\n    pass\ndef transform(rows,means,scales):\n    pass",
+        "solution": "import math\ndef fit_scaler(rows):\n    cols=list(zip(*rows))\n    means=[sum(c)/len(c) for c in cols]\n    scales=[math.sqrt(sum((v-m)**2 for v in c)/len(c)) or 1 for c,m in zip(cols,means)]\n    return means,scales\ndef transform(rows,means,scales):\n    return [[(v-m)/s for v,m,s in zip(r,means,scales)] for r in rows]",
+        "hint": {
+          "en": "Compute per-column statistics independently, not over all cells.",
+          "ru": "Статистики по столбцам, не всем ячейкам сразу."
+        },
+        "explanation": {
+          "en": "Constant feature gets valid divisor, and test uses the same train statistics.",
+          "ru": "Константа имеет допустимый делитель, test использует train-статистики."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Fit constants",
+              "ru": "Константы"
+            },
+            "expression": "fit_scaler([[2,7],[4,7]])==([3,7],[1,1])"
+          },
+          {
+            "label": {
+              "en": "Train transform",
+              "ru": "Train"
+            },
+            "expression": "transform([[2,7],[4,7]],[3,7],[1,1])==[[-1,0],[1,0]]"
+          },
+          {
+            "label": {
+              "en": "Unseen row",
+              "ru": "Новая строка"
+            },
+            "expression": "transform([[10,9]],[3,7],[1,1])==[[7,2]]"
+          }
+        ]
       }
     },
     {
@@ -403,7 +716,7 @@
         "en": "Create meaningful predictors",
         "ru": "Создавайте осмысленные признаки"
       },
-      "minutes": 33,
+      "minutes": 60,
       "prerequisites": [
         "ml-feature-engineering-scaling"
       ],
@@ -418,6 +731,42 @@
           "text": {
             "en": "Ratios, time differences, counts or interactions can express domain structure. Use only information available at prediction time. Filter selection uses statistical scores, wrapper selection evaluates model subsets, embedded selection uses learned effects. Validate selection inside folds.\n\nFor dimensions length=3 and width=4, adding area=12 introduces a useful interaction to a linear model that cannot express multiplication from separate additive features alone. But features derived from outcomes measured after prediction time leak future information. Build candidates from information available at the decision moment, fit learned transformations/selection only on training folds, and compare scores with and without an engineered feature. Verify units, null behavior and feature availability at inference; a strong offline correlation is insufficient to justify keeping a feature.",
             "ru": "Отношения, интервалы времени, счётчики и взаимодействия могут описывать предметную область. Используйте только доступную в момент прогноза информацию. Filter-методы используют статистики, wrapper оценивает наборы признаков, embedded использует параметры модели. Отбор выполняйте внутри фолдов.\n\nПри длине 3 и ширине 4 признак площадь=12 вводит взаимодействие, которого нет в аддитивной линейной модели отдельных признаков. Но признаки из результата, измеренного после момента прогноза, дают утечку. Стройте кандидатов из доступной на момент решения информации, учите преобразования/отбор только на train-fold, сравнивайте с признаком и без. Проверьте единицы, пропуски и доступность на inference; высокой offline-корреляции недостаточно."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-features-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Feature engineering expresses domain relationships without access to future targets. Examples: rate = total/count, elapsed time from event to prediction cutoff, interaction of two predictors, one-hot events. Feature selection reduces noise and compute; filter approaches use statistics, wrapper uses model comparisons, embedded uses model penalties. Selection must be trained inside folds.",
+            "ru": "Feature engineering выражает предметные связи без будущих целей. Примеры: total/count, время от события до cutoff, взаимодействия, one-hot. Feature selection снижает шум и compute; filter статистика, wrapper сравнение моделей, embedded штрафы. Отбор внутри фолдов."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-features-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Orders total [20,45], quantity [4,5] produce unit prices [5,9]. If quantity 0, ratio undefined, not zero. For event dates days [1,5,12] and cutoff day10 use [1,5], count2, recency5; including day12 leaks future history.",
+            "ru": "Заказы total [20,45], quantity [4,5] дают [5,9]. quantity0 — отношение не определено, не ноль. Даты [1,5,12], cutoff10: [1,5], count2, recency5; день12 — утечка будущего."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-features-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Validate divisions, missing values, units and timestamp conventions. Do not select features based on full-dataset targets. A feature derived from target is usually a leakage red flag.",
+            "ru": "Проверяйте деления, пропуски, единицы, даты. Не отбирайте по target всего набора. Признак из target обычно признак утечки."
           }
         },
         {
@@ -449,10 +798,10 @@
           "ru": "Практика: Вычислите цену единицы из [20,45] и [4,5]."
         },
         "description": {
-          "en": "Compute unit price for totals [20,45] and counts [4,5].",
-          "ru": "Вычислите цену единицы из [20,45] и [4,5]."
+          "en": "Implement unit_price(totals,counts) yielding price per item or None for zero count. Calculate the original pairs and test a missing ratio explicitly.",
+          "ru": "Реализуйте unit_price(totals,counts): цена единицы или None при нулевом количестве. Посчитайте исходные пары и проверьте пропуск."
         },
-        "starter": "unit=[]",
+        "starter": "def unit_price(totals,counts):\n    pass\nunit=[]",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -461,7 +810,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "unit=[a/b for a,b in zip([20,45],[4,5])]",
+        "solution": "def unit_price(totals,counts):\n    return [a/b if b else None for a,b in zip(totals,counts)]\nunit=unit_price([20,45],[4,5])",
         "checks": [
           {
             "label": {
@@ -469,6 +818,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "unit==[5,9]"
+          },
+          {
+            "label": {
+              "en": "Zero count",
+              "ru": "Нулевое количество"
+            },
+            "expression": "unit_price([0,12],[0,3])==[None,4]"
+          },
+          {
+            "label": {
+              "en": "Fraction",
+              "ru": "Дробь"
+            },
+            "expression": "unit_price([5],[2])==[2.5]"
           }
         ]
       },
@@ -496,6 +859,50 @@
           "en": "Future signals are unavailable at prediction time.",
           "ru": "Будущие сигналы недоступны в момент прогнозирования."
         }
+      },
+      "transfer": {
+        "id": "ml-feature-engineering-features-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Create cutoff-safe purchase features: count, sum, days since latest event, average amount. Events after cutoff excluded; none yields count0,total0,recency None,average None.",
+          "ru": "Создайте признаки покупок до cutoff: число, сумма, давность, средняя сумма. Поздние исключаются; пусто→0,0,None,None."
+        },
+        "starter": "def features(events,cutoff):\n    pass",
+        "solution": "def features(events,cutoff):\n    past=[(t,a) for t,a in events if t<=cutoff]\n    if not past:return 0,0,None,None\n    total=sum(a for _,a in past)\n    return len(past),total,cutoff-max(t for t,_ in past),total/len(past)",
+        "hint": {
+          "en": "Filter first, then aggregate.",
+          "ru": "Сначала фильтр, затем агрегаты."
+        },
+        "explanation": {
+          "en": "Features depend only on events at or before the declared cutoff.",
+          "ru": "Признаки зависят только от событий не позже cutoff."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Past only",
+              "ru": "Только прошлое"
+            },
+            "expression": "features([(1,20),(5,10),(12,99)],10)==(2,30,5,15)"
+          },
+          {
+            "label": {
+              "en": "No history",
+              "ru": "Нет истории"
+            },
+            "expression": "features([(12,99)],10)==(0,0,None,None)"
+          },
+          {
+            "label": {
+              "en": "Cutoff event",
+              "ru": "Событие на границе"
+            },
+            "expression": "features([(10,8)],10)==(1,8,0,8)"
+          }
+        ]
       }
     },
     {
@@ -508,7 +915,7 @@
         "en": "Fit and transform consistently",
         "ru": "Согласуйте fit и transform"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-feature-engineering-features"
       ],
@@ -523,6 +930,42 @@
           "text": {
             "en": "A pipeline fits preprocessing and model in one ordered process. In scikit-learn, Pipeline and ColumnTransformer offer repeatable per-column processing and validation integration. The browser exercise illustrates a pure Python equivalent; full estimator fitting is a local or Colab task.",
             "ru": "Конвейер обучает предобработку и модель в едином порядке. В scikit-learn Pipeline и ColumnTransformer обеспечивают воспроизводимую обработку столбцов и валидацию. Браузерная практика показывает аналог на Python; полноценное обучение — локально или в Colab."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-pipelines-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A preprocessing pipeline owns fitted statistics and a fixed feature schema. During training call fit on data permitted by split; transform then model fit. During inference only transform and predict. Composite pipelines fit whole chains inside cross-validation folds. ColumnTransformer-style processing applies different steps to numeric and categorical columns.",
+            "ru": "Pipeline владеет обученными статистиками и фиксированной схемой. На train fit разрешённых данных, transform, затем fit модели. На inference только transform/predict. Композитные цепочки обучаются целиком внутри фолдов. ColumnTransformer применяет разные шаги к числовым и категориальным."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-pipelines-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Train numeric [2,None,6], category [A,B,A]. Numeric mean4 fills None→[2,4,6]; vocabulary [A,B]. Test [None,C] transforms into [4,0,0] under ignore unknown. Refit would change schema or statistics. A downstream model trained on three columns always expects those same columns.",
+            "ru": "Train numeric [2,None,6], категории [A,B,A]. Среднее4 заполняет None→[2,4,6]; vocab [A,B]. Test [None,C]→[4,0,0] при ignore. Refit меняет схему/статистики. Модель с тремя обученными колонками ждёт те же три."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-pipelines-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Preprocessing before CV leaks held-out data. Preserve column order, explicit unknown/missing policy and artifact versions. Do not load unknown executable serialization.",
+            "ru": "Предобработка до CV даёт утечку. Сохраняйте порядок колонок, политику unknown/missing и версии. Не загружайте недоверенную исполняемую сериализацию."
           }
         },
         {
@@ -580,10 +1023,10 @@
           "ru": "Практика: Найдите центр на [2,4], преобразуйте [10]."
         },
         "description": {
-          "en": "Fit center on [2,4] and transform [10].",
-          "ru": "Найдите центр на [2,4], преобразуйте [10]."
+          "en": "Implement fit_center(train) and transform(rows,center). Fit on [2,4], transform [10] to [7], then transform other rows without refitting.",
+          "ru": "Реализуйте fit_center(train) и transform(rows,center). Fit [2,4], test [10]→[7], затем другие строки без refit."
         },
-        "starter": "result=[]",
+        "starter": "def fit_center(train):\n    pass\ndef transform(rows,center):\n    pass\nresult=[]",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -592,7 +1035,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "train=[2,4]\ncenter=sum(train)/len(train)\nresult=[x-center for x in [10]]",
+        "solution": "def fit_center(train):\n    return sum(train)/len(train)\ndef transform(rows,center):\n    return [x-center for x in rows]\ncenter=fit_center([2,4])\nresult=transform([10],center)",
         "checks": [
           {
             "label": {
@@ -600,6 +1043,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "result==[7]"
+          },
+          {
+            "label": {
+              "en": "New training input",
+              "ru": "Другой train"
+            },
+            "expression": "fit_center([2,6,10])==6"
+          },
+          {
+            "label": {
+              "en": "Fixed transformation",
+              "ru": "Фиксированное преобразование"
+            },
+            "expression": "transform([3,0,100],center)==[0,-3,97]"
           }
         ]
       },
@@ -627,6 +1084,50 @@
           "en": "A test row must not update preprocessing.",
           "ru": "Тестовая строка не меняет предобработку."
         }
+      },
+      "transfer": {
+        "id": "ml-feature-engineering-pipelines-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement fit_pipeline(rows) with rows (numeric or None,category), returning train mean and sorted vocabulary; transform fixed one-hot and imputed numeric. Verify changing test does not alter state.",
+          "ru": "Реализуйте fit_pipeline(rows), строки (numeric/None,category): train mean и сортированный vocab; transform заполненный numeric и one-hot. Проверьте неизменность состояния."
+        },
+        "starter": "def fit_pipeline(rows):\n    pass\ndef transform(rows,state):\n    pass",
+        "solution": "def fit_pipeline(rows):\n    nums=[n for n,c in rows if n is not None]\n    return sum(nums)/len(nums),sorted(set(c for n,c in rows))\ndef transform(rows,state):\n    mean,vocab=state\n    return [[mean if n is None else n]+[int(c==v) for v in vocab] for n,c in rows]",
+        "hint": {
+          "en": "Store only learned train state, no test fit.",
+          "ru": "Храните обученное состояние train, без test fit."
+        },
+        "explanation": {
+          "en": "Unknown category maps to zeros, numeric missing gets training mean.",
+          "ru": "Unknown даёт нули, numeric пропуск получает train mean."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Fit",
+              "ru": "Обучение"
+            },
+            "expression": "fit_pipeline([(2,\"A\"),(None,\"B\"),(6,\"A\")])==(4,[\"A\",\"B\"])"
+          },
+          {
+            "label": {
+              "en": "Unseen",
+              "ru": "Новые"
+            },
+            "expression": "transform([(None,\"C\"),(9,\"A\")],(4,[\"A\",\"B\"]))==[[4,0,0],[9,1,0]]"
+          },
+          {
+            "label": {
+              "en": "State fixed",
+              "ru": "Фиксированное состояние"
+            },
+            "expression": "transform([(None,\"B\")],(4,[\"A\",\"B\"]))==[[4,0,1]]"
+          }
+        ]
       }
     },
     {
@@ -639,7 +1140,7 @@
         "en": "Control the cost of rare events",
         "ru": "Учитывайте стоимость редких событий"
       },
-      "minutes": 30,
+      "minutes": 55,
       "prerequisites": [
         "ml-feature-engineering-pipelines"
       ],
@@ -654,6 +1155,54 @@
           "text": {
             "en": "Class weighting changes the contribution of observations to the training loss; resampling changes which observations appear. Oversampling or synthetic methods such as SMOTE belong inside training folds. Test data should retain realistic prevalence. Compare precision, recall, calibration and decision cost.",
             "ru": "Веса классов меняют вклад объектов в функцию потерь, сэмплирование меняет состав объектов. Oversampling и синтетические методы вроде SMOTE допустимы внутри обучающих фолдов. Тест сохраняет реальную распространённость. Сравнивайте precision, recall, калибровку и стоимость решений."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-imbalance-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "An imbalanced classification task has unequal class frequencies. Accuracy may reward ignoring rare positives. Class weighting changes the loss contribution of observations; resampling changes train example distribution. Synthetic augmentation belongs inside folds. Keep held-out prevalence realistic and assess precision, recall, expected review cost and calibration.",
+            "ru": "Дисбаланс — неравная частота классов. Accuracy поощряет игнорирование редкого +. Class weights меняют вклад объектов в loss; resampling — распределение train. Синтетические примеры внутри фолдов. Holdout сохраняет реальную частоту, оценка precision/recall, цена проверок, калибровка."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-imbalance-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Errors e=[1,0,0,0], weights [4,1,1,1]. Weighted loss 4/7≈.571 vs unweighted1/4=.25. The rare example now contributes more during fit. If a positives-only oversampling step occurs before splitting, duplicates may appear in both train and test, inflating metrics.",
+            "ru": "Ошибки e=[1,0,0,0], веса [4,1,1,1]. Weighted loss4/7≈.571 против1/4=.25. Редкий объект влияет больше. Oversampling до split создаёт дубликаты train/test и завышает оценки."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-imbalance-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Consider 100 requests, 5 urgent. Always predict normal: accuracy95%, recall urgent0. A model returning 8 alerts including 4 true urgent has precision4/8=.5, recall4/5=.8 and accuracy95/100? TP4,TN91,FP4,FN1 gives95%. Thus identical accuracy can conceal useful detection. Choose a review budget before thresholding; report number of alarms and miss costs. Keep original prevalence when constructing validation.",
+            "ru": "Рассмотрим 100 заявок, 5 срочных. Всегда normal: accuracy95%, recall срочных0. Модель выдаёт8 сигналов, из них4 настоящих срочных: precision4/8=.5, recall4/5=.8; TP4,TN91,FP4,FN1 → accuracy95%. Одинаковая accuracy скрывает полезную детекцию. Определите бюджет проверки до порога; сообщайте число сигналов и цену пропусков. Сохраняйте реальную частоту при построении val."
+          }
+        },
+        {
+          "id": "ml-feature-engineering-imbalance-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not resample test or interpret weights as probability correction by default. Use proper cost assumptions. If no positive examples in small group, recall undefined; report counts and convention.",
+            "ru": "Не пересэмплируйте test и не считайте веса автоматической калибровкой. Цена ошибок по задаче. Без положительных recall неопределена; сообщайте объём и правило."
           }
         },
         {
@@ -673,10 +1222,10 @@
           "ru": "Практика: Найдите взвешенную ошибку [1,0] с весами [4,1]."
         },
         "description": {
-          "en": "Compute weighted mean loss for errors [1,0] with weights [4,1].",
-          "ru": "Найдите взвешенную ошибку [1,0] с весами [4,1]."
+          "en": "Implement weighted_loss(errors,weights) as normalized weighted average. Compute original errors [1,0] weights [4,1], compare uniform and altered weights.",
+          "ru": "Реализуйте weighted_loss(errors,weights) как нормированное среднее. Исходные [1,0], веса [4,1], сравните равные и другие."
         },
-        "starter": "loss=None",
+        "starter": "def weighted_loss(errors,weights):\n    pass\nloss=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -685,7 +1234,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "e,w=[1,0],[4,1]\nloss=sum(a*b for a,b in zip(e,w))/sum(w)",
+        "solution": "def weighted_loss(errors,weights):\n    return sum(e*w for e,w in zip(errors,weights))/sum(weights)\nloss=weighted_loss([1,0],[4,1])",
         "checks": [
           {
             "label": {
@@ -693,6 +1242,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "loss==.8"
+          },
+          {
+            "label": {
+              "en": "Uniform",
+              "ru": "Равные веса"
+            },
+            "expression": "weighted_loss([1,0],[1,1])==.5"
+          },
+          {
+            "label": {
+              "en": "Weight rescaling",
+              "ru": "Масштаб весов"
+            },
+            "expression": "weighted_loss([1,0],[8,2])==.8"
           }
         ]
       },
@@ -720,6 +1283,50 @@
           "en": "Otherwise duplicated information may cross partitions.",
           "ru": "Иначе повторные данные могут пересечь выборки."
         }
+      },
+      "transfer": {
+        "id": "ml-feature-engineering-imbalance-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement weighted classification error with per-class weights and threshold evaluation cost on real labels. Compare uniform and rare-positive weighting.",
+          "ru": "Реализуйте взвешенную ошибку классификации по весам классов и cost порога. Сравните равные и веса редкого +."
+        },
+        "starter": "def weighted_error(y,p,weights):\n    pass\ndef cost(y,p,fp_cost,fn_cost):\n    pass",
+        "solution": "def weighted_error(y,p,weights):\n    w=[weights[a] for a in y]\n    return sum(v*(a!=b) for v,a,b in zip(w,y,p))/sum(w)\ndef cost(y,p,fp_cost,fn_cost):\n    return sum(fn_cost if a==1 and b==0 else fp_cost if a==0 and b==1 else 0 for a,b in zip(y,p))",
+        "hint": {
+          "en": "Weight actual labels, not predicted labels.",
+          "ru": "Веса по истинным, не прогнозным меткам."
+        },
+        "explanation": {
+          "en": "Class weighting changes fit criterion; weighted cost describes operational decisions.",
+          "ru": "Class weight меняет критерий fit; cost описывает решения."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Equal weights",
+              "ru": "Равные веса"
+            },
+            "expression": "weighted_error([1,0,0,0],[0,0,0,0],{0:1,1:1})==.25"
+          },
+          {
+            "label": {
+              "en": "Rare weighting",
+              "ru": "Редкий класс"
+            },
+            "expression": "abs(weighted_error([1,0,0,0],[0,0,0,0],{0:1,1:4})-4/7)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Operational cost",
+              "ru": "Цена"
+            },
+            "expression": "cost([1,0],[0,1],2,5)==7"
+          }
+        ]
       }
     }
   ],

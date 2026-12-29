@@ -112,7 +112,7 @@
         "en": "Distinguish targets and baselines",
         "ru": "Различайте цели и базовые модели"
       },
-      "minutes": 33,
+      "minutes": 60,
       "prerequisites": [],
       "blocks": [
         {
@@ -125,6 +125,42 @@
           "text": {
             "en": "A regression target is numerical; a classification target represents a category. Unsupervised learning has no provided labels. A baseline is a simple independent benchmark: on sales forecasts, use the historical mean before fitting a complex model. It tells you whether extra complexity creates measurable value.\n\nThe same dataset of furniture could support different tasks: predicting price is regression, predicting material category is classification, grouping similar items without provided labels is clustering. Define input, target, prediction-time availability and metric before choosing an algorithm. A baseline establishes a reference under the same split: predict training median for MAE regression or training majority class for accuracy classification. If the learned model cannot beat it, inspect labels, feature quality and evaluation rather than assuming a larger network will fix the task.",
             "ru": "Регрессия предсказывает число, классификация — категорию. В обучении без учителя нет целевых меток. Базовая модель — простой независимый ориентир: для прогноза продаж сначала используйте историческое среднее. Так можно понять, даёт ли сложность измеримый выигрыш.\n\nОдин набор мебели допускает задачи: прогноз цены — регрессия, категории материала — классификация, группировка похожих объектов без меток — кластеризация. До алгоритма задайте вход, цель, доступность на момент прогноза и метрику. Baseline даёт ориентир на том же split: train-медиана для MAE-регрессии, train-majority для accuracy. Если модель не превосходит ориентир, изучите метки, признаки и оценку, не предполагайте спасение большой сетью."
+          }
+        },
+        {
+          "id": "ml-foundations-tasks-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Start with a target definition: what behavior should be predicted, at which moment, and in what units? Each row represents one observation; feature values are known at prediction time. Supervised ML learns patterns from labeled examples, unsupervised ML describes structure without a target. A baseline is a simple fitted comparator rather than a claim of useful performance.",
+            "ru": "Начните с определения цели: что прогнозируем, в какой момент, в каких единицах? Строка — один объект; признаки известны в момент прогноза. Обучение с учителем учится по меткам, без учителя описывает структуру без цели. Baseline — простой обученный ориентир, а не заявление о полезности."
+          }
+        },
+        {
+          "id": "ml-foundations-tasks-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Suppose past daily delivery counts are [10,14,18]. Mean baseline=(10+14+18)/3=14. For a new day with actual 20, its absolute error=6. A model predicting 18 errs by2. Compare across all future held-out days, not one lucky example. For a category target [0,1,1], the majority baseline always predicts1; a clustering task instead has no supplied target labels.",
+            "ru": "Прошлые заказы [10,14,18]. Baseline=(10+14+18)/3=14. Если на новый день факт20, модуль ошибки6. Модель с прогнозом18 ошибается на2. Сравнивайте на всех новых отложенных днях, не одном удачном. Для меток [0,1,1] baseline большинства всегда1; в кластеризации целевых меток нет."
+          }
+        },
+        {
+          "id": "ml-foundations-tasks-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "A target can be numeric code for a class, not regression. A feature recorded after the forecast time leaks future information. Write down target, prediction timestamp, units and baseline before training.",
+            "ru": "Числовой код класса не обязательно регрессия. Признак, записанный после момента прогноза, даёт утечку будущего. Определите цель, момент прогноза, единицы и baseline до обучения."
           }
         },
         {
@@ -176,8 +212,8 @@
           "ru": "Практика: Вычислите среднее для выручки [10,20,30]."
         },
         "description": {
-          "en": "Compute the mean baseline for revenue [10,20,30].",
-          "ru": "Вычислите среднее для выручки [10,20,30]."
+          "en": "Warm-up. Compute the mean baseline for revenue [10,20,30]. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите среднее для выручки [10,20,30]. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "y=[10,20,30]\nbaseline=None",
         "hint": {
@@ -196,6 +232,13 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "baseline==20"
+          },
+          {
+            "label": {
+              "en": "Baseline matches training sum",
+              "ru": "Baseline соответствует сумме train"
+            },
+            "expression": "baseline*len(y)==sum(y)"
           }
         ]
       },
@@ -279,7 +322,7 @@
         "en": "Separate decisions from measurement",
         "ru": "Отделяйте подбор от измерения"
       },
-      "minutes": 34,
+      "minutes": 60,
       "prerequisites": [
         "ml-foundations-tasks"
       ],
@@ -294,6 +337,42 @@
           "text": {
             "en": "Use training data to fit parameters, validation to choose hyperparameters, and the untouched test set to estimate final performance. For time series split chronologically; for repeated users split by group. A randomly split duplicate user can leak identity across portions.\n\nA leakage example: create multiple photos of the same synthetic part, then randomly split photos. The same part may appear in train/test, so evaluation primarily measures recognition of that specific part. Group all its photos first, then split group IDs before augmentation. Learned preprocessing—mean, variance, vocabulary, imputation and feature selection—must be fitted only on training rows. Validation gives the feedback used for model and threshold decisions; the final test is consumed only once those decisions are fixed. If you repeatedly tune on test it becomes another validation set, and a new independent evaluation is needed.",
             "ru": "Обучающая выборка определяет параметры, валидационная — гиперпараметры, тестовая — итоговую оценку. Для временных рядов разделяйте по времени, для повторяющихся пользователей — по группам. Иначе модель может узнать пользователя из обучающей части.\n\nПример утечки: создайте несколько фото одной синтетической детали и случайно разделите снимки. Та же деталь попадёт в train/test, оценка в основном измерит узнавание конкретной детали. Сначала объедините все снимки по ID детали, разделите группы до аугментации. Обучаемый preprocessing — среднее, дисперсия, словарь, заполнение и отбор — вычисляется только по train. Validation — обратная связь для выбора модели и порога; test используется после фиксации решений. При многократном подборе по test он становится validation, нужен новый независимый тест."
+          }
+        },
+        {
+          "id": "ml-foundations-split-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Splits simulate three roles: fit parameters, make design choices, and estimate final generalization. Hyperparameters such as k or tree depth are not directly fitted by an optimization step; validation selects them. A test partition is held aside until the decision is frozen. The sampling strategy should mimic future use (chronological, grouped, stratified).",
+            "ru": "Разбиение моделирует три роли: подобрать параметры, выбрать дизайн и оценить обобщение. Гиперпараметр вроде k/глубины дерева не определяется непосредственно шагом оптимизации; его выбирает валидация. Test откладывают до фиксации выбора. Разбиение должно имитировать будущее: временное, групповое, стратифицированное."
+          }
+        },
+        {
+          "id": "ml-foundations-split-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Ten rows indexed 0–9 can be partitioned as train [0..5], val [6,7], test [8,9]. Train feature mean is (0+1+2+3+4+5)/6=2.5; if all rows were used, mean becomes4.5. A validation value 6 must be centered with 2.5 to get3.5, not4.5. This small change illustrates a leakage path before any model is fit.",
+            "ru": "Десять строк 0–9 делят на train [0..5], val [6,7], test [8,9]. Среднее train=(0+1+2+3+4+5)/6=2.5; по всем было бы4.5. Validation 6 центрируется по 2.5→3.5, не4.5. Так утечка возникает ещё до обучения модели."
+          }
+        },
+        {
+          "id": "ml-foundations-split-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not simply shuffle repeated users or time series. Stratification preserves class proportions, not group isolation. Assert disjoint indices and record seed; do not split after fitting preprocessing.",
+            "ru": "Не перемешивайте повторных пользователей или временной ряд. Стратификация сохраняет классы, не изоляцию групп. Проверяйте непересечение индексов и seed; не делите после обучения предобработки."
           }
         },
         {
@@ -328,8 +407,8 @@
           "ru": "Практика: Разделите наблюдения в порядке времени 60/20/20."
         },
         "description": {
-          "en": "Split ordered observations in 60/20/20 proportions.",
-          "ru": "Разделите наблюдения в порядке времени 60/20/20."
+          "en": "Warm-up. Split ordered observations in 60/20/20 proportions. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Разделите наблюдения в порядке времени 60/20/20. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "data=list(range(10))\ntrain=val=test=[]",
         "hint": {
@@ -348,6 +427,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "(train,val,test)==([0,1,2,3,4,5],[6,7],[8,9])"
+          },
+          {
+            "label": {
+              "en": "Disjoint partitions",
+              "ru": "Части не пересекаются"
+            },
+            "expression": "not(set(train)&set(val) or set(train)&set(test) or set(val)&set(test))"
+          },
+          {
+            "label": {
+              "en": "Complete partition",
+              "ru": "Полное покрытие"
+            },
+            "expression": "sorted(train+val+test)==data"
           }
         ]
       },
@@ -431,7 +524,7 @@
         "en": "Estimate variation across folds",
         "ru": "Оцените разброс по фолдам"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-foundations-split"
       ],
@@ -446,6 +539,42 @@
           "text": {
             "en": "In k-fold validation each fold is held out once. Report the mean and variation, not only the best fold. Stratification preserves class proportions approximately; grouped folds prevent duplicate subjects crossing boundaries. Hyperparameter searches must run inside the training partition.",
             "ru": "В k-fold каждый блок по очереди становится валидационным. Сообщайте среднее и разброс, а не лучший результат. Стратификация приблизительно сохраняет доли классов, групповые фолды разделяют участников. Подбор гиперпараметров выполняется внутри обучающей части."
+          }
+        },
+        {
+          "id": "ml-foundations-cross-validation-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A fold is one group of held-out training rows. In k-fold, fit k fresh models, each excluding one fold; validation estimates vary because train subsets differ. Aggregation estimates expected quality and variability across held-out partitions. For hyperparameter tuning run the same fold assignment for every candidate.",
+            "ru": "Фолд — группа отложенных train-строк. В k-fold обучают k новых моделей, каждый раз исключая один фолд; оценки различаются из-за состава train. Агрегат показывает ожидаемое качество и разброс. Для подбора гиперпараметров у кандидатов одинаковые назначения фолдов."
+          }
+        },
+        {
+          "id": "ml-foundations-cross-validation-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Suppose 3 equally sized folds produce accuracy .7,.8,.9. Mean=(.7+.8+.9)/3=.8, range=.9−.7=.2. Reporting only .9 would be optimistic. If sizes differ, mean-fold accuracy weights folds equally while pooled accuracy weights examples; document which one you use.",
+            "ru": "Три равных фолда дают accuracy .7,.8,.9. Среднее .8, размах .2. Только .9 — завышение. Если размеры различны, среднее по фолдам одинаково взвешивает фолды, pooled — примеры; фиксируйте правило."
+          }
+        },
+        {
+          "id": "ml-foundations-cross-validation-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Refit preprocessors independently within folds. Do not fit on all training rows before CV. Greedy choices on a test fold bias its score. For grouped or time-dependent data use compatible splitters instead of standard random folds.",
+            "ru": "Обучайте предобработку заново внутри фолдов. Не обучайте её на всём train до CV. Подбор по test завышает оценку. Для зависимых групп/времени используйте подходящее разбиение."
           }
         },
         {
@@ -485,8 +614,8 @@
           "ru": "Практика: Посчитайте среднее и размах результатов фолдов."
         },
         "description": {
-          "en": "Compute mean and range of fold scores.",
-          "ru": "Посчитайте среднее и размах результатов фолдов."
+          "en": "Warm-up. Compute mean and range of fold scores. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Посчитайте среднее и размах результатов фолдов. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "scores=[.7,.8,.9]\nmean=spread=None",
         "hint": {
@@ -505,6 +634,13 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "abs(mean-.8)<1e-9 and abs(spread-.2)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Mean lies within range",
+              "ru": "Среднее в границах"
+            },
+            "expression": "min(scores)<=mean<=max(scores)"
           }
         ]
       },
@@ -595,7 +731,7 @@
         "en": "Compare MAE, MSE and RMSE",
         "ru": "Сравните MAE, MSE и RMSE"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-foundations-cross-validation"
       ],
@@ -610,6 +746,42 @@
           "text": {
             "en": "MAE is the average absolute error in target units. Squared error weights large errors more strongly; RMSE restores units. R² compares residual energy with the mean baseline and can be negative on a test set. Choose a metric aligned with the cost of errors.",
             "ru": "MAE — средняя абсолютная ошибка в единицах цели. Квадратичная ошибка сильнее учитывает крупные промахи, RMSE возвращает исходные единицы. R² сравнивает остатки с прогнозом среднего и может быть отрицательным на тесте. Метрику выбирают по стоимости ошибки."
+          }
+        },
+        {
+          "id": "ml-foundations-regression-metrics-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Prediction residual is the signed difference actual minus prediction. MAE takes absolute values; MSE squares, emphasizing large misses. RMSE takes the square root of MSE and returns to target units. A useful metric follows task costs: a large underprediction may cost differently from overprediction.",
+            "ru": "Остаток — факт минус прогноз со знаком. MAE берёт модули, MSE квадраты с большим штрафом крупным ошибкам. RMSE — корень MSE в единицах цели. Метрику выбирают по стоимости промахов: недооценка и переоценка могут стоить по-разному."
+          }
+        },
+        {
+          "id": "ml-foundations-regression-metrics-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Actual [2,6,8], forecast [3,3,8]; errors [-1,3,0]. Absolute sum4 gives MAE4/3. Squared sum1+9+0=10 gives MSE10/3, RMSE≈1.826. Signed mean2/3 indicates net underprediction but not typical error magnitude. Compare metric against a constant train mean predictor on the same rows.",
+            "ru": "Факт [2,6,8], прогноз [3,3,8]; остатки [-1,3,0]. Сумма модулей4 → MAE4/3. Квадраты 1+9+0=10 → MSE10/3, RMSE≈1.826. Среднее со знаком2/3 говорит о суммарной недооценке, но не типичном размере ошибки. Сравните с train-средним на тех же строках."
+          }
+        },
+        {
+          "id": "ml-foundations-regression-metrics-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Check nonempty equal-length arrays, numeric finite values and original units. Never compare training MAE of one model with validation MAE of another. If targets have different scales across groups report group error too.",
+            "ru": "Проверьте непустые массивы одной длины, конечные числа и исходные единицы. Не сравнивайте train MAE одной модели с val MAE другой. При разных масштабах целей у групп сообщайте ошибки по группам."
           }
         },
         {
@@ -664,8 +836,8 @@
           "ru": "Практика: Рассчитайте MAE и MSE."
         },
         "description": {
-          "en": "Calculate MAE and MSE.",
-          "ru": "Рассчитайте MAE и MSE."
+          "en": "Warm-up. Calculate MAE and MSE. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Рассчитайте MAE и MSE. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "y=[2,4,6]\np=[1,6,6]\nmae=mse=None",
         "hint": {
@@ -684,6 +856,13 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "mae==1 and abs(mse-5/3)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Residual example",
+              "ru": "Остатки"
+            },
+            "expression": "e==[1,-2,0]"
           }
         ]
       },
@@ -774,7 +953,7 @@
         "en": "Use confusion counts",
         "ru": "Используйте матрицу ошибок"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-foundations-regression-metrics"
       ],
@@ -789,6 +968,42 @@
           "text": {
             "en": "Accuracy can be misleading when positives are rare. Precision measures the fraction of predicted positives that are true; recall measures how many true positives were found. F1 balances them through the harmonic mean. For fraud detection consider recall and review capacity, not just accuracy.",
             "ru": "Accuracy вводит в заблуждение при редком положительном классе. Precision — доля верных срабатываний среди предсказанных положительных, recall — доля найденных положительных среди реальных. F1 — их гармоническое среднее. Для мошенничества важны полнота и нагрузка на проверяющих."
+          }
+        },
+        {
+          "id": "ml-foundations-classification-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "The confusion matrix compares actual and predicted labels. For binary positive class, TP is correctly predicted positive, FP is false alarm, FN is missed positive, TN is correctly predicted negative. Precision answers fraction of predicted positives correct; recall answers fraction of real positives found. F1 is their harmonic mean; macro averaging gives equal importance to each class.",
+            "ru": "Матрица ошибок сравнивает реальные и предсказанные метки. Для положительного класса TP — верное срабатывание, FP — ложная тревога, FN — пропуск, TN — верное отрицание. Precision доля верных среди прогнозов +; recall доля найденных среди реальных +. F1 — гармоническое среднее; macro одинаково взвешивает классы."
+          }
+        },
+        {
+          "id": "ml-foundations-classification-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "TP=6, FP=2, FN=4 and TN=8. Predicted positives=8→precision=.75; actual positives=10→recall=.6; accuracy=(6+8)/20=.7; F1=2×.75×.6/(.75+.6)=2/3. An all-negative model could score high accuracy on a rare class but recall=0.",
+            "ru": "TP=6, FP=2, FN=4, TN=8. Прогнозов +8→precision=.75; реальных +10→recall=.6; accuracy=14/20=.7; F1=2×.75×.6/(.75+.6)=2/3. Модель «всё отрицательное» может дать высокую accuracy редкого класса, но recall0."
+          }
+        },
+        {
+          "id": "ml-foundations-classification-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Define positive label and zero-denominator convention. Never hide sample counts or rely on one metric in imbalanced tasks. A threshold is separate from model weights.",
+            "ru": "Определите положительную метку и правило нулевого знаменателя. Не скрывайте объёмы и не полагайтесь на одну метрику при дисбалансе. Порог отделён от весов модели."
           }
         },
         {
@@ -848,8 +1063,8 @@
           "ru": "Практика: Вычислите precision и recall при TP=6, FP=2, FN=4."
         },
         "description": {
-          "en": "Compute precision and recall with TP=6, FP=2, FN=4.",
-          "ru": "Вычислите precision и recall при TP=6, FP=2, FN=4."
+          "en": "Warm-up. Compute precision and recall with TP=6, FP=2, FN=4. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите precision и recall при TP=6, FP=2, FN=4. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "tp,fp,fn=6,2,4\nprecision=recall=None",
         "hint": {
@@ -868,6 +1083,13 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "precision==.75 and recall==.6"
+          },
+          {
+            "label": {
+              "en": "F1 from both",
+              "ru": "F1 по двум метрикам"
+            },
+            "expression": "abs(2*precision*recall/(precision+recall)-2/3)<1e-9"
           }
         ]
       },
@@ -951,7 +1173,7 @@
         "en": "Choose an operating threshold",
         "ru": "Выбирайте рабочий порог"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-foundations-classification"
       ],
@@ -966,6 +1188,42 @@
           "text": {
             "en": "ROC-AUC compares ranking ability across thresholds, while a precision-recall curve is often useful for rare positives. Neither chooses a business operating point. Lowering the probability threshold increases the predicted positive set; it usually raises recall but may reduce precision. Brier score measures probability error directly.",
             "ru": "ROC-AUC оценивает качество ранжирования по порогам, precision-recall кривая часто полезнее для редких классов. Ни одна не выбирает рабочий порог автоматически. Снижение порога расширяет множество положительных прогнозов, обычно повышая полноту и снижая точность. Brier score оценивает ошибку вероятностей."
+          }
+        },
+        {
+          "id": "ml-foundations-thresholds-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A probability should mean calibrated frequency of the event in the target population, whereas an arbitrary score need not. Thresholding maps scores to decisions. ROC and precision-recall curves compare scores across cutoffs; the operating point still needs a concrete cost and validation policy. Brier score measures squared probability error against binary outcomes.",
+            "ru": "Вероятность должна соответствовать частоте события в целевой популяции, произвольный score — не обязательно. Порог преобразует оценки в решения. ROC/PR сравнивают cutoffs; рабочая точка требует цены и валидации. Brier оценивает квадрат ошибки вероятности относительно бинарной метки."
+          }
+        },
+        {
+          "id": "ml-foundations-thresholds-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "With p=[.8,.3], y=[1,0], squared probability errors (.8−1)^2=.04 and (.3−0)^2=.09. Average=.065. At threshold .5 both labels correct; at .2 the second becomes false positive, though Brier remains unchanged because probabilities did not change. Thus threshold and probability quality answer different questions.",
+            "ru": "p=[.8,.3], y=[1,0]: квадраты .04 и .09, среднее .065. Порог .5 даёт обе верные метки; при .2 второй становится FP, хотя Brier тот же, вероятности не менялись. Порог и качество вероятности отвечают на разные вопросы."
+          }
+        },
+        {
+          "id": "ml-foundations-thresholds-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not compare thresholds on final test; avoid assuming high ROC-AUC means calibrated probabilities. A cost rule chosen on validation may shift with prevalence, so monitor deployments and report costs separately.",
+            "ru": "Не сравнивайте пороги по финальному test; высокий ROC-AUC не гарантирует калибровку. При смене частоты cost-правило может ухудшиться; мониторьте и сообщайте стоимость отдельно."
           }
         },
         {
@@ -1020,8 +1278,8 @@
           "ru": "Практика: Вычислите Brier score для двух прогнозов."
         },
         "description": {
-          "en": "Calculate the Brier score for two predictions.",
-          "ru": "Вычислите Brier score для двух прогнозов."
+          "en": "Warm-up. Calculate the Brier score for two predictions. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите Brier score для двух прогнозов. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "p=[.8,.3]\ny=[1,0]\nbrier=None",
         "hint": {
@@ -1040,6 +1298,13 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "abs(brier-.065)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Probability domain",
+              "ru": "Диапазон вероятности"
+            },
+            "expression": "all(0<=v<=1 for v in p) and 0<=brier<=1"
           }
         ]
       },
@@ -1130,7 +1395,7 @@
         "en": "Compare candidate budgets without test leakage",
         "ru": "Сравнивайте бюджеты подбора без утечки теста"
       },
-      "minutes": 40,
+      "minutes": 60,
       "prerequisites": [
         "ml-foundations-thresholds"
       ],
@@ -1145,6 +1410,42 @@
           "text": {
             "en": "Grid search evaluates Cartesian combinations of a discrete parameter grid; total runs grow multiplicatively. Random search samples from distributions or lists, often exploring more distinct values of influential parameters under a fixed budget. Both require a validation scheme and fixed scoring protocol. Fit preprocessing inside each fold, record seeds and reserve a final test.",
             "ru": "Grid search перебирает декартово произведение сетки параметров; число запусков растёт мультипликативно. Random search берёт случайные значения из распределений или списков и при фиксированном бюджете часто исследует больше значений важных параметров. Оба требуют схемы валидации и метрики. Обучайте предобработку внутри фолдов, фиксируйте seed и оставляйте финальный тест."
+          }
+        },
+        {
+          "id": "ml-foundations-search-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A parameter grid defines explicit candidate settings. Grid search takes every Cartesian combination, random search samples a budget of combinations, and the scoring protocol determines the best one. Fitted preprocessing and estimator weights must reset for each fold/candidate to keep comparisons fair.",
+            "ru": "Сетка параметров задаёт явные варианты. Grid перебирает декартово произведение, random выбирает бюджет комбинаций, лучший определяется протоколом оценки. Предобработка и веса модели обучаются заново для каждого фолда и кандидата."
+          }
+        },
+        {
+          "id": "ml-foundations-search-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "For C=[.1,1,10] and gamma=[.01,.1], the six candidates are (.1,.01),(.1,.1),(1,.01),(1,.1),(10,.01),(10,.1). Four folds require24 fits. A random budget of3 gives12. The selected configuration’s reported validation score is optimistic if many trials were explored; an independent outer evaluation helps.",
+            "ru": "Для C=[.1,1,10], gamma=[.01,.1] шесть вариантов: (.1,.01),(.1,.1),(1,.01),(1,.1),(10,.01),(10,.1). Четыре фолда —24 обучения, случайный бюджет3 —12. Оценка выбранной настройки завышена при множестве проб; независимая внешняя оценка помогает."
+          }
+        },
+        {
+          "id": "ml-foundations-search-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Use a fixed objective, equal data folds and comparable compute budget; do not pick settings based on test labels. Set a seed for random search and record all trials, not only winners.",
+            "ru": "Фиксируйте цель, общие фолды и сопоставимый compute; не выбирайте настройки по тесту. Для random search seed и все пробы, не только победитель."
           }
         },
         {
@@ -1192,8 +1493,8 @@
           "ru": "Вычислительная практика"
         },
         "description": {
-          "en": "Build parameter combinations and return a reproducible random subset.",
-          "ru": "Постройте комбинации параметров и воспроизводимое случайное подмножество."
+          "en": "Warm-up. Build parameter combinations and return a reproducible random subset. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Постройте комбинации параметров и воспроизводимое случайное подмножество. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def grid(a,b):\n    pass\ndef sample(items,n,seed):\n    pass",
         "solution": "import random\ndef grid(a,b):\n    return [(x,y) for x in a for y in b]\ndef sample(items,n,seed):\n    return random.Random(seed).sample(items,n)",
@@ -1309,7 +1610,7 @@
         "en": "Evaluate a whole model-selection procedure",
         "ru": "Оцените всю процедуру подбора модели"
       },
-      "minutes": 40,
+      "minutes": 60,
       "prerequisites": [
         "ml-foundations-search"
       ],
@@ -1324,6 +1625,42 @@
           "text": {
             "en": "Nested CV separates outer evaluation folds from inner hyperparameter selection. For each outer fold, train and evaluate inner candidates only using the outer training subset, choose the best settings and refit on that subset, then evaluate once on the held-out outer portion. Aggregate outer scores and spread. This measures the selection procedure, not the score of one candidate chosen from all outer test folds.",
             "ru": "Вложенная CV отделяет внешние фолды оценки от внутренних фолдов подбора. Для каждого внешнего фолда обучайте и оценивайте кандидатов только на внешней обучающей части, выбирайте настройки, переобучайте на этой части и один раз оценивайте на внешнем отложенном фолде. Обобщите оценки и разброс. Это оценка процедуры подбора, а не результата одного кандидата, выбранного по внешним тестовым фолдам."
+          }
+        },
+        {
+          "id": "ml-foundations-nested-cv-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Hyperparameter search is itself a learning procedure; measuring it on the same validation folds may overestimate future quality. Nested cross-validation adds outer folds, each of which sees a fresh inner search on only its own training subset. Aggregate outer test scores, not the best inner score.",
+            "ru": "Поиск гиперпараметров — тоже процедура обучения; оценка на тех же val-фолдах завышает будущее качество. Вложенная CV добавляет внешние фолды, каждый получает новый внутренний поиск только по своему train. Усредняйте внешние оценки, не лучший inner score."
+          }
+        },
+        {
+          "id": "ml-foundations-nested-cv-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Rows [0..5], outer fold0 holds [0,3], train [1,2,4,5]. A two-fold inner split may hold [1,4] then [2,5]. Select C using those two inner evaluations; fit on [1,2,4,5] then evaluate only [0,3]. Next outer fold has its own independent selection.",
+            "ru": "Строки [0..5], внешний fold0 держит [0,3], train [1,2,4,5]. Два внутренних фолда держат [1,4] затем [2,5]. Выберите C по этим двум оценкам; обучите на [1,2,4,5] и оцените [0,3]. Следующий внешний фолд имеет собственный подбор."
+          }
+        },
+        {
+          "id": "ml-foundations-nested-cv-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Never pass outer held-out rows to an inner splitter or preprocessor. If time or groups exist, respect them at both levels. If nested CV is expensive, use held-out test and explicitly report the simpler protocol.",
+            "ru": "Не передавайте outer holdout во внутренний splitter или препроцессор. При времени/группах ограничения на обоих уровнях. Если nested CV дорого, используйте отложенный test и явно опишите более простой протокол."
           }
         },
         {
@@ -1366,8 +1703,8 @@
           "ru": "Вычислительная практика"
         },
         "description": {
-          "en": "For six observations generate three disjoint held-out outer folds and matching training indices.",
-          "ru": "Для шести наблюдений создайте три непересекающихся внешних фолда и соответствующие train индексы."
+          "en": "Warm-up. For six observations generate three disjoint held-out outer folds and matching training indices. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Для шести наблюдений создайте три непересекающихся внешних фолда и соответствующие train индексы. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def outer_splits(n,k):\n    pass",
         "solution": "def outer_splits(n,k):\n    indices=list(range(n))\n    return [([j for j in indices if j%k!=i],[j for j in indices if j%k==i]) for i in range(k)]",

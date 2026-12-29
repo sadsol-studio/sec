@@ -21,7 +21,7 @@ export const careerGoalSchema = z.discriminatedUnion("id", [
 export type CareerGoal = z.infer<typeof careerGoalSchema>;
 export const readinessSchema = z.strictObject({
   goal: z.enum([...careerGoalIds, "custom"]),
-  answers: z.record(lessonId, z.boolean()).refine((answers) => Object.keys(answers).length <= 20),
+  answers: z.record(lessonId, z.boolean()).refine((answers) => Object.keys(answers).length <= 36),
   completedAt: z.iso.datetime(),
 });
 export type ReadinessAssessment = z.infer<typeof readinessSchema>;

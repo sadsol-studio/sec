@@ -98,7 +98,7 @@
         "en": "Data minimization and stewardship",
         "ru": "Минимизация данных и управление"
       },
-      "minutes": 33,
+      "minutes": 50,
       "prerequisites": [],
       "blocks": [
         {
@@ -107,6 +107,18 @@
           "text": {
             "en": "### Before starting\nUse model-evaluation tools to make release decisions. Responsible engineering combines purpose limitation, least privilege, measurable quality, documented risks and a response plan. The project is a synthetic gate, not a legal compliance certificate.",
             "ru": "### Перед стартом\nИспользуйте инструменты оценки моделей для решений о релизе. Ответственная инженерия сочетает ограничение цели, минимум прав, измеримое качество, документирование рисков и план реагирования. Проект — учебный gate, не сертификат правового соответствия."
+          }
+        },
+        {
+          "id": "ml-responsible-engineering-data-minimization-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "Data minimization is choosing only fields necessary for a stated task before collecting or copying records. Start with the intended prediction, then produce a field inventory: name, purpose, type, source, access and retention. A positive allowlist names precisely accepted fields; a blocklist naming only already-known sensitive names can overlook unexpected new fields. For a synthetic energy forecast, temperature and building area make sense; nickname and contact information do not. An allowed column still may contain missing/invalid values, so minimization does not replace schema validation. Removing a direct identifier or using a pseudonym does not establish anonymity because other columns can jointly reveal identity. Assess access to intermediate features, error samples and logs as well as raw input.",
+            "ru": "Минимизация — выбор только полей, необходимых заявленной задаче, до сбора/копирования. Начните с прогноза, составьте инвентарь: имя поля, цель, тип, источник, доступ и срок хранения. Позитивный allowlist перечисляет разрешённые поля; blocklist известных чувствительных имён пропускает неожиданные новые. В синтетическом прогнозе энергии осмысленны температура и площадь, nickname/контакт нет. Разрешённое поле может быть пропущено/невалидно, минимизация не заменяет схему. Удаление прямого ID или псевдоним не доказывает анонимность: комбинация других полей может идентифицировать. Оцените доступ к промежуточным признакам, ошибочным образцам, логам и исходнику."
           }
         },
         {
@@ -129,6 +141,14 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-responsible-engineering-data-minimization-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 30 minutes (theory 20; video separately)\n\n1. Declare a fictional energy model requiring only temperature_c and area_m2. Input {'temperature_c':8,'area_m2':60,'identifier':'toy','note':'toy'} should retain exactly two fields. 2. Implement select_fields as a reusable pure function; keep legacy row/clean for the old test. 3. Test missing fields: report a separate validation requirement, do not fabricate values. 4. Transfer to a new allowed set and a new unrelated field; verify output and that original record remains unchanged. Prepare a four-column field inventory (field, purpose, access owner, retention) using only fictitious records.",
+            "ru": "### Защитная практика: 30 минут (теория 20; видео отдельно)\n\n1. Вымышленная модель энергии требует temperature_c,area_m2. Вход {'temperature_c':8,'area_m2':60,'identifier':'toy','note':'toy'} сохраняет ровно два. 2. Реализуйте reusable чистую select_fields и сохраните row/clean старого теста. 3. Пропуск поля — отдельная validation, не выдумывайте значение. 4. Перенос новый allowlist/новое лишнее поле; проверьте неизменность входа. Сделайте учебный инвентарь из четырёх колонок (поле, цель, ответственный за доступ, срок), только вымышленные данные."
+          }
         }
       ],
       "exercise": {
@@ -138,10 +158,10 @@
           "ru": "Практика: Оставьте только согласованные признаки."
         },
         "description": {
-          "en": "Retain only approved features.",
-          "ru": "Оставьте только согласованные признаки."
+          "en": "Implement positive allowlist filtering without modifying input. Preserve allowed values, including zero and missing-value markers if present; do not invent absent fields.",
+          "ru": "Реализуйте позитивную фильтрацию без изменения входа. Сохраняйте разрешённые значения, включая ноль и маркеры пропусков; отсутствующие поля не выдумывайте."
         },
-        "starter": "row={\"age\":30,\"email\":\"example.invalid\",\"income\":100}\nclean={} ",
+        "starter": "def select_fields(row,allowed):\n    pass\nrow={\"age\":30,\"email\":\"example.invalid\",\"income\":100}\nclean=select_fields(row,{\"age\",\"income\"})",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -150,7 +170,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "row={\"age\":30,\"email\":\"example.invalid\",\"income\":100}\nallowed={\"age\",\"income\"}\nclean={k:v for k,v in row.items() if k in allowed}",
+        "solution": "def select_fields(row,allowed):\n    return {k:v for k,v in row.items() if k in allowed}\nrow={\"age\":30,\"email\":\"example.invalid\",\"income\":100}\nclean=select_fields(row,{\"age\",\"income\"})",
         "checks": [
           {
             "label": {
@@ -158,6 +178,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "clean=={\"age\":30,\"income\":100}"
+          },
+          {
+            "label": {
+              "en": "Positive allowlist",
+              "ru": "Позитивный allowlist"
+            },
+            "expression": "select_fields({'temperature_c':8,'area_m2':60,'identifier':'toy','note':'toy'},{'temperature_c','area_m2'})=={'temperature_c':8,'area_m2':60}"
+          },
+          {
+            "label": {
+              "en": "Missing allowed value is not fabricated",
+              "ru": "Пропущенное значение не выдумывается"
+            },
+            "expression": "select_fields({'a':0},{'a','b'})=={'a':0}"
+          },
+          {
+            "label": {
+              "en": "Input remains unchanged",
+              "ru": "Исходник не изменяется"
+            },
+            "expression": "(lambda r: (select_fields(r,{'x'}),r))({'x':1,'y':2})==({'x':1},{'x':1,'y':2})"
           }
         ]
       },
@@ -185,6 +226,50 @@
           "en": "Less unnecessary data reduces exposure.",
           "ru": "Меньше лишних данных означает меньший риск."
         }
+      },
+      "transfer": {
+        "id": "ml-responsible-engineering-data-minimization-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given synthetic input field names and a declared set of required fields, return sorted missing required names and sorted extra names; do not inspect values.",
+          "ru": "По именам вымышленных входных полей и набору обязательных верните отсортированные missing и extra; значения не читать."
+        },
+        "starter": "def field_audit(names,required):\n    pass",
+        "solution": "def field_audit(names,required):\n    return sorted(set(required)-set(names)),sorted(set(names)-set(required))",
+        "hint": {
+          "en": "Use names and set differences only.",
+          "ru": "Только имена и разности множеств."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "field_audit(['temp','note'],{'temp','area'})==(['area'],['note'])"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "field_audit(['temp','area'],{'temp','area'})==([],[])"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "field_audit([],{'area'})==(['area'],[])"
+          }
+        ]
       }
     },
     {
@@ -197,7 +282,7 @@
         "en": "Least privilege and artifact integrity",
         "ru": "Минимальные права и целостность артефактов"
       },
-      "minutes": 30,
+      "minutes": 50,
       "prerequisites": [
         "ml-responsible-engineering-data-minimization"
       ],
@@ -215,12 +300,32 @@
           }
         },
         {
+          "id": "ml-responsible-engineering-access-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "A role groups duties instead of granting every account the broadest possible capability. Least privilege means each role receives only actions necessary for its assigned task, at the relevant resource and time. In a toy access matrix, a service reads a reviewed model; trainer writes training artifacts; a reviewer approves releases in a separate workflow. Permission unknown or absent should default to deny, and approval must be explicit; membership in one role does not automatically imply all actions. Integrity means bytes and configuration match the approved release, while provenance means their origin is known and trusted. Neither access control nor an integrity check proves quality or safety of predictions. Keep a separate credential store and use only documented safe formats; the exercise models decisions, not actual accounts or systems.",
+            "ru": "Роль объединяет обязанности вместо раздачи всем широких возможностей. Least privilege: каждый получает только действия для задачи, ресурса/времени. В учебной матрице service читает проверенную модель; trainer пишет обучающие артефакты; reviewer согласует релиз отдельно. Неизвестное/отсутствующее право по умолчанию deny, approval явно; одна роль не подразумевает все действия. Integrity — совпадение байтов и конфигурации с релизом, provenance — известный доверенный источник. Ни ACL, ни целостность не доказывают качество прогнозов. Секреты в отдельном хранилище, форматы документированные; упражнение моделирует решения, не реальные аккаунты/системы."
+          }
+        },
+        {
           "id": "ml-responsible-engineering-access-reference",
           "type": "link",
           "href": "https://docs.python.org/3/",
           "title": {
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
+          }
+        },
+        {
+          "id": "ml-responsible-engineering-access-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 30 minutes (theory 20; video separately)\n\n1. Draw a 2×3 matrix: service read=yes/write=no/delete=no; trainer read=yes/write=yes/delete=no. 2. Implement permitted from the declared fixed policy; unknown roles/actions are denied. 3. Verify read/write combinations and empty/unknown role. 4. Transfer: propose a separate release-reviewer role on paper, justify needed action, review why it does not imply artifact deletion. Deliver matrix and denial cases, do not change actual permissions.",
+            "ru": "### Защитная практика: 30 минут (теория 20; видео отдельно)\n\n1. Матрица 2×3: service read=да/write=нет/delete=нет; trainer read=да/write=да/delete=нет. 2. Реализуйте permitted по фиксированной политике, неизвестные role/action deny. 3. Проверьте read/write и пустую/неизвестную роль. 4. Перенос: на бумаге отдельная роль reviewer с обоснованным действием, почему не даёт удаления. Сдайте матрицу и denial cases, реальные разрешения не меняйте."
           }
         }
       ],
@@ -251,6 +356,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "permitted(\"service\",\"read\") and not permitted(\"service\",\"write\") and not permitted(\"unknown\",\"read\")"
+          },
+          {
+            "label": {
+              "en": "Trainer baseline permissions",
+              "ru": "Базовые права trainer"
+            },
+            "expression": "permitted('trainer','write') and permitted('trainer','read')"
+          },
+          {
+            "label": {
+              "en": "No deletion granted",
+              "ru": "Удаление не разрешено"
+            },
+            "expression": "not permitted('trainer','delete') and not permitted('service','delete')"
+          },
+          {
+            "label": {
+              "en": "Default deny for unknown capability",
+              "ru": "Default deny для неизвестной возможности"
+            },
+            "expression": "not permitted('','read') and not permitted('trainer','approve')"
           }
         ]
       },
@@ -278,6 +404,50 @@
           "en": "Least privilege constrains access.",
           "ru": "Минимальные права ограничивают доступ."
         }
+      },
+      "transfer": {
+        "id": "ml-responsible-engineering-access-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given an educational policy dictionary and expected capabilities, return sorted unnecessary grants for one role (granted minus required); no actual accounts.",
+          "ru": "Учебный словарь policy и требуемые права: верните лишние разрешения одной роли (granted−required), сортировка. Без реальных аккаунтов."
+        },
+        "starter": "def unnecessary_grants(policy,role,required):\n    pass",
+        "solution": "def unnecessary_grants(policy,role,required):\n    return sorted(set(policy.get(role,[]))-set(required))",
+        "hint": {
+          "en": "An absent grant is not an unnecessary grant; missing requirements are a separate check.",
+          "ru": "Нет права — не избыточное; missing отдельно."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "unnecessary_grants({'service':['read','write']},'service',{'read'})==['write']"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "unnecessary_grants({'service':['read']},'service',{'read'})==[]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "unnecessary_grants({},'unknown',{'read'})==[]"
+          }
+        ]
       }
     },
     {
@@ -290,7 +460,7 @@
         "en": "Fairness, reliability and human review",
         "ru": "Справедливость, надёжность и проверка человеком"
       },
-      "minutes": 33,
+      "minutes": 75,
       "prerequisites": [
         "ml-responsible-engineering-access"
       ],
@@ -305,6 +475,18 @@
           "text": {
             "en": "Predefined quality gates should include task performance, relevant subgroup metrics and uncertainty. High-stakes decisions require context-appropriate oversight; avoid treating automated predictions as final authority. Document appeal, review and monitoring processes rather than claiming a single number proves fairness.\n\nFor a synthetic classifier, one held-out group may achieve recall .9 while another has .6, even if overall score looks strong. Define unacceptable failures before release, measure groups and uncertainty under authorized data, and design a fallback when confidence or evidence is inadequate. Human review means giving a reviewer context, time and authority to override; merely displaying a score is not meaningful oversight. Track incidents and distribution changes after deployment. Accuracy, fairness, reliability and privacy are related but not interchangeable guarantees; report metrics, assumptions and known limits separately.",
             "ru": "Критерии качества должны включать метрики задачи, relevant срезы и неопределённость. Ответственные решения требуют подходящего человеческого контроля; не представляйте прогноз окончательной истиной. Документируйте пересмотр, апелляции и мониторинг вместо заявления, что одна цифра доказывает справедливость.\n\nНа синтетическом классификаторе независимая группа имеет recall .9, другая .6 при сильной общей метрике. До выпуска определите недопустимые сбои, оцените группы и неопределённость на разрешённых данных, спроектируйте fallback при слабой уверенности. Human review даёт контекст, время и право отменить решение; один score не является контролем. Следите за инцидентами и сдвигами. Accuracy, fairness, reliability и privacy связаны, но не взаимозаменяемые гарантии; отдельно фиксируйте метрики, допущения и ограничения."
+          }
+        },
+        {
+          "id": "ml-responsible-engineering-quality-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "Reliability means predictable behavior within declared operating conditions, not unconditional correctness. A model card should name intended use, evaluation conditions, known limits, decision owner and fallback. Analyze slices: a slice is a declared subset of evaluation data, not a hidden category inferred from personal traits. If a group's sample count n is small, accuracy or recall is noisy; require evidence rather than blaming the group or treating the estimate as final. A human reviewer receives relevant facts, uncertainty, legitimate authority to stop or correct and an appeal path. An automatic flag is a request for review, not evidence of harmful intent. Synthetic examples deliberately avoid identifying anyone. Select metric and thresholds by decision cost, not after inspecting the final test.",
+            "ru": "Надёжность — предсказуемое поведение в объявленных условиях, не безусловная верность. Карточка модели: цель, условия оценки, границы, ответственный и fallback. Срез — заданное подмножество оценки, не выводится скрыто из личных свойств. При малом n accuracy/recall шумны; нужны свидетельства, а не обвинение группы и не окончательное решение. Ревьюер получает факты, неопределённость, полномочия остановить/исправить и путь апелляции. Автоматический flag — просьба проверить, не доказательство умысла. Синтетические примеры никого не идентифицируют. Метрика/порог выбираются по цене решения, не после просмотра финального test."
           }
         },
         {
@@ -350,6 +532,14 @@
           "author": "Microsoft Developer",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=ZpvEY5BaZ8w"
+        },
+        {
+          "id": "ml-responsible-engineering-quality-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 45 minutes (theory 30; video separately)\n\n1. Slices X recall .85,n=40; Y .79,n=100; Z .95,n=20. With min score .8,min count 30, flag Y (score), Z (count). 2. Implement flag_slices and keep legacy flags. 3. Test exact thresholds: .8 and 30 pass; unknown/invalid counts should be handled by a separate input validator, not silently accepted. 4. Transfer to altered thresholds by passing arguments; write a human review note specifying what extra evidence is needed. Run existing local fairness example on synthetic aggregate groups and compare overall versus slice scores.",
+            "ru": "### Защитная практика: 45 минут (теория 30; видео отдельно)\n\n1. X recall .85,n=40; Y .79,n=100; Z .95,n=20. Пороги .8,n≥30: Y score, Z count. 2. Реализуйте flag_slices, сохраните legacy flags. 3. На .8 и 30 проходит; unknown/invalid требует отдельной валидации, не скрывайте. 4. Перенос иных порогов аргументами; записка reviewer с нужными свидетельствами. Запустите локальный fairness пример синтетических агрегатов и сравните общий/срезовые scores."
+          }
         }
       ],
       "exercise": {
@@ -359,10 +549,10 @@
           "ru": "Практика: Пометьте срезы с accuracy ниже .8 или n ниже 30."
         },
         "description": {
-          "en": "Flag evaluation slices with accuracy below .8 or size below 30.",
-          "ru": "Пометьте срезы с accuracy ниже .8 или n ниже 30."
+          "en": "Given previously validated synthetic slice triples, return names failing either explicit minimum in input order. This flags review, does not decide fairness.",
+          "ru": "Для ранее валидированных синтетических троек верните имена не прошедших минимум по score или n в исходном порядке. Это review-флаг, не решение о справедливости."
         },
-        "starter": "slices=[(\"a\",.9,100),(\"b\",.75,50),(\"c\",.9,10)]\nflags=[]",
+        "starter": "def flag_slices(slices,min_score=.8,min_count=30):\n    pass\nslices=[(\"a\",.9,100),(\"b\",.75,50),(\"c\",.9,10)]\nflags=flag_slices(slices)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -371,7 +561,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "slices=[(\"a\",.9,100),(\"b\",.75,50),(\"c\",.9,10)]\nflags=[name for name,score,n in slices if score<.8 or n<30]",
+        "solution": "def flag_slices(slices,min_score=.8,min_count=30):\n    return [name for name,score,n in slices if score<min_score or n<min_count]\nslices=[(\"a\",.9,100),(\"b\",.75,50),(\"c\",.9,10)]\nflags=flag_slices(slices)",
         "checks": [
           {
             "label": {
@@ -379,6 +569,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "flags==[\"b\",\"c\"]"
+          },
+          {
+            "label": {
+              "en": "Different reasons for review",
+              "ru": "Разные причины review"
+            },
+            "expression": "flag_slices([('x',.85,40),('y',.79,100),('z',.95,20)])==['y','z']"
+          },
+          {
+            "label": {
+              "en": "Inclusive evidence boundaries",
+              "ru": "Включённые границы"
+            },
+            "expression": "flag_slices([('boundary',.8,30)])==[]"
+          },
+          {
+            "label": {
+              "en": "Transfer to alternative declared policy",
+              "ru": "Перенос на другую политику"
+            },
+            "expression": "flag_slices([('A',.85,40),('B',.95,20)],min_score=.9,min_count=10)==['A']"
           }
         ]
       },
@@ -406,6 +617,50 @@
           "en": "Sum correct and total counts: 90/110≈.818, hiding total failure on B.",
           "ru": "Сумма верных и всех: 90/110≈0,818, скрывает полный провал на B."
         }
+      },
+      "transfer": {
+        "id": "ml-responsible-engineering-quality-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "For validated synthetic (group,correct,total) tuples, report (name,accuracy) for slices with >= minimum observations; leave small slices out of this point estimate.",
+          "ru": "Валидированные синтетические (group,correct,total): верните (name,accuracy) для срезов n>=минимум; малые не оценивайте точкой."
+        },
+        "starter": "def adequate_slice_scores(rows,minimum):\n    pass",
+        "solution": "def adequate_slice_scores(rows,minimum):\n    return [(name,correct/n) for name,correct,n in rows if n>=minimum and n>0]",
+        "hint": {
+          "en": "Small denominators are insufficient evidence, not zero-quality.",
+          "ru": "Малый знаменатель недостаточен, не нулевая точность."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "adequate_slice_scores([('a',8,10),('b',1,2)],5)==[('a',.8)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "adequate_slice_scores([('a',3,3)],3)==[('a',1)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "adequate_slice_scores([('z',0,0)],0)==[]"
+          }
+        ]
       }
     },
     {
@@ -418,7 +673,7 @@
         "en": "Defensive model operations",
         "ru": "Защитная эксплуатация моделей"
       },
-      "minutes": 30,
+      "minutes": 50,
       "prerequisites": [
         "ml-responsible-engineering-quality"
       ],
@@ -436,12 +691,32 @@
           }
         },
         {
+          "id": "ml-responsible-engineering-defensive-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "Operational safeguards protect expected inputs, model artifacts, inference environment and monitoring. Document a data contract with shape, types and valid ranges; reject invalid input before model execution and report an aggregate reason. Separate service and training privileges and maintain dependency versions. Logging should start from a small approved schema, not from copying an entire request and trying to erase sensitive keys later. For a synthetic service record, status and latency help diagnose availability, while identifiers or text may add unnecessary disclosure. Aggregate counts and use a minimal diagnostic incident ID; clarify retention and access. Monitoring anomalies signal investigation, not proof of an attack or someone’s intention. This course uses only invented records and no probing of real systems.",
+            "ru": "Эксплуатационные меры защищают вход, модель, inference и мониторинг. Контракт задаёт формы, типы, диапазоны; невалидное отклоняется до модели с агрегированной причиной. Разделяйте service/train права и версии зависимостей. Логирование начинайте с небольшой согласованной схемы, не копирования полного запроса с поздней зачисткой. Status и latency учебной записи диагностируют доступность, ID или текст могут раскрывать лишнее. Агрегируйте счётчики, используйте минимальный ID инцидента, задайте срок/доступ. Аномалия — повод проверить, не доказательство атаки/умысла. Здесь только вымышленные записи без проверок реальных систем."
+          }
+        },
+        {
           "id": "ml-responsible-engineering-defensive-reference",
           "type": "link",
           "href": "https://docs.python.org/3/",
           "title": {
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
+          }
+        },
+        {
+          "id": "ml-responsible-engineering-defensive-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 30 minutes (theory 20; video separately)\n\n1. Allow only status and latency. Synthetic record {'status':503,'latency':90,'extra':'dummy'} should log only the first two. 2. Implement safe_log using positive allowlist; preserve the old example. 3. Test missing metric and unexpected field: keep only existing allowed fields, flag missing required metrics in separate monitoring. 4. Transfer: aggregate status counts manually from three sanitized records; compare observability with minimization. No live logging, network access or private records.",
+            "ru": "### Защитная практика: 30 минут (теория 20; видео отдельно)\n\n1. Только status/latency. Запись {'status':503,'latency':90,'extra':'dummy'} логирует первые два. 2. Реализуйте safe_log через allowlist, сохранив старый пример. 3. Нет метрики/лишнее поле: сохраняйте лишь существующие разрешённые, пропуск обязательной — отдельный monitoring. 4. Перенос: вручную агрегируйте статусы трёх очищенных записей, сравните observability и минимизацию. Без live logging, сети и частных записей."
           }
         }
       ],
@@ -452,10 +727,10 @@
           "ru": "Практика: Верните поля журнала по явному allowlist."
         },
         "description": {
-          "en": "Return log fields from an explicit allowlist.",
-          "ru": "Верните поля журнала по явному allowlist."
+          "en": "Return only present fields status and latency from a synthetic record. This is a positive field allowlist exercise; field type validation and data retention are separately required.",
+          "ru": "Верните только существующие status и latency синтетической записи. Это allowlist полей; типы и срок хранения требуют отдельных проверок."
         },
-        "starter": "record={\"status\":200,\"latency\":20,\"token\":\"secret\"}\nlog={} ",
+        "starter": "def safe_log(record):\n    pass\nrecord={\"status\":200,\"latency\":20,\"token\":\"secret\"}\nlog=safe_log(record)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -464,7 +739,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "record={\"status\":200,\"latency\":20,\"token\":\"secret\"}\nlog={k:record[k] for k in (\"status\",\"latency\")}",
+        "solution": "def safe_log(record):\n    return {k:record[k] for k in (\"status\",\"latency\") if k in record}\nrecord={\"status\":200,\"latency\":20,\"token\":\"secret\"}\nlog=safe_log(record)",
         "checks": [
           {
             "label": {
@@ -472,6 +747,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "log=={\"status\":200,\"latency\":20}"
+          },
+          {
+            "label": {
+              "en": "Unexpected field excluded",
+              "ru": "Неожиданное поле исключено"
+            },
+            "expression": "safe_log({'status':503,'latency':90,'extra':'dummy'})=={'status':503,'latency':90}"
+          },
+          {
+            "label": {
+              "en": "Missing metric is not invented",
+              "ru": "Пропуск метрики не выдумывается"
+            },
+            "expression": "safe_log({'status':200,'other':'dummy'})=={'status':200}"
+          },
+          {
+            "label": {
+              "en": "No recognized fields means empty log",
+              "ru": "Нет полей — пустой лог"
+            },
+            "expression": "safe_log({'unrecognized':'dummy'})=={}"
           }
         ]
       },
@@ -499,6 +795,50 @@
           "en": "Local fixtures reduce external impact.",
           "ru": "Локальные фикстуры снижают внешние последствия."
         }
+      },
+      "transfer": {
+        "id": "ml-responsible-engineering-defensive-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Aggregate counts of allowed synthetic status groups 'success','error','unknown' from numeric HTTP-like status fixture values. This is offline log analysis only.",
+          "ru": "Агрегируйте разрешённые synthetic status группы success,error,unknown по числовым fixture статусам. Только offline анализ."
+        },
+        "starter": "def status_counts(statuses):\n    pass",
+        "solution": "def status_counts(statuses):\n    out={'success':0,'error':0,'unknown':0}\n    for s in statuses:\n        key='success' if 200<=s<300 else 'error' if 400<=s<600 else 'unknown'\n        out[key]+=1\n    return out",
+        "hint": {
+          "en": "Aggregate status categories only; no request content.",
+          "ru": "Только агрегаты, без содержимого запроса."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "status_counts([200,201,500,404,301])=={'success':2,'error':2,'unknown':1}"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "status_counts([])=={'success':0,'error':0,'unknown':0}"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "status_counts([299,300,399,400,599,600])=={'success':1,'error':2,'unknown':3}"
+          }
+        ]
       }
     },
     {
@@ -511,7 +851,7 @@
         "en": "Documentation and incident readiness",
         "ru": "Документация и готовность к инцидентам"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-responsible-engineering-defensive"
       ],
@@ -526,6 +866,18 @@
           "text": {
             "en": "Maintain a model card with purpose, limits, evaluation slices, training-data provenance and escalation contact. Define incident severity, disable or roll back a model when appropriate, preserve relevant authorized evidence and communicate known facts without exposing private records. Schedule post-incident review and follow-up fixes.",
             "ru": "Ведите карточку модели с назначением, ограничениями, срезами оценки, происхождением train и ответственным. Определите серьёзность инцидента, при необходимости отключите или откатите модель, сохраните разрешённые доказательства и сообщайте факты без раскрытия данных. Проводите разбор и исправления."
+          }
+        },
+        {
+          "id": "ml-responsible-engineering-governance-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "A model card and operating runbook state what a model is intended for, evaluation results with conditions and limitations, accountable owner, artifact version, and fallback criteria. A populated field is not sufficient evidence of substantive review: verify referenced evaluation and approval separately. In a synthetic release workflow, missing owner or limitations blocks promotion rather than treating them as harmless omissions. Incident response distinguishes observed facts (metric/time/version), provisional causes and decided actions. Recovery should restore a known reviewed version under authorized control and validate success with monitoring, not simply restart. A retrospective assigns measures and owners without exposing raw records or secrets.",
+            "ru": "Model card и runbook задают назначение, оценку с условиями и ограничениями, owner, версию артефакта и fallback. Заполненное поле — не содержательное ревью, отдельно сверяйте оценку/approval. В синтетическом релизе нет owner/limitations — блокировка, не безобидный пропуск. Реагирование разделяет факты (метрика/время/версия), предполагаемые причины и решения. Recovery — проверенный релиз с разрешением и контрольным monitoring, не перезапуск. Разбор назначает меры/ответственных без raw-данных/секретов."
           }
         },
         {
@@ -544,6 +896,29 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-responsible-engineering-governance-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 45 minutes (theory 30; video separately)\n\n1. Model card {'purpose':'toy forecast','limitations':'no extrapolation','owner':'review team','evaluation':'held-out synthetic'} passes the exercise. 2. Implement complete, test missing and empty fields; this merely checks presence. 3. Transfer: extra field does not repair a missing limitation. 4. Build final release review with fixed quality gates, field allowlist, access matrix and documented recovery owner. Evaluate passing and failing candidates, note evidence missing and planned human review.",
+            "ru": "### Защитная практика: 45 минут (теория 30; видео отдельно)\n\n1. Card {'purpose':'toy forecast','limitations':'no extrapolation','owner':'review team','evaluation':'held-out synthetic'} проходит упражнение. 2. Реализуйте complete, пропуск/пустое; это лишь наличие. 3. Перенос: лишнее поле не чинит пропущенное ограничение. 4. Итоговое review релиза: фиксированные quality gates, allowlist, матрица доступа, owner восстановления. Проверьте успешного и неуспешного кандидата, укажите пробелы и human review."
+          }
+        },
+        {
+          "id": "ml-responsible-engineering-governance-local-review-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Run the local entirely synthetic report. Expected hold because group B has n=20 even with .9 score. Modify only fictional slice counts to make minimum sample count pass; result becomes review (human approval still required), not automatic release. Deliver field list, role matrix, model card and failed gates plus next step.",
+            "ru": "Локальный полностью синтетический отчёт. Ожидается hold: B имеет n=20 при score .9. Измените только вымышленные counts до достаточного объёма: результат review (approval всё равно требуется), не автопубликация. Сдайте список полей, матрицу, card, failed gates и следующий шаг."
+          }
+        },
+        {
+          "id": "ml-responsible-engineering-governance-local-review-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# Local/offline: synthetic aggregate review data only. No accounts or live systems.\nimport json\nfields={'temperature_c':3,'area_m2':80,'toy_reference':'not-required'}\npermitted_fields=['temperature_c','area_m2']\nclean={k:fields[k] for k in permitted_fields if k in fields}\naccess={'trainer':{'read','write'},'service':{'read'},'reviewer':{'review'}}\nslices=[{'name':'toy-group-a','correct':85,'n':100},\n        {'name':'toy-group-b','correct':18,'n':20}]\nfor row in slices:\n    row['score']=row['correct']/row['n']\nflagged=[s['name'] for s in slices if s['score']<.8 or s['n']<30]\ncard={'purpose':'synthetic building energy prediction','limitations':'toy data only',\n      'owner':'fictional review team','evaluation':'synthetic slices'}\nfailure=[]\nif not all(card.get(k) for k in ('purpose','limitations','owner','evaluation')):\n    failure.append('documentation')\nif access['service']!={'read'}:failure.append('service access')\nif flagged:failure.append('slice evidence')\nreport={'allowed_field_names':sorted(clean),'synthetic_slice_metrics':slices,\n        'card':card,'approval_required':True,'result':'hold' if failure else 'review',\n        'failed_gates':failure,'next':'review low-count synthetic slice and request owner decision'}\nprint(json.dumps(report,indent=2))\nassert report['result']=='hold' and flagged==['toy-group-b']"
         }
       ],
       "exercise": {
@@ -573,6 +948,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "complete({\"purpose\":\"forecast\",\"limitations\":\"synthetic\",\"owner\":\"team\",\"evaluation\":\"test\"}) and not complete({\"purpose\":\"forecast\"})"
+          },
+          {
+            "label": {
+              "en": "All four fields present",
+              "ru": "Четыре поля заполнены"
+            },
+            "expression": "complete({'purpose':'toy','limitations':'known','owner':'team','evaluation':'synthetic'})"
+          },
+          {
+            "label": {
+              "en": "Empty limitation blocks completeness",
+              "ru": "Пустое ограничение блокирует"
+            },
+            "expression": "not complete({'purpose':'toy','limitations':'','owner':'team','evaluation':'synthetic'})"
+          },
+          {
+            "label": {
+              "en": "Extra field cannot substitute missing one",
+              "ru": "Лишнее поле не заменяет пропущенное"
+            },
+            "expression": "not complete({'purpose':'toy','owner':'team','evaluation':'synthetic','extra':'present'})"
           }
         ]
       },
@@ -600,6 +996,50 @@
           "en": "Required evidence cannot be replaced by invented or aggregate results.",
           "ru": "Обязательные доказательства нельзя заменить вымышленным или общим результатом."
         }
+      },
+      "transfer": {
+        "id": "ml-responsible-engineering-governance-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given an invented card, return sorted missing or empty required field names; this checks presence, not approval.",
+          "ru": "По вымышленной карточке верните отсортированные обязательные отсутствующие/пустые имена. Проверка наличия, не approval."
+        },
+        "starter": "def missing_card_fields(card):\n    pass",
+        "solution": "def missing_card_fields(card):\n    return sorted(k for k in ('purpose','limitations','owner','evaluation') if not card.get(k))",
+        "hint": {
+          "en": "Report each missing field explicitly, no auto-approval.",
+          "ru": "Назовите пробелы явно, без автоapproval."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "missing_card_fields({'purpose':'toy','owner':'team'})==['evaluation','limitations']"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "missing_card_fields({'purpose':'p','owner':'o','limitations':'l','evaluation':'e'})==[]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "missing_card_fields({})==['evaluation','limitations','owner','purpose']"
+          }
+        ]
       }
     }
   ],
@@ -672,6 +1112,13 @@
             "ru": "Точная граница качества"
           },
           "expression": "review({'documentation':'card','least_privilege':True,'accuracy':.8})==[]"
+        },
+        {
+          "label": {
+            "en": "Non-Boolean access approval must fail",
+            "ru": "Небулево согласование доступа не проходит"
+          },
+          "expression": "review({'documentation':'card','least_privilege':1,'accuracy':.9})==['access']"
         }
       ]
     }

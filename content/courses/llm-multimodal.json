@@ -45,7 +45,7 @@
   "lessons": [
     {
       "id": "llm-multimodal-patches",
-      "minutes": 28,
+      "minutes": 75,
       "title": {
         "en": "Image patches and ViT",
         "ru": "Патчи изображения и ViT"
@@ -74,6 +74,38 @@
           "text": {
             "en": "Vision transformers divide an image into patches, flatten/project them to vectors and add position information. Smaller patches preserve local detail but increase token count and attention cost. Image preprocessing, resolution and crop can change downstream predictions.\n\nA 32×32 image with 8×8 patches yields 16 vectors of length 8·8·3=192 for RGB prior to projection. Shrinking patches to 4×4 gives 64 tokens; dense attention scores grow from 16² to 64², sixteenfold. Positions tell the model which patch belongs where; special image tokens may separate visual and text sequences. A resized or cropped input changes what pixels enter each patch, so verify preprocessing against model expectations rather than silently stretching aspect ratios. Compare small shapes at different positions to see whether layout information survives.",
             "ru": "Vision transformer делит изображение на патчи, разворачивает/проецирует их в векторы и добавляет позиции. Меньшие патчи сохраняют детали, но повышают число токенов и стоимость attention. Предобработка изображений, разрешение и crop меняют предсказания.\n\nКартинка 32×32 с патчами 8×8 даёт 16 RGB-векторов длины 8·8·3=192 до проекции. Патчи 4×4 дают 64 токена; dense attention растёт с 16² до 64², в 16 раз. Позиции определяют раскладку; специальные токены могут разделять визуальную и текстовую части. Resize/crop меняет входные пиксели, сверяйте preprocessing с моделью, не растягивайте пропорции скрыто. Сравните маленькие фигуры в разных позициях для проверки пространственной информации."
+          }
+        },
+        {
+          "id": "llm-multimodal-patches-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "ViT (Vision Transformer) transforms an image into patch tokens. H and W are height/width, C channels, p patch side. Flatten patch p×p×C then linearly project into d-dimensional embedding. Position embeddings preserve spatial locations; a class token may add one sequence position. Number of patches ceil(H/p)×ceil(W/p) if padded; dense attention grows quadratically with token count. Image preprocessing controls resize/crop and pixel normalization.",
+            "ru": "ViT (Vision Transformer) превращает изображение в токены патчей. H,W — высота/ширина, C — каналы, p — сторона патча. Разворачиваем p×p×C и линейно проецируем в d-мерный эмбеддинг. Позиции хранят пространственное расположение, class token может добавлять одну позицию. При padding число патчей ceil(H/p)×ceil(W/p); attention квадратичен по числу токенов. Предобработка задаёт resize/crop и нормировку пикселей."
+          }
+        },
+        {
+          "id": "llm-multimodal-patches-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nGray image 3×4, p=2, pad height to4. Grid 2×2 gives four patches, each 4 gray scalars. RGB version each 12 scalars. Project to d=8, resulting [4,8] patch matrix (without class token). Track padded region to avoid treating artificial border as observed.",
+            "ru": "### Проследите данные шаг за шагом\nСерое изображение 3×4, p=2, высоту дополняем до4. Сетка 2×2 даёт четыре патча по 4 серых числа. RGB — по 12. Проекция d=8 даёт [4,8] без class token. Учитывайте дополнённую область, не считайте искусственную кайму реальной."
+          }
+        },
+        {
+          "id": "llm-multimodal-patches-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Swapping H/W or channel order can corrupt spatial semantics. Compute patch count independently and compare output shapes. Smaller patches cost more; if OCR fails on small text, examine resolution before increasing model size.",
+            "ru": "Перестановка H/W или порядка каналов искажает пространственный смысл. Отдельно считайте патчи и сравнивайте форму. Меньшие патчи дороже; при провале OCR мелкого текста проверьте разрешение до увеличения модели."
           }
         },
         {
@@ -117,6 +149,14 @@
           "author": "Stanford Online / Lucas Beyer",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=BP5CM0YxbP8"
+        },
+        {
+          "id": "llm-multimodal-patches-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+          }
         }
       ],
       "quiz": {
@@ -151,8 +191,8 @@
           "ru": "Патчи изображения и ViT — практика"
         },
         "description": {
-          "en": "Implement patch_count(h,w,p) for positive p and dimensions padded to a multiple of patch size.",
-          "ru": "Реализуйте patch_count(h,w,p) при положительном p и дополнении размеров до кратных патчу."
+          "en": "Implement patch_count(h,w,p) for positive p and dimensions padded to a multiple of patch size.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `patch_count(224,224,16)==196`\n- `patch_count(17,17,16)==4`",
+          "ru": "Реализуйте patch_count(h,w,p) при положительном p и дополнении размеров до кратных патчу.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `patch_count(224,224,16)==196`\n- `patch_count(17,17,16)==4`"
         },
         "starter": "def patch_count(h,w,p):\n    return 0\n",
         "hint": {
@@ -178,13 +218,64 @@
               "ru": "Граничный случай"
             },
             "expression": "patch_count(17,17,16)==4"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "patch_count(48,32,16)==6"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-multimodal-patches-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement patch_grid(h,w,p) returning list of (top,left,bottom_exclusive,right_exclusive) in row-major padded grid, clipped to original image bounds, h,w>0,p>0.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `patch_grid(3,3,2)==[(0,0,2,2),(0,2,2,3),(2,0,3,2),(2,2,3,3)]`; `patch_grid(1,1,4)==[(0,0,1,1)]`; `patch_grid(2,4,2)==[(0,0,2,2),(0,2,2,4)]`",
+          "ru": "Реализуйте patch_grid(h,w,p): (верх,лево,низ_без_включения,право_без_включения) в построчной сетке, с обрезкой по исходным границам; h,w,p>0.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `patch_grid(3,3,2)==[(0,0,2,2),(0,2,2,3),(2,0,3,2),(2,2,3,3)]`; `patch_grid(1,1,4)==[(0,0,1,1)]`; `patch_grid(2,4,2)==[(0,0,2,2),(0,2,2,4)]`"
+        },
+        "starter": "def patch_grid(h,w,p):\n    return []\n",
+        "hint": {
+          "en": "Iterate row then column by p and clip bottom/right independently.",
+          "ru": "Перебирайте ряд затем столбец с шагом p, обрезайте низ/право независимо."
+        },
+        "explanation": {
+          "en": "Iterate row then column by p and clip bottom/right independently. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Перебирайте ряд затем столбец с шагом p, обрезайте низ/право независимо. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def patch_grid(h,w,p):\n    return [(i,j,min(i+p,h),min(j+p,w)) for i in range(0,h,p) for j in range(0,w,p)]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "patch_grid(3,3,2)==[(0,0,2,2),(0,2,2,3),(2,0,3,2),(2,2,3,3)]"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "patch_grid(1,1,4)==[(0,0,1,1)]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "patch_grid(2,4,2)==[(0,0,2,2),(0,2,2,4)]"
           }
         ]
       }
     },
     {
       "id": "llm-multimodal-clip",
-      "minutes": 25,
+      "minutes": 100,
       "title": {
         "en": "Contrastive visual-text embeddings",
         "ru": "Контрастивные визуально-текстовые эмбеддинги"
@@ -207,6 +298,38 @@
           "text": {
             "en": "CLIP-style dual encoders map images and captions into a shared space. Contrastive training scores matching pairs higher than nonmatching pairs in a batch. False negatives arise when two captions describe similar images. Cross-modal similarity is not a proof of visual grounding.",
             "ru": "Два энкодера в стиле CLIP отображают изображения и подписи в общее пространство. Контрастивное обучение повышает баллы совпадающих пар по сравнению с несовпадающими внутри батча. Ложноотрицательные примеры возникают при похожих изображениях. Межмодальное сходство не доказывает привязку к изображению."
+          }
+        },
+        {
+          "id": "llm-multimodal-clip-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "CLIP (Contrastive Language-Image Pretraining) uses separate image and text encoders mapping to common vector space. Matching image-caption pairs are positive; other batch pairs often negative, though semantically similar pairs can be false negatives. Normalize vectors for cosine, optionally scale logits by temperature. Similarity matrix [B,B] rows images and columns captions. Both image→text and text→image retrieval can be evaluated, and neither proves causal grounding.",
+            "ru": "CLIP (контрастивное языково-графическое предобучение) использует отдельные image/text энкодеры в общее пространство. Совпадающие пары положительны, другие в батче часто отрицательны, хотя похожие пары могут быть ложноотрицательными. Нормируйте векторы для косинуса, возможно масштабируйте логиты температурой. Матрица [B,B] строки изображения, столбцы подписи. Оценивайте image→text и text→image; ни одна не доказывает обоснованность."
+          }
+        },
+        {
+          "id": "llm-multimodal-clip-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nMatrix [[.9,.2],[.7,.6]] with diagonal gold. Row predictions [0,0] gives image→text .5. Column predictions [0,1] gives text→image 1. Therefore report directions separately. Actual encoder vectors require image preprocessing and tokenizer of matching checkpoints.",
+            "ru": "### Проследите данные шаг за шагом\nМатрица [[.9,.2],[.7,.6]], эталон диагональ. По строкам [0,0] => image→text .5. По столбцам [0,1] => text→image 1. Отчитайте направления отдельно. Реальные encoder-векторы требуют предобработки и tokenizer совместимых checkpoint."
+          }
+        },
+        {
+          "id": "llm-multimodal-clip-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Do not equate highest score with certainty. Duplicate or generic captions produce ambiguous labels; allow multiple relevant IDs if appropriate. Keep same embeddings/normalizer across queries and gallery.",
+            "ru": "Не приравнивайте максимум к уверенности. Дубли и общие подписи дают неоднозначность; допускайте несколько релевантных ID по задаче. Сохраняйте одинаковые encoder/нормировку запросов и галереи."
           }
         },
         {
@@ -233,6 +356,21 @@
             "en": "Further study: LLM Course",
             "ru": "Дополнительное изучение: LLM Course"
           }
+        },
+        {
+          "id": "llm-multimodal-clip-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 40 minutes; then spend 60 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.\n\n**Extended local/Colab experiment:** Use a separately available licensed local CLIP checkpoint and six simple drawings you create yourself (colored shapes/counts). Pair each with captions, compute normalized similarities, inspect both retrieval directions, include two deliberately ambiguous examples and report exact top1 plus relevant-set recall. No remote inference.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены.\n\n**Расширенный локальный/Colab эксперимент:** Используйте отдельно доступный лицензированный локальный CLIP и шесть собственных простых рисунков (цветные фигуры/счёт). Свяжите подписи, вычислите нормированные сходства, оцените оба направления, добавьте два неоднозначных примера и отчитайте top1 и recall множества. Без remote inference."
+          }
+        },
+        {
+          "id": "llm-multimodal-clip-local-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# Local installed torch/transformers/Pillow, separately supplied licensed CLIP.\nfrom PIL import Image,ImageDraw\nimport torch\nfrom transformers import CLIPModel,CLIPProcessor\npath=\"./local-clip\"\nmodel=CLIPModel.from_pretrained(path,local_files_only=True,trust_remote_code=False).eval()\nprocessor=CLIPProcessor.from_pretrained(path,local_files_only=True)\nimages=[]; captions=[]\nfor color in [\"red\",\"blue\",\"green\"]:\n    for shape in [\"circle\",\"square\"]:\n        img=Image.new(\"RGB\",(128,128),\"white\"); draw=ImageDraw.Draw(img)\n        if shape==\"circle\":draw.ellipse((24,24,104,104),fill=color)\n        else:draw.rectangle((24,24,104,104),fill=color)\n        images.append(img);captions.append(\"a \"+color+\" \"+shape)\nwith torch.inference_mode():\n    x=processor(text=captions,images=images,return_tensors=\"pt\",padding=True)\n    scores=model(**x).logits_per_image\ngold=torch.arange(len(images))\nprint(\"image to text top1\",float((scores.argmax(1)==gold).float().mean()))\nprint(\"text to image top1\",float((scores.argmax(0)==gold).float().mean()))\nprint(\"predicted captions\",[captions[i] for i in scores.argmax(1).tolist()])\n"
         }
       ],
       "quiz": {
@@ -267,8 +405,8 @@
           "ru": "Контрастивные визуально-текстовые эмбеддинги — практика"
         },
         "description": {
-          "en": "Implement top1_accuracy(matrix) for square nonempty similarity matrix where row i matches column i. Local lab: compare a small open CLIP checkpoint on your own simple drawings and captions.",
-          "ru": "Реализуйте top1_accuracy(matrix) для непустой квадратной матрицы сходства, где строка i соответствует столбцу i. Локально сравните небольшой открытый CLIP на своих простых рисунках и подписях."
+          "en": "Implement top1_accuracy(matrix) for square nonempty similarity matrix where row i matches column i. Local lab: compare a small open CLIP checkpoint on your own simple drawings and captions.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `top1_accuracy([[2,1],[1,2]])==1`\n- `top1_accuracy([[2,1],[3,2]])==.5`",
+          "ru": "Реализуйте top1_accuracy(matrix) для непустой квадратной матрицы сходства, где строка i соответствует столбцу i. Локально сравните небольшой открытый CLIP на своих простых рисунках и подписях.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `top1_accuracy([[2,1],[1,2]])==1`\n- `top1_accuracy([[2,1],[3,2]])==.5`"
         },
         "starter": "def top1_accuracy(matrix):\n    return 0\n",
         "hint": {
@@ -294,13 +432,64 @@
               "ru": "Граничный случай"
             },
             "expression": "top1_accuracy([[2,1],[3,2]])==.5"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "top1_accuracy([[0,2],[3,1]])==0"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-multimodal-clip-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement bidirectional_accuracy(matrix) for nonempty square matrix with diagonal correct and first index on tie, returning row and column top1 accuracies.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `bidirectional_accuracy([[.9,.2],[.7,.6]])==(.5,1)`; `bidirectional_accuracy([[1,0],[0,1]])==(1,1)`; `bidirectional_accuracy([[3]])==(1,1)`",
+          "ru": "Реализуйте bidirectional_accuracy(matrix) непустой квадратной матрицы с верной диагональю и первым индексом при равенстве, верните row/column top1.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `bidirectional_accuracy([[.9,.2],[.7,.6]])==(.5,1)`; `bidirectional_accuracy([[1,0],[0,1]])==(1,1)`; `bidirectional_accuracy([[3]])==(1,1)`"
+        },
+        "starter": "def bidirectional_accuracy(matrix):\n    return 0,0\n",
+        "hint": {
+          "en": "Compute row and column argmax separately; count agreement with same-index gold.",
+          "ru": "Считайте argmax по строкам и столбцам отдельно; сравнивайте индекс с эталонной диагональю."
+        },
+        "explanation": {
+          "en": "Compute row and column argmax separately; count agreement with same-index gold. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Считайте argmax по строкам и столбцам отдельно; сравнивайте индекс с эталонной диагональю. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def bidirectional_accuracy(matrix):\n    n=len(matrix);r=sum(max(range(n),key=matrix[i].__getitem__)==i for i in range(n));c=sum(max(range(n),key=lambda j:matrix[j][i])==i for i in range(n));return r/n,c/n\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "bidirectional_accuracy([[.9,.2],[.7,.6]])==(.5,1)"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "bidirectional_accuracy([[1,0],[0,1]])==(1,1)"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "bidirectional_accuracy([[3]])==(1,1)"
           }
         ]
       }
     },
     {
       "id": "llm-multimodal-vlm",
-      "minutes": 28,
+      "minutes": 75,
       "title": {
         "en": "Vision-language architecture and VQA",
         "ru": "Архитектура VLM и VQA"
@@ -323,6 +512,38 @@
           "text": {
             "en": "A vision encoder produces visual vectors; a projector can map them into the language model hidden space, or cross-attention can condition on visual features. VQA answers questions about images. Counting and spatial relations are difficult; answers need independent verification or grounded regions, especially when stakes matter.\n\nImagine an image encoder producing 16 vectors of width 128 and a text decoder expecting width 256. A linear projector 128→256 maps each visual token into the text representation space; the decoder still needs an objective that teaches useful image-text relationships. A fluent answer may ignore the image and rely on language priors, so ask contrastive questions about two images differing only in shape count or position. Track accuracy against known labels, and explicitly allow uncertainty rather than interpreting plausible descriptions as evidence.",
             "ru": "Vision-энкодер выдаёт визуальные векторы; проектор отображает их в пространство LLM или cross-attention учитывает зрительные признаки. VQA отвечает на вопросы об изображениях. Счёт и пространственные отношения сложны; ответы требуют независимой проверки или привязки к регионам, особенно при высокой ответственности.\n\nЭнкодер картинки выдаёт 16 векторов шириной 128, текстовый decoder ждёт 256. Linear projector 128→256 переводит визуальные токены в пространство текста; всё ещё нужна обучающая цель связи картинки и слов. Беглый ответ может игнорировать изображение и опираться на языковые priors. Задайте одинаковые вопросы к двум картинкам, различающимся только числом или положением фигур. Сравнивайте accuracy с известными метками, явно допускайте неопределённость; правдоподобный текст не доказательство."
+          }
+        },
+        {
+          "id": "llm-multimodal-vlm-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "VLM (vision-language model) conditions text on visual input. Vision encoder produces patch representations; a projector maps them to language-model hidden width, or cross-attention allows decoder queries to read image keys/values. VQA (visual question answering) predicts answers about an image. Grounding requires evidence tied to image regions or visible text, not merely fluent wording. Keep image metadata, task and answer labels aligned, and ask for abstention when evidence lacks.",
+            "ru": "VLM (vision-language model) обусловливает текст изображением. Vision encoder выдаёт патчевые представления; проектор переводит их в hidden width языковой модели или cross-attention даёт decoder Q доступ к image K/V. VQA (visual question answering) отвечает на вопросы об изображении. Grounding требует доказательства из области или текста, не гладкой формулировки. Согласуйте метаданные/задачу/метки; при недостатке доказательств нужен отказ."
+          }
+        },
+        {
+          "id": "llm-multimodal-vlm-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nOriginal image contains three blue circles. Gold answer “3” and gold region containing all three; predicted “three” could be semantically right but normalized exact fails. A fixed equivalence mapping may normalize number words to digits for this task. A guess “3” with wrong source region should fail grounding criterion even if answer correct.",
+            "ru": "### Проследите данные шаг за шагом\nИзображение содержит три синих круга. Эталон “3” и область всех трёх; “three” семантически верно, но exact fail. Фиксированная таблица синонимов чисел может нормировать слова в цифры. Догадка “3” с неверной областью не проходит grounding даже при верном ответе."
+          }
+        },
+        {
+          "id": "llm-multimodal-vlm-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Do not silently change normalization after seeing test results. Separate exactness from region evidence and missing-context cases. Pixel perturbations can remove evidence; report errors, never infer missing facts.",
+            "ru": "Не меняйте нормировку после просмотра test-результатов. Отделяйте exact от привязки и отсутствия контекста. Искажения пикселей удаляют доказательства; отчитайте ошибки, не выдумывайте факты."
           }
         },
         {
@@ -353,6 +574,14 @@
           "author": "Stanford Online / Ming Ding",
           "language": "en",
           "source": "https://web.stanford.edu/class/archive/cs/cs25/cs25.1246/"
+        },
+        {
+          "id": "llm-multimodal-vlm-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+          }
         }
       ],
       "quiz": {
@@ -387,8 +616,8 @@
           "ru": "Архитектура VLM и VQA — практика"
         },
         "description": {
-          "en": "Implement normalized_exact(answer,gold) comparing casefolded and whitespace-normalized strings. Use only constructed benign VQA examples.",
-          "ru": "Реализуйте normalized_exact(answer,gold), сравнивая casefold и нормализованные пробелы. Используйте только вымышленные безопасные VQA-примеры."
+          "en": "Implement normalized_exact(answer,gold) comparing casefolded and whitespace-normalized strings. Use only constructed benign VQA examples.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `normalized_exact(\" BLUE \", \"blue\")`\n- `not normalized_exact(\"five\",\"six\")`",
+          "ru": "Реализуйте normalized_exact(answer,gold), сравнивая casefold и нормализованные пробелы. Используйте только вымышленные безопасные VQA-примеры.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `normalized_exact(\" BLUE \", \"blue\")`\n- `not normalized_exact(\"five\",\"six\")`"
         },
         "starter": "def normalized_exact(answer,gold):\n    return False\n",
         "hint": {
@@ -414,13 +643,64 @@
               "ru": "Граничный случай"
             },
             "expression": "not normalized_exact(\"five\",\"six\")"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "normalized_exact('a  b','A B')"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-multimodal-vlm-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement exact_accuracy(pairs) for (answer,gold) strings using whitespace+casefold normalization, return fraction exact or 0 for empty.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `exact_accuracy([(' BLUE ','blue'),('3','three')])==.5`; `exact_accuracy([('a b','A  B')])==1`; `exact_accuracy([])==0`",
+          "ru": "Реализуйте exact_accuracy(pairs) для строк (ответ,эталон) с нормировкой пробелов и casefold; доля точных либо 0 для пустого.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `exact_accuracy([(' BLUE ','blue'),('3','three')])==.5`; `exact_accuracy([('a b','A  B')])==1`; `exact_accuracy([])==0`"
+        },
+        "starter": "def exact_accuracy(pairs):\n    return 0\n",
+        "hint": {
+          "en": "Use one canonical normalization function for answer and gold.",
+          "ru": "Используйте одну каноническую нормировку для ответа и эталона."
+        },
+        "explanation": {
+          "en": "Use one canonical normalization function for answer and gold. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Используйте одну каноническую нормировку для ответа и эталона. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def exact_accuracy(pairs):\n    norm=lambda s:\" \".join(s.casefold().split());return sum(norm(a)==norm(b) for a,b in pairs)/len(pairs) if pairs else 0\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "exact_accuracy([(' BLUE ','blue'),('3','three')])==.5"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "exact_accuracy([('a b','A  B')])==1"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "exact_accuracy([])==0"
           }
         ]
       }
     },
     {
       "id": "llm-multimodal-ocr",
-      "minutes": 25,
+      "minutes": 100,
       "title": {
         "en": "OCR, layout and document extraction",
         "ru": "OCR, вёрстка и извлечение документов"
@@ -443,6 +723,38 @@
           "text": {
             "en": "OCR converts image regions into text and often bounding boxes. Reading order matters for multi-column documents and tables. Character error rate measures edit distance over reference characters, while box overlap evaluates localization. Preserve uncertain fields and never silently invent missing numbers.",
             "ru": "OCR преобразует регионы изображения в текст и часто координаты. Порядок чтения важен для многоколоночных документов и таблиц. CER измеряет расстояние редактирования относительно эталонных символов, перекрытие рамок оценивает локализацию. Сохраняйте неопределённые поля и не придумывайте отсутствующие числа."
+          }
+        },
+        {
+          "id": "llm-multimodal-ocr-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "OCR (optical character recognition) detects text regions and transcribes their content. A bounding box uses image coordinates, reading order determines text sequence. CER (character error rate) = substitutions + deletions + insertions divided by gold character count; edits come from Levenshtein distance. WER uses words. Document extraction may need field-level exact match and layout constraints, since a single digit mistake can make a numeric field wrong.",
+            "ru": "OCR — оптическое распознавание символов, обнаруживает текстовые регионы и распознаёт содержимое. Bounding box задаёт координаты, reading order — последовательность. CER (character error rate) — сумма замен, удалений, вставок / число эталонных символов; правки из расстояния Левенштейна. WER использует слова. Извлечение документов требует exact отдельных полей и структуры: одна цифра делает числовое поле неверным."
+          }
+        },
+        {
+          "id": "llm-multimodal-ocr-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nReference “cat”, OCR “cart”: one insertion r, CER=1/3. Reference “12”, OCR “12345”: three insertions, CER=3/2>1. A receipt total field “120” read as “129” has CER=1/3 but completely incorrect value. For missing fields mark uncertain, not inferred.",
+            "ru": "### Проследите данные шаг за шагом\nЭталон “cat”, OCR “cart”: одна вставка r, CER=1/3. “12”→“12345”: три вставки, CER=3/2>1. Итог чека “120”→“129” CER=1/3, но стоимость неверна полностью. Пропущенные поля помечайте неопределёнными, не додумывайте."
+          }
+        },
+        {
+          "id": "llm-multimodal-ocr-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Counting position mismatches directly overestimates errors after an insertion; use edit distance. Define empty reference separately and keep whitespace policy consistent. Keep region and order metadata to debug columns.",
+            "ru": "Сравнение позиций переоценивает ошибки после вставки; используйте edit distance. Определите случай пустого эталона, правила пробелов. Храните регионы и порядок для диагностики колонок."
           }
         },
         {
@@ -474,6 +786,21 @@
             "en": "Further study: LLM Course",
             "ru": "Дополнительное изучение: LLM Course"
           }
+        },
+        {
+          "id": "llm-multimodal-ocr-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 40 minutes; then spend 60 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.\n\n**Extended local/Colab experiment:** Create five synthetic documents with known numeric fields and layout, render them locally (own text/fonts), optionally run installed Tesseract or other local OCR. Compare exact field accuracy and CER on clean/blurred images; report failure region and do not infer missing values.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены.\n\n**Расширенный локальный/Colab эксперимент:** Создайте пять учебных документов с известными числовыми полями и layout, отрисуйте локально своим текстом/шрифтами, при наличии запустите Tesseract или иной локальный OCR. Сравните точность полей и CER чистых/размытых изображений; опишите проблемную область, не выводите отсутствующее."
+          }
+        },
+        {
+          "id": "llm-multimodal-ocr-local-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# Local: Pillow, pytesseract and Tesseract binary already installed.\nfrom PIL import Image,ImageDraw,ImageFilter\nimport pytesseract,re\ndef edit(a,b):\n    row=list(range(len(b)+1))\n    for i,x in enumerate(a,1):\n        new=[i]\n        for j,y in enumerate(b,1):\n            new.append(min(new[-1]+1,row[j]+1,row[j-1]+(x!=y)))\n        row=new\n    return row[-1]\nsamples=[\"TOTAL 120\",\"TOTAL 405\",\"TOTAL 179\",\"TOTAL 832\",\"TOTAL 650\"]\ndef norm(s):return \" \".join(s.upper().split())\nfor degraded in [False,True]:\n    edits=chars=correct=0\n    for gold in samples:\n        img=Image.new(\"RGB\",(180,36),\"white\");ImageDraw.Draw(img).text((8,8),gold,fill=\"black\")\n        img=img.resize((720,144))\n        if degraded:img=img.filter(ImageFilter.GaussianBlur(3))\n        pred=norm(pytesseract.image_to_string(img,config=\"--psm 7\"))\n        edits+=edit(gold,pred);chars+=len(gold)\n        a=re.findall(r\"\\d+\",gold); b=re.findall(r\"\\d+\",pred)\n        correct+=a==b\n        print(\"blur\",degraded,\"reference\",gold,\"predicted\",repr(pred))\n    print(\"CER\",edits/chars,\"numeric exact\",correct/len(samples))\n"
         }
       ],
       "quiz": {
@@ -508,8 +835,8 @@
           "ru": "OCR, вёрстка и извлечение документов — практика"
         },
         "description": {
-          "en": "Implement cer(edits,ref_chars) for positive reference length. Locally run an installed OCR library on invented receipt images and check fields against ground truth.",
-          "ru": "Реализуйте cer(edits,ref_chars) при положительной длине эталона. Локально используйте установленную OCR-библиотеку на вымышленных чеках и сверяйте поля с эталоном."
+          "en": "Implement cer(edits,ref_chars) for positive reference length. Locally run an installed OCR library on invented receipt images and check fields against ground truth.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `cer(3,10)==.3`\n- `cer(5,2)==2.5`",
+          "ru": "Реализуйте cer(edits,ref_chars) при положительной длине эталона. Локально используйте установленную OCR-библиотеку на вымышленных чеках и сверяйте поля с эталоном.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `cer(3,10)==.3`\n- `cer(5,2)==2.5`"
         },
         "starter": "def cer(edits,ref_chars):\n    return 0\n",
         "hint": {
@@ -535,13 +862,64 @@
               "ru": "Граничный случай"
             },
             "expression": "cer(5,2)==2.5"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "cer(0,1)==0"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-multimodal-ocr-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement edit_distance(a,b) for two strings using dynamic programming, unit substitution/insertion/deletion cost. Return integer minimum edits.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `edit_distance('cat','cart')==1`; `edit_distance('kitten','sitting')==3`; `edit_distance('','abc')==3`",
+          "ru": "Реализуйте edit_distance(a,b) для строк динамическим программированием с ценой замены/вставки/удаления 1. Верните целочисленный минимум.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `edit_distance('cat','cart')==1`; `edit_distance('kitten','sitting')==3`; `edit_distance('','abc')==3`"
+        },
+        "starter": "def edit_distance(a,b):\n    return 0\n",
+        "hint": {
+          "en": "Initialize edit row as 0..len(b); for each new char use left+1, above+1, diagonal+substitution.",
+          "ru": "Инициализируйте строку 0..len(b); для нового символа берите min слева+1, сверху+1, диагональ+замена."
+        },
+        "explanation": {
+          "en": "Initialize edit row as 0..len(b); for each new char use left+1, above+1, diagonal+substitution. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Инициализируйте строку 0..len(b); для нового символа берите min слева+1, сверху+1, диагональ+замена. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def edit_distance(a,b):\n    row=list(range(len(b)+1))\n    for i,x in enumerate(a,1):\n        new=[i]\n        for j,y in enumerate(b,1):new.append(min(new[-1]+1,row[j]+1,row[j-1]+(x!=y)))\n        row=new\n    return row[-1]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "edit_distance('cat','cart')==1"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "edit_distance('kitten','sitting')==3"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "edit_distance('','abc')==3"
           }
         ]
       }
     },
     {
       "id": "llm-multimodal-evaluation",
-      "minutes": 25,
+      "minutes": 75,
       "title": {
         "en": "Multimodal evaluation and privacy",
         "ru": "Мультимодальная оценка и приватность"
@@ -567,6 +945,38 @@
           }
         },
         {
+          "id": "llm-multimodal-evaluation-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "Multimodal evaluation separates image-only, text-only and joint inputs to see which evidence matters. Ground-truth labels record answers and supporting regions when applicable. Exact accuracy uses fixed normalization; per-group metrics expose weak subsets. Perturbations like blur, crop, missing caption reveal reliance on particular modalities. Dataset permission and consent must be recorded; remove unnecessary metadata. Abstention is correct behavior for unanswerable content.",
+            "ru": "Мультимодальная оценка разделяет image-only, text-only и совместный ввод, чтобы понять вклад доказательств. Эталон фиксирует ответы и подтверждающие области. Exact accuracy использует фиксированную нормировку; метрики срезов выявляют слабые группы. Blur, crop, отсутствие подписи показывают зависимость от модальности. Записывайте права/согласие; удаляйте лишние метаданные. Отказ корректен при отсутствии ответа."
+          }
+        },
+        {
+          "id": "llm-multimodal-evaluation-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nClean images: 9/10 correct, blurred: 1/5. Aggregate 10/15=.667 hides blurred accuracy .2. If text-only baseline also scores 9/10 clean, the visual channel may not be used. Compare same questions with image masking and preserve exact splits.",
+            "ru": "### Проследите данные шаг за шагом\nЧистые: 9/10 верно, размытые: 1/5. Общая 10/15=.667 скрывает blurred .2. Если text-only база тоже 9/10 на чистых, зрительный канал может не использоваться. Сравнивайте одинаковые вопросы с исключением изображения и сохраняйте split."
+          }
+        },
+        {
+          "id": "llm-multimodal-evaluation-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Do not average group accuracies to estimate sample-level accuracy unless groups equal size. Report counts and worst group; small samples have uncertainty. Test on unseen assets and preserve rights before creating gallery.",
+            "ru": "Не усредняйте group accuracy для общей sample-level, если группы разного размера. Отчитайте объёмы и худшую группу; малые выборки неопределённы. Оценивайте новые изображения и права до галереи."
+          }
+        },
+        {
           "id": "llm-multimodal-evaluation-lab",
           "type": "markdown",
           "text": {
@@ -581,6 +991,14 @@
           "title": {
             "en": "Further study: MIT 6.S191",
             "ru": "Дополнительное изучение: MIT 6.S191"
+          }
+        },
+        {
+          "id": "llm-multimodal-evaluation-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
           }
         }
       ],
@@ -616,8 +1034,8 @@
           "ru": "Мультимодальная оценка и приватность — практика"
         },
         "description": {
-          "en": "Implement accuracy_by_group(rows), where each row is (group,correct_boolean), returning accuracy per group. Compare clean and blurred synthetic documents.",
-          "ru": "Реализуйте accuracy_by_group(rows): строка (группа,правильно), результат — точность каждой группы. Сравните чистые и размытые синтетические документы."
+          "en": "Implement accuracy_by_group(rows), where each row is (group,correct_boolean), returning accuracy per group. Compare clean and blurred synthetic documents.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `accuracy_by_group([('a',True),('a',False),('b',True)])=={'a':.5,'b':1}`\n- `accuracy_by_group([])=={}`",
+          "ru": "Реализуйте accuracy_by_group(rows): строка (группа,правильно), результат — точность каждой группы. Сравните чистые и размытые синтетические документы.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `accuracy_by_group([('a',True),('a',False),('b',True)])=={'a':.5,'b':1}`\n- `accuracy_by_group([])=={}`"
         },
         "starter": "def accuracy_by_group(rows):\n    return {}\n",
         "hint": {
@@ -643,6 +1061,57 @@
               "ru": "Граничный случай"
             },
             "expression": "accuracy_by_group([])=={}"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "accuracy_by_group([('a',False),('a',False)])=={'a':0}"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "llm-multimodal-evaluation-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement group_report(rows) for (group,correct_bool), return group→(correct_count,total_count,accuracy). No rows yields empty dictionary.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `group_report([('clean',True),('blur',False),('clean',False)])=={'clean':(1,2,.5),'blur':(0,1,0)}`; `group_report([('a',True)])=={'a':(1,1,1)}`; `group_report([])=={}`",
+          "ru": "Реализуйте group_report(rows) для (группа,верно_bool), верните группа→(верно,всего,accuracy). Пустые строки дают пустой словарь.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `group_report([('clean',True),('blur',False),('clean',False)])=={'clean':(1,2,.5),'blur':(0,1,0)}`; `group_report([('a',True)])=={'a':(1,1,1)}`; `group_report([])=={}`"
+        },
+        "starter": "def group_report(rows):\n    return {}\n",
+        "hint": {
+          "en": "Group rows into separate correct/total counters, then compute ratio per group.",
+          "ru": "Группируйте строки в отдельные счётчики верных/всего, затем считайте долю по группе."
+        },
+        "explanation": {
+          "en": "Group rows into separate correct/total counters, then compute ratio per group. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Группируйте строки в отдельные счётчики верных/всего, затем считайте долю по группе. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def group_report(rows):\n    c={};n={}\n    for g,ok in rows:n[g]=n.get(g,0)+1;c[g]=c.get(g,0)+int(ok)\n    return {g:(c[g],n[g],c[g]/n[g]) for g in n}\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "group_report([('clean',True),('blur',False),('clean',False)])=={'clean':(1,2,.5),'blur':(0,1,0)}"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "group_report([('a',True)])=={'a':(1,1,1)}"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "group_report([])=={}"
           }
         ]
       }

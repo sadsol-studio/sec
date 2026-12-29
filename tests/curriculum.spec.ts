@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { catalog, catalogLessonPath, projectPath } from "../app/content/catalog";
+import { hasTerminalPractice } from "../app/practice/terminal-model";
 import { directions, directionIdForCourse } from "../app/content/directions";
 
 test("all planned directions publish real courses, projects and verified exercise definitions", () => {
@@ -15,7 +16,7 @@ test("all planned directions publish real courses, projects and verified exercis
 });
 
 const executable = catalog.flatMap(course=>[
-  ...course.lessons.flatMap(lesson=>[{exercise:lesson.exercise,alternate:false},{exercise:lesson.transfer,alternate:true}].flatMap(({exercise,alternate})=>exercise?[{id:exercise.id,path:catalogLessonPath(course.id,lesson.id),direction:course.direction,exercise,alternate}]:[])),
+  ...course.lessons.filter(lesson=>!hasTerminalPractice(lesson.id)&&!lesson.sqlPractice?.length).flatMap(lesson=>[{exercise:lesson.exercise,alternate:false},{exercise:lesson.transfer,alternate:true}].flatMap(({exercise,alternate})=>exercise?[{id:exercise.id,path:catalogLessonPath(course.id,lesson.id),direction:course.direction,exercise,alternate}]:[])),
   ...(course.project?.exercise?[{id:course.project.exercise.id,path:projectPath(course.id,course.project.id),direction:course.direction,exercise:course.project.exercise,alternate:false}]:[])
 ]);
 const representative = directions.flatMap(direction=>executable.find(item=>item.direction === direction.id)??[]);

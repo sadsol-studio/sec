@@ -51,7 +51,7 @@
   "lessons": [
     {
       "id": "recommendation-foundations-feedback",
-      "minutes": 38,
+      "minutes": 60,
       "title": {
         "en": "Users, items and feedback",
         "ru": "Пользователи, объекты и обратная связь"
@@ -83,6 +83,42 @@
           }
         },
         {
+          "id": "recommendation-foundations-feedback-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Recommendation predicts items worth showing to a user or session. Explicit feedback includes ratings; implicit feedback includes clicks, views, purchases, which vary in meaning and may reflect position/exposure. Absence of interaction is unobserved, not confirmed negative. Training uses histories before cutoff, evaluation uses later relevant items.",
+            "ru": "Recommendation предсказывает товары для показа пользователю или сессии. Explicit feedback — оценки; implicit — клики, просмотры, покупки разного смысла и зависят от exposure/позиции. Отсутствие события не подтверждённый негатив. Train история до cutoff, eval релевантные будущие."
+          }
+        },
+        {
+          "id": "recommendation-foundations-feedback-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "User U viewed A twice (days1,2), bought B day3, rated C 4/5 day7, cutoff5. Define implicit weights view1, purchase3: before cutoff scores A=2 and B=3, C not available to training. D never shown is unknown. These weights are chosen assumptions to be validated, not natural truth.",
+            "ru": "U смотрит A дважды (1,2), покупает B день3, оценивает C 4/5 день7, cutoff5. Веса view1,purchase3: train A=2,B=3,C недоступна. D не показан — неизвестно. Веса — допущения с проверкой, не истина."
+          }
+        },
+        {
+          "id": "recommendation-foundations-feedback-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not treat missing events as explicit dislike; check exposure and time. Avoid leaking future purchases into training representation; use anonymized or synthetic logs.",
+            "ru": "Не считайте пропуски dislike, проверяйте exposure/время. Не передавайте будущие покупки в признаки; обезличенные или синтетические логи."
+          }
+        },
+        {
           "id": "recommendation-foundations-feedback-example",
           "type": "code",
           "language": "python",
@@ -108,8 +144,8 @@
           "ru": "Практика: Пользователи, объекты и обратная связь"
         },
         "description": {
-          "en": "Return unique interacted items for a given user, sorted by item ID.",
-          "ru": "Верните уникальные объекты взаимодействия пользователя, по возрастанию ID."
+          "en": "Warm-up. Return unique interacted items for a given user, sorted by item ID. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните уникальные объекты взаимодействия пользователя, по возрастанию ID. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def history(events,user):\n    pass",
         "hint": {
@@ -158,11 +194,55 @@
           "en": "Missing exposure is different from negative response.",
           "ru": "Отсутствие показа отличается от отрицательной реакции."
         }
+      },
+      "transfer": {
+        "id": "recommendation-foundations-feedback-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Aggregate weighted events for each user/item strictly before cutoff, with weights view1 and purchase3. Ignore unknown event types. Return nested dictionary.",
+          "ru": "Агрегируйте события user/item строго до cutoff, веса view1,purchase3. Неизвестные типы игнорируйте. Вложенный словарь."
+        },
+        "starter": "def feedback(events,cutoff):\n    pass",
+        "solution": "def feedback(events,cutoff):\n    weights={\"view\":1,\"purchase\":3};out={}\n    for user,item,kind,time in events:\n        if time>=cutoff or kind not in weights:continue\n        scores=out.setdefault(user,{})\n        scores[item]=scores.get(item,0)+weights[kind]\n    return out",
+        "hint": {
+          "en": "Filter time before aggregating; separate users.",
+          "ru": "Фильтр времени до агрегации; пользователи отдельно."
+        },
+        "explanation": {
+          "en": "Implicit scores summarize chosen weighting, but unseen pairs are absent.",
+          "ru": "Implicit score обобщает выбранные веса, unseen пары отсутствуют."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Weighted history",
+              "ru": "Веса истории"
+            },
+            "expression": "feedback([(\"U\",\"A\",\"view\",1),(\"U\",\"A\",\"view\",2),(\"U\",\"B\",\"purchase\",3),(\"U\",\"C\",\"purchase\",5)],5)=={\"U\":{\"A\":2,\"B\":3}}"
+          },
+          {
+            "label": {
+              "en": "Users separated",
+              "ru": "Разные пользователи"
+            },
+            "expression": "feedback([(\"U\",\"A\",\"view\",1),(\"V\",\"A\",\"purchase\",1)],2)=={\"U\":{\"A\":1},\"V\":{\"A\":3}}"
+          },
+          {
+            "label": {
+              "en": "Unknown skipped",
+              "ru": "Неизвестное"
+            },
+            "expression": "feedback([(\"U\",\"A\",\"unknown\",1)],2)=={}"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-foundations-popular",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Popularity and candidate generation",
         "ru": "Популярность и выбор кандидатов"
@@ -188,6 +268,42 @@
           }
         },
         {
+          "id": "recommendation-foundations-popular-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A popularity baseline ranks items by historical interactions in a fixed time window. It is easy to compute and handles new users, but favors exposed/popular items and can ignore niche relevance. Candidate generation retrieves a manageable set before expensive ranking; its recall limits later stages. Exclude unavailable items and optionally previously consumed items according to task.",
+            "ru": "Popularity baseline ранжирует товары по истории в фиксированном окне. Прост и полезен для новых пользователей, но предпочитает показанные/популярные. Candidate generation отбирает небольшой набор перед дорогим ranker; recall ограничивает последующие этапы. Исключайте недоступное и, при необходимости, уже потреблённое."
+          }
+        },
+        {
+          "id": "recommendation-foundations-popular-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Train counts A4,B3,C3,D1. Sorted popularity descending, alphabetical ties→A,B,C,D. User consumed A and B unavailable: available C,D. Top2=[C,D]. If future relevant item was D, retrieval recall@2=1; if relevant E not retrieved, ranker cannot recover it.",
+            "ru": "Train counts A4,B3,C3,D1. Рейтинг по частоте, равенство по алфавиту→A,B,C,D. A уже потреблён, B недоступен: C,D. Top2=[C,D]. Если релевантный D, recall@2=1; E вне retrieval ranker не восстановит."
+          }
+        },
+        {
+          "id": "recommendation-foundations-popular-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Compute popularity only from events before query. Do not let unavailable items reappear after ranking. Decide whether repeats are useful for consumables versus unique content; metrics should match policy.",
+            "ru": "Популярность только до запроса. Недоступные не должны вернуться после ranking. Повтор зависит от товара; метрики согласуйте с правилом."
+          }
+        },
+        {
           "id": "recommendation-foundations-popular-worked-example",
           "type": "markdown",
           "text": {
@@ -209,8 +325,8 @@
           "ru": "Практика: Популярность и выбор кандидатов"
         },
         "description": {
-          "en": "Rank unseen items by number of distinct interacting users, ties by ascending ID; return at most k.",
-          "ru": "Ранжируйте непросмотренные объекты по числу уникальных пользователей, равенства по ID; верните до k."
+          "en": "Warm-up. Rank unseen items by number of distinct interacting users, ties by ascending ID; return at most k. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Ранжируйте непросмотренные объекты по числу уникальных пользователей, равенства по ID; верните до k. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def popular(events,seen,k):\n    pass",
         "hint": {
@@ -263,11 +379,55 @@
           "en": "A has one distinct viewer, B has two.",
           "ru": "У A один уникальный пользователь, у B два."
         }
+      },
+      "transfer": {
+        "id": "recommendation-foundations-popular-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement candidate ranking from train item events, available items, seen items and k. Stable tie order by item ID and exclude unavailable/seen.",
+          "ru": "Реализуйте рейтинг кандидатов по train-событиям товар, available, seen и k. Равенство по ID, исключите недоступные/seen."
+        },
+        "starter": "def candidates(events,available,seen,k):\n    pass",
+        "solution": "from collections import Counter\ndef candidates(events,available,seen,k):\n    counts=Counter(events)\n    eligible=set(available)-set(seen)\n    return sorted(eligible,key=lambda i:(-counts[i],i))[:k]",
+        "hint": {
+          "en": "Filter first, sort by count then ID, include cold available items with count0.",
+          "ru": "Сначала фильтр, sort по count/ID, холодные available count0."
+        },
+        "explanation": {
+          "en": "A deterministic popularity fallback is transparent; a learned candidate stage must beat its retrieval metrics.",
+          "ru": "Прозрачный popularity fallback; обученный retrieval сравнивают с его метриками."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Exclude seen",
+              "ru": "Исключение seen"
+            },
+            "expression": "candidates([\"A\",\"A\",\"B\",\"C\"],[\"A\",\"B\",\"C\",\"D\"],[\"A\"],3)==[\"B\",\"C\",\"D\"]"
+          },
+          {
+            "label": {
+              "en": "Unavailable",
+              "ru": "Недоступно"
+            },
+            "expression": "candidates([\"A\"]*5+[\"B\"],[\"B\"],[],5)==[\"B\"]"
+          },
+          {
+            "label": {
+              "en": "Cold start",
+              "ru": "Cold start"
+            },
+            "expression": "candidates([],[\"C\",\"B\"],[],1)==[\"B\"]"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-foundations-similarity",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Content and similarity",
         "ru": "Контент и сходство"
@@ -293,6 +453,54 @@
           }
         },
         {
+          "id": "recommendation-foundations-similarity-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Content-based recommendation compares item features or a user profile built from prior items. Cosine similarity is dot product divided by lengths, emphasizes direction. Binary one-hot can represent categories; numeric features need scale decisions. Similarity directly uses features rather than interaction counts, which helps new items with available metadata.",
+            "ru": "Content-based сравнивает признаки товаров или профиль по прошлым товарам. Cosine — dot/нормы, учитывает направление. One-hot категории, числовым признаки требуется масштаб. Сходство по признакам помогает новым товарам с metadata."
+          }
+        },
+        {
+          "id": "recommendation-foundations-similarity-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Query [1,1], A[2,0], B[1,1], C[−1,−1]. Norm query√2; dot A2, denominator2√2→.707; B dot2 denominator2→1; C−2→−1. Rank B,A,C. Zero vector has undefined cosine, set score0 only as documented fallback.",
+            "ru": "Query [1,1], A[2,0],B[1,1],C[−1,−1]. Норма query√2; A dot2/2√2=.707; B 2/2=1; C−2→−1. Рейтинг B,A,C. Нулевой вектор не имеет cosine;0 только оговорённый fallback."
+          }
+        },
+        {
+          "id": "recommendation-foundations-similarity-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "To build a user profile, average item vectors the user interacted with before the query. Example historic A=[1,0] and B=[0,1], average user profile [.5,.5]. A new item C=[2,2] has cosine1 with profile even though never seen. A zero vector cannot be normalized; fallback to popularity or metadata availability. Compare cosine baseline against popularity using identical eligible catalog and future relevance, and inspect false matches due to coarse metadata. A similar item is only a candidate; downstream relevance evaluation matters.",
+            "ru": "Профиль пользователя можно усреднить из item-векторов событий до запроса. Исторические A=[1,0], B=[0,1] дают профиль [.5,.5]. Новый C=[2,2] имеет cosine1, хотя не встречался. Нулевой профиль нельзя нормировать; fallback на popularity или доступные metadata. Сравните cosine baseline с popularity на общем eligible-каталоге и будущей релевантности, исследуйте ложные совпадения грубых metadata. Похожий товар — лишь кандидат, нужна оценка релевантности."
+          }
+        },
+        {
+          "id": "recommendation-foundations-similarity-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Similarity is not measured relevance. Compare on future held-out interactions, handle missing metadata, and avoid over-personalizing based on sensitive traits.",
+            "ru": "Сходство не измеренная релевантность. Оценка на будущих взаимодействиях, пропуски metadata, избегайте чувствительного профилирования."
+          }
+        },
+        {
           "id": "recommendation-foundations-similarity-example",
           "type": "code",
           "language": "python",
@@ -311,8 +519,8 @@
           "ru": "Практика: Контент и сходство"
         },
         "description": {
-          "en": "Compute cosine similarity, returning 0 for a zero norm.",
-          "ru": "Вычислите косинусное сходство; для нулевой нормы верните 0."
+          "en": "Warm-up. Compute cosine similarity, returning 0 for a zero norm. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите косинусное сходство; для нулевой нормы верните 0. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def cosine(a,b):\n    pass",
         "hint": {
@@ -368,11 +576,62 @@
           "en": "Features provide a representation without item interactions.",
           "ru": "Признаки дают представление без истории взаимодействий."
         }
+      },
+      "transfer": {
+        "id": "recommendation-foundations-similarity-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement cosine with zero fallback and rank unseen items by score, stable ID ties. Test same direction, opposite, and unseen exclusions.",
+          "ru": "Реализуйте cosine с fallback0 и ранжирование unseen по score, равные по ID. Проверьте одинаковое направление, противоположное и исключения."
+        },
+        "starter": "def cosine(a,b):\n    pass\ndef rank(query,items,seen,k):\n    pass",
+        "solution": "import math\ndef cosine(a,b):\n    den=math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))\n    return sum(x*y for x,y in zip(a,b))/den if den else 0.0\ndef rank(query,items,seen,k):\n    return sorted((i for i in items if i not in seen),key=lambda i:(-cosine(query,items[i]),i))[:k]",
+        "hint": {
+          "en": "Compute both norms, not only one.",
+          "ru": "Посчитайте обе нормы."
+        },
+        "explanation": {
+          "en": "Direction similarity is invariant to positive rescaling; seen filter is separate.",
+          "ru": "Cosine инвариантен положительному масштабу; seen-фильтр отдельный."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Invariant scaling",
+              "ru": "Инвариант"
+            },
+            "expression": "cosine([1,0],[5,0])==1"
+          },
+          {
+            "label": {
+              "en": "Opposite",
+              "ru": "Противоположный"
+            },
+            "expression": "cosine([1,0],[-2,0])==-1"
+          },
+          {
+            "label": {
+              "en": "Zero fallback",
+              "ru": "Нулевой fallback"
+            },
+            "expression": "cosine([0,0],[2,3])==0"
+          },
+          {
+            "label": {
+              "en": "Seen filtered",
+              "ru": "Seen исключён"
+            },
+            "expression": "rank([1,1],{\"A\":[2,0],\"B\":[1,1],\"C\":[-1,-1]},[\"B\"],2)==[\"A\",\"C\"]"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-foundations-collaborative",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Collaborative filtering",
         "ru": "Коллаборативная фильтрация"
@@ -398,6 +657,54 @@
           }
         },
         {
+          "id": "recommendation-foundations-collaborative-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Collaborative filtering exploits patterns of interactions: similar users liked similar items, or items frequently co-occur across users. User/item matrices are sparse; missing values are unknown, not zero ratings. User-based similarity finds neighbor histories, item-based similarity finds related items for a user’s seen set; confidence depends on common count.",
+            "ru": "Collaborative filtering использует паттерны событий: похожие пользователи выбирают похожее, товары встречаются вместе. Матрицы разрежены; пропуск — неизвестно, не рейтинг0. User-based ищет соседние истории, item-based — связанные товары; надёжность зависит от общих событий."
+          }
+        },
+        {
+          "id": "recommendation-foundations-collaborative-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "U1={A,B}, U2={A,C}, U3={B,D}. Jaccard U1,U2=|{A}|/|{A,B,C}|=1/3; U1,U3=1/3. Recommend unseen C,D with equal support, fixed tie order. If U2 had 10 other items, overlap remains1, Jaccard lower.",
+            "ru": "U1={A,B}, U2={A,C}, U3={B,D}. Jaccard U1,U2=1/3, U1,U3=1/3. Рекомендуем C,D с равной поддержкой, фиксированное равенство. Если U2 ещё 10 товаров, overlap1, Jaccard ниже."
+          }
+        },
+        {
+          "id": "recommendation-foundations-collaborative-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Item-based collaborative similarity is analogous: compare sets of users rather than items. If A was consumed by {u1,u2} and B by {u2,u3}, Jaccard=1/3. A user who consumed A may receive B; but one shared user is weak evidence. Minimum co-occurrence counts or shrinkage toward zero can make ranking more stable. Build co-occurrence only from pre-cutoff interactions, compare against popularity for cold contexts, and report coverage on held-out relevant items.",
+            "ru": "Item-based collaborative аналогичен: сравниваются множества пользователей, не товаров. A выбрали {u1,u2}, B {u2,u3}, Jaccard=1/3. Пользователь с A может получить B, но один общий user — слабое свидетельство. Минимальное co-occurrence или shrinkage к нулю повышают устойчивость. Стройте совместные частоты только из до-cutoff; сравнивайте с popularity в cold-контексте, указывайте coverage отложенных релевантных."
+          }
+        },
+        {
+          "id": "recommendation-foundations-collaborative-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Cold-user and cold-item lack history; fallback popular/content. Sparse overlap can produce noisy scores. Use temporal split and do not train on held-out future items.",
+            "ru": "Cold-user/item без истории: popularity/content fallback. Малый overlap даёт шум. Временной split, будущие товары не train."
+          }
+        },
+        {
           "id": "recommendation-foundations-collaborative-example",
           "type": "code",
           "language": "python",
@@ -411,8 +718,8 @@
           "ru": "Практика: Коллаборативная фильтрация"
         },
         "description": {
-          "en": "Compute Jaccard similarity of two sets; both empty gives 0.",
-          "ru": "Вычислите сходство Жаккара двух множеств; если оба пусты — 0."
+          "en": "Warm-up. Compute Jaccard similarity of two sets; both empty gives 0. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Вычислите сходство Жаккара двух множеств; если оба пусты — 0. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def jaccard(a,b):\n    pass",
         "hint": {
@@ -468,11 +775,55 @@
           "en": "Co-consumption patterns connect items and users.",
           "ru": "Закономерности совместного потребления связывают объекты и пользователей."
         }
+      },
+      "transfer": {
+        "id": "recommendation-foundations-collaborative-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Compute Jaccard similarity between item sets, and user-based recommendation scores from other users, excluding target seen items. Rank by similarity sum, stable ties.",
+          "ru": "Вычислите Jaccard между sets и user-based scores соседей, исключая seen. Рейтинг по сумме similarity, стабильные tie."
+        },
+        "starter": "def jaccard(a,b):\n    pass\ndef recommend(user,histories,k):\n    pass",
+        "solution": "def jaccard(a,b):\n    a=set(a);b=set(b)\n    return len(a&b)/len(a|b) if a|b else 0\ndef recommend(user,histories,k):\n    seen=set(histories[user]);scores={}\n    for u,items in histories.items():\n        if u==user:continue\n        s=jaccard(seen,items)\n        if s>0:\n            for item in set(items)-seen:scores[item]=scores.get(item,0)+s\n    return sorted(scores,key=lambda i:(-scores[i],i))[:k]",
+        "hint": {
+          "en": "Ignore self and non-overlapping users; sum support for unseen items.",
+          "ru": "Исключите себя и без overlap; суммируйте поддержку unseen."
+        },
+        "explanation": {
+          "en": "Neighbor overlap creates ranking, not causal preference.",
+          "ru": "Overlap создаёт рейтинг, не причинное предпочтение."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Jaccard",
+              "ru": "Jaccard"
+            },
+            "expression": "jaccard([\"A\",\"B\"],[\"A\",\"C\"])==1/3"
+          },
+          {
+            "label": {
+              "en": "Recommendation",
+              "ru": "Рекомендации"
+            },
+            "expression": "recommend(\"u\",{\"u\":[\"A\",\"B\"],\"v\":[\"A\",\"C\"],\"w\":[\"B\",\"D\"]},2)==[\"C\",\"D\"]"
+          },
+          {
+            "label": {
+              "en": "Cold user",
+              "ru": "Cold user"
+            },
+            "expression": "recommend(\"u\",{\"u\":[],\"v\":[\"A\"]},2)==[]"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-foundations-ranking-metrics",
-      "minutes": 35,
+      "minutes": 65,
       "title": {
         "en": "Top-K metrics and temporal evaluation",
         "ru": "Метрики top-K и временная оценка"
@@ -498,6 +849,42 @@
           }
         },
         {
+          "id": "recommendation-foundations-ranking-metrics-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Top-K metrics evaluate ordering or coverage at the head of recommendation list. Precision@k counts relevant items among k displayed; recall@k divides by total known relevant items. Hit rate reports any hit. NDCG weights positions by logarithmic discount and normalizes against ideal ordering; define gains for graded relevance. Time split is essential because future interactions cannot train earlier ranking.",
+            "ru": "Top-K метрики оценивают порядок/покрытие верхушки. Precision@k доля релевантных из k, recall@k доля найденных из известных релевантных. Hit rate наличие попадания. NDCG дисконтирует позиции логарифмом, нормирует идеальным порядком; gain для градуированной релевантности. Временной split исключает будущие события из train."
+          }
+        },
+        {
+          "id": "recommendation-foundations-ranking-metrics-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Relevant {B,D}, rank [A,B,C,D], k=3. Hits1, precision1/3, recall1/2, hit1. Binary DCG=1/log2(3)≈.631; ideal two relevant at positions1,2 →1+1/log2(3)≈1.631; NDCG≈.387. At k4 both hit but earlier order still matters.",
+            "ru": "Релевантны {B,D}, rank [A,B,C,D], k3. Hits1, precision1/3, recall1/2, hit1. Binary DCG=1/log2(3)≈.631; идеал два на местах1,2→1+.631≈1.631; NDCG≈.387. При k4 оба найдены, порядок всё ещё важен."
+          }
+        },
+        {
+          "id": "recommendation-foundations-ranking-metrics-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Deduplicate recommendations; do not divide precision by fewer than requested k without stating convention. For no relevant test items recall undefined or exclude with count. Candidate recall bounds final recall; comparison requires same eligible catalog.",
+            "ru": "Убирайте дубли; denominator precision не меняйте молча. При отсутствии релевантных recall неопределённа или исключение с объёмом. Candidate recall ограничивает final recall; нужен общий eligible-каталог."
+          }
+        },
+        {
           "id": "recommendation-foundations-ranking-metrics-worked-example",
           "type": "markdown",
           "text": {
@@ -519,8 +906,8 @@
           "ru": "Практика: Метрики top-K и временная оценка"
         },
         "description": {
-          "en": "Return recall at k, counting each relevant item once; empty truth gives 0.",
-          "ru": "Верните recall@k, считая каждый релевантный объект один раз; пустое truth даёт 0."
+          "en": "Warm-up. Return recall at k, counting each relevant item once; empty truth gives 0. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните recall@k, считая каждый релевантный объект один раз; пустое truth даёт 0. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def recall_at_k(rank,truth,k):\n    pass",
         "hint": {
@@ -580,6 +967,50 @@
           "en": "One of three relevant items lies in the first two results.",
           "ru": "В первых двух результатах один из трёх релевантных."
         }
+      },
+      "transfer": {
+        "id": "recommendation-foundations-ranking-metrics-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement binary topk returning precision@k, recall@k, hit, NDCG for ranked unique items, set of relevant. Return recall/NDCG None when no relevant.",
+          "ru": "Реализуйте binary topk: precision@k, recall@k, hit, NDCG для уникального rank и set релевантных. Без relevant — None для recall/NDCG."
+        },
+        "starter": "def topk(rank,relevant,k):\n    pass",
+        "solution": "import math\ndef topk(rank,relevant,k):\n    relevant=set(relevant);head=rank[:k]\n    hits=sum(i in relevant for i in head)\n    dcg=sum(1/math.log2(j+2) for j,i in enumerate(head) if i in relevant)\n    ideal=sum(1/math.log2(j+2) for j in range(min(k,len(relevant))))\n    return hits/k,hits/len(relevant) if relevant else None,int(hits>0),dcg/ideal if ideal else None",
+        "hint": {
+          "en": "Positions start at one; log2(pos+1).",
+          "ru": "Позиции с1; log2(pos+1)."
+        },
+        "explanation": {
+          "en": "Precision measures shown list, recall coverage, NDCG rewards earlier relevant items.",
+          "ru": "Precision показывает list, recall покрытие, NDCG ранние релевантные."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Known metrics",
+              "ru": "Известные метрики"
+            },
+            "expression": "topk([\"A\",\"B\",\"C\",\"D\"],{\"B\",\"D\"},3)[:3]==(1/3,.5,1)"
+          },
+          {
+            "label": {
+              "en": "Ideal order",
+              "ru": "Идеальный порядок"
+            },
+            "expression": "topk([\"B\",\"D\",\"C\"],{\"B\",\"D\"},3)[3]==1"
+          },
+          {
+            "label": {
+              "en": "No relevant",
+              "ru": "Нет релевантных"
+            },
+            "expression": "topk([\"A\"],set(),1)==(0,None,0,None)"
+          }
+        ]
       }
     }
   ],

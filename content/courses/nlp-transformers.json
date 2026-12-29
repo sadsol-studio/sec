@@ -65,7 +65,7 @@
   "lessons": [
     {
       "id": "nlp-transformers-attention",
-      "minutes": 28,
+      "minutes": 75,
       "title": {
         "en": "Scaled dot-product attention",
         "ru": "Масштабированное скалярное attention"
@@ -94,6 +94,38 @@
           "text": {
             "en": "A query compares against keys; softmax converts scores into weights over values. Division by square root of key dimension keeps dot-product magnitudes stable at initialization. Attention is a weighted sum and does not itself imply an explanation of model behavior.\n\nA query q=[1] sees keys [0],[1], values [2],[8]. Scaled scores [0,1] become softmax weights ≈.269,.731, producing ≈6.39. The output is not simply the most similar value: attention mixes content. In multiple heads learned projections create separate similarity spaces, then combine outputs. Causal masks must be applied to disallowed scores before softmax; otherwise the denominator leaks future positions. Padding masks also affect the normalization. Test that each unmasked attention row sums to one and that adding masked tokens does not change valid results.",
             "ru": "Запрос сравнивается с ключами; softmax преобразует баллы в веса значений. Деление на корень размерности ключа стабилизирует масштабы при инициализации. Attention — взвешенная сумма, но не обязательно объяснение поведения модели.\n\nQuery q=[1] видит keys [0],[1], values [2],[8]. Scores [0,1] дают softmax ≈.269,.731, выход ≈6,39. Это не просто наиболее похожий value: attention смешивает. Лучи multihead обучают отдельные проекции, затем объединяют выходы. Causal mask закрывает недопустимые scores до softmax, иначе знаменатель раскрывает будущие позиции; padding mask тоже влияет на нормировку. Проверьте сумму допустимой строки =1 и неизменность при добавлении замаскированных токенов."
+          }
+        },
+        {
+          "id": "nlp-transformers-attention-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "Attention is a weighted average conditioned on a query. Q represents information requested by token positions, K describes what each position offers, V holds content to collect. All are linear projections of input embeddings; Q and K share dimension d_k so their dot product is defined. Divide logits by sqrt(d_k) to control typical scale, then softmax (normalized exponentials) over key positions. With T tokens, score shape is [T,T], output is [T,d_v]. Multi-head attention repeats separate projections and combines outputs.",
+            "ru": "Attention — взвешенное среднее, обусловленное запросом. Q — запрашиваемая позициями информация, K — описание предложения каждой позиции, V — содержимое для сбора. Все являются линейными проекциями эмбеддингов; Q и K имеют общую размерность d_k для dot. Делите логиты на sqrt(d_k), затем softmax (нормированные экспоненты) по ключам. При T токенах баллы [T,T], выход [T,d_v]. Multi-head повторяет отдельные проекции и объединяет выходы."
+          }
+        },
+        {
+          "id": "nlp-transformers-attention-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nQ=[1], K=[1,0], V=[2,8]. Scores [1,0]; subtract max to [0,−1], exp [1,.368], normalized [.731,.269]. Weighted output 2×.731+8×.269≈3.614. For a sequence, repeat per query row with each key.",
+            "ru": "### Проследите данные шаг за шагом\nQ=[1], K=[1,0], V=[2,8]. Баллы [1,0]; вычтите максимум [0,−1], exp [1,.368], нормировка [.731,.269]. Взвешенный выход 2×.731+8×.269≈3,614. Для последовательности повторите для каждой строки запроса по ключам."
+          }
+        },
+        {
+          "id": "nlp-transformers-attention-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Softmax across query rows rather than keys makes weights incorrect. Check row sums≈1, dimensions, and zero-padding masks. Subtract max before exponentiation to avoid overflow on large logits.",
+            "ru": "Softmax по строкам запросов вместо ключей даёт неверные веса. Проверьте суммы строк≈1, размерности и маски padding. Вычитайте максимум перед exp во избежание переполнения."
           }
         },
         {
@@ -149,6 +181,14 @@
           "language": "python",
           "runtime": "browser",
           "code": "import math\nq=[1,0]; keys=[[1,0],[0,1]]; values=[[2,0],[0,4]]\nscores=[sum(a*b for a,b in zip(q,k))/math.sqrt(len(q)) for k in keys]\nexp=[math.exp(s-max(scores)) for s in scores]\nweights=[e/sum(exp) for e in exp]\noutput=[sum(w*v[j] for w,v in zip(weights,values)) for j in range(2)]\nprint([round(w,3) for w in weights], [round(v,3) for v in output])\n"
+        },
+        {
+          "id": "nlp-transformers-attention-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+          }
         }
       ],
       "quiz": {
@@ -183,8 +223,8 @@
           "ru": "Масштабированное скалярное attention — практика"
         },
         "description": {
-          "en": "Implement stable softmax(xs) for nonempty scores. Subtract the maximum to avoid overflow.",
-          "ru": "Реализуйте устойчивый softmax(xs) для непустых баллов. Вычтите максимум во избежание переполнения."
+          "en": "Implement stable softmax(xs) for nonempty scores. Subtract the maximum to avoid overflow.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `softmax([1000,1000])==[.5,.5]`\n- `abs(sum(softmax([0,1,2]))-1)<1e-9`",
+          "ru": "Реализуйте устойчивый softmax(xs) для непустых баллов. Вычтите максимум во избежание переполнения.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `softmax([1000,1000])==[.5,.5]`\n- `abs(sum(softmax([0,1,2]))-1)<1e-9`"
         },
         "starter": "def softmax(xs):\n    return []\n",
         "hint": {
@@ -210,13 +250,64 @@
               "ru": "Граничный случай"
             },
             "expression": "abs(sum(softmax([0,1,2]))-1)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "softmax([0,2])[1]>softmax([0,2])[0]"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "nlp-transformers-attention-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement weighted(values,weights) returning weighted vector for equal-size value vectors and matching normalized weights; no softmax needed.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `weighted([[2,0],[0,4]],[.5,.5])==[1,2]`; `weighted([[5]],[1])==[5]`; `weighted([],[])==[]`",
+          "ru": "Реализуйте weighted(values,weights), возвращающую взвешенный вектор одинаковых размерностей values с нормированными весами; softmax не нужен.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `weighted([[2,0],[0,4]],[.5,.5])==[1,2]`; `weighted([[5]],[1])==[5]`; `weighted([],[])==[]`"
+        },
+        "starter": "def weighted(values,weights):\n    return []\n",
+        "hint": {
+          "en": "For each coordinate j, sum weight_i*value_ij across i.",
+          "ru": "По каждой координате j суммируйте weight_i*value_ij по i."
+        },
+        "explanation": {
+          "en": "For each coordinate j, sum weight_i*value_ij across i. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "По каждой координате j суммируйте weight_i*value_ij по i. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def weighted(values,weights):\n    return [sum(w*v[j] for w,v in zip(weights,values)) for j in range(len(values[0]))] if values else []\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "weighted([[2,0],[0,4]],[.5,.5])==[1,2]"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "weighted([[5]],[1])==[5]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "weighted([],[])==[]"
           }
         ]
       }
     },
     {
       "id": "nlp-transformers-masking",
-      "minutes": 25,
+      "minutes": 75,
       "title": {
         "en": "Causal and padding masks",
         "ru": "Каузальные маски и паддинг"
@@ -239,6 +330,38 @@
           "text": {
             "en": "Padding is an implementation artifact and should not receive attention weight. Causal attention disallows future key positions to avoid train/inference mismatch. These masks are applied before softmax; all-masked rows require separate handling.",
             "ru": "Padding — техническое дополнение, ему не следует давать вес attention. Каузальная маска запрещает будущие позиции ключей, чтобы обучение соответствовало выводу. Маски применяются до softmax; полностью замаскированные строки требуют отдельной обработки."
+          }
+        },
+        {
+          "id": "nlp-transformers-masking-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "A mask determines which pairs of positions may interact. Causal means present can see itself and past only; prediction targets are shifted one step. Padding means placeholder tokens for equal tensor sizes; those keys are excluded. Adding negative infinity before softmax gives zero probability to hidden positions. An all-masked query row needs explicit handling because normalizing a zero sum is undefined. Boolean mask convention varies by library, inspect docs.",
+            "ru": "Маска определяет разрешённые взаимодействия позиций. Causal означает видимость себя и прошлого; цели сдвинуты на шаг. Padding — дополнители для одинакового размера тензоров; такие ключи исключаются. Добавление −∞ до softmax даёт нулевую вероятность скрытым позициям. Полностью замаскированная строка требует отдельной обработки: нормировка нулевой суммы неопределена. Булевы соглашения библиотек различаются."
+          }
+        },
+        {
+          "id": "nlp-transformers-masking-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nIDs [BOS,A,B,PAD] with valid keys [1,1,1,0]. Query at index 1 sees keys 0,1 only. Query at index 2 sees 0,1,2; no query sees PAD. If target row at index 3 is padding, omit it from loss too.",
+            "ru": "### Проследите данные шаг за шагом\nID [BOS,A,B,PAD] с валидными ключами [1,1,1,0]. Запрос 1 видит 0,1. Запрос 2 видит 0,1,2; ни один не видит PAD. Если цель строки 3 — padding, исключите её и из loss."
+          }
+        },
+        {
+          "id": "nlp-transformers-masking-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "If changing a future token changes an earlier causal output, masking or indexing is wrong. Check row i columns >i and padding columns. If all keys excluded, avoid NaN by returning an empty/zero attention row according to contract.",
+            "ru": "Если будущий токен меняет ранний каузальный выход, ошибка в маске/индексах. Проверяйте столбцы j>i и padding. При исключении всех ключей избегайте NaN: используйте пустую/нулевую строку согласно контракту."
           }
         },
         {
@@ -269,6 +392,14 @@
           "title": {
             "en": "Further study: MIT 6.S191",
             "ru": "Дополнительное изучение: MIT 6.S191"
+          }
+        },
+        {
+          "id": "nlp-transformers-masking-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
           }
         }
       ],
@@ -304,8 +435,8 @@
           "ru": "Каузальные маски и паддинг — практика"
         },
         "description": {
-          "en": "Implement allowed(n) returning n×n boolean causal mask where row i may see keys j≤i.",
-          "ru": "Реализуйте allowed(n): булева матрица n×n, где строка i видит ключи j≤i."
+          "en": "Implement allowed(n) returning n×n boolean causal mask where row i may see keys j≤i.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `allowed(2)==[[True,False],[True,True]]`\n- `allowed(0)==[]`",
+          "ru": "Реализуйте allowed(n): булева матрица n×n, где строка i видит ключи j≤i.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `allowed(2)==[[True,False],[True,True]]`\n- `allowed(0)==[]`"
         },
         "starter": "def allowed(n):\n    return []\n",
         "hint": {
@@ -331,13 +462,64 @@
               "ru": "Граничный случай"
             },
             "expression": "allowed(0)==[]"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "sum(sum(r) for r in allowed(4))==10"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "nlp-transformers-masking-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement combined(valid) with causal and key-padding masks; valid is a list of booleans. Return matrix where i sees j≤i only if valid[j].\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `combined([True,False,True])==[[True,False,False],[True,False,False],[True,False,True]]`; `combined([False])==[[False]]`; `combined([])==[]`",
+          "ru": "Реализуйте combined(valid) для causal и key-padding: valid — список bool. Матрица разрешает j≤i лишь при valid[j].\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `combined([True,False,True])==[[True,False,False],[True,False,False],[True,False,True]]`; `combined([False])==[[False]]`; `combined([])==[]`"
+        },
+        "starter": "def combined(valid):\n    return []\n",
+        "hint": {
+          "en": "Use both conditions in every matrix cell: j<=i AND valid[j].",
+          "ru": "Используйте оба условия ячейки: j<=i И valid[j]."
+        },
+        "explanation": {
+          "en": "Use both conditions in every matrix cell: j<=i AND valid[j]. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Используйте оба условия ячейки: j<=i И valid[j]. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def combined(valid):\n    return [[j<=i and bool(ok) for j,ok in enumerate(valid)] for i in range(len(valid))]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "combined([True,False,True])==[[True,False,False],[True,False,False],[True,False,True]]"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "combined([False])==[[False]]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "combined([])==[]"
           }
         ]
       }
     },
     {
       "id": "nlp-transformers-positions",
-      "minutes": 25,
+      "minutes": 75,
       "title": {
         "en": "Positions and multiple heads",
         "ru": "Позиции и несколько голов"
@@ -363,6 +545,38 @@
           }
         },
         {
+          "id": "nlp-transformers-positions-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "Without positions, permutation of inputs permutes self-attention outputs; order is not represented by vector content alone. Positional encoding adds fixed sin/cos or learned vectors. RoPE means rotary positional embeddings: rotate paired query/key coordinates by position-dependent angles so relative positions alter their dot product. Head dimension d/h separates the model width d into h heads; each head may learn a distinct relation, not necessarily an interpretable label. Rotation preserves norm because its matrix is orthogonal.",
+            "ru": "Без позиций перестановка входа переставляет выход attention; порядок не закодирован лишь содержанием. Позиционное кодирование добавляет фиксированные sin/cos или обучаемые векторы. RoPE — rotary positional embeddings: вращение пар координат Q/K на зависящий от позиции угол, относительные позиции меняют dot. Размер головы d/h делит ширину d на h; головы могут учить разные связи, не обязательно интерпретируемые роли. Вращение сохраняет норму благодаря ортогональной матрице."
+          }
+        },
+        {
+          "id": "nlp-transformers-positions-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nVector [1,0] at theta=π/2 rotates to [0,1]; dot with stationary [1,0] falls from 1 to 0. At equal angle both vectors rotate together and dot persists. In RoPE many coordinate pairs rotate with different frequencies.",
+            "ru": "### Проследите данные шаг за шагом\nВектор [1,0] с theta=π/2 вращается в [0,1]; dot с неподвижным [1,0] падает с 1 до 0. При одинаковом угле оба вращаются вместе, dot сохраняется. В RoPE многие пары координат вращаются с разными частотами."
+          }
+        },
+        {
+          "id": "nlp-transformers-positions-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Use radians, not degrees. Verify squared norm before/after. Ensure dimension divisible by heads and even for paired rotation. Do not assume attention heads encode one linguistic relation each.",
+            "ru": "Используйте радианы, не градусы. Проверьте квадрат нормы до/после. Размерность должна быть кратна головам и чётна для пар. Не считайте, что каждая голова соответствует одной языковой связи."
+          }
+        },
+        {
           "id": "nlp-transformers-positions-math",
           "type": "math",
           "latex": "R_\\theta=\\left(\\begin{smallmatrix}\\cos\\theta&-\\sin\\theta\\\\\\sin\\theta&\\cos\\theta\\end{smallmatrix}\\right)"
@@ -382,6 +596,14 @@
           "title": {
             "en": "Further study: LLM Course",
             "ru": "Дополнительное изучение: LLM Course"
+          }
+        },
+        {
+          "id": "nlp-transformers-positions-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
           }
         }
       ],
@@ -417,8 +639,8 @@
           "ru": "Позиции и несколько голов — практика"
         },
         "description": {
-          "en": "Implement rotate(x,y,theta) for a two-dimensional rotary demonstration. Compare norm before and after.",
-          "ru": "Реализуйте rotate(x,y,theta), демонстрирующую двумерное вращение. Сравните норму до и после."
+          "en": "Implement rotate(x,y,theta) for a two-dimensional rotary demonstration. Compare norm before and after.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `abs(rotate(1,0,1.5707963267948966)[1]-1)<1e-9`\n- `rotate(2,3,0)==(2,3)`",
+          "ru": "Реализуйте rotate(x,y,theta), демонстрирующую двумерное вращение. Сравните норму до и после.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `abs(rotate(1,0,1.5707963267948966)[1]-1)<1e-9`\n- `rotate(2,3,0)==(2,3)`"
         },
         "starter": "def rotate(x,y,theta):\n    return (x,y)\n",
         "hint": {
@@ -444,13 +666,64 @@
               "ru": "Граничный случай"
             },
             "expression": "rotate(2,3,0)==(2,3)"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "abs(sum(v*v for v in rotate(3,4,1.2))-25)<1e-8"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "nlp-transformers-positions-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement split_heads(vector,h) dividing the flat vector into h equal contiguous sublists; h>0 and divisible size, raise ValueError otherwise.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `split_heads([1,2,3,4],2)==[[1,2],[3,4]]`; `split_heads([1,2],1)==[[1,2]]`; `split_heads([],2)==[[],[]]`",
+          "ru": "Реализуйте split_heads(vector,h), разделяя вектор на h равных последовательных подсписков; h>0 и делимость, иначе ValueError.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `split_heads([1,2,3,4],2)==[[1,2],[3,4]]`; `split_heads([1,2],1)==[[1,2]]`; `split_heads([],2)==[[],[]]`"
+        },
+        "starter": "def split_heads(vector,h):\n    return []\n",
+        "hint": {
+          "en": "Check positive h and divisibility; slice by width len(vector)//h.",
+          "ru": "Проверьте положительное h и делимость; срезы ширины len(vector)//h."
+        },
+        "explanation": {
+          "en": "Check positive h and divisibility; slice by width len(vector)//h. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Проверьте положительное h и делимость; срезы ширины len(vector)//h. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def split_heads(vector,h):\n    if h<=0 or len(vector)%h:raise ValueError(\"invalid heads\")\n    d=len(vector)//h\n    return [vector[i*d:(i+1)*d] for i in range(h)]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "split_heads([1,2,3,4],2)==[[1,2],[3,4]]"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "split_heads([1,2],1)==[[1,2]]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "split_heads([],2)==[[],[]]"
           }
         ]
       }
     },
     {
       "id": "nlp-transformers-blocks",
-      "minutes": 25,
+      "minutes": 75,
       "title": {
         "en": "Residual paths, MLP and normalization",
         "ru": "Residual, MLP и нормализация"
@@ -476,6 +749,38 @@
           }
         },
         {
+          "id": "nlp-transformers-blocks-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "A transformer block mixes positions via attention, then transforms each position with an MLP (multi-layer perceptron). Residual addition keeps input plus update of identical shape. LayerNorm normalizes features within one token by subtracting mean and dividing by standard deviation (with epsilon). RMSNorm divides by root mean square, no centering. An activation such as GELU or SiLU makes MLP nonlinear; SwiGLU gates one projection with another. Pre-norm puts normalization before sublayer and residual addition after it. GELU stands for Gaussian error linear unit; SiLU is sigmoid linear unit, x·sigmoid(x); SwiGLU is a Swish-gated linear unit, i.e. a SiLU-activated projection multiplied elementwise by a second projection. Epsilon is a tiny positive stability constant.",
+            "ru": "Блок трансформера смешивает позиции attention, затем преобразует каждую позицию MLP (многослойным перцептроном). Residual-сложение сохраняет вход плюс обновление той же формы. LayerNorm нормирует признаки токена: вычитает среднее и делит на стандартное отклонение (с epsilon). RMSNorm делит на среднеквадратичное без центрирования. GELU или SiLU нелинейны; SwiGLU гейтирует одну проекцию другой. Pre-norm ставит нормировку перед подслоем и residual после. GELU — Gaussian error linear unit, гауссова линейная активация; SiLU — sigmoid linear unit, x·sigmoid(x); SwiGLU — Swish-gated linear unit, проекция с SiLU поэлементно умножается на вторую. Epsilon — малая положительная константа устойчивости."
+          }
+        },
+        {
+          "id": "nlp-transformers-blocks-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nInput [2,4], mean=3, variance=1; LayerNorm approximately [−1,1]. RMS=sqrt((4+16)/2)=√10, normalized [.632,1.265]. Residual update [−.2,.3] gives [1.8,4.3]. For [B,T,d], normalization over d alone; across batch would change semantics.",
+            "ru": "### Проследите данные шаг за шагом\nВход [2,4], среднее 3, дисперсия 1; LayerNorm≈[−1,1]. RMS=√((4+16)/2)=√10, нормировка [.632,1.265]. Residual [−.2,.3] даёт [1.8,4.3]. Для [B,T,d] нормируем только d; по batch изменится смысл."
+          }
+        },
+        {
+          "id": "nlp-transformers-blocks-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Normalizing along token positions mixes different tokens and can leak future context. Confirm residual shapes equal. Check constant coordinates and epsilon: all-constant LayerNorm should be finite zeros, not NaN.",
+            "ru": "Нормировка по позициям смешивает токены и может утечь в будущее. Проверьте одинаковые формы residual. При постоянных координатах и epsilon LayerNorm даёт конечные нули, не NaN."
+          }
+        },
+        {
           "id": "nlp-transformers-blocks-math",
           "type": "math",
           "latex": "\\operatorname{RMSNorm}(x)=x/\\sqrt{\\frac1d\\sum_i x_i^2+\\epsilon}"
@@ -495,6 +800,14 @@
           "title": {
             "en": "Further study: Stanford CS224N",
             "ru": "Дополнительное изучение: Stanford CS224N"
+          }
+        },
+        {
+          "id": "nlp-transformers-blocks-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
           }
         }
       ],
@@ -530,8 +843,8 @@
           "ru": "Residual, MLP и нормализация — практика"
         },
         "description": {
-          "en": "Implement rmsnorm(xs,eps=1e-8) without learned scale for nonempty list. Local lab: compare pre-norm and post-norm tiny blocks in PyTorch.",
-          "ru": "Реализуйте rmsnorm(xs,eps=1e-8) без обучаемого масштаба для непустого списка. Локально сравните pre-norm и post-norm блоки PyTorch."
+          "en": "Implement rmsnorm(xs,eps=1e-8) without learned scale for nonempty list. Local lab: compare pre-norm and post-norm tiny blocks in PyTorch.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `abs(rmsnorm([3,3])[0]-1)<1e-8`\n- `rmsnorm([0,0])==[0,0]`",
+          "ru": "Реализуйте rmsnorm(xs,eps=1e-8) без обучаемого масштаба для непустого списка. Локально сравните pre-norm и post-norm блоки PyTorch.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `abs(rmsnorm([3,3])[0]-1)<1e-8`\n- `rmsnorm([0,0])==[0,0]`"
         },
         "starter": "def rmsnorm(xs,eps=1e-8):\n    return []\n",
         "hint": {
@@ -557,13 +870,64 @@
               "ru": "Граничный случай"
             },
             "expression": "rmsnorm([0,0])==[0,0]"
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "rmsnorm([1,-1])[0]>0 and rmsnorm([1,-1])[1]<0"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "nlp-transformers-blocks-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement layernorm(xs,eps=1e-8) for nonempty vector without learned scale/bias, using population variance.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `abs(layernorm([2,4])[0]+1)<1e-7`; `layernorm([5,5])==[0,0]`; `layernorm([2])==[0]`",
+          "ru": "Реализуйте layernorm(xs,eps=1e-8) непустого вектора без обучаемых scale/bias, используя генеральную дисперсию.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `abs(layernorm([2,4])[0]+1)<1e-7`; `layernorm([5,5])==[0,0]`; `layernorm([2])==[0]`"
+        },
+        "starter": "def layernorm(xs,eps=1e-8):\n    return []\n",
+        "hint": {
+          "en": "Mean and mean squared deviations determine the denominator; epsilon before sqrt.",
+          "ru": "Среднее и средний квадрат отклонений определяют знаменатель; epsilon до sqrt."
+        },
+        "explanation": {
+          "en": "Mean and mean squared deviations determine the denominator; epsilon before sqrt. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Среднее и средний квадрат отклонений определяют знаменатель; epsilon до sqrt. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "import math\ndef layernorm(xs,eps=1e-8):\n    mean=sum(xs)/len(xs);s=math.sqrt(sum((x-mean)**2 for x in xs)/len(xs)+eps)\n    return [(x-mean)/s for x in xs]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "abs(layernorm([2,4])[0]+1)<1e-7"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "layernorm([5,5])==[0,0]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "layernorm([2])==[0]"
           }
         ]
       }
     },
     {
       "id": "nlp-transformers-families",
-      "minutes": 28,
+      "minutes": 75,
       "title": {
         "en": "BERT, GPT and encoder-decoder",
         "ru": "BERT, GPT и encoder-decoder"
@@ -586,6 +950,38 @@
           "text": {
             "en": "BERT-style encoders use bidirectional context and masked token objectives, making them useful for classification and retrieval. GPT-style decoders model the next token causally. T5-like encoder-decoder models condition output on an input sequence using cross-attention. Model choice depends on the task rather than brand recognition.\n\nAn encoder reads an entire available sentence and contextualizes every token, useful for classification or tagging. A decoder-only model predicts next token using its prefix; future inputs are causally masked. Encoder-decoder systems encode a source sequence then produce target tokens one by one using cross-attention. For toy translation of 'blue circle' into a second language, source tokens remain visible while unseen target tokens must be hidden during causal decoding. Architecture does not dictate a single downstream task, but pretraining objective and masks constrain direct use. Match inputs, tokenizer and target objective to the chosen model family.",
             "ru": "Энкодеры в стиле BERT используют двунаправленный контекст и восстановление маскированных токенов: подходят для классификации и поиска. Декодеры в стиле GPT каузально предсказывают следующий токен. Encoder-decoder типа T5 строит выход по входной последовательности через cross-attention. Архитектуру выбирают по задаче.\n\nEncoder читает всё доступное предложение, контекстуализирует токены, удобен для классификации/разметки. Decoder-only предсказывает следующий токен по префиксу, будущее закрыто. Encoder-decoder кодирует source, затем генерирует target по токену через cross-attention. В игрушечном переводе 'blue circle' исходные токены видимы, будущие целевые скрыты. Архитектура не привязана к одной задаче, но objective предобучения и mask определяют прямое использование. Согласуйте вход, tokenizer и целевую функцию с семейством."
+          }
+        },
+        {
+          "id": "nlp-transformers-families-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "An encoder-only model like BERT (Bidirectional Encoder Representations from Transformers) uses context from both sides and masked language modeling, predict hidden input token; suitable for representation/classification. Decoder-only GPT (Generative Pre-trained Transformer) predicts next token causally. Encoder-decoder T5 (Text-to-Text Transfer Transformer) reads source bidirectionally then generates target causally using cross-attention from decoder queries to encoder keys/values. The objective and architecture jointly determine permitted information.",
+            "ru": "Encoder-only BERT (двунаправленные представления энкодера) читает обе стороны и MLM (восстановление маскированного токена); полезен для представлений/классификации. Decoder-only GPT (генеративный предобученный трансформер) предсказывает следующий токен каузально. Encoder-decoder T5 (Text-to-Text Transfer Transformer) читает источник двунаправленно, генерирует цель каузально через cross-attention от запросов декодера к ключам/значениям энкодера. Цель обучения и архитектура вместе определяют доступную информацию."
+          }
+        },
+        {
+          "id": "nlp-transformers-families-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nInput “the [MASK] swims” can predict fish via BERT using right word swims. GPT input “the fish” predicts next token without seeing swims. Translation: source “blue boat” encoded once; decoder sees BOS then generates “синяя”, “лодка”, EOS, consulting source.",
+            "ru": "### Проследите данные шаг за шагом\nBERT может предсказать fish в “the [MASK] swims”, используя правое swims. GPT с “the fish” предсказывает следующий токен, не видя swims. Перевод: источник “blue boat” кодируется один раз; декодер получает BOS, выдаёт “синяя”, “лодка”, EOS, обращаясь к источнику."
+          }
+        },
+        {
+          "id": "nlp-transformers-families-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "Do not evaluate a bidirectional encoder masked-token objective as causal language-model perplexity. Choose output head and training target matching task. For generation ensure causal mask on decoder and proper source padding mask.",
+            "ru": "Не измеряйте MLM-цель двунаправленного энкодера каузальной перплексией. Выбирайте голову и цель под задачу. Для генерации проверьте causal-маску декодера и padding источника."
           }
         },
         {
@@ -616,6 +1012,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=LWMzyfvuehA"
+        },
+        {
+          "id": "nlp-transformers-families-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+          }
         }
       ],
       "quiz": {
@@ -650,8 +1054,8 @@
           "ru": "BERT, GPT и encoder-decoder — практика"
         },
         "description": {
-          "en": "Implement family(task) mapping classification to encoder, completion to decoder, translation to encoder-decoder; unknown tasks return unknown. Local lab using Hugging Face Transformers: inspect outputs on a short invented sentence.",
-          "ru": "Реализуйте family(task): classification→encoder, completion→decoder, translation→encoder-decoder; неизвестные→unknown. Локально в Hugging Face Transformers изучите вывод на коротком вымышленном предложении."
+          "en": "Implement family(task) mapping classification to encoder, completion to decoder, translation to encoder-decoder; unknown tasks return unknown. Local lab using Hugging Face Transformers: inspect outputs on a short invented sentence.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `family(\"completion\")==\"decoder\"`\n- `family(\"other\")==\"unknown\"`",
+          "ru": "Реализуйте family(task): classification→encoder, completion→decoder, translation→encoder-decoder; неизвестные→unknown. Локально в Hugging Face Transformers изучите вывод на коротком вымышленном предложении.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `family(\"completion\")==\"decoder\"`\n- `family(\"other\")==\"unknown\"`"
         },
         "starter": "def family(task):\n    return \"unknown\"\n",
         "hint": {
@@ -677,13 +1081,64 @@
               "ru": "Граничный случай"
             },
             "expression": "family(\"other\")==\"unknown\""
+          },
+          {
+            "label": {
+              "en": "Additional boundary or independent case",
+              "ru": "Дополнительная граница или независимый случай"
+            },
+            "expression": "family('translation')=='encoder-decoder'"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "nlp-transformers-families-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement masked_examples(tokens,positions,mask_id) returning (masked_input,targets) where targets contains original tokens at selected positions in sorted order; mask each position once.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `masked_examples([1,2,3],[2,0],9)==([9,2,9],[1,3])`; `masked_examples([1,2],[1,1],0)==([1,0],[2])`; `masked_examples([],[],0)==([],[])`",
+          "ru": "Реализуйте masked_examples(tokens,positions,mask_id), возвращающую (вход_с_маской,цели), цели — исходные токены выбранных позиций по возрастанию; каждую позицию маскируйте один раз.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `masked_examples([1,2,3],[2,0],9)==([9,2,9],[1,3])`; `masked_examples([1,2],[1,1],0)==([1,0],[2])`; `masked_examples([],[],0)==([],[])`"
+        },
+        "starter": "def masked_examples(tokens,positions,mask_id):\n    return [],[]\n",
+        "hint": {
+          "en": "Copy input, sort distinct masked indices, save original targets.",
+          "ru": "Скопируйте вход, отсортируйте уникальные позиции маски, сохраните исходные цели."
+        },
+        "explanation": {
+          "en": "Copy input, sort distinct masked indices, save original targets. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Скопируйте вход, отсортируйте уникальные позиции маски, сохраните исходные цели. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def masked_examples(tokens,positions,mask_id):\n    ids=sorted(set(positions));out=list(tokens)\n    for i in ids:out[i]=mask_id\n    return out,[tokens[i] for i in ids]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "masked_examples([1,2,3],[2,0],9)==([9,2,9],[1,3])"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "masked_examples([1,2],[1,1],0)==([1,0],[2])"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "masked_examples([],[],0)==([],[])"
           }
         ]
       }
     },
     {
       "id": "nlp-transformers-hf-practice",
-      "minutes": 30,
+      "minutes": 100,
       "title": {
         "en": "Transformers: model inputs, outputs and masks",
         "ru": "Transformers: входы, выходы и маски"
@@ -706,6 +1161,38 @@
           "text": {
             "en": "The Transformers library exposes model configurations and tasks with typed outputs. A configuration defines layers, hidden size, head count and vocabulary size. Random initialization is useful for testing shapes but cannot produce meaningful semantic predictions. Token IDs must be below vocab_size; attention_mask distinguishes real input tokens from padding. For an encoder, last_hidden_state has shape batch×sequence×hidden. For a classifier, task logits have batch×number_of_labels. Model evaluation turns off training-time dropout, not gradients; inference_mode disables gradient recording separately.",
             "ru": "Библиотека Transformers предоставляет конфигурации моделей и типизированные выходы задач. Конфигурация определяет слои, скрытую размерность, число голов и словарь. Случайная инициализация полезна для проверки форм, но не даёт содержательных семантических предсказаний. ID должны быть меньше vocab_size; attention_mask отличает реальные токены от padding. У энкодера last_hidden_state имеет форму batch×sequence×hidden, у классификатора логиты имеют batch×число_классов. Режим evaluation выключает dropout, а не градиенты; inference_mode отдельно отключает запись градиентов."
+          }
+        },
+        {
+          "id": "nlp-transformers-hf-practice-mechanics",
+          "type": "theory",
+          "heading": {
+            "en": "Mechanics, terminology and purpose",
+            "ru": "Механика, термины и назначение"
+          },
+          "text": {
+            "en": "HF Transformers uses configurations and model classes to define architecture; random initialization tests tensor contracts, not actual learned language abilities. Input IDs are integers [B,T] limited by vocabulary size. Attention mask has the same first two dimensions. Encoder output hidden state [B,T,d]; task head maps d to labels or vocabulary size. Evaluation mode disables dropout but does not disable gradient tracking; inference_mode does. Local pretrained checkpoints must match tokenizer vocabulary and configuration.",
+            "ru": "HF Transformers использует конфигурации и классы архитектур; случайная инициализация проверяет контракты тензоров, не языковые способности. Входные ID — целые [B,T] в пределах словаря. Маска имеет те же первые две размерности. Выход энкодера [B,T,d]; голова отображает d в число классов или словарь. Evaluation выключает dropout, не запись градиентов; inference_mode выключает её. Локальные чекпойнты должны совпадать с конфигурацией и словарём."
+          }
+        },
+        {
+          "id": "nlp-transformers-hf-practice-guided-example",
+          "type": "markdown",
+          "text": {
+            "en": "### Follow the data step by step\nBatch [[1,7],[1,6,3]] padded to length 3 gives [[1,7,0],[1,6,3]], masks [[1,1,0],[1,1,1]]. For d=16, encoder output [2,3,16]. A 4-class classifier yields [2,4]. Padding position may have a vector; exclude it from mean pooling.",
+            "ru": "### Проследите данные шаг за шагом\nБатч [[1,7],[1,6,3]] до длины 3 даёт [[1,7,0],[1,6,3]], маски [[1,1,0],[1,1,1]]. При d=16 выход энкодера [2,3,16]. Классификатор 4 классов даёт [2,4]. Padding может иметь вектор; исключите его из среднего."
+          }
+        },
+        {
+          "id": "nlp-transformers-hf-practice-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Typical mistakes and how to diagnose them",
+            "ru": "Типичные ошибки и их диагностика"
+          },
+          "text": {
+            "en": "If a code example prints numbers from a random encoder, do not interpret sentiment. Shape mismatch often stems from attention mask or incompatible head count. Test pooling with a huge padding vector to prove it is ignored.",
+            "ru": "Числа случайного энкодера не интерпретируйте как тональность. Несовпадение формы часто от маски или числа голов. Проверьте pooling с огромным padding-вектором, чтобы доказать исключение."
           }
         },
         {
@@ -736,6 +1223,14 @@
             "en": "Hugging Face Transformers documentation",
             "ru": "Hugging Face Transformers documentation"
           }
+        },
+        {
+          "id": "nlp-transformers-hf-practice-practice-plan",
+          "type": "markdown",
+          "text": {
+            "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 40 minutes; then spend 60 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.\n\n**Extended local/Colab experiment:** Run existing local BertConfig example; change batch length and hidden size, print IDs/mask/output shape and pooled valid vectors. With an independently available licensed local encoder, compare cosine nearest neighbors of five invented sentences; report random model versus pretrained distinction. No external API or download in script.",
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены.\n\n**Расширенный локальный/Colab эксперимент:** Выполните локальный пример BertConfig; измените длину батча и hidden size, выведите ID/маску/форму и pooled-векторы. При наличии лицензированного локального энкодера сравните cosine-соседей пяти вымышленных фраз; отчитайте отличие случайной модели от предобученной. Без API и загрузки в скрипте."
+          }
         }
       ],
       "exercise": {
@@ -745,8 +1240,8 @@
           "ru": "Дополните и замаскируйте батчи"
         },
         "description": {
-          "en": "Implement batch_pad(rows,pad=0) returning (padded_rows,masks) with right-padding to max length. Original positions receive mask 1, padded receive 0; empty rows list returns ([],[]).",
-          "ru": "Реализуйте batch_pad(rows,pad=0), возвращающую (дополненные строки,маски) с дополнением справа до максимальной длины. Исходные позиции получают 1, добавленные 0; пустой список даёт ([],[])."
+          "en": "Implement batch_pad(rows,pad=0) returning (padded_rows,masks) with right-padding to max length. Original positions receive mask 1, padded receive 0; empty rows list returns ([],[]).\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `batch_pad([[2,3],[4]])==([[2,3],[4,0]],[[1,1],[1,0]])`\n- `batch_pad([[],[5]])==([[0],[5]],[[0],[1]])`\n- `batch_pad([[0]])==([[0]],[[1]])`",
+          "ru": "Реализуйте batch_pad(rows,pad=0), возвращающую (дополненные строки,маски) с дополнением справа до максимальной длины. Исходные позиции получают 1, добавленные 0; пустой список даёт ([],[]).\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `batch_pad([[2,3],[4]])==([[2,3],[4,0]],[[1,1],[1,0]])`\n- `batch_pad([[],[5]])==([[0],[5]],[[0],[1]])`\n- `batch_pad([[0]])==([[0]],[[1]])`"
         },
         "starter": "def batch_pad(rows,pad=0):\n    return [],[]\n",
         "hint": {
@@ -806,6 +1301,50 @@
           "en": "Meaningful predictions require learned model weights; configuration alone defines architecture.",
           "ru": "Смысловые предсказания требуют обученных весов; конфигурация определяет только архитектуру."
         }
+      },
+      "transfer": {
+        "id": "nlp-transformers-hf-practice-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельное применение"
+        },
+        "description": {
+          "en": "Implement masked_mean(vectors,mask) for same-width vectors and binary mask. Return mean of valid vectors or a zero vector of matching width if none.\n\nImplement the function in the editor, without reusing the answer from the first exercise. Trace one example manually, then run the three independent checks. Return the requested data, do not print it.\n\nExamples: `masked_mean([[1,2],[3,4],[100,100]],[1,1,0])==[2,3]`; `masked_mean([[1,2]],[0])==[0,0]`; `masked_mean([],[])==[]`",
+          "ru": "Реализуйте masked_mean(vectors,mask) для векторов одинаковой ширины и бинарной маски. Верните среднее валидных или нулевой вектор той же ширины, если их нет.\n\nРеализуйте функцию в редакторе, не копируя ответ первого задания. Проследите один пример вручную, затем выполните три независимые проверки. Верните требуемые данные, не печатайте их.\n\nПримеры: `masked_mean([[1,2],[3,4],[100,100]],[1,1,0])==[2,3]`; `masked_mean([[1,2]],[0])==[0,0]`; `masked_mean([],[])==[]`"
+        },
+        "starter": "def masked_mean(vectors,mask):\n    return []\n",
+        "hint": {
+          "en": "Filter by mask before computing mean of each feature coordinate.",
+          "ru": "Отфильтруйте по маске до среднего каждой координаты."
+        },
+        "explanation": {
+          "en": "Filter by mask before computing mean of each feature coordinate. The three checks cover different inputs; manual trace and check results should agree.",
+          "ru": "Отфильтруйте по маске до среднего каждой координаты. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+        },
+        "solution": "def masked_mean(vectors,mask):\n    if not vectors:return []\n    valid=[v for v,m in zip(vectors,mask) if m]\n    return [sum(v[j] for v in valid)/len(valid) if valid else 0 for j in range(len(vectors[0]))]\n",
+        "checks": [
+          {
+            "label": {
+              "en": "Regular case",
+              "ru": "Обычный случай"
+            },
+            "expression": "masked_mean([[1,2],[3,4],[100,100]],[1,1,0])==[2,3]"
+          },
+          {
+            "label": {
+              "en": "Different input",
+              "ru": "Другой вход"
+            },
+            "expression": "masked_mean([[1,2]],[0])==[0,0]"
+          },
+          {
+            "label": {
+              "en": "Boundary or error case",
+              "ru": "Граница или ошибочный случай"
+            },
+            "expression": "masked_mean([],[])==[]"
+          }
+        ]
       }
     }
   ],

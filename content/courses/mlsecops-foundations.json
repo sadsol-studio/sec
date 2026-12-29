@@ -51,7 +51,7 @@
   "lessons": [
     {
       "id": "mlsecops-foundations-lifecycle",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "Security across the ML lifecycle",
         "ru": "Безопасность на всём жизненном цикле ML"
@@ -72,6 +72,18 @@
           "text": {
             "en": "An ML product has a data pipeline, training, model registry, deployment and feedback loop. Security is not a final scan: each stage needs an owner, data provenance, limited privileges and measurable release criteria. Distinguish model quality (how predictions behave) from system integrity (whether the expected model and data are used). A risk register describes the asset, potential undesirable outcome, preventive control, detection signal and responsible owner. A control is not proof that no failure can occur; document residual risk and escalation.",
             "ru": "ML-продукт включает данные, обучение, реестр моделей, развёртывание и обратную связь. Безопасность — не финальная проверка: у каждого этапа должны быть ответственный, происхождение данных, минимальные права и измеримые условия допуска. Отличайте качество предсказаний от целостности системы — уверенности, что используются согласованные модель и данные. Реестр рисков фиксирует актив, нежелательное последствие, превентивную меру, сигнал обнаружения и ответственного. Мера не гарантирует отсутствие сбоев: остаточный риск и эскалацию документируют отдельно."
+          }
+        },
+        {
+          "id": "mlsecops-foundations-lifecycle-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "A release gate is a reproducible decision about whether evidence is sufficient to promote an artifact into the next controlled environment. It checks facts, not merely an optimistic quality score: reviewed training data, approved model version, accountable owner's decision and whether Critical issues remain unresolved under a declared risk rubric. In this mock course all three approvals must be Boolean True and critical_open exactly False; the string 'yes' or integer 1 does not count. This is a fail-closed policy for missing evidence, but real gates need organization-defined roles, human exceptions process, and cannot determine risk from booleans alone. Keep approvals separate from the producer and make the final status explainable.",
+            "ru": "Release gate — воспроизводимое решение, достаточно ли свидетельств для продвижения артефакта в контролируемую среду. Проверяются факты, не оптимистичный quality score: reviewed train data, согласованная версия модели, решение owner, отсутствие открытых Critical по рубрике риска. В упражнении approvals строго bool True, critical_open строго False; строка yes и число 1 не считаются. Это fail-closed при пробеле, реальные gate требуют ролей, процесса исключений и не измеряют риск одними bool. Разделяйте approvals и производителя, объясняйте статус."
           }
         },
         {
@@ -102,6 +114,14 @@
           "title": {
             "en": "Official NIST video: AI RMF 1.0 introduction (external video page)",
             "ru": "Официальное видео NIST: введение в AI RMF 1.0 (внешний видеоплеер)"
+          }
+        },
+        {
+          "id": "mlsecops-foundations-lifecycle-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 30 minutes (theory 20; video separately)\n\n1. Draw lifecycle table with rows data/train/evaluation/registry/deployment and columns evidence, owner, stop condition. 2. Evaluate all four fixture approvals; when critical_open is omitted the failed gate contains critical_open, not presumed acceptable. 3. Implement release_gate and inspect returned names. 4. Transfer: a truthy string approval and missing critical_open must both block. Draft a short review note naming the missing evidence, not an accusation. Never connect to real infrastructure.",
+            "ru": "### Защитная практика: 30 минут (теория 20; видео отдельно)\n\n1. Таблица lifecycle: data/train/evaluation/registry/deployment; столбцы evidence,owner,stop. 2. Оцените четыре approvals; при отсутствии critical_open он в failed, не считается безопасным. 3. Реализуйте release_gate и прочтите имена отказов. 4. Перенос: строка-approval и missing critical_open оба блокируют. Записка с недостающим evidence, не обвинением. Без подключения к инфраструктуре."
           }
         }
       ],
@@ -153,6 +173,13 @@
               "ru": "Неоднозначные данные"
             },
             "expression": "release_gate({\"data_reviewed\":1})[0] is False"
+          },
+          {
+            "label": {
+              "en": "Missing evidence and non-Boolean approval",
+              "ru": "Недостающее evidence и не-Boolean approval"
+            },
+            "expression": "release_gate(dict(data_reviewed=True,model_reviewed='yes',owner_approved=True))==(False,['critical_open','model_reviewed'])"
           }
         ]
       },
@@ -180,11 +207,55 @@
           "en": "Quality checks cannot substitute for mandatory integrity controls.",
           "ru": "Проверки качества не заменяют обязательные проверки целостности."
         }
+      },
+      "transfer": {
+        "id": "mlsecops-foundations-lifecycle-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given fictional review record and specified required Boolean approvals, return sorted approval names not exactly True. No actual gate changes.",
+          "ru": "Вымышленная review запись и требуемые Boolean approvals; верните отсортированные не строго True. Реальные gate не меняются."
+        },
+        "starter": "def missing_approvals(record,required):\n    pass",
+        "solution": "def missing_approvals(record,required):\n    return sorted(k for k in required if record.get(k) is not True)",
+        "hint": {
+          "en": "Check exact Boolean identity, not truthiness.",
+          "ru": "Строгое bool, не truthiness."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "missing_approvals({'data':True,'model':1},['data','model','owner'])==['model','owner']"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "missing_approvals({'x':True},['x'])==[]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "missing_approvals({},[])==[]"
+          }
+        ]
       }
     },
     {
       "id": "mlsecops-foundations-data",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "Data integrity and provenance",
         "ru": "Целостность и происхождение данных"
@@ -210,6 +281,18 @@
           }
         },
         {
+          "id": "mlsecops-foundations-data-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "A schema is more than field names: it specifies expected types, ranges, units and required fields. A synthetic logistics record has distance_km∈[0,500] and temperature_c∈[−60,60]. Exact field set prevents accidental ingest of unrelated data, while numeric type checks exclude booleans despite Python bool being an int subclass. Range comparisons reject nonfinite NaN/infinity under this bounded schema. Contract violation and plausible distribution shift are distinct: 490 km is valid even if previously unusual, whereas a negative distance is invalid. Log aggregate rejection counts and reasons; never assume a malformed record indicates hostile intent. Establish version/approval of the data contract before changing it.",
+            "ru": "Схема — не только имена: типы, диапазоны, единицы, обязательность. Учебная логистическая запись distance_km∈[0,500], temperature_c∈[−60,60]. Точный набор полей предотвращает лишний ingest; numeric type исключает bool, хотя в Python bool наследует int. Ограниченные сравнения отклоняют NaN/infinity. Нарушение контракта не то же самое, что сдвиг: 490 км допустимо, хотя необычно, отрицательная дистанция — нет. Логируйте агрегированные rejection и причины; неправильная запись не доказательство умысла. Версия/согласование схемы до изменения."
+          }
+        },
+        {
           "id": "mlsecops-foundations-data-worked",
           "type": "theory",
           "heading": {
@@ -228,6 +311,14 @@
           "title": {
             "en": "NIST AI RMF: further reading",
             "ru": "NIST AI RMF: дополнительное чтение"
+          }
+        },
+        {
+          "id": "mlsecops-foundations-data-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 30 minutes (theory 20; video separately)\n\n1. Validate four fictional records: distance 0/temp−60 is legal, distance 500/temp60 legal, distance 501 invalid, temperature infinity invalid. 2. Implement valid_row using exact set and strict numeric types; count accepted/rejected. 3. Transfer range boundaries and extra fields. 4. Build a synthetic validation table with only counts and reasons; separately note valid unusual values for drift monitoring without revealing raw records.",
+            "ru": "### Защитная практика: 30 минут (теория 20; видео отдельно)\n\n1. Четыре вымышленных: distance 0/temp−60 valid, distance 500/temp60 valid, distance 501 invalid, temp infinity invalid. 2. Реализуйте valid_row с точными полями/типами, счётчики accepted/rejected. 3. Перенос границ и лишних полей. 4. Учебная таблица validation только с количеством/причинами; отдельно unusual valid для drift без raw-записей."
           }
         }
       ],
@@ -279,6 +370,13 @@
               "ru": "Пропуск и бесконечность"
             },
             "expression": "not valid_row({\"distance_km\":1}) and not valid_row({\"distance_km\":1,\"temperature_c\":float(\"nan\")})"
+          },
+          {
+            "label": {
+              "en": "Inclusive boundaries and nonfinite rejection",
+              "ru": "Границы и отклонение nonfinite"
+            },
+            "expression": "valid_row({'distance_km':0,'temperature_c':-60}) and valid_row({'distance_km':500,'temperature_c':60}) and not valid_row({'distance_km':501,'temperature_c':0}) and not valid_row({'distance_km':1,'temperature_c':float('inf')})"
           }
         ]
       },
@@ -306,11 +404,55 @@
           "en": "Aggregates support monitoring while reducing unnecessary disclosure.",
           "ru": "Агрегаты поддерживают мониторинг без лишнего раскрытия."
         }
+      },
+      "transfer": {
+        "id": "mlsecops-foundations-data-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Aggregate number accepted/rejected based on exact synthetic schema fields and bounded numeric values; output only counts. No raw records returned.",
+          "ru": "Агрегируйте accepted/rejected по точным полям синтетической схемы и диапазонам. Только счётчики, не raw."
+        },
+        "starter": "def validation_counts(rows):\n    pass",
+        "solution": "def validation_counts(rows):\n    n=0\n    for r in rows:\n        if set(r)=={'distance_km','temperature_c'} and all(type(v) in (int,float) for v in r.values()) and 0<=r['distance_km']<=500 and -60<=r['temperature_c']<=60:n+=1\n    return {'accepted':n,'rejected':len(rows)-n}",
+        "hint": {
+          "en": "Return aggregate counts only; enforce type/range.",
+          "ru": "Только агрегаты; проверьте тип/диапазон."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "validation_counts([{'distance_km':5,'temperature_c':1},{'distance_km':-1,'temperature_c':1}])=={'accepted':1,'rejected':1}"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "validation_counts([])=={'accepted':0,'rejected':0}"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "validation_counts([{'distance_km':True,'temperature_c':1},{'distance_km':1,'temperature_c':float('nan')}])=={'accepted':0,'rejected':2}"
+          }
+        ]
       }
     },
     {
       "id": "mlsecops-foundations-artifacts",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "Model artifact integrity",
         "ru": "Целостность артефактов модели"
@@ -336,6 +478,18 @@
           }
         },
         {
+          "id": "mlsecops-foundations-artifacts-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "A release artifact is a specific bundle of bytes, not just a friendly version string. A manifest names every required component and its independently approved digest. SHA-256 is a deterministic fingerprint of exact byte sequence; it detects accidental mismatch against a trusted expectation, not origin if the expectation is untrusted. A manifest containing weights but omitting preprocessing does not describe a complete release. Compare exact name sets and all digests before making a candidate available. If verification fails, hold and ask the responsible owner for a reviewed version; do not repair by overwriting expected hashes. This exercise uses harmless byte strings only and never loads or executes model files.",
+            "ru": "Артефакт релиза — конкретный набор байтов, не просто понятная строка версии. Manifest называет все обязательные компоненты и независимо утверждённые digest. SHA-256 — детерминированный отпечаток точной последовательности; обнаруживает несоответствие доверенному ожиданию, не происхождение при недоверенном ожидании. Manifest с весами без preprocessing не описывает полный релиз. Сравните точные имена и все digest до доступности. При провале hold и обращение к ответственному за review-версию; не правьте expected hash под результат. Только безвредные байтовые строки, не загрузка/исполнение модели."
+          }
+        },
+        {
           "id": "mlsecops-foundations-artifacts-worked",
           "type": "theory",
           "heading": {
@@ -354,6 +508,14 @@
           "title": {
             "en": "NIST AI RMF: further reading",
             "ru": "NIST AI RMF: дополнительное чтение"
+          }
+        },
+        {
+          "id": "mlsecops-foundations-artifacts-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 30 minutes (theory 20; video separately)\n\n1. Create two synthetic text artifacts config='version-one' and model='linear'. Build a manifest from reviewed fixture constants before comparison. 2. Implement verify_artifacts, test exact name sets and bytes. 3. Transfer: same named model but missing config must fail; original bundle passes. 4. Write a review report of which evidence was verified and what is missing; do not modify the expected manifest following a mismatch.",
+            "ru": "### Защитная практика: 30 минут (теория 20; видео отдельно)\n\n1. Два учебных текстовых артефакта config='version-one',model='linear'; manifest от reviewed fixture до сравнения. 2. Реализуйте verify_artifacts, точные имена/байты. 3. Перенос: модель верна, но config отсутствует — отказ; полный bundle проходит. 4. Отчёт, что подтверждено/чего нет; expected manifest после mismatch не меняем."
           }
         }
       ],
@@ -405,6 +567,13 @@
               "ru": "Не bytes отклоняется"
             },
             "expression": "not verify_artifacts({\"w\":\"unknown\"},{\"w\":\"model\"})"
+          },
+          {
+            "label": {
+              "en": "Exact multi-component manifest",
+              "ru": "Точный многокомпонентный manifest"
+            },
+            "expression": "(lambda m,f: verify_artifacts(m,f) and not verify_artifacts(m,{'model':f['model']}))({n:hashlib.sha256(v).hexdigest() for n,v in {'model':b'linear','config':b'version-one'}.items()},{'model':b'linear','config':b'version-one'})"
           }
         ]
       },
@@ -428,11 +597,55 @@
           "en": "A checksum checks bytes relative to an expected value; it does not establish identity.",
           "ru": "Контрольная сумма проверяет байты относительно ожидаемого значения, но не устанавливает личность."
         }
+      },
+      "transfer": {
+        "id": "mlsecops-foundations-artifacts-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compare expected names and supplied names of two harmless toy bundles; return sorted missing and unexpected names. No loading or executing artifacts.",
+          "ru": "Сравните ожидаемые и полученные имена двух harmless fixture bundle; верните sorted missing/unexpected. Без загрузки/исполнения."
+        },
+        "starter": "def manifest_name_diff(expected,provided):\n    pass",
+        "solution": "def manifest_name_diff(expected,provided):\n    return sorted(set(expected)-set(provided)),sorted(set(provided)-set(expected))",
+        "hint": {
+          "en": "Compare membership of declared component names only.",
+          "ru": "Сравнивайте только наличие имён компонентов."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "manifest_name_diff(['config','model'],['model','extra'])==(['config'],['extra'])"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "manifest_name_diff(['a'],['a'])==([],[])"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "manifest_name_diff([],['x'])==([],['x'])"
+          }
+        ]
       }
     },
     {
       "id": "mlsecops-foundations-monitoring",
-      "minutes": 45,
+      "minutes": 50,
       "title": {
         "en": "Monitoring and escalation",
         "ru": "Мониторинг и эскалация"
@@ -458,6 +671,18 @@
           }
         },
         {
+          "id": "mlsecops-foundations-monitoring-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "Monitoring translates observations into signals under a declared operating plan. Error rate = errors/request count, rejected rate similarly, p95 latency is a 95th-percentile estimate across the observation window. These metrics have different denominators and interpretation; a rejected input may not be a server failure. With zero requests there is insufficient evidence, not automatically perfect health. The synthetic policy gives hold priority over review when error rate or latency exceed limits, whereas rejected rate alone triggers review. These thresholds are educational fixtures, not universal SLOs. Confirm alert aggregation window, sample count, metric definitions and ownership before interpreting changes; a signal does not identify the cause.",
+            "ru": "Monitoring переводит наблюдения в сигналы по заданному плану. Error rate=errors/requests, rejected rate аналогично, p95 latency — оценка 95-го перцентиля окна. Разные знаменатели и смысл; rejected input не обязательно серверный сбой. При 0 запросов недостаточно данных, не идеальное здоровье. Учебная политика: hold при превышении errors или latency имеет приоритет, rejected alone — review. Пороги игрушечные, не универсальные SLO. Уточните окно, объём, определения и owner; сигнал не доказывает причину."
+          }
+        },
+        {
           "id": "mlsecops-foundations-monitoring-worked",
           "type": "theory",
           "heading": {
@@ -476,6 +701,14 @@
           "title": {
             "en": "NIST AI RMF: further reading",
             "ru": "NIST AI RMF: дополнительное чтение"
+          }
+        },
+        {
+          "id": "mlsecops-foundations-monitoring-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 30 minutes (theory 20; video separately)\n\n1. Create synthetic windows 100 requests/2 errors/5 rejects/500ms => ok; 100/3/10/700 => hold; 100/1/7/100 => review; 0 => insufficient. 2. Implement health in ordered branches. 3. Transfer small window with one error out of ten: high rate holds even low p95; an owner should assess sample size, not make claims from one window. 4. Plot aggregate synthetic rates over five windows, note first threshold breach and what to check next, no monitoring real systems.",
+            "ru": "### Защитная практика: 30 минут (теория 20; видео отдельно)\n\n1. Окна 100/2/5/500→ok; 100/3/10/700→hold; 100/1/7/100→review; 0→insufficient. 2. Реализуйте health с приоритетами. 3. Перенос малое окно с 1 ошибкой из 10: rate высокий, hold даже при малом p95; owner оценивает объём, не делает выводов по одному окну. 4. График агрегатов пяти учебных окон, порог и следующий шаг; без мониторинга реальных систем."
           }
         }
       ],
@@ -534,6 +767,13 @@
               "ru": "Некорректные счётчики"
             },
             "expression": "health(10,11,2,10)==\"insufficient\""
+          },
+          {
+            "label": {
+              "en": "Different evidence and hold priority",
+              "ru": "Разные свидетельства и hold priority"
+            },
+            "expression": "health(10,1,0,50)=='hold' and health(100,1,7,100)=='review'"
           }
         ]
       },
@@ -561,11 +801,55 @@
           "en": "Keep operational and prediction-quality metrics separate.",
           "ru": "Разделяйте операционные метрики и качество предсказаний."
         }
+      },
+      "transfer": {
+        "id": "mlsecops-foundations-monitoring-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given a list of synthetic window tuples (requests, errors), return error rate for valid windows, None if no requests or invalid counts. No real system data.",
+          "ru": "Список вымышленных окон (requests,errors), верните error rate valid, None при нуле/invalid. Без реальных данных."
+        },
+        "starter": "def error_rates(windows):\n    pass",
+        "solution": "def error_rates(windows):\n    return [e/n if n>0 and 0<=e<=n else None for n,e in windows]",
+        "hint": {
+          "en": "Each window has its own denominator; invalid isn't healthy.",
+          "ru": "Каждое окно свой знаменатель; invalid не healthy."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "error_rates([(100,2),(10,1)])==[.02,.1]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "error_rates([(0,0),(5,6)])==[None,None]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "error_rates([])==[]"
+          }
+        ]
       }
     },
     {
       "id": "mlsecops-foundations-incident",
-      "minutes": 45,
+      "minutes": 75,
       "title": {
         "en": "Recovery, reporting and lessons learned",
         "ru": "Восстановление, отчётность и выводы"
@@ -588,6 +872,18 @@
           "text": {
             "en": "A response plan describes who can declare an incident, isolate a bad release, authorize restoration, notify affected parties when appropriate and document lessons learned. Separate evidence collection from speculation. Preserve approved audit history, use minimal access and avoid sharing secrets in reports. Recovery means returning to a known reviewed release and checking agreed health criteria, not simply restarting a service. A post-incident review identifies contributing factors and assigns corrective actions with owners and dates.",
             "ru": "План реагирования определяет, кто может объявить инцидент, изолировать плохой релиз, разрешить восстановление, при необходимости уведомить затронутых и записать выводы. Отделяйте доказательства от предположений. Сохраняйте согласованную историю, минимизируйте доступ, не включайте секреты в отчёты. Восстановление — возврат к известному проверенному релизу с контрольными метриками, а не просто перезапуск. Разбор после инцидента фиксирует причины и меры, ответственных и сроки."
+          }
+        },
+        {
+          "id": "mlsecops-foundations-incident-evidence-foundations",
+          "type": "theory",
+          "heading": {
+            "en": "Connect the control to its purpose and limitations",
+            "ru": "Связь меры с целью и ограничениями"
+          },
+          "text": {
+            "en": "Restoring availability is a controlled sequence: hold the unhealthy candidate, preserve permitted diagnostic evidence, select a previously reviewed and known healthy artifact whose bundle is still available, request owner decision, verify integrity, and confirm representative health checks before resuming. The newest version may not be the safest if it was never reviewed. In this toy exercise input order is oldest-to-newest, and missing evidence blocks recovery. A recovery candidate is only a recommendation; selecting its ID does not perform an actual rollback or prove readiness. Document event time, observed symptoms, approval and validation results; assign follow-up tasks with owners. If no valid version exists, stay held and escalate rather than guessing.",
+            "ru": "Восстановление — контролируемая цепочка: hold нездорового кандидата, сохранить разрешённую диагностику, выбрать ранее reviewed/healthy доступный bundle, запросить решение owner, проверить integrity, затем health до возобновления. Новейшая версия может быть не безопаснее без review. В упражнении порядок старые→новые, отсутствующий evidence блокирует. ID кандидата — рекомендация, не реальный rollback и не готовность. Зафиксируйте время, наблюдения, approval и validation, задачи/owner. Нет valid версии — hold и эскалация вместо догадки."
           }
         },
         {
@@ -619,6 +915,29 @@
             "en": "NIST panel: Managing AI risks (external video page)",
             "ru": "Дискуссия NIST: управление рисками AI (внешний видеоплеер)"
           }
+        },
+        {
+          "id": "mlsecops-foundations-incident-transfer-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Defensive practice: 45 minutes (theory 30; video separately)\n\n1. History: v1 reviewed/healthy/available, v2 reviewed/healthy/unavailable, v3 reviewed/unhealthy/available; candidate v1. 2. Implement recovery_version checking all flags exactly. 3. Transfer: new v4 lacks review, remains blocked even available; no reviewed healthy version returns None. 4. Produce local synthetic incident report: symptom, candidate, validation checklist, explicit owner approval requirement, and next review. Do not perform service actions.",
+            "ru": "### Защитная практика: 45 минут (теория 30; видео отдельно)\n\n1. История: v1 reviewed/healthy/available, v2 reviewed/healthy/unavailable, v3 reviewed/unhealthy/available; кандидат v1. 2. Реализуйте recovery_version по точным флагам. 3. Перенос: v4 без review блокируется даже доступный; нет reviewed healthy → None. 4. Локальный учебный отчёт: симптом, кандидат, validation чеклист, явное approval owner и follow-up. Сервисы не меняйте."
+          }
+        },
+        {
+          "id": "mlsecops-foundations-incident-local-review-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Execute the mock report on the provided fictional fixtures. Expected 1 accepted/1 rejected, verified bundle, window states ['ok','hold'], decision hold and proposed recovery v1. No operation is performed. Transfer: replace only the second window with a healthy aggregate and rerun — review still needed, not automatic promotion. Then change a Boolean reviewed flag and justify no recovery if no acceptable candidate exists. Submit redacted evidence and owner approval requirement.",
+            "ru": "Выполните отчёт на вымышленных fixtures. Ожидается 1 accepted/1 rejected, bundle совпадает, states ['ok','hold'], решение hold, кандидат v1. Операции не выполняются. Перенос: замените только второе окно здоровым агрегатом — всё ещё review, не автопродвижение. Затем поменяйте флаг reviewed, обоснуйте отсутствие восстановления при отсутствии подходящего. Сдайте обезличенные данные и требование approval."
+          }
+        },
+        {
+          "id": "mlsecops-foundations-incident-local-review-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "# Local/offline educational fixture; no live service, no file loading, no network.\nimport json,hashlib\ndef validate(row):\n    return set(row)=={'distance_km','temperature_c'} and all(type(v) in (int,float) for v in row.values()) and 0<=row['distance_km']<=500 and -60<=row['temperature_c']<=60\nrows=[{'distance_km':5,'temperature_c':10},{'distance_km':-2,'temperature_c':0}]\naccepted=sum(validate(r) for r in rows)\n# Toy byte literals, and separate approved fixture expectation established first.\napproved={'model':b'linear-toy-v1','config':b'fixture-v1'}\nmanifest={name:hashlib.sha256(content).hexdigest() for name,content in approved.items()}\ncandidate={'model':b'linear-toy-v1','config':b'fixture-v1'}\nintegrity=set(manifest)==set(candidate) and all(hashlib.sha256(v).hexdigest()==manifest[k] for k,v in candidate.items())\ndef health(w):\n    n=w['requests']\n    if n<=0:return 'insufficient'\n    if w['errors']/n>.02 or w['p95_ms']>500:return 'hold'\n    if w['rejected']/n>.05:return 'review'\n    return 'ok'\nwindows=[dict(requests=1000,errors=10,rejected=20,p95_ms=220),\n         dict(requests=1000,errors=35,rejected=40,p95_ms=700)]\nstates=[health(w) for w in windows]\nversions=[dict(id='v1',reviewed=True,healthy=True,available=True),\n          dict(id='v2',reviewed=True,healthy=False,available=True)]\nrecovery=next((v['id'] for v in reversed(versions) if all(v.get(k) is True for k in ('reviewed','healthy','available'))),None)\n# This specifies a possible reviewed candidate, not performing recovery.\nreport={'synthetic_count':len(rows),'valid_count':accepted,'rejected_count':len(rows)-accepted,\n        'manifest_matches':integrity,'window_states':states,\n        'decision':'hold' if not integrity or 'hold' in states else 'review',\n        'proposed_recovery':recovery,'approval_required':True,\n        'validation_before_resume':['verify reviewed bundle','recheck synthetic health fixtures','owner records approval']}\nprint(json.dumps(report,indent=2))\nassert report['decision']=='hold' and report['proposed_recovery']=='v1' and accepted==1"
         }
       ],
       "exercise": {
@@ -669,6 +988,13 @@
               "ru": "Отклонить недоступную версию"
             },
             "expression": "recovery_version([dict(id=\"v1\",reviewed=True,healthy=True,available=False)]) is None"
+          },
+          {
+            "label": {
+              "en": "Newest versions lack usable evidence",
+              "ru": "У новых версий недостаточно evidence"
+            },
+            "expression": "recovery_version([dict(id='v1',reviewed=True,healthy=True,available=True),dict(id='v2',reviewed=True,healthy=True,available=False),dict(id='v3',healthy=True,available=True)])=='v1'"
           }
         ]
       },
@@ -696,6 +1022,50 @@
           "en": "Restoration is controlled and verifiable.",
           "ru": "Восстановление управляемо и проверяемо."
         }
+      },
+      "transfer": {
+        "id": "mlsecops-foundations-incident-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given oldest-to-newest synthetic version records, return IDs of all reviewed, healthy, available candidates newest first; recommendation only.",
+          "ru": "Учебные версии от старых к новым, верните ID всех reviewed/healthy/available newest first; только рекомендация."
+        },
+        "starter": "def recovery_options(items):\n    pass",
+        "solution": "def recovery_options(items):\n    return [v['id'] for v in reversed(items) if all(v.get(k) is True for k in ('reviewed','healthy','available'))]",
+        "hint": {
+          "en": "Check all exact approvals; output IDs, perform nothing.",
+          "ru": "Строго все признаки; только ID, без действий."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "recovery_options([dict(id='a',reviewed=True,healthy=True,available=True),dict(id='b',reviewed=True,healthy=False,available=True),dict(id='c',reviewed=True,healthy=True,available=True)])==['c','a']"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "recovery_options([dict(id='a',reviewed=True,healthy=True)])==[]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "recovery_options([])==[]"
+          }
+        ]
       }
     }
   ],
@@ -706,8 +1076,8 @@
       "ru": "Защитный регламент релиза модели"
     },
     "summary": {
-      "en": "Build a local mock release report: review inputs, verify a toy artifact, evaluate service metrics and recommend a controlled recovery.",
-      "ru": "Соберите локальный учебный отчёт о выпуске: проверка входов, контроль учебного артефакта, оценка метрик и план контролируемого восстановления."
+      "en": "Build a local mock release report: review inputs, verify a toy artifact, evaluate service metrics and recommend a controlled recovery. Browser exercise checks only a synthetic recommendation; full report and human approval remain local procedures.",
+      "ru": "Соберите локальный учебный отчёт о выпуске: проверка входов, контроль учебного артефакта, оценка метрик и план контролируемого восстановления. Браузерный зачёт проверяет только учебную рекомендацию; полный отчёт и согласование человеком остаются локальной процедурой."
     },
     "steps": [
       {
@@ -730,6 +1100,50 @@
         "en": "Submit a redacted report, not credentials or raw customer records.",
         "ru": "Представьте обезличенный отчёт, не учётные данные или сырые записи."
       }
-    ]
+    ],
+    "exercise": {
+      "id": "mlsecops-foundations-project-core",
+      "title": {
+        "en": "Explain a controlled toy release decision",
+        "ru": "Объяснить решение учебного релиза"
+      },
+      "description": {
+        "en": "Return (decision, reasons, suggested version) for already validated synthetic inputs. If gate_approved is not exactly True, integrity_ok not exactly True, or service_state not 'ok', return hold with failed gate names and a known reviewed/healthy/available previous version as suggestion only (last valid entry). Otherwise return review_ready, empty reasons and None; human approval is still required. No actual actions.",
+        "ru": "Верните (decision,reasons,suggested version) для ранее проверенных синтетических входов. Если gate_approved не строго True, integrity_ok не строго True или service_state не 'ok', верните hold с именами отказов и ранее reviewed/healthy/available версией как предложением (последняя валидная). Иначе review_ready, пустые reasons и None; human approval всё ещё обязателен. Никаких фактических действий."
+      },
+      "starter": "def release_report(gate_approved,integrity_ok,service_state,versions):\n    pass",
+      "hint": {
+        "en": "Collect failed checks in approval, integrity, health order; scan reviewed versions from newest to oldest only on hold.",
+        "ru": "Соберите failed checks в порядке approval,integrity,health; ищите reviewed версии от новых к старым только при hold."
+      },
+      "explanation": {
+        "en": "A recommendation is not execution, and even review_ready must not be interpreted as automatic promotion. Unknown evidence blocks a recommendation.",
+        "ru": "Рекомендация — не выполнение; review_ready не автоматическое продвижение. Неизвестное свидетельство блокирует."
+      },
+      "solution": "def release_report(gate_approved,integrity_ok,service_state,versions):\n    reasons=[]\n    if gate_approved is not True: reasons.append('approval')\n    if integrity_ok is not True: reasons.append('integrity')\n    if service_state!='ok': reasons.append('health')\n    if not reasons:return 'review_ready',[],None\n    for v in reversed(versions):\n        if all(v.get(k) is True for k in ('reviewed','healthy','available')):\n            return 'hold',reasons,v['id']\n    return 'hold',reasons,None",
+      "checks": [
+        {
+          "label": {
+            "en": "Healthy evidence leads to review only",
+            "ru": "Здоровое evidence даёт только review"
+          },
+          "expression": "release_report(True,True,'ok',[])==('review_ready',[],None)"
+        },
+        {
+          "label": {
+            "en": "Multiple failed gates select known previous artifact",
+            "ru": "Несколько отказов и известный предыдущий артефакт"
+          },
+          "expression": "release_report(True,False,'hold',[dict(id='v1',reviewed=True,healthy=True,available=True),dict(id='v2',reviewed=True,healthy=False,available=True)])==('hold',['integrity','health'],'v1')"
+        },
+        {
+          "label": {
+            "en": "Missing evidence and no candidate remain held",
+            "ru": "Нет evidence и кандидата — сохраняем hold"
+          },
+          "expression": "release_report(1,True,'insufficient',[dict(id='v1',healthy=True,available=True)])==('hold',['approval','health'],None)"
+        }
+      ]
+    }
   }
 }

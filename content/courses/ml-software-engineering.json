@@ -89,9 +89,33 @@
         "en": "Separate training and inference",
         "ru": "Разделение обучения и инференса"
       },
-      "minutes": 33,
+      "minutes": 75,
       "prerequisites": [],
       "blocks": [
+        {
+          "id": "ml-software-engineering-architecture-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "Imagine a model as a numerical rule with adjustable parameters. During training, a program examines examples and changes parameters to minimize an error measure. During inference, another program accepts a new example and uses the already selected parameters to predict an output; it does not train on each request. This separation matters even for linear regression: the trainer may read thousands of rows, use iterations and take minutes, while prediction can be one multiplication and addition.\n\nAn artifact is a saved output of a training run: weights, model version, feature order, preprocessing parameters and metadata. A prediction routine has a small, explicit input/output contract; it must receive the correct feature order and units. A model version is not the same as an application release version. A test can check a known prediction from a fixed artifact without running training. The resulting architecture is easier to reproduce, deploy and debug.",
+            "ru": "Представьте модель как числовое правило с изменяемыми параметрами. Во время обучения программа получает примеры и изменяет параметры, чтобы уменьшить ошибку. Во время инференса (применения обученной модели) другая часть программы получает новый пример и использует уже выбранные параметры для предсказания; она не обучается при каждом запросе. Такое разделение важно даже для линейной регрессии: обучение может обработать тысячи строк и потребовать много итераций, а предсказание займёт одно умножение и сложение.\n\nАртефакт — сохранённый результат обучения: веса, версия модели, порядок признаков, параметры предобработки и описательная информация. У функции предсказания небольшой и явно заданный контракт: она должна получать признаки в том же порядке и единицах измерения, что и при обучении. Версия модели отличается от версии программы. Тест может проверить ожидаемое предсказание по фиксированному артефакту, не запуская обучение. Это упрощает воспроизводимость, развёртывание и поиск ошибок."
+          }
+        },
+        {
+          "id": "ml-software-engineering-architecture-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "A model estimates delivery time from distance and number of stops. Let w=[2,3], b=5, x=[4,2]. Multiply the matching pairs: 4×2=8 and 2×3=6; sum and add the bias: 8+6+5=19 minutes. A second example x=[0,1] gives 0+3+5=8. The weights do not change. If the input has three values but the weights have two, silent zip truncation would hide an invalid input. In a real service, validate shape and units first. Verify both ordinary predictions and invalid inputs in your tests. Never reuse the training or test results as runtime requests without respecting their purpose and privacy.",
+            "ru": "Модель оценивает время доставки по расстоянию и числу остановок. Пусть w=[2,3], b=5, x=[4,2]. Умножим соответствующие пары: 4×2=8 и 2×3=6. Сложим результаты и прибавим константу: 8+6+5=19 минут. Второй пример x=[0,1] даёт 0+3+5=8. Веса не меняются. Если вход содержит три значения, а веса — два, обычный zip без проверки длины молча отбросит лишнее значение. В сервисе сначала проверяют форму и единицы. Проверяйте обычные прогнозы и ошибочные входы. Не используйте данные обучения или тестирования как произвольные рабочие запросы без учёта назначения и приватности."
+          }
+        },
         {
           "id": "ml-software-engineering-architecture-course-bridge",
           "type": "markdown",
@@ -137,8 +161,8 @@
           "ru": "Практика: Напишите функцию прогноза по переданным весам."
         },
         "description": {
-          "en": "Write a prediction function using supplied weights.",
-          "ru": "Напишите функцию прогноза по переданным весам."
+          "en": "Write a prediction function using supplied weights.\n\nThe supplied x is one example, w contains the already learned weights and b is the bias. Compute the dot product plus b. Keep inputs unchanged. Try [2,3] with weights [1,2] and b=1 by hand before running.",
+          "ru": "Напишите функцию прогноза по переданным весам.\n\nx — один пример, w — уже обученные веса, b — свободный член. Вычислите сумму попарных произведений и прибавьте b. Не меняйте входные данные. Перед запуском вручную проверьте [2,3] с весами [1,2] и b=1."
         },
         "starter": "def predict(x,w,b):\n    pass",
         "hint": {
@@ -157,6 +181,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "predict([1,2],[2,3],1)==9"
+          },
+          {
+            "label": {
+              "en": "Second example",
+              "ru": "Второй пример"
+            },
+            "expression": "predict([4,2],[2,3],5)==19"
+          },
+          {
+            "label": {
+              "en": "Zero features",
+              "ru": "Нулевые признаки"
+            },
+            "expression": "predict([0,0],[2,3],5)==5"
+          },
+          {
+            "label": {
+              "en": "Negative feature",
+              "ru": "Отрицательный признак"
+            },
+            "expression": "predict([-2,1],[3,4],1)==-1"
           }
         ]
       },
@@ -184,6 +229,57 @@
           "en": "3×2−1×4=2.",
           "ru": "3×2−1×4=2."
         }
+      },
+      "transfer": {
+        "id": "ml-software-engineering-architecture-transfer",
+        "title": {
+          "en": "Validate and apply a frozen linear model",
+          "ru": "Проверьте и примените зафиксированную модель"
+        },
+        "description": {
+          "en": "Implement predict_many(rows,w,b). First reject any row with a different length by returning None for the entire batch. Otherwise apply the same weights to each row, returning a list. Empty batch returns []. Do not modify rows or weights. Example: [[4,2],[0,1]], [2,3], 5 -> [19,8].",
+          "ru": "Реализуйте predict_many(rows,w,b). Сначала проверьте длину каждой строки. Если хотя бы одна не совпадает с числом весов, верните None для всей партии. Иначе примените одни и те же веса к каждой строке и верните список. Пустая партия — []. Не меняйте строки и веса. Пример: [[4,2],[0,1]], [2,3], 5 → [19,8]."
+        },
+        "starter": "def predict_many(rows,w,b):\n    pass",
+        "hint": {
+          "en": "Check length before using zip. Then use a sum inside a loop or list comprehension.",
+          "ru": "Проверьте длину до zip. Затем используйте сумму внутри цикла или спискового включения."
+        },
+        "explanation": {
+          "en": "Validation and inference are separate steps; every row uses frozen weights.",
+          "ru": "Проверка данных и применение модели — отдельные шаги; каждая строка использует неизменные веса."
+        },
+        "solution": "def predict_many(rows,w,b):\n    if any(len(row)!=len(w) for row in rows): return None\n    return [sum(a*z for a,z in zip(row,w))+b for row in rows]",
+        "checks": [
+          {
+            "label": {
+              "en": "Two predictions",
+              "ru": "Два предсказания"
+            },
+            "expression": "predict_many([[4,2],[0,1]],[2,3],5)==[19,8]"
+          },
+          {
+            "label": {
+              "en": "Reject wrong shape",
+              "ru": "Неверная длина"
+            },
+            "expression": "predict_many([[1,2],[1]],[1,1],0) is None"
+          },
+          {
+            "label": {
+              "en": "Empty batch",
+              "ru": "Пустая партия"
+            },
+            "expression": "predict_many([],[1],0)==[]"
+          },
+          {
+            "label": {
+              "en": "Negative input",
+              "ru": "Отрицательное значение"
+            },
+            "expression": "predict_many([[-2,3]],[2,-1],0)==[-7]"
+          }
+        ]
       }
     },
     {
@@ -196,11 +292,35 @@
         "en": "Typed contracts and validation",
         "ru": "Типизированные контракты и валидация"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-software-engineering-architecture"
       ],
       "blocks": [
+        {
+          "id": "ml-software-engineering-contracts-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "An input contract is a precise agreement about data that crosses a boundary between components. It says which fields are required, which types and units are expected, limits on values, and how errors are reported. Validation means checking those rules before doing calculations. A number encoded as a string is not a number unless you explicitly decide to parse it. A model trained on two numeric features cannot accept three, missing values, infinite values or a boolean disguised as an integer.\n\nAn API (application programming interface) is the published entry point other code calls. A validation layer should return a useful error without exposing sensitive internal details. After validation, convert incoming values to the internal representation once. Model code can then rely on its assumptions. Test boundary values: exactly the limit and just outside it, empty inputs and wrong types. This is engineering correctness, distinct from how accurate a statistical model is.",
+            "ru": "Контракт входных данных — точное соглашение о том, что передаётся между компонентами системы: обязательные поля, типы и единицы измерения, допустимые значения и способ сообщать об ошибке. Валидация означает проверку этих правил перед вычислениями. Число, записанное строкой, не становится числом само по себе: преобразование нужно разрешить и выполнить явно. Модель, обученная на двух числовых признаках, не должна автоматически принимать три признака, пропуски, бесконечность или логическое значение вместо числа.\n\nAPI (интерфейс программирования приложения) — опубликованная точка входа для другого кода. Слой валидации возвращает понятную ошибку, не раскрывая внутренние детали. После проверки преобразуйте данные во внутренний формат один раз. Код модели может опираться на выполненные предположения. Проверяйте ровно граничное и выходящее за границу значения, пустой ввод и неверный тип. Это корректность инженерии, отличная от статистической точности модели."
+          }
+        },
+        {
+          "id": "ml-software-engineering-contracts-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "For a two-feature model, [3, 4.5] is valid: there are exactly two numeric values and both are finite. [\"3\",4.5] is invalid (string), [True,2] is invalid although Python bool is a subclass of int, [1] has the wrong length and [float(\"inf\"),2] is not finite. Check type with type(value) in (int,float) and finite values with math.isfinite. Validate length and container type before checking contents. This avoids exceptions from trying to iterate a number or passing a dictionary. Explicitly choose whether lists, tuples or both are allowed in the contract.",
+            "ru": "Для модели с двумя признаками [3, 4.5] допустим: в списке два числовых значения, оба конечны. [\"3\",4.5] недопустим: строка вместо числа. [True,2] тоже недопустим, хотя в Python bool является подклассом int. [1] имеет неверную длину, а [float(\"inf\"),2] содержит бесконечность. Проверяйте тип через type(value) in (int,float), а конечность — math.isfinite. Проверьте тип контейнера и длину до проверки содержимого. Так вы не получите исключение, пытаясь перебрать число или словарь. Явно решите, допустимы только списки, кортежи или оба контейнера."
+          }
+        },
         {
           "id": "ml-software-engineering-contracts-theory",
           "type": "theory",
@@ -230,8 +350,8 @@
           "ru": "Практика: Проверьте ровно два конечных числа."
         },
         "description": {
-          "en": "Validate exactly two finite numeric values.",
-          "ru": "Проверьте ровно два конечных числа."
+          "en": "Validate exactly two finite numeric values.\n\nCheck the supplied value for exactly two finite numbers. Run valid cases and deliberately malformed ones; a boolean should never accidentally count as a numerical feature.",
+          "ru": "Проверьте ровно два конечных числа.\n\nПроверяйте ровно два конечных числа. Запустите примеры с правильными и намеренно некорректными входами; логическое значение не должно случайно стать числовым признаком."
         },
         "starter": "def valid(x):\n    pass",
         "hint": {
@@ -250,6 +370,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "valid([1,2]) and not valid([1]) and not valid([float(\"inf\"),1]) and not valid([True,0])"
+          },
+          {
+            "label": {
+              "en": "Valid decimals",
+              "ru": "Дробные признаки"
+            },
+            "expression": "valid([1.5,-3])"
+          },
+          {
+            "label": {
+              "en": "Wrong shape",
+              "ru": "Неверная форма"
+            },
+            "expression": "not valid([1,2,3])"
+          },
+          {
+            "label": {
+              "en": "Wrong container",
+              "ru": "Неверный контейнер"
+            },
+            "expression": "not valid({\"a\":1,\"b\":2})"
           }
         ]
       },
@@ -277,6 +418,64 @@
           "en": "Annotations alone do not reject input.",
           "ru": "Аннотации сами не отклоняют входы."
         }
+      },
+      "transfer": {
+        "id": "ml-software-engineering-contracts-transfer",
+        "title": {
+          "en": "Validate a delivery request",
+          "ru": "Проверьте заявку на доставку"
+        },
+        "description": {
+          "en": "Input is a dictionary containing exactly distance and parcels. Distance is a finite number between 0 and 1000 inclusive; parcels is an integer between 1 and 100 inclusive, not bool. Write valid_request(value) returning True/False without modifying input. Reject missing/extra fields and other types.",
+          "ru": "Вход — словарь с ровно двумя ключами distance и parcels. Расстояние — конечное число от 0 до 1000 включительно; parcels — целое число от 1 до 100 включительно, не bool. Напишите valid_request(value), возвращающую True/False и не изменяющую вход. Отклоняйте пропущенные/лишние поля и чужие типы."
+        },
+        "starter": "import math\ndef valid_request(value):\n    pass",
+        "hint": {
+          "en": "First check dict and key set, then the two field types and ranges.",
+          "ru": "Сначала проверьте dict и набор ключей, затем типы и диапазоны двух полей."
+        },
+        "explanation": {
+          "en": "Strict validation prevents silent unit/type errors.",
+          "ru": "Строгая проверка предотвращает незаметные ошибки типов и единиц."
+        },
+        "solution": "import math\ndef valid_request(value):\n    if not isinstance(value,dict) or set(value)!={\"distance\",\"parcels\"}: return False\n    d,n=value[\"distance\"],value[\"parcels\"]\n    return type(d) in (int,float) and math.isfinite(d) and 0<=d<=1000 and type(n) is int and 1<=n<=100",
+        "checks": [
+          {
+            "label": {
+              "en": "Valid boundary",
+              "ru": "Допустимая граница"
+            },
+            "expression": "valid_request({\"distance\":0,\"parcels\":100})"
+          },
+          {
+            "label": {
+              "en": "Reject bool",
+              "ru": "Отклонить bool"
+            },
+            "expression": "not valid_request({\"distance\":1,\"parcels\":True})"
+          },
+          {
+            "label": {
+              "en": "Reject extra fields",
+              "ru": "Отклонить лишнее поле"
+            },
+            "expression": "not valid_request({\"distance\":1,\"parcels\":2,\"name\":\"A\"})"
+          },
+          {
+            "label": {
+              "en": "Reject infinity",
+              "ru": "Отклонить бесконечность"
+            },
+            "expression": "not valid_request({\"distance\":float(\"inf\"),\"parcels\":2})"
+          },
+          {
+            "label": {
+              "en": "Reject string",
+              "ru": "Отклонить строку"
+            },
+            "expression": "not valid_request(\"example\")"
+          }
+        ]
       }
     },
     {
@@ -289,11 +488,35 @@
         "en": "Unit, integration and data tests",
         "ru": "Unit, integration и тесты данных"
       },
-      "minutes": 33,
+      "minutes": 75,
       "prerequisites": [
         "ml-software-engineering-contracts"
       ],
       "blocks": [
+        {
+          "id": "ml-software-engineering-testing-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "A software test compares actual program behavior against a stated expectation. A unit test checks one small function; an integration test checks that multiple components cooperate (for example preprocessing followed by prediction); a data test checks dataset assumptions such as nonnegative distances or allowable classes. A regression test preserves a known behavior so a later code change cannot silently reintroduce a fixed bug.\n\nBefore writing code, decide what must happen for ordinary, empty, boundary and invalid inputs. Expected output comes from the problem definition or an independent calculation, not from the function you are testing. Some invalid input should raise an explicit error or yield None: decide the contract first. For numerical values, compare with an agreed tolerance rather than assuming floating-point arithmetic is exact. Tests should not depend on internet access, timing luck or a production database.",
+            "ru": "Программный тест сравнивает реальное поведение программы с заранее сформулированным ожиданием. Модульный тест проверяет одну небольшую функцию; интеграционный — совместную работу компонентов (например, предобработки и модели); тест данных проверяет предположения о датасете, например неотрицательное расстояние или допустимый класс. Регрессионный тест сохраняет уже исправленное поведение, чтобы изменение кода не вернуло старую ошибку.\n\nПеред написанием кода решите, что должно происходить при обычном, пустом, граничном и некорректном вводе. Ожидаемое значение рассчитывайте по условию или независимым способом, а не самой тестируемой функцией. При некоторых некорректных входах контракт требует явную ошибку или None. Для вещественных чисел задавайте небольшую допустимую погрешность. Тесты не должны зависеть от интернета, случайных задержек или рабочей базы."
+          }
+        },
+        {
+          "id": "ml-software-engineering-testing-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Mean is sum divided by count: [2,4,9] -> 15/3=5. For [7], mean is 7. For [], division by zero is undefined, so our explicit contract returns None. An implementation returning 0 for an empty list would hide absence of data; a later pipeline might confuse no observations with a real zero. Think through inputs before running tests; test [2,4,9], [7], [] and [-2,2]. Common mistake: use len(x)-1 for the mean denominator. Another is comparing exact floats like 0.1+0.2 with 0.3; use a tolerance for nonintegral arithmetic.",
+            "ru": "Среднее — сумма, делённая на число элементов: [2,4,9] → 15/3=5. Для [7] среднее 7. Для [] деление на ноль не определено, поэтому наш явный контракт возвращает None. Возврат нуля при пустом вводе скрыл бы отсутствие наблюдений: последующая обработка может принять отсутствие данных за настоящее значение ноль. До запуска продумайте [2,4,9], [7], [] и [-2,2]. Типичная ошибка — делить на len(x)-1 при вычислении среднего. Ещё одна — сравнивать 0.1+0.2 с 0.3 на точное равенство; для дробных вычислений пользуйтесь погрешностью."
+          }
+        },
         {
           "id": "ml-software-engineering-testing-theory",
           "type": "theory",
@@ -358,8 +581,8 @@
           "ru": "Практика: Напишите безопасное среднее для пустых данных."
         },
         "description": {
-          "en": "Write a safe mean function for empty data.",
-          "ru": "Напишите безопасное среднее для пустых данных."
+          "en": "Write a safe mean function for empty data.\n\nImplement the documented empty-input behavior and calculate an average without changing the list. Write at least one extra test yourself before running the automatic check.",
+          "ru": "Напишите безопасное среднее для пустых данных.\n\nРеализуйте задокументированное поведение при пустом вводе и вычислите среднее, не меняя список. Перед автопроверкой придумайте ещё один тест самостоятельно."
         },
         "starter": "def mean(x):\n    pass",
         "hint": {
@@ -378,6 +601,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "mean([2,4])==3 and mean([]) is None"
+          },
+          {
+            "label": {
+              "en": "One input",
+              "ru": "Одно значение"
+            },
+            "expression": "mean([7])==7"
+          },
+          {
+            "label": {
+              "en": "Negative and positive",
+              "ru": "Отрицательное и положительное"
+            },
+            "expression": "mean([-2,2])==0"
+          },
+          {
+            "label": {
+              "en": "Fractional mean",
+              "ru": "Дробное среднее"
+            },
+            "expression": "mean([1,2])==1.5"
           }
         ]
       },
@@ -405,6 +649,57 @@
           "en": "The value tolerance detects numeric regression, whereas status and key checks validate contract.",
           "ru": "Допуск значения выявляет численный регресс, а статус и ключи — контракт."
         }
+      },
+      "transfer": {
+        "id": "ml-software-engineering-testing-transfer",
+        "title": {
+          "en": "Test a safe normalizer",
+          "ru": "Проверьте безопасную нормализацию"
+        },
+        "description": {
+          "en": "Write scale(values): return [] for no values; for a constant nonempty list return all 0.0, otherwise map each value to (x-min)/(max-min). Preserve order and original input. Before coding, write expected outputs of [2,4,6], [7,7], [] and [-1,1].",
+          "ru": "Напишите scale(values): для пустого списка верните []; если все числа одинаковы — список нулей 0.0; иначе преобразуйте x в (x-min)/(max-min). Сохраните порядок и исходный ввод. Перед кодом вычислите ожидания для [2,4,6], [7,7], [] и [-1,1]."
+        },
+        "starter": "def scale(values):\n    pass",
+        "hint": {
+          "en": "Handle empty and constant inputs before division.",
+          "ru": "Обработайте пустой и постоянный список до деления."
+        },
+        "explanation": {
+          "en": "The tests cover ordinary, empty, constant and negative cases.",
+          "ru": "Тесты покрывают обычный, пустой, постоянный и отрицательный ввод."
+        },
+        "solution": "def scale(values):\n    if not values: return []\n    low,high=min(values),max(values)\n    if low==high: return [0.0 for _ in values]\n    return [(x-low)/(high-low) for x in values]",
+        "checks": [
+          {
+            "label": {
+              "en": "Three values",
+              "ru": "Три значения"
+            },
+            "expression": "scale([2,4,6])==[0.0,.5,1.0]"
+          },
+          {
+            "label": {
+              "en": "Constant",
+              "ru": "Константа"
+            },
+            "expression": "scale([7,7])==[0.0,0.0]"
+          },
+          {
+            "label": {
+              "en": "Empty",
+              "ru": "Пусто"
+            },
+            "expression": "scale([])==[]"
+          },
+          {
+            "label": {
+              "en": "Negative and order",
+              "ru": "Отрицательные и порядок"
+            },
+            "expression": "scale([2,-2,0])==[1.0,0.0,.5]"
+          }
+        ]
       }
     },
     {
@@ -417,11 +712,35 @@
         "en": "Configuration and dependencies",
         "ru": "Конфигурация и зависимости"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-software-engineering-testing"
       ],
       "blocks": [
+        {
+          "id": "ml-software-engineering-configuration-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "A configuration is information that changes how the same program behaves without editing its algorithm. It may select the learning rate, batch size or model path; a default is the value used when no override is supplied. Store safe defaults separately from experiment-specific values, validate overrides and record the effective configuration with results. A dependency is another software package your project imports. Its interface can change across versions, so record compatible versions in a lockfile.\n\nReproducibility requires the code version, dependency versions, configuration, data version and random seeds. A seed initializes a pseudorandom generator so chosen random operations are repeatable in a controlled environment; it does not guarantee bitwise equality across hardware. Secrets do not belong in configuration files committed to version control: use protected environment variables or a secret manager, and never include them in reports. Distinguish parameters selected by an experiment from credentials needed to access a service.",
+            "ru": "Конфигурация — данные, меняющие поведение одной программы без изменения алгоритма: например скорость обучения, размер партии или путь к модели. Значение по умолчанию применяется, если другое не задано. Храните безопасные значения по умолчанию отдельно от параметров эксперимента, проверяйте переопределения и сохраняйте итоговую конфигурацию вместе с результатом. Зависимость — другой программный пакет, который импортирует проект. Его интерфейс может меняться от версии к версии, поэтому фиксируют совместимые версии в lock-файле.\n\nВоспроизводимость требует версии кода, зависимостей, конфигурации, данных и начальных состояний генераторов случайных чисел (seed). Seed помогает повторить случайные операции в контролируемом окружении, но не гарантирует побитное совпадение на разных устройствах. Секреты нельзя коммитить в конфигурационный файл: используют защищённые переменные окружения или хранилище секретов. Отличайте параметры эксперимента от учётных данных доступа к сервису."
+          }
+        },
+        {
+          "id": "ml-software-engineering-configuration-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "Default settings are epochs=10, rate=0.01, seed=42. An experiment overrides epochs=20 and rate=0.005; the final record is epochs=20, rate=0.005, seed=42. Apply defaults first and overrides second; reversing the order would silently ignore the experiment. A field with an unknown name, e.g. eopchs, should be rejected rather than creating an unused key. A negative epoch count or nonpositive learning rate must be rejected by the contract. Do not mutate the default dictionary; otherwise the next experiment inherits earlier changes. Test ordinary override, no override and a misspelling.",
+            "ru": "Настройки по умолчанию: epochs=10, rate=0.01, seed=42. Эксперимент переопределяет epochs=20 и rate=0.005; итог: epochs=20, rate=0.005, seed=42. Сначала применяйте значения по умолчанию, затем новые параметры; обратный порядок незаметно проигнорирует эксперимент. Неизвестный ключ, например eopchs, нужно отклонить, чтобы параметры не оставались неиспользованными. Отрицательное число эпох и неположительная скорость обучения недопустимы. Не меняйте исходный словарь: следующий эксперимент не должен унаследовать предыдущие изменения. Проверьте обычное переопределение, его отсутствие и опечатку."
+          }
+        },
         {
           "id": "ml-software-engineering-configuration-theory",
           "type": "theory",
@@ -451,10 +770,10 @@
           "ru": "Практика: Объедините безопасные параметры и переопределения."
         },
         "description": {
-          "en": "Merge safe training defaults and overrides.",
-          "ru": "Объедините безопасные параметры и переопределения."
+          "en": "Merge safe training defaults and overrides.\n\nBuild an effective configuration from defaults and the supplied overrides; keep both inputs unchanged. Explain why the merge order matters.\n\nWrite a reusable merge_config(defaults,overrides) that returns a new dictionary with overrides applied last. Then call it for the supplied records. This lesson covers merge order; the next transfer validates allowed keys.",
+          "ru": "Объедините безопасные параметры и переопределения.\n\nСоберите итоговую конфигурацию из умолчаний и переданных новых значений. Не меняйте оба исходных словаря. Объясните, почему порядок объединения важен.\n\nНапишите переиспользуемую merge_config(defaults,overrides), возвращающую новый словарь, в котором новые значения применяются last. Затем вызовите её для заданных словарей. Этот шаг посвящён порядку объединения; следующая задача проверяет допустимые ключи."
         },
-        "starter": "config={} ",
+        "starter": "defaults={\"epochs\":3,\"lr\":.1}\noverrides={\"epochs\":5}\ndef merge_config(defaults,overrides):\n    pass\nconfig=merge_config(defaults,overrides)",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -463,7 +782,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "config={\"epochs\":3,\"lr\":.1}|{\"epochs\":5}",
+        "solution": "defaults={\"epochs\":3,\"lr\":.1}\noverrides={\"epochs\":5}\ndef merge_config(defaults,overrides):\n    return {**defaults,**overrides}\nconfig=merge_config(defaults,overrides)",
         "checks": [
           {
             "label": {
@@ -471,6 +790,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "config=={\"epochs\":5,\"lr\":.1}"
+          },
+          {
+            "label": {
+              "en": "Different override",
+              "ru": "Другое переопределение"
+            },
+            "expression": "merge_config({\"epochs\":3,\"lr\":.1},{\"lr\":.05})=={\"epochs\":3,\"lr\":.05}"
+          },
+          {
+            "label": {
+              "en": "No override",
+              "ru": "Без переопределения"
+            },
+            "expression": "merge_config({\"epochs\":3},{})=={\"epochs\":3}"
+          },
+          {
+            "label": {
+              "en": "Input preserved",
+              "ru": "Вход сохранён"
+            },
+            "expression": "defaults=={\"epochs\":3,\"lr\":.1}"
           }
         ]
       },
@@ -498,6 +838,64 @@
           "en": "Credentials need separate access controls.",
           "ru": "Учётные данные требуют отдельного контроля доступа."
         }
+      },
+      "transfer": {
+        "id": "ml-software-engineering-configuration-transfer",
+        "title": {
+          "en": "Enforce configuration rules",
+          "ru": "Проверьте правила конфигурации"
+        },
+        "description": {
+          "en": "Implement configure(overrides) starting from batch=32, epochs=10. Only these keys may be overridden, batch must be integer 1..256, epochs integer 1..100. Return None if invalid, or a new dictionary. Reject booleans.",
+          "ru": "Реализуйте configure(overrides) с умолчаниями batch=32, epochs=10. Можно переопределять только эти ключи; batch — целое 1..256, epochs — целое 1..100. Неверный ввод — None, иначе новый словарь. bool запрещён."
+        },
+        "starter": "def configure(overrides):\n    pass",
+        "hint": {
+          "en": "Check keys, merge a copy, then validate type and range.",
+          "ru": "Проверьте ключи, объедините копию, затем типы и диапазоны."
+        },
+        "explanation": {
+          "en": "This returns a new validated configuration and catches accidental settings.",
+          "ru": "Получается новая проверенная конфигурация без случайных настроек."
+        },
+        "solution": "def configure(overrides):\n    if set(overrides)-{\"batch\",\"epochs\"}: return None\n    out={\"batch\":32,\"epochs\":10,**overrides}\n    if type(out[\"batch\"]) is not int or not 1<=out[\"batch\"]<=256: return None\n    if type(out[\"epochs\"]) is not int or not 1<=out[\"epochs\"]<=100: return None\n    return out",
+        "checks": [
+          {
+            "label": {
+              "en": "Override one key",
+              "ru": "Изменить один ключ"
+            },
+            "expression": "configure({\"batch\":64})=={\"batch\":64,\"epochs\":10}"
+          },
+          {
+            "label": {
+              "en": "Defaults unaffected",
+              "ru": "Умолчания не изменились"
+            },
+            "expression": "configure({})=={\"batch\":32,\"epochs\":10}"
+          },
+          {
+            "label": {
+              "en": "Unknown key",
+              "ru": "Неизвестный ключ"
+            },
+            "expression": "configure({\"eopchs\":2}) is None"
+          },
+          {
+            "label": {
+              "en": "Bad range",
+              "ru": "Неверный диапазон"
+            },
+            "expression": "configure({\"batch\":0}) is None"
+          },
+          {
+            "label": {
+              "en": "Reject bool",
+              "ru": "Отказ bool"
+            },
+            "expression": "configure({\"epochs\":True}) is None"
+          }
+        ]
       }
     },
     {
@@ -510,11 +908,35 @@
         "en": "CI and packaging",
         "ru": "CI и упаковка"
       },
-      "minutes": 30,
+      "minutes": 75,
       "prerequisites": [
         "ml-software-engineering-configuration"
       ],
       "blocks": [
+        {
+          "id": "ml-software-engineering-ci-foundation-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Understand the concept",
+            "ru": "Разбираемся с понятиями"
+          },
+          "text": {
+            "en": "Continuous integration (CI) is an automated series of checks run after changes to code. It answers whether software builds and meets the documented tests, not whether a model is perfectly accurate. A pipeline is an ordered collection of jobs: install locked dependencies, validate code and data contracts, run unit and integration tests, build artifacts and record results. Each job has an explicit result; a failed or missing mandatory check prevents promotion. Continuous delivery prepares a releasable artifact; actual deployment should follow approved policies.\n\nA package is the code and resources required to run a feature. Keep training-only dependencies separate from serving dependencies when possible. Artifacts should have versions and be generated from a known commit. A test gate needs clear failure behavior, repeatable inputs, logs and a way to reproduce locally.",
+            "ru": "Непрерывная интеграция (CI) — автоматическая последовательность проверок после изменения кода. Она отвечает, собирается ли приложение и выполняет ли заявленные тесты, а не гарантирует идеальную точность модели. Pipeline — упорядоченный набор задач: установка фиксированных зависимостей, проверка кода и контрактов данных, модульные и интеграционные тесты, сборка артефактов и запись результатов. У каждой задачи явный результат; провал или отсутствие обязательной проверки блокирует продвижение. Непрерывная поставка готовит артефакт к выпуску; развёртывание следует согласованной политике.\n\nПакет включает код и необходимые для работы ресурсы. По возможности отделяйте зависимости обучения от зависимостей сервиса применения модели. Артефакты должны иметь версии и собираться из известного коммита. Барьер проверок требует понятного поведения при ошибке, воспроизводимых входов, журналов и возможности повторить проверку локально."
+          }
+        },
+        {
+          "id": "ml-software-engineering-ci-worked-guide",
+          "type": "theory",
+          "heading": {
+            "en": "Worked example and common mistakes",
+            "ru": "Разбор примера и типичные ошибки"
+          },
+          "text": {
+            "en": "A release records lint=True, unit=True, integration=False, data=True. The mandatory gate fails because integration failed, even if all other jobs succeeded. If integration is absent, that is not True either. For an empty list of results, Python all([]) returns True mathematically, but a release policy may require a nonempty set; define the contract before coding. Avoid treating a nonempty string \"failed\" as truthy pass. A real pipeline should distinguish skipped and failed jobs, preserve reports, and require explicit approval for promotion.",
+            "ru": "В релизе записаны lint=True, unit=True, integration=False, data=True. Барьер не пройден: интеграционная проверка провалилась, даже если остальные успешны. Если integration отсутствует, это также не True. Для пустого списка all([]) в Python математически даёт True, но политика выпуска может требовать непустой набор. Сначала определите контракт. Не принимайте непустую строку \"failed\" как успешный логический результат. Настоящий конвейер должен различать пропущенные и провалившиеся задачи, сохранять отчёты и требовать явного согласования выпуска."
+          }
+        },
         {
           "id": "ml-software-engineering-ci-theory",
           "type": "theory",
@@ -544,8 +966,8 @@
           "ru": "Практика: Реализуйте gate для всех обязательных проверок."
         },
         "description": {
-          "en": "Implement a gate requiring all tests pass.",
-          "ru": "Реализуйте gate для всех обязательных проверок."
+          "en": "Implement a gate requiring all tests pass.\n\nWrite the gate for the documented supplied check results. Manually reason through a mixed pass/fail input. Do not change the provided results to make a test pass.",
+          "ru": "Реализуйте gate для всех обязательных проверок.\n\nНапишите барьер для переданных результатов согласно условию. Вручную разберите смесь успехов и ошибок. Не изменяйте список результатов ради прохождения теста."
         },
         "starter": "def gate(results):\n    pass",
         "hint": {
@@ -564,6 +986,27 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "gate({\"unit\":True,\"schema\":True}) and not gate({\"unit\":True,\"schema\":False}) and not gate({})"
+          },
+          {
+            "label": {
+              "en": "All green",
+              "ru": "Все пройдены"
+            },
+            "expression": "gate({\"a\":True,\"b\":True,\"c\":True})"
+          },
+          {
+            "label": {
+              "en": "Fail closed",
+              "ru": "Отказ при ошибке"
+            },
+            "expression": "not gate({\"a\":True,\"b\":False})"
+          },
+          {
+            "label": {
+              "en": "Reject truthy value",
+              "ru": "Не принять строку"
+            },
+            "expression": "not gate({\"a\":\"pass\"})"
           }
         ]
       },
@@ -591,6 +1034,57 @@
           "en": "A gate enforces the release contract.",
           "ru": "Quality gate обеспечивает контракт релиза."
         }
+      },
+      "transfer": {
+        "id": "ml-software-engineering-ci-transfer",
+        "title": {
+          "en": "Report missing and failed jobs",
+          "ru": "Сообщите о пропущенных и проваленных проверках"
+        },
+        "description": {
+          "en": "Implement release_report(results), requiring build, unit and integration to equal literally True. Return sorted names of missing or failed mandatory jobs. Other keys are ignored. Example: build true, unit false, no integration -> [\"integration\",\"unit\"].",
+          "ru": "Реализуйте release_report(results): build, unit и integration должны быть строго True. Верните отсортированные имена пропущенных или проваленных обязательных задач. Другие ключи игнорируются. Пример: build true, unit false, integration нет → [\"integration\",\"unit\"]."
+        },
+        "starter": "def release_report(results):\n    pass",
+        "hint": {
+          "en": "Iterate the required names; use is True rather than bool.",
+          "ru": "Переберите обязательные имена; используйте is True, а не bool."
+        },
+        "explanation": {
+          "en": "Explicit names distinguish missing checks and stop release.",
+          "ru": "Явный список показывает непройденные проверки и блокирует выпуск."
+        },
+        "solution": "def release_report(results):\n    return sorted(k for k in (\"build\",\"unit\",\"integration\") if results.get(k) is not True)",
+        "checks": [
+          {
+            "label": {
+              "en": "Green release",
+              "ru": "Успешный выпуск"
+            },
+            "expression": "release_report({\"build\":True,\"unit\":True,\"integration\":True})==[]"
+          },
+          {
+            "label": {
+              "en": "Missing and failed",
+              "ru": "Пропуск и ошибка"
+            },
+            "expression": "release_report({\"build\":True,\"unit\":False})==[\"integration\",\"unit\"]"
+          },
+          {
+            "label": {
+              "en": "Truthy string rejected",
+              "ru": "Строка отклонена"
+            },
+            "expression": "release_report({\"build\":True,\"unit\":\"passed\",\"integration\":True})==[\"unit\"]"
+          },
+          {
+            "label": {
+              "en": "All missing",
+              "ru": "Все пропущены"
+            },
+            "expression": "release_report({})==[\"build\",\"integration\",\"unit\"]"
+          }
+        ]
       }
     }
   ],

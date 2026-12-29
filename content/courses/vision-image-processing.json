@@ -70,7 +70,7 @@
   "lessons": [
     {
       "id": "vision-image-processing-pixels",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Pixels, channels and intensity",
         "ru": "Пиксели, каналы и яркость"
@@ -91,6 +91,18 @@
           "text": {
             "en": "An image is a sampled signal I[y,x,c]. A color triplet stores red, green and blue amplitudes, not object identity. Distinguish display-encoded sRGB from linear-light intensity; the weighted grayscale approximation below is useful for many conventional tasks but is not a physical luminance measurement on encoded values. Inspect ranges and dtype before arithmetic; uint8 subtraction can wrap. OpenCV ordinarily reads BGR, while Pillow and torchvision commonly expose RGB.",
             "ru": "Изображение — дискретный сигнал I[y,x,c]. Три числа RGB кодируют амплитуды цвета, а не смысл объекта. Различайте sRGB и линейный свет: взвешенная формула ниже удобна для обычных задач, но не измеряет физическую яркость закодированного sRGB. Проверяйте диапазон и тип перед вычислениями: вычитание uint8 может переполниться. OpenCV обычно читает BGR, Pillow и torchvision — RGB."
+          }
+        },
+        {
+          "id": "vision-image-processing-pixels-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Start with a grid: y is a row index (down), x a column index (right). A grayscale image stores one value at each coordinate; an RGB color image stores three. If H=2, W=3 and C=3, the image contains 18 intensities, not six color labels. H,W,C are array dimensions, and a uint8 intensity is an integer from 0 through 255. A normalized float representation usually scales values to 0…1; neither representation is inherently more accurate without knowing source encoding. Grayscale is useful when shape depends on brightness rather than hue. Its weighted sum is a projection from a 3-component color to a scalar; it deliberately discards color information. Different colors can share the same gray value, so segmentation by grayscale cannot separate all objects. The coefficients in the formula sum to one: neutral pixels (v,v,v) keep brightness v.",
+            "ru": "Начните с сетки: y — индекс строки (вниз), x — столбца (вправо). Серое изображение хранит одно число в каждой координате, RGB — три. При H=2,W=3,C=3 имеем 18 интенсивностей, не шесть цветовых меток; H,W,C — размеры массива. Интенсивность uint8 — целое 0…255; float часто нормирован 0…1, и ни один формат не точнее без знания кодирования источника. Grayscale полезен, когда форму определяет яркость, а не оттенок. Взвешенная сумма — проекция из трёх компонент в скаляр; она намеренно теряет цвет. Разные цвета могут иметь одинаковый серый уровень, поэтому серый порог разделяет не все объекты. Сумма коэффициентов равна единице: нейтральный (v,v,v) сохраняет яркость v."
           }
         },
         {
@@ -140,6 +152,14 @@
           "author": "Stanford Online",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=2fq9wYslV0A"
+        },
+        {
+          "id": "vision-image-processing-pixels-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Draw a 2×3 grid with RGB red, green, blue in the first row and black, gray (120,120,120), white in the second. Write its shape (2,3,3). 2. Calculate one luminance by hand; then implement grayscale and run all checks. Expected first row ≈[76.245,149.685,29.07], second ≈[0,120,255]. 3. Divide every channel by 255 and rerun; the gray values should scale by 1/255, not change order. 4. Transfer: test a contrasting green pixel and neutral gray, explain why gray preserves 120.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Нарисуйте сетку 2×3: красный, зелёный, синий сверху, чёрный, серый (120,120,120), белый снизу. Запишите shape (2,3,3). 2. Посчитайте яркость вручную, затем реализуйте grayscale и запустите проверки. Ожидается ≈[76.245,149.685,29.07] и [0,120,255]. 3. Разделите каналы на 255: серые значения масштабируются 1/255, порядок не меняется. 4. Перенос: проверьте зелёный и нейтральный серый, объясните сохранение 120."
+          }
         }
       ],
       "exercise": {
@@ -149,8 +169,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Convert a rectangular list of RGB tuples to grayscale floating-point values, keeping the shape.",
-          "ru": "Преобразуйте прямоугольный список RGB-кортежей в вещественные значения серого, сохраняя форму."
+          "en": "Convert a rectangular list of RGB tuples to grayscale floating-point values, keeping the shape.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Преобразуйте прямоугольный список RGB-кортежей в вещественные значения серого, сохраняя форму.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def grayscale(rgb):\n    raise NotImplementedError",
         "hint": {
@@ -176,6 +196,13 @@
               "ru": "Проверка 2"
             },
             "expression": "grayscale([[(0,0,0)],[(0,0,0)]])==[[0.0],[0.0]]"
+          },
+          {
+            "label": {
+              "en": "Green and neutral gray",
+              "ru": "Зелёный и нейтральный серый"
+            },
+            "expression": "abs(grayscale([[(0,255,0),(120,120,120)]])[0][0]-149.685)<1e-8 and abs(grayscale([[(0,255,0),(120,120,120)]])[0][1]-120)<1e-8"
           }
         ]
       },
@@ -203,11 +230,55 @@
           "en": "Unsigned arithmetic cannot represent negative intensities.",
           "ru": "Беззнаковая арифметика не представляет отрицательные интенсивности."
         }
+      },
+      "transfer": {
+        "id": "vision-image-processing-pixels-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Convert RGB pixels from [0,255] into normalized grayscale [0,1], then return the fraction >= threshold in the normalized scale. For example, black and white at .5 produce .5.",
+          "ru": "Преобразуйте RGB [0,255] в серый [0,1], верните долю пикселей >= порога этой шкалы. Чёрный и белый при .5 дают .5."
+        },
+        "starter": "def bright_fraction(image,threshold):\n    pass",
+        "solution": "def bright_fraction(image,threshold):\n    values=[(.299*r+.587*g+.114*b)/255 for row in image for r,g,b in row]\n    return sum(v>=threshold for v in values)/len(values)",
+        "hint": {
+          "en": "Normalize before thresholding; count across all rows.",
+          "ru": "Нормируйте перед порогом, считайте по всем строкам."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "bright_fraction([[(0,0,0),(255,255,255)]],.5)==.5"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "bright_fraction([[(255,0,0),(0,255,0)]],.5)==.5"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "bright_fraction([[(0,0,0)]],0)==1"
+          }
+        ]
       }
     },
     {
       "id": "vision-image-processing-filter",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Neighborhood filtering",
         "ru": "Оконная фильтрация"
@@ -230,6 +301,18 @@
           "text": {
             "en": "A spatial filter combines pixels in a local window. A normalized averaging mask attenuates high-frequency variation; a large window can erase narrow structures. Many vision libraries call cross-correlation convolution: they slide an unflipped kernel. Here use cross-correlation with valid boundaries; output shrinks, so coordinate alignment matters. Padding with zeros or reflected values changes boundary artifacts.",
             "ru": "Пространственный фильтр объединяет пиксели локального окна. Нормированная усредняющая маска подавляет высокочастотные изменения; большое окно стирает тонкие структуры. Во многих библиотеках под convolution понимается корреляция без переворота ядра. Здесь границы valid: результат уменьшается, поэтому важна привязка координат. Нулевой или отражённый padding создаёт разные пограничные эффекты."
+          }
+        },
+        {
+          "id": "vision-image-processing-filter-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A kernel is a compact matrix of weights, not a new image. At one output location (i,j), a neighborhood of the input is aligned with the kernel; multiply corresponding entries and add. Indices a,b enumerate kernel rows and columns, not global image coordinates. Repeating at every valid location gives a spatial response map. Valid output has height H−kH+1 and width W−kW+1. A normalized positive averaging kernel has weights summing to one: a constant field is unchanged. A zero-sum difference kernel cancels constants but responds when neighbors differ. With signed output, a negative response represents direction, not an invalid pixel; only visualization may require shifting/scaling intensities.",
+            "ru": "Ядро — небольшая матрица весов, не новое изображение. В позиции выхода (i,j) совместите окно входа с ядром, умножьте соответствующие элементы и сложите. Индексы a,b перечисляют строки и столбцы ядра, не глобальные координаты. Повтор по valid-позициям даёт карту откликов размером H−kH+1 на W−kW+1. У нормированного положительного среднего ядра сумма весов один: константа не меняется. Разностное ядро с нулевой суммой уничтожает константу, реагирует на различия. В знаковом выходе отрицательный отклик означает направление, не ошибочный пиксель; только визуализация может требовать сдвига/масштаба."
           }
         },
         {
@@ -263,6 +346,14 @@
           "id": "vision-image-processing-filter-guided-visualization",
           "type": "visualization",
           "kind": "convolution"
+        },
+        {
+          "id": "vision-image-processing-filter-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Lay a [1,−1] kernel over rows [1,4,7] and [2,3,6]; write output shape (2,2) and calculate each dot product manually. 2. Implement nested-loop valid correlation; compare output [[−3,−3],[−1,−3]]. 3. Change the kernel to [[.25,.25],[.25,.25]] on a constant 3×3 field of 8; expect a constant 2×2 field of 8. 4. Transfer: compare response to an increasing and decreasing ramp. In local OpenCV, verify correlation convention; keep border pixels out of the comparison.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Наложите [1,−1] на строки [1,4,7] и [2,3,6]; задайте форму (2,2), вручную посчитайте скалярные произведения. 2. Реализуйте вложенные циклы valid; сравните [[−3,−3],[−1,−3]]. 3. Замените ядро на [[.25,.25],[.25,.25]] для поля 3×3 из 8: ожидается 2×2 из 8. 4. Перенос: сравните возрастающий и убывающий уклоны; в OpenCV проверьте конвенцию корреляции, исключая края."
+          }
         }
       ],
       "exercise": {
@@ -272,8 +363,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Implement 2D cross-correlation with no padding and stride one for lists of lists.",
-          "ru": "Реализуйте двумерную корреляцию без padding и шагом 1 для списков."
+          "en": "Implement 2D cross-correlation with no padding and stride one for lists of lists.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Реализуйте двумерную корреляцию без padding и шагом 1 для списков.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def correlate(x,k):\n    raise NotImplementedError",
         "hint": {
@@ -299,6 +390,13 @@
               "ru": "Проверка 2"
             },
             "expression": "correlate([[1,2],[3,4]],[[1,1],[1,1]])==[[10]]"
+          },
+          {
+            "label": {
+              "en": "A normalized kernel preserves a constant field",
+              "ru": "Нормированное ядро сохраняет константу"
+            },
+            "expression": "correlate([[8]*3 for _ in range(3)],[[.25,.25],[.25,.25]])==[[8,8],[8,8]]"
           }
         ]
       },
@@ -326,11 +424,55 @@
           "en": "Averaging mixes intensities from both sides of the edge.",
           "ru": "Усреднение смешивает интенсивности по обе стороны границы."
         }
+      },
+      "transfer": {
+        "id": "vision-image-processing-filter-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Apply one-dimensional moving average of complete windows of size k; then return smoothed samples. Empty output if the window cannot fit. Do not reuse a preceding modified output as input.",
+          "ru": "Примените одномерное скользящее среднее полных окон k, верните результат. Пустой результат, если окно не помещается. Не используйте изменённый выход как вход."
+        },
+        "starter": "def smooth(x,k):\n    pass",
+        "solution": "def smooth(x,k):\n    return [sum(x[i:i+k])/k for i in range(len(x)-k+1)]",
+        "hint": {
+          "en": "Each window starts at its own original index.",
+          "ru": "Каждое окно начинает с исходного индекса."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "smooth([2,4,6,8],2)==[3,5,7]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "smooth([7,7,7],3)==[7]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "smooth([1],2)==[]"
+          }
+        ]
       }
     },
     {
       "id": "vision-image-processing-gradient",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Gradients and edges",
         "ru": "Градиенты и границы"
@@ -353,6 +495,18 @@
           "text": {
             "en": "Gradients describe direction and magnitude of brightness changes. A derivative responds to noise as well as meaningful structure; smoothing beforehand can reduce false edges but broadens genuine boundaries. A threshold produces binary candidates, not semantic contours. Edge pipelines can use non-maximum suppression along the gradient to retain thin ridges; hysteresis can connect weak neighbors to strong responses.",
             "ru": "Градиент описывает направление и величину изменения яркости. Производная реагирует и на шум, и на значимые структуры; предварительное сглаживание уменьшает ложные границы, но расширяет настоящие. Порог создаёт бинарные кандидаты, а не семантические контуры. Подавление немаксимумов вдоль градиента оставляет тонкие линии; гистерезис может соединять слабые соседние отклики с сильными."
+          }
+        },
+        {
+          "id": "vision-image-processing-gradient-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A derivative measures how fast a quantity changes along a coordinate. Pixels are sampled, so finite differences approximate the horizontal and vertical derivative Gx, Gy. A horizontal edge in the image (a transition from upper to lower row) produces mainly Gy, not Gx. The gradient vector points toward increasing intensity; its Euclidean magnitude discards direction, which helps find an edge regardless of light-to-dark sign. Thresholding magnitude is not geometry recognition: texture, shadows and boundaries all produce responses. In a Canny pipeline smoothing, gradient magnitude/direction, nonmaximum suppression and hysteresis play different roles. Start with a clean step before noise, then quantify true edge detections and false texture responses.",
+            "ru": "Производная измеряет скорость изменения вдоль координаты. Пиксели дискретны, конечные разности приближают горизонтальную и вертикальную производные Gx,Gy. Горизонтальная граница (переход между строками) даёт в основном Gy, не Gx. Вектор градиента направлен к росту яркости; евклидов модуль теряет направление, помогает находить границу независимо от знака. Порог модуля — не распознавание геометрии: текстура, тень и границы дают отклики. В Canny сглаживание, модуль/направление, подавление немаксимумов и гистерезис имеют разные роли. Начните с чистой ступени до шума, потом считайте настоящие и ложные отклики."
           }
         },
         {
@@ -381,6 +535,14 @@
             "en": "Draw a rectangle and a diagonal on a synthetic image. Compare Sobel and Canny edge images, sweep thresholds, and count connected edge pixels.",
             "ru": "Нарисуйте прямоугольник и диагональ. Сравните Sobel и Canny, изменяйте пороги и считайте связанные пиксели границ."
           }
+        },
+        {
+          "id": "vision-image-processing-gradient-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. For Gx=[0,3,−8], Gy=[5,4,6], predict magnitude [5,5,10] using Pythagoras. 2. Implement gradient_magnitudes without rounding, run the checks. 3. Threshold at ≥6; only the last coordinate remains; lower to 5 and all three remain. 4. Transfer: locally draw an isolated rectangle and add impulse noise; compare thresholded Sobel before/after blur (record active pixels and visualize). Do not assume larger active count implies better edges.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Для Gx=[0,3,−8], Gy=[5,4,6] предскажите [5,5,10] по Пифагору. 2. Реализуйте gradient_magnitudes без округления, запустите checks. 3. Порог ≥6 оставляет последнюю координату; при 5 все три. 4. Перенос: локально нарисуйте прямоугольник, добавьте импульсный шум, сравните порог Sobel до/после blur (число активных и визуализация). Большее количество не гарантирует лучшие границы."
+          }
         }
       ],
       "exercise": {
@@ -390,8 +552,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Given two equal-length derivative arrays, return their Euclidean magnitudes.",
-          "ru": "Для двух массивов производных равной длины верните евклидовы модули."
+          "en": "Given two equal-length derivative arrays, return their Euclidean magnitudes.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Для двух массивов производных равной длины верните евклидовы модули.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def gradient_magnitudes(gx,gy):\n    raise NotImplementedError",
         "hint": {
@@ -417,6 +579,13 @@
               "ru": "Проверка 2"
             },
             "expression": "gradient_magnitudes([0],[0])==[0]"
+          },
+          {
+            "label": {
+              "en": "Axis-aligned and diagonal changes",
+              "ru": "Осевые и диагональные изменения"
+            },
+            "expression": "gradient_magnitudes([0,3,-8],[5,4,6])==[5,5,10]"
           }
         ]
       },
@@ -444,11 +613,55 @@
           "en": "Noise often contains high-frequency changes that derivative filters amplify.",
           "ru": "Шум часто содержит высокочастотные изменения, которые усиливают производные."
         }
+      },
+      "transfer": {
+        "id": "vision-image-processing-gradient-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute signed horizontal forward differences of a grayscale grid, then threshold their absolute magnitudes to produce a binary edge mask. Example [0,4,2] at threshold 3 gives [1,0].",
+          "ru": "Вычислите знаковые горизонтальные прямые разности серой сетки, порог по модулю даёт маску границ. [0,4,2] при пороге 3 → [1,0]."
+        },
+        "starter": "def horizontal_edges(image,threshold):\n    pass",
+        "solution": "def horizontal_edges(image,threshold):\n    return [[int(abs(row[i+1]-row[i])>=threshold) for i in range(len(row)-1)] for row in image]",
+        "hint": {
+          "en": "Compare adjacent pixels, use absolute difference, preserve row order.",
+          "ru": "Сравните соседей, модуль разности, сохраните порядок строк."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "horizontal_edges([[0,4,2]],3)==[[1,0]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "horizontal_edges([[8,3,0],[1,2,5]],3)==[[1,1],[0,1]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "horizontal_edges([[1]],1)==[[]]"
+          }
+        ]
       }
     },
     {
       "id": "vision-image-processing-morphology",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Threshold masks and morphology",
         "ru": "Пороговые маски и морфология"
@@ -471,6 +684,18 @@
           "text": {
             "en": "A binary mask assigns foreground or background per pixel. A threshold works best when the two populations are separable; uneven illumination can break this assumption. Dilation expands foreground; erosion removes isolated foreground near background. Opening and closing combine them in different orders, so thin details may vanish or small holes may close. Border conventions must be explicit.",
             "ru": "Бинарная маска назначает каждому пикселю передний план или фон. Порог успешен, когда распределения разделимы; неравномерное освещение нарушает это. Дилатация расширяет передний план, эрозия удаляет пограничные пиксели. Открытие и закрытие комбинируют операции в разных порядках: тонкие детали могут исчезнуть, небольшие отверстия — закрыться. Правила границы важны."
+          }
+        },
+        {
+          "id": "vision-image-processing-morphology-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "A binary mask is a 2D grid of zero/background and one/foreground. Unlike averaging, morphology uses logical neighborhood tests. A structuring element B describes which offsets are inspected. Dilation outputs one if any inspected foreground pixel exists; erosion outputs one only if every inspected pixel is foreground (with declared exterior convention). Opening is erosion then dilation; closing is dilation then erosion. The operations can remove isolated dots or fill gaps but also merge nearby components or destroy fine structures. Mask coordinates are still tied to input image coordinates; preserve shape and apply operations consistently. Choose kernel size by a physical feature width in the image, not by trial on the final holdout.",
+            "ru": "Бинарная маска — 2D-сетка нулей фона и единиц foreground. В отличие от усреднения морфология — логическая проверка соседей. Структурный элемент B задаёт исследуемые смещения. Дилатация даёт единицу, если хотя бы один сосед foreground; эрозия — если все (с указанной границей). Opening: эрозия→дилатация; closing наоборот. Они убирают точки или заполняют зазоры, но могут объединять компоненты и уничтожать тонкие элементы. Маска выровнена с исходником; сохраняйте форму и единую обработку. Размер ядра выбирайте по ширине детали, не подбором на финальном holdout."
           }
         },
         {
@@ -506,6 +731,14 @@
           "language": "python",
           "runtime": "local",
           "code": "# LOCAL: pip-install numpy, opencv-python and matplotlib in your own environment.\nimport numpy as np\nimport cv2\nimport matplotlib.pyplot as plt\nrng=np.random.default_rng(5)\ntruth=np.zeros((64,64),np.uint8)\ncv2.circle(truth,(32,32),15,1,-1)\nclean=(truth*180+30).astype(np.float32)\nimage=np.clip(clean+rng.normal(0,30,truth.shape),0,255).astype(np.uint8)\nblur=cv2.GaussianBlur(image,(5,5),0)\npred=(blur>=110).astype(np.uint8)\npred=cv2.morphologyEx(pred,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))\niou=np.logical_and(pred,truth).sum()/np.logical_or(pred,truth).sum()\nfig,axs=plt.subplots(1,3)\nfor ax,img,title in zip(axs,[image,pred,truth],['Input','Prediction','Reference']):\n    ax.imshow(img,cmap='gray'); ax.set_title(title); ax.axis('off')\nplt.show()\nprint('synthetic-mask IoU',float(iou))"
+        },
+        {
+          "id": "vision-image-processing-morphology-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Draw mask [[1,0],[0,0]] and mark the output cross at the upper-left corner, clipping exterior. Expect [[1,1],[1,0]]. 2. Implement dilation using a separate output grid; never mutate the input while scanning. 3. Compare all-zero, interior-singleton and corner-singleton tests. 4. Transfer: run the local mask lab using closing, then opening, with 3×3 and 5×5 kernels; record IoU on known masks and show one merged or removed detail.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Нарисуйте [[1,0],[0,0]], отметьте крест в верхнем левом углу с обрезкой границ; ожидается [[1,1],[1,0]]. 2. Реализуйте дилатацию в отдельный результат, не меняйте вход при обходе. 3. Сравните пустую, внутреннюю и граничную точки. 4. Перенос: локальная лаборатория масок с closing, затем opening, ядра 3×3 и 5×5; запишите IoU и покажите слитую/потерянную деталь."
+          }
         }
       ],
       "exercise": {
@@ -515,8 +748,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Implement binary dilation with a cross-shaped neighborhood including the center, treating exterior pixels as zero.",
-          "ru": "Реализуйте дилатацию с крестообразным окном с центром; вне изображения нули."
+          "en": "Implement binary dilation with a cross-shaped neighborhood including the center, treating exterior pixels as zero.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Реализуйте дилатацию с крестообразным окном с центром; вне изображения нули.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def dilate(mask):\n    raise NotImplementedError",
         "hint": {
@@ -542,6 +775,13 @@
               "ru": "Проверка 2"
             },
             "expression": "dilate([[0]])==[[0]]"
+          },
+          {
+            "label": {
+              "en": "Corner and exterior handling",
+              "ru": "Угол и внешние пиксели"
+            },
+            "expression": "dilate([[1,0],[0,0]])==[[1,1],[1,0]]"
           }
         ]
       },
@@ -569,11 +809,55 @@
           "en": "A foreground neighbor is sufficient for dilation to activate the output.",
           "ru": "Для активации результата дилатации достаточно одного соседа переднего плана."
         }
+      },
+      "transfer": {
+        "id": "vision-image-processing-morphology-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Implement erosion with a cross-shaped structure, exterior zeros. Every center and its four neighbors must be foreground; a full 3×3 mask erodes to the center.",
+          "ru": "Реализуйте эрозию крестом, снаружи нули. Центр и 4 соседа должны быть foreground; полная 3×3 маска даёт центр."
+        },
+        "starter": "def erode_cross(mask):\n    pass",
+        "solution": "def erode_cross(mask):\n    h,w=len(mask),len(mask[0])\n    return [[int(all(0<=a<h and 0<=b<w and mask[a][b]==1 for a,b in [(i,j),(i-1,j),(i+1,j),(i,j-1),(i,j+1)])) for j in range(w)] for i in range(h)]",
+        "hint": {
+          "en": "All five coordinates must be in bounds and active.",
+          "ru": "Все пять координат внутри и активны."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "erode_cross([[1]*3 for _ in range(3)])==[[0,0,0],[0,1,0],[0,0,0]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "erode_cross([[0,1,0],[1,1,1],[0,1,0]])==[[0,0,0],[0,1,0],[0,0,0]]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "erode_cross([[1]])==[[0]]"
+          }
+        ]
       }
     },
     {
       "id": "vision-image-processing-quality",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Metrics and reproducible preprocessing",
         "ru": "Метрики и воспроизводимый препроцессинг"
@@ -596,6 +880,18 @@
           "text": {
             "en": "Mean squared error compares aligned pixel arrays but does not fully reflect perceptual quality. PSNR uses a logarithmic transformation of MSE with a known intensity maximum. Identical images have infinite PSNR; invalid and misaligned inputs should be rejected. Report resize method, crop, normalization, interpolation, and color order so evaluation matches inference. For paired images, use identical geometry transforms.",
             "ru": "Среднеквадратичная ошибка сравнивает выровненные пиксельные массивы, но не полностью отражает восприятие. PSNR логарифмически преобразует MSE с известным максимумом яркости. Идентичные изображения имеют бесконечный PSNR; некорректные и невыровненные данные нужно отклонять. Записывайте метод масштабирования, обрезку, нормализацию, интерполяцию и порядок цветов для совпадения оценки и инференса. Парные изображения преобразуйте одинаково."
+          }
+        },
+        {
+          "id": "vision-image-processing-quality-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Evaluation requires a prediction, a reference and a metric whose units and assumptions are known. MSE is mean squared error across aligned pixels; a 10-unit error contributes 100, a 20-unit error contributes 400. PSNR uses the declared peak L and 10 times base-ten logarithm of L²/MSE; a larger score means lower pixel error at fixed peak. Never compare scores computed with peak 1 and peak 255 on inconsistent ranges. Mean error can hide rare large defects, so use error maps and task-specific measures such as IoU for defect masks. An exact image comparison says nothing about semantics and is fragile to small alignment differences. Separate data preparation from evaluation and keep a holdout.",
+            "ru": "Для оценки нужны прогноз, эталон и метрика с известными единицами и допущениями. MSE — среднее квадратов ошибок выровненных пикселей; ошибка 10 даёт 100, 20 даёт 400. PSNR использует peak L и 10·log10(L²/MSE); выше — меньше пиксельная ошибка при одном peak. Не сравнивайте peak 1 и 255 при несогласованных диапазонах. Среднее скрывает редкие крупные дефекты; используйте карты ошибок и целевые метрики вроде IoU масок. Точное сравнение не оценивает семантику и чувствительно к сдвигам. Разделяйте подготовку и оценку, храните holdout."
           }
         },
         {
@@ -624,6 +920,14 @@
             "en": "Save a synthetic image with several JPEG qualities, decode each, then record size and PSNR; inspect visual artifacts alongside numbers.",
             "ru": "Сохраните синтетическое изображение в JPEG с разным качеством, декодируйте, запишите размер и PSNR; сравните видимые артефакты с числами."
           }
+        },
+        {
+          "id": "vision-image-processing-quality-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compute PSNR of [0,10] vs [0,0], peak 100: MSE=50, PSNR≈23.01 dB. 2. Implement the edge condition MSE=0→infinity. 3. Transfer: scale all inputs and peak down by 100; PSNR must remain the same. 4. Complete project: preserve clean reference; apply two noise levels and two filters; collect table of PSNR, mask IoU and visual errors. State which configuration was selected and why.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. Посчитайте PSNR [0,10] против [0,0], peak 100: MSE=50, PSNR≈23,01 dB. 2. Реализуйте край MSE=0→бесконечность. 3. Перенос: масштабируйте все числа и peak в 100 раз вниз; PSNR неизменен. 4. Проект: сохраните чистый эталон, добавьте два шума и два фильтра, соберите таблицу PSNR, mask IoU и визуальных ошибок. Укажите выбранную конфигурацию и причину."
+          }
         }
       ],
       "exercise": {
@@ -633,8 +937,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Return PSNR for non-empty aligned flat arrays, infinity when identical; reject unequal sizes.",
-          "ru": "Верните PSNR непустых выровненных массивов, бесконечность при совпадении; отклоните разную длину."
+          "en": "Return PSNR for non-empty aligned flat arrays, infinity when identical; reject unequal sizes.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Верните PSNR непустых выровненных массивов, бесконечность при совпадении; отклоните разную длину.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def psnr(x,y,peak=255):\n    raise NotImplementedError",
         "hint": {
@@ -660,6 +964,13 @@
               "ru": "Проверка 2"
             },
             "expression": "abs(psnr([0],[10],100)-20)<1e-8"
+          },
+          {
+            "label": {
+              "en": "Scale-invariant comparison at matched peak",
+              "ru": "Инвариант масштаба при согласованном peak"
+            },
+            "expression": "abs(psnr([0,.1],[0,0],1)-psnr([0,10],[0,0],100))<1e-8"
           }
         ]
       },
@@ -687,6 +998,50 @@
           "en": "Pixel errors can conceal perceptual differences and penalize small spatial shifts.",
           "ru": "Пиксельные ошибки могут скрывать различия восприятия и штрафовать мелкие сдвиги."
         }
+      },
+      "transfer": {
+        "id": "vision-image-processing-quality-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Return (MSE, max absolute error) for aligned nonempty vectors. A small mean may hide one large error; make it visible.",
+          "ru": "Верните (MSE,максимальная абсолютная ошибка) выровненных непустых векторов. Малое среднее скрывает крупную ошибку."
+        },
+        "starter": "def error_report(a,b):\n    pass",
+        "solution": "def error_report(a,b):\n    e=[abs(x-y) for x,y in zip(a,b)]\n    return sum(v*v for v in e)/len(e),max(e)",
+        "hint": {
+          "en": "Compute each absolute error once, then square for MSE.",
+          "ru": "Модули ошибок один раз, квадраты для MSE."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "error_report([0,0,0,0],[0,0,0,4])==(4,4)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "error_report([1,2],[1,2])==(0,0)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "error_report([1,4],[3,1])==(6.5,3)"
+          }
+        ]
       }
     }
   ],

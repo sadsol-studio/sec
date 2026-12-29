@@ -120,7 +120,7 @@
         "en": "Combine predictions",
         "ru": "Объединяйте прогнозы"
       },
-      "minutes": 33,
+      "minutes": 55,
       "prerequisites": [],
       "blocks": [
         {
@@ -133,6 +133,42 @@
           "text": {
             "en": "An ensemble averages predictions to reduce variance when errors are not perfectly correlated. Hard voting combines labels; soft voting averages probabilities. Calibrate probabilities before soft voting, and compare against each member.\n\nSuppose three classifiers predict probabilities .8,.6,.1 for class A. Their equal soft vote is .5; the hard vote at threshold .5 gives two votes A against one B. Equal averaging of models with identical mistakes does not diversify errors. Different training seeds, data splits or algorithm families may reduce correlation, at the cost of extra compute. Compare ensemble with each constituent on held-out data and choose weights on validation only. A probability emitted by a poorly calibrated model can dominate a soft average, even if its ranking is useful.",
             "ru": "Ансамбль усредняет прогнозы и уменьшает дисперсию, если ошибки не полностью коррелированы. Жёсткое голосование объединяет метки, мягкое — вероятности. Перед мягким голосованием проверьте калибровку и сравните с каждой базовой моделью.\n\nТри классификатора выдают вероятности A .8,.6,.1. Равный soft vote=.5; hard vote с порогом .5 даёт два A против B. Усреднение моделей с одинаковыми ошибками не разнообразит ошибки. Разные seed, выборки и семейства уменьшают корреляцию за счёт вычислений. Сравнивайте ансамбль с составными элементами на независимых данных, веса выбирайте на validation. Некалиброванная вероятность может доминировать в soft average даже при полезном ранжировании."
+          }
+        },
+        {
+          "id": "ml-ensembles-voting-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "An ensemble combines several estimators. Hard voting counts class labels; soft voting averages class probability vectors; regression averages continuous predictions. The benefit depends on how much errors differ. If members are highly correlated, averaging barely changes error. Weights should be selected on validation, not final test.",
+            "ru": "Ансамбль сочетает несколько оценок. Hard voting считает метки; soft voting усредняет векторы вероятностей; регрессия усредняет числа. Польза зависит от различия ошибок. При сильной корреляции усреднение почти не помогает. Веса выбираются по val, не test."
+          }
+        },
+        {
+          "id": "ml-ensembles-voting-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Three predictions for two targets [10,20] are A=[8,22], B=[12,18], C=[10,20]. Equal average is [10,20]; MSE A=4,B=4,C=0, ensemble0. If A and B both predicted [8,22], average would retain error. For probabilities .6,.8,.1, soft mean=.5, equal-threshold positive if >=.5.",
+            "ru": "Три прогноза для целей [10,20]: A=[8,22], B=[12,18], C=[10,20]. Среднее [10,20]; MSE A=4,B=4,C=0, ансамбль0. При одинаковых прогнозах A и B [8,22] ошибка сохранялась бы. Для вероятностей .6,.8,.1 soft-среднее=.5, положительный класс при >=.5."
+          }
+        },
+        {
+          "id": "ml-ensembles-voting-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Use identical object order and class codes for member predictions; probabilities may need calibration. Compare to strongest single model, not just weakest.",
+            "ru": "У прогнозов одинаковый порядок объектов и коды классов; вероятности могут требовать калибровки. Сравнивайте с сильнейшей одиночной моделью."
           }
         },
         {
@@ -174,10 +210,10 @@
           "ru": "Практика: Усредните прогнозы 2, 5, 8."
         },
         "description": {
-          "en": "Average predictions 2, 5, 8.",
-          "ru": "Усредните прогнозы 2, 5, 8."
+          "en": "Implement mean_vote(values) for numerical model predictions. Compute original [2,5,8], then identical predictions and a cancellation example.",
+          "ru": "Реализуйте mean_vote(values) для числовых прогнозов. Исходные [2,5,8], затем одинаковые и компенсирующиеся ошибки."
         },
-        "starter": "pred=None",
+        "starter": "def mean_vote(values):\n    pass\npred=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -186,7 +222,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "pred=sum([2,5,8])/3",
+        "solution": "def mean_vote(values):\n    return sum(values)/len(values)\npred=mean_vote([2,5,8])",
         "checks": [
           {
             "label": {
@@ -194,6 +230,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "pred==5"
+          },
+          {
+            "label": {
+              "en": "Identical values",
+              "ru": "Одинаковые"
+            },
+            "expression": "mean_vote([7,7,7])==7"
+          },
+          {
+            "label": {
+              "en": "Cancellation",
+              "ru": "Компенсация"
+            },
+            "expression": "mean_vote([-1,1])==0"
           }
         ]
       },
@@ -221,6 +271,50 @@
           "en": "Diversity can cancel errors.",
           "ru": "Разнообразие позволяет компенсировать ошибки."
         }
+      },
+      "transfer": {
+        "id": "ml-ensembles-voting-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement weighted averaging of equal-length prediction vectors; weights sum may be arbitrary positive, normalize before combining. Compare uniform and biased mix.",
+          "ru": "Реализуйте взвешанное усреднение векторов одной длины; нормируйте положительные веса. Сравните равный и неравный вес."
+        },
+        "starter": "def average(preds,weights):\n    pass",
+        "solution": "def average(preds,weights):\n    total=sum(weights)\n    return [sum(v*w for v,w in zip(values,weights))/total for values in zip(*preds)]",
+        "hint": {
+          "en": "zip transposes members into per-row values.",
+          "ru": "zip преобразует в прогнозы по объектам."
+        },
+        "explanation": {
+          "en": "Normalize weights by total; compare same rows.",
+          "ru": "Нормируйте по сумме весов; сравните те же строки."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Uniform",
+              "ru": "Равные веса"
+            },
+            "expression": "average([[2,8],[4,6]],[1,1])==[3,7]"
+          },
+          {
+            "label": {
+              "en": "Weighted",
+              "ru": "Неравные веса"
+            },
+            "expression": "average([[2,8],[4,6]],[3,1])==[2.5,7.5]"
+          },
+          {
+            "label": {
+              "en": "Single member",
+              "ru": "Один компонент"
+            },
+            "expression": "average([[1,2]],[5])==[1,2]"
+          }
+        ]
       }
     },
     {
@@ -233,7 +327,7 @@
         "en": "Resample observations",
         "ru": "Пересэмплируйте наблюдения"
       },
-      "minutes": 33,
+      "minutes": 55,
       "prerequisites": [
         "ml-ensembles-voting"
       ],
@@ -248,6 +342,42 @@
           "text": {
             "en": "Bagging fits independent models on bootstrap samples drawn with replacement. Each bootstrap sample repeats some observations and omits others. Out-of-bag observations provide a useful internal estimate, subject to valid sampling assumptions.\n\nFrom training items [A,B,C,D], a bootstrap sample of size four might be [A,D,A,C], so A appears twice and B is absent. Fit one model to each independent-with-replacement sample and aggregate predictions. Averaged noisy tree predictions often have lower variance than one tree, although the underlying bias remains. OOB prediction for B uses models whose bootstrap omitted B; if you preprocess all data before OOB you may still leak information. For grouped/time data random bootstrap may violate dependence; choose a resampling policy matching observations.",
             "ru": "Бэггинг обучает независимые модели на bootstrap-выборках с возвращением. Некоторые объекты повторяются, остальные отсутствуют. Out-of-bag объекты дают внутреннюю оценку при корректных предположениях о выборке.\n\nИз train [A,B,C,D] bootstrap размером 4 может быть [A,D,A,C]: A дважды, B отсутствует. Учите одну модель на каждой независимой выборке с возвращением, агрегируйте. Усреднение шумных деревьев часто снижает дисперсию, но bias сохраняется. OOB для B используют модели без B; предварительный preprocessing всех данных всё ещё создаёт утечку. Для групп/времени случайный bootstrap может нарушить зависимость; выбирайте способ resampling по структуре данных."
+          }
+        },
+        {
+          "id": "ml-ensembles-bagging-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Bootstrap draws n row indices with replacement from n originals. Each estimator fits one such sample, and aggregation reduces variance. Out-of-bag (OOB) rows are those not selected for a particular estimator; predictions from estimators that left a row out form a training-side estimate. OOB assumes independent observations and should not replace time-aware validation when dependence exists.",
+            "ru": "Bootstrap выбирает n индексов с возвращением из n оригиналов. Каждая модель обучается на выборке, агрегация уменьшает дисперсию. OOB — строки, не попавшие в данную модель; прогнозы моделей, не видевших строку, дают оценку внутри train. OOB предполагает независимость и не заменяет временную проверку при зависимостях."
+          }
+        },
+        {
+          "id": "ml-ensembles-bagging-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "n=5, sample [0,0,2,4,4]. Unique seen {0,2,4}; OOB {1,3}. Another sample [1,1,2,3,4] omits {0}. Thus row1 can be evaluated by first estimator but not second; row2 has no OOB prediction from either. Never average an in-bag prediction into OOB score.",
+            "ru": "n=5, sample [0,0,2,4,4]. Увидены {0,2,4}; OOB {1,3}. Другой [1,1,2,3,4] пропускает {0}. Строку1 оценивает первая, не вторая; строка2 без OOB у обеих. Не добавляйте in-bag прогнозы в OOB."
+          }
+        },
+        {
+          "id": "ml-ensembles-bagging-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Reproducible bootstrap uses a recorded seed. Small number of members gives sparse OOB coverage; report unavailable rows rather than filling them with in-sample scores.",
+            "ru": "Для воспроизводимости bootstrap фиксирует seed. При малом числе моделей OOB-покрытие разрежено; сообщайте недоступные строки, не заменяя их in-sample."
           }
         },
         {
@@ -279,10 +409,10 @@
           "ru": "Практика: Найдите out-of-bag ID для [0,1,1,3] из четырёх."
         },
         "description": {
-          "en": "Find out-of-bag IDs from [0,1,1,3] of four.",
-          "ru": "Найдите out-of-bag ID для [0,1,1,3] из четырёх."
+          "en": "Implement omitted(n,sample) as sorted training indices never drawn. Calculate for n=4, [0,1,1,3], then other bootstrap samples.",
+          "ru": "Реализуйте omitted(n,sample): сортированные train-индексы, не выбранные ни разу. n=4, [0,1,1,3], другие выборки."
         },
-        "starter": "oob=[]",
+        "starter": "def omitted(n,sample):\n    pass\noob=[]",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -291,7 +421,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "oob=sorted(set(range(4))-set([0,1,1,3]))",
+        "solution": "def omitted(n,sample):\n    return sorted(set(range(n))-set(sample))\noob=omitted(4,[0,1,1,3])",
         "checks": [
           {
             "label": {
@@ -299,6 +429,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "oob==[2]"
+          },
+          {
+            "label": {
+              "en": "All drawn",
+              "ru": "Все выбраны"
+            },
+            "expression": "omitted(3,[0,1,2])==[]"
+          },
+          {
+            "label": {
+              "en": "Repeated one",
+              "ru": "Повтор одного"
+            },
+            "expression": "omitted(4,[2,2,2,2])==[0,1,3]"
           }
         ]
       },
@@ -326,6 +470,50 @@
           "en": "Repeated observations are allowed.",
           "ru": "Повторные объекты допустимы."
         }
+      },
+      "transfer": {
+        "id": "ml-ensembles-bagging-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Given bootstrap index lists and predictions of each model for all rows, compute OOB means or None when no member omitted row.",
+          "ru": "Даны bootstrap-индексы и прогнозы моделей по всем строкам. Вычислите OOB-средние или None, если никто не пропустил строку."
+        },
+        "starter": "def oob_predictions(samples,preds,n):\n    pass",
+        "solution": "def oob_predictions(samples,preds,n):\n    result=[]\n    for i in range(n):\n        values=[p[i] for s,p in zip(samples,preds) if i not in s]\n        result.append(sum(values)/len(values) if values else None)\n    return result",
+        "hint": {
+          "en": "For each row select only models whose sample excludes it.",
+          "ru": "Для строки выбирайте только модели, её не видевшие."
+        },
+        "explanation": {
+          "en": "Missing OOB values are not model failures; more trees may increase coverage.",
+          "ru": "Отсутствующий OOB — не ошибка модели; больше деревьев расширяет покрытие."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Single omitted",
+              "ru": "Один пропуск"
+            },
+            "expression": "oob_predictions([[0,0,2],[1,2,2]],[[1,5,9],[3,7,11]],3)==[3,5,None]"
+          },
+          {
+            "label": {
+              "en": "Aggregate",
+              "ru": "Агрегация"
+            },
+            "expression": "oob_predictions([[1],[1]],[[2,5],[4,6]],2)==[3,None]"
+          },
+          {
+            "label": {
+              "en": "All omitted",
+              "ru": "Все пропущены"
+            },
+            "expression": "oob_predictions([[]],[[3,4]],2)==[3,4]"
+          }
+        ]
       }
     },
     {
@@ -338,7 +526,7 @@
         "en": "Decorrelate decision trees",
         "ru": "Уменьшайте корреляцию деревьев"
       },
-      "minutes": 30,
+      "minutes": 55,
       "prerequisites": [
         "ml-ensembles-bagging"
       ],
@@ -353,6 +541,42 @@
           "text": {
             "en": "A random forest combines many trees, each trained on resampled data and restricted to a random subset of candidate features per split. This increases diversity. More trees reduce sampling noise but cannot remove bias or leakage. Tune depth and feature subsampling.",
             "ru": "Случайный лес объединяет деревья, обученные на пересэмплированных данных и случайном подмножестве признаков в каждом разбиении. Это повышает разнообразие. Добавление деревьев уменьшает шум, но не устраняет смещение или утечку. Подбирайте глубину и долю признаков."
+          }
+        },
+        {
+          "id": "ml-ensembles-forest-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Random forest adds feature randomization to bootstrap-trained trees: at each split sample a subset of candidate features. This reduces correlated trees and improves stability. Classification usually averages probabilities, while a simple hard vote is an intuitive illustration. More trees reduce ensemble sampling variability but cannot fix leakage or systematic bias.",
+            "ru": "Случайный лес добавляет случайный выбор признаков к bootstrap-деревьям: каждый split видит часть признаков. Это снижает корреляцию и повышает устойчивость. Обычно классификация усредняет вероятности; hard vote — простая иллюстрация. Больше деревьев снижает вариативность ансамбля, но не утечку или смещение."
+          }
+        },
+        {
+          "id": "ml-ensembles-forest-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Five trees return labels [0,1,1,0,1]. Votes positive3/5=.6, negative2/5=.4; hard decision1. If their estimated class-positive probabilities instead [.49,.51,.55,.47,.52], mean .508; confidence not equal to vote fraction. An ensemble may use 100 trees, but expensive deep trees can still overfit and consume memory.",
+            "ru": "Пять деревьев дают [0,1,1,0,1]. Голоса +3/5=.6, −2/5=.4; hard решение1. Если вероятности [.49,.51,.55,.47,.52], средняя .508; она не равна доле голосов. Даже при 100 деревьях глубокие ветви могут переобучаться и потреблять память."
+          }
+        },
+        {
+          "id": "ml-ensembles-forest-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Tune depth, leaf size, feature fraction and number of trees via validation. Report baseline and single-tree comparison. Feature importance is not proof of causality.",
+            "ru": "Настройте глубину, размер листа, долю признаков и число деревьев по val. Сравните baseline/одно дерево. Importance не причинность."
           }
         },
         {
@@ -402,10 +626,10 @@
           "ru": "Практика: Проголосуйте по деревьям [1,1,0,1,0]."
         },
         "description": {
-          "en": "Vote over trees [1,1,0,1,0].",
-          "ru": "Проголосуйте по деревьям [1,1,0,1,0]."
+          "en": "Implement majority(votes) returning 0 on ties; predict original [1,1,0,1,0] and test an even vote and unanimous negative.",
+          "ru": "Реализуйте majority(votes), при равенстве0. Исходные [1,1,0,1,0], чётные голоса и единогласный отрицательный."
         },
-        "starter": "votes=[1,1,0,1,0]\npred=None",
+        "starter": "def majority(votes):\n    pass\npred=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -414,7 +638,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "votes=[1,1,0,1,0]\npred=int(sum(votes)>len(votes)/2)",
+        "solution": "def majority(votes):\n    return int(sum(votes)>len(votes)/2)\npred=majority([1,1,0,1,0])",
         "checks": [
           {
             "label": {
@@ -422,6 +646,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "pred==1"
+          },
+          {
+            "label": {
+              "en": "Tie",
+              "ru": "Равенство"
+            },
+            "expression": "majority([0,1])==0"
+          },
+          {
+            "label": {
+              "en": "Negative consensus",
+              "ru": "Отрицательное единогласие"
+            },
+            "expression": "majority([0,0,0])==0"
           }
         ]
       },
@@ -449,6 +687,50 @@
           "en": "Diversity reduces correlated errors.",
           "ru": "Разнообразие снижает корреляцию ошибок."
         }
+      },
+      "transfer": {
+        "id": "ml-ensembles-forest-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement hard vote over list of tree probability labels for each row and compare soft probability averaging. Use tie→0.",
+          "ru": "Реализуйте hard vote по меткам деревьев для каждого объекта и soft усреднение вероятностей. При равенстве→0."
+        },
+        "starter": "def hard(rows):\n    pass\ndef soft(rows):\n    pass",
+        "solution": "def hard(rows):\n    return [int(sum(p>=.5 for p in r)>len(r)/2) for r in rows]\ndef soft(rows):\n    return [int(sum(r)/len(r)>.5) for r in rows]",
+        "hint": {
+          "en": "Rows contain positive probabilities for each tree.",
+          "ru": "Строка — вероятности + от деревьев."
+        },
+        "explanation": {
+          "en": "A minority of confident trees can change the mean while the majority vote stays unchanged.",
+          "ru": "Меньшинство уверенных деревьев меняет среднее, не обязательно голосование."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Agreement",
+              "ru": "Согласие"
+            },
+            "expression": "hard([[.2,.3,.8]])==[0] and soft([[.2,.3,.8]])==[0]"
+          },
+          {
+            "label": {
+              "en": "Disagreement",
+              "ru": "Расхождение"
+            },
+            "expression": "hard([[.51,.51,0]])==[1] and soft([[.51,.51,0]])==[0]"
+          },
+          {
+            "label": {
+              "en": "Tie",
+              "ru": "Равенство"
+            },
+            "expression": "hard([[0,1]])==[0] and soft([[0,1]])==[0]"
+          }
+        ]
       }
     },
     {
@@ -461,7 +743,7 @@
         "en": "Focus on previous errors",
         "ru": "Уделяйте внимание прежним ошибкам"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-ensembles-forest"
       ],
@@ -476,6 +758,54 @@
           "text": {
             "en": "AdaBoost sequentially fits weak learners and increases the relative weight of misclassified examples. The weighted vote favors stronger learners. Noisy labels may receive too much attention. Inspect the validation curve and avoid interpreting weight as causal relevance.",
             "ru": "AdaBoost последовательно обучает слабые модели, повышая относительные веса ошибочных объектов. Во взвешенном голосовании сильные модели влияют больше. Шумные метки могут получать чрезмерное внимание. Проверяйте валидацию; вес не означает причинность."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "AdaBoost repeatedly fits a weak classifier to weighted training samples. Its weighted error e is the sum of weights assigned to mistakes (normalized). A learner with e<.5 receives a positive vote alpha=.5 log((1−e)/e). Update weights proportional to exp(−alpha*y*h) for labels ±1, then normalize. Later learners concentrate on previously missed rows.",
+            "ru": "AdaBoost последовательно обучает слабые модели на взвешенных объектах. Взвешенная ошибка e — сумма нормированных весов ошибочных объектов. При e<.5 положительный голос alpha=.5 log((1−e)/e). Веса обновляются пропорционально exp(−alpha*y*h) при ±1, затем нормируются. Следующие модели фокусируются на пропусках."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Four equally weighted rows, one mistake, so e=.25 and alpha=.5 ln3≈.5493. Correct rows multiply by exp(−alpha)=1/√3; wrong by √3. Raw weights [.25/√3,.25/√3,.25/√3,.25√3]. Normalization gives correct1/6 each and wrong1/2. The mistake now receives half the total weight.",
+            "ru": "Четыре равновесных объекта, одна ошибка: e=.25, alpha=.5 ln3≈.5493. Верные умножаются на 1/√3, ошибочный на √3. Сырые [.25/√3,.25/√3,.25/√3,.25√3]. Нормировка даёт верным 1/6, ошибочному 1/2. Ошибка получает половину веса."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Connect the update to classification: weak learners may be shallow decision stumps, such as a single feature threshold. Each receives current row weights, so a later stump may prefer a split that addresses earlier mistakes. After fitting, predict by sign of weighted sum Σalpha*h, not by replacing the earlier learner. If one stump votes +1 with alpha=.7 and another −1 with alpha=.2, total=.5, prediction +1. Compare the whole sequence on held-out data.",
+            "ru": "Свяжем шаг с классификацией: слабые модели могут быть decision stump — одним порогом. Каждая получает текущие веса строк, следующая предпочитает split, исправляющий прошлые ошибки. После fit прогнозируйте по знаку суммы Σalpha*h, не заменяйте прежнюю модель. Если одна голосует +1 с alpha=.7, другая −1 с alpha=.2, сумма=.5, класс +1. Сравнивайте всю последовательность на отложенных данных."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Zero or near-one error makes logarithm unstable; robust implementation clips or handles perfect learners and weak learners at e≥.5. Repeated mislabeled rows can dominate weights, so inspect validation and noise.",
+            "ru": "Нулевая или почти единичная ошибка делает логарифм нестабильным; реализация ограничивает значение или обрабатывает идеальную и слабую модель e≥.5. Ошибочные метки могут доминировать в весах; проверяйте val и шум."
           }
         },
         {
@@ -500,10 +830,10 @@
           "ru": "Практика: Вычислите alpha при ошибке .2."
         },
         "description": {
-          "en": "Compute alpha for error=.2.",
-          "ru": "Вычислите alpha при ошибке .2."
+          "en": "Implement alpha_weight(error) for 0<error<1, computing half log-odds. Evaluate .2, .5 and .8; identify usefulness of weak learner.",
+          "ru": "Реализуйте alpha_weight(error) при 0<error<1, половина log-odds. Оцените .2,.5,.8; определите полезность слабой модели."
         },
-        "starter": "import math\nalpha=None",
+        "starter": "import math\ndef alpha_weight(error):\n    pass\nalpha=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -512,7 +842,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "import math\nalpha=.5*math.log((1-.2)/.2)",
+        "solution": "import math\ndef alpha_weight(error):\n    return .5*math.log((1-error)/error)\nalpha=alpha_weight(.2)",
         "checks": [
           {
             "label": {
@@ -520,6 +850,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "abs(alpha-math.log(2))<1e-9"
+          },
+          {
+            "label": {
+              "en": "No useful vote",
+              "ru": "Нулевой голос"
+            },
+            "expression": "alpha_weight(.5)==0"
+          },
+          {
+            "label": {
+              "en": "Worse than random",
+              "ru": "Хуже случайной"
+            },
+            "expression": "alpha_weight(.8)<0"
           }
         ]
       },
@@ -547,6 +891,50 @@
           "en": "The learner contributes no useful vote.",
           "ru": "Модель не вносит полезного голоса."
         }
+      },
+      "transfer": {
+        "id": "ml-ensembles-boosting-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Given weights and binary ±1 predictions, implement one AdaBoost weight update for e strictly between0 and .5; return e,alpha,new weights.",
+          "ru": "Даны веса и прогнозы ±1. Реализуйте один шаг весов AdaBoost при 0<e<.5; верните e,alpha,новые веса."
+        },
+        "starter": "def update_weights(y,p,w):\n    pass",
+        "solution": "import math\ndef update_weights(y,p,w):\n    total=sum(w)\n    e=sum(v for a,b,v in zip(y,p,w) if a!=b)/total\n    if not 0<e<.5:raise ValueError(\"weak learner\")\n    alpha=.5*math.log((1-e)/e)\n    raw=[v*math.exp(-alpha*a*b) for a,b,v in zip(y,p,w)]\n    return e,alpha,[v/sum(raw) for v in raw]",
+        "hint": {
+          "en": "Normalize error and updated weights.",
+          "ru": "Нормируйте ошибку и новые веса."
+        },
+        "explanation": {
+          "en": "Mistake weight increases relative to correct weights, total remains one.",
+          "ru": "Вес ошибки растёт относительно верных, сумма остаётся1."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Weighted error",
+              "ru": "Взвешенная ошибка"
+            },
+            "expression": "update_weights([1,1,-1,-1],[1,1,-1,1],[.25]*4)[0]==.25"
+          },
+          {
+            "label": {
+              "en": "Normalized",
+              "ru": "Нормировка"
+            },
+            "expression": "abs(sum(update_weights([1,1,-1,-1],[1,1,-1,1],[.25]*4)[2])-1)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Mistake weight",
+              "ru": "Вес ошибки"
+            },
+            "expression": "abs(update_weights([1,1,-1,-1],[1,1,-1,1],[.25]*4)[2][-1]-.5)<1e-9"
+          }
+        ]
       }
     },
     {
@@ -559,7 +947,7 @@
         "en": "Fit corrections to predictions",
         "ru": "Обучайте поправки к прогнозам"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-ensembles-boosting"
       ],
@@ -574,6 +962,42 @@
           "text": {
             "en": "Gradient boosting adds a learner approximating the negative gradient of the current loss. For squared loss this is the residual. Learning rate shrinks each correction; too many rounds can overfit. XGBoost, LightGBM and CatBoost are optimized variants; actual package training belongs in Colab or a local environment.",
             "ru": "Градиентный бустинг добавляет модель, аппроксимирующую отрицательный градиент функции потерь. Для квадратичной ошибки это остаток. Learning rate уменьшает поправки; избыток итераций ведёт к переобучению. XGBoost, LightGBM и CatBoost — оптимизированные варианты; обучение пакетов выполняйте локально или в Colab."
+          }
+        },
+        {
+          "id": "ml-ensembles-gradient-boosting-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Gradient boosting represents prediction as an additive sum of weak learners. At every round compute negative gradient of the current loss per training observation; a new learner approximates those gradients. For half squared error the negative gradient is residual y−prediction. Multiply learner output by learning rate and add it.",
+            "ru": "Градиентный бустинг представляет прогноз суммой слабых моделей. Каждый раунд считайте отрицательный градиент текущей loss на train; новая модель приближает эти значения. Для половины квадрата отрицательный градиент — остаток y−prediction. Выход слабой модели умножается на learning rate и добавляется."
+          }
+        },
+        {
+          "id": "ml-ensembles-gradient-boosting-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Targets [2,4,6], baseline mean4 gives [4,4,4]; residuals [-2,0,2]. A toy weak function fits corrections [-1,0,1]. With .5 rate, forecast [3.5,4,4.5]; residuals [-1.5,0,1.5], MSE1.5 vs prior8/3. Repeated steps shrink training loss; validation may stop improving.",
+            "ru": "Цели [2,4,6], baseline mean4→[4,4,4], остатки [-2,0,2]. Toy слабая функция даёт [-1,0,1]. Rate .5: прогноз [3.5,4,4.5], остатки [-1.5,0,1.5], MSE1.5 против8/3. Повторы уменьшают train loss; val может перестать улучшаться."
+          }
+        },
+        {
+          "id": "ml-ensembles-gradient-boosting-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not fit gradients using test outcomes. Learning rate trades number of rounds against correction size. Baseline, validation and early stopping must be chosen before final test.",
+            "ru": "Не обучайте градиенты по test. Learning rate — компромисс числа раундов и размера поправки. Baseline, val и early stopping до финального test."
           }
         },
         {
@@ -621,10 +1045,10 @@
           "ru": "Практика: Обновите прогнозы [2,3] поправками [1,-1], rate .5."
         },
         "description": {
-          "en": "Update predictions [2,3] using corrections [1,-1], rate .5.",
-          "ru": "Обновите прогнозы [2,3] поправками [1,-1], rate .5."
+          "en": "Implement update(predictions,corrections,rate) adding scaled corrections rowwise. Original [2,3] and [1,-1] with rate.5; compare no update and full correction.",
+          "ru": "Реализуйте update(predictions,corrections,rate). Исходные [2,3], [1,-1], rate.5; сравните нулевую и полную поправку."
         },
-        "starter": "pred=[]",
+        "starter": "def update(predictions,corrections,rate):\n    pass\npred=[]",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -633,7 +1057,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "pred=[a+.5*b for a,b in zip([2,3],[1,-1])]",
+        "solution": "def update(predictions,corrections,rate):\n    return [a+rate*b for a,b in zip(predictions,corrections)]\npred=update([2,3],[1,-1],.5)",
         "checks": [
           {
             "label": {
@@ -641,6 +1065,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "pred==[2.5,2.5]"
+          },
+          {
+            "label": {
+              "en": "No update",
+              "ru": "Без обновления"
+            },
+            "expression": "update([3,4],[2,-5],0)==[3,4]"
+          },
+          {
+            "label": {
+              "en": "Full correction",
+              "ru": "Полная поправка"
+            },
+            "expression": "update([3,4],[2,-5],1)==[5,-1]"
           }
         ]
       },
@@ -668,6 +1106,50 @@
           "en": "Squared-loss negative gradient is proportional to residual.",
           "ru": "Отрицательный градиент пропорционален остатку."
         }
+      },
+      "transfer": {
+        "id": "ml-ensembles-gradient-boosting-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement residual correction and run repeated exact-residual toy updates. Return loss curve; prove rate0 leaves model fixed and rate.5 decreases error.",
+          "ru": "Реализуйте поправку остатка и повторные toy шаги с точным остатком. Верните loss curve; rate0 не меняет модель, rate.5 снижает ошибку."
+        },
+        "starter": "def run(y,p,rate,steps):\n    pass",
+        "solution": "def run(y,p,rate,steps):\n    p=p[:];curve=[]\n    for _ in range(steps+1):\n        curve.append(sum((a-b)**2 for a,b in zip(y,p))/len(y))\n        if len(curve)<=steps:p=[b+rate*(a-b) for a,b in zip(y,p)]\n    return p,curve",
+        "hint": {
+          "en": "Record initial loss before updates.",
+          "ru": "Запишите начальную loss до шагов."
+        },
+        "explanation": {
+          "en": "This calculation assumes ideal residual predictions; real weak learner approximates them.",
+          "ru": "Расчёт предполагает идеальное предсказание остатков; реальная слабая модель их приближает."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "One update",
+              "ru": "Один шаг"
+            },
+            "expression": "run([2,4],[0,0],.5,1)==([1,2],[10,2.5])"
+          },
+          {
+            "label": {
+              "en": "No change",
+              "ru": "Без шага"
+            },
+            "expression": "run([2],[0],0,2)==([0],[4,4,4])"
+          },
+          {
+            "label": {
+              "en": "Loss decreases",
+              "ru": "Снижение loss"
+            },
+            "expression": "run([2,4],[0,0],.5,3)[1][-1]<.2"
+          }
+        ]
       }
     },
     {
@@ -680,7 +1162,7 @@
         "en": "Avoid meta-model leakage",
         "ru": "Избегайте утечек метамодели"
       },
-      "minutes": 30,
+      "minutes": 60,
       "prerequisites": [
         "ml-ensembles-gradient-boosting"
       ],
@@ -695,6 +1177,42 @@
           "text": {
             "en": "A stacking model learns from predictions made by other models. Train it on out-of-fold predictions, never in-sample predictions, or the meta-model learns a falsely optimistic signal. Early stopping picks the iteration with best validation score; the final test remains untouched.",
             "ru": "Стэкинг обучает метамодель на прогнозах других моделей. Используйте out-of-fold прогнозы, а не прогнозы на обучающих объектах, иначе сигнал будет завышен. Ранняя остановка выбирает итерацию с лучшей валидацией; тест остаётся нетронутым."
+          }
+        },
+        {
+          "id": "ml-ensembles-stacking-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Stacking trains a second-level model on predictions of first-level models. To avoid target leakage, train predictions used as meta-features must be out-of-fold: every row predicted by base learner that excluded it. Early stopping is separate but related: choose iteration using validation, then freeze before test.",
+            "ru": "Стэкинг обучает второй уровень на прогнозах базовых моделей. Чтобы избежать утечки цели, meta-признаки train должны быть out-of-fold: каждую строку предсказывает база, не обучавшаяся на ней. Early stopping отдельно выбирает итерацию по val, замораживает до test."
+          }
+        },
+        {
+          "id": "ml-ensembles-stacking-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Rows [0,1,2,3], two folds hold [0,2] then [1,3]. Model A trained on [1,3] predicts [a0,a2]; trained on [0,2] predicts [a1,a3]. Restore order [a0,a1,a2,a3], repeat for B; meta-matrix rows [ai,bi]. If model A instead fitted all four labels, its train predictions may be memorized; meta training would see overly optimistic signal.",
+            "ru": "Строки [0,1,2,3], два фолда держат [0,2] и [1,3]. A обучена [1,3]→[a0,a2]; затем [0,2]→[a1,a3]. Восстановите [a0,a1,a2,a3], повторите для B; meta строки [ai,bi]. Если A училась на всех четырёх метках, могла запомнить train; meta получит завышенный сигнал."
+          }
+        },
+        {
+          "id": "ml-ensembles-stacking-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Record row IDs and fold memberships. Do not shuffle predictions independently of targets. Do not use test metrics for early stopping; select validation round, preserve procedure for future data.",
+            "ru": "Сохраняйте ID и фолды. Не перемешивайте прогнозы отдельно от меток. Не используйте test для early stopping; выберите раунд по val, сохраняйте процедуру."
           }
         },
         {
@@ -722,10 +1240,10 @@
           "ru": "Практика: Выберите раунд с минимальной валидационной ошибкой."
         },
         "description": {
-          "en": "Choose the round with smallest validation loss.",
-          "ru": "Выберите раунд с минимальной валидационной ошибкой."
+          "en": "Implement best_round(loss) returning one-based index of minimum validation loss, earliest tie. Test original curve, monotone improvement and tied minima.",
+          "ru": "Реализуйте best_round(loss): индекс от1 минимальной val loss, при равенстве первый. Исходная кривая, монотонность и равные минимумы."
         },
-        "starter": "loss=[.7,.5,.4,.45]\nround_number=None",
+        "starter": "loss=[.7,.5,.4,.45]\ndef best_round(loss):\n    pass\nround_number=None",
         "hint": {
           "en": "Compute from the given observations.",
           "ru": "Вычислите по данным наблюдениям."
@@ -734,7 +1252,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "loss=[.7,.5,.4,.45]\nround_number=min(range(len(loss)),key=loss.__getitem__)+1",
+        "solution": "loss=[.7,.5,.4,.45]\ndef best_round(loss):\n    return min(range(len(loss)),key=loss.__getitem__)+1\nround_number=best_round(loss)",
         "checks": [
           {
             "label": {
@@ -742,6 +1260,20 @@
               "ru": "Ожидаемый результат"
             },
             "expression": "round_number==3"
+          },
+          {
+            "label": {
+              "en": "Monotone",
+              "ru": "Монотонность"
+            },
+            "expression": "best_round([.9,.7,.4])==3"
+          },
+          {
+            "label": {
+              "en": "Earliest tie",
+              "ru": "Первое равенство"
+            },
+            "expression": "best_round([.3,.2,.2])==2"
           }
         ]
       },
@@ -769,6 +1301,50 @@
           "en": "Each prediction is made without fitting its label.",
           "ru": "Каждый прогноз получен без обучения на его метке."
         }
+      },
+      "transfer": {
+        "id": "ml-ensembles-stacking-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Combine fold predictions into one ordered OOF list. Reject duplicate or missing row index; then create meta feature rows for two models.",
+          "ru": "Объедините прогнозы фолдов в упорядоченный OOF-список. Отклоняйте дубликаты/пропущенные индексы; затем meta-строки двух моделей."
+        },
+        "starter": "def restore(n,folds):\n    pass\ndef meta(a,b):\n    pass",
+        "solution": "def restore(n,folds):\n    values={}\n    for ids,preds in folds:\n        if len(ids)!=len(preds):raise ValueError(\"length\")\n        for i,p in zip(ids,preds):\n            if i in values or not 0<=i<n:raise ValueError(\"id\")\n            values[i]=p\n    if len(values)!=n:raise ValueError(\"missing\")\n    return [values[i] for i in range(n)]\ndef meta(a,b):\n    return [list(row) for row in zip(a,b)]",
+        "hint": {
+          "en": "Use index mapping instead of relying on fold order.",
+          "ru": "Используйте отображение индексов, не порядок фолдов."
+        },
+        "explanation": {
+          "en": "Proper OOF restoration aligns predictions with original targets independently of fold ordering.",
+          "ru": "Корректное восстановление сопоставляет прогнозы с исходным target независимо от порядка фолдов."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Restore order",
+              "ru": "Восстановление порядка"
+            },
+            "expression": "restore(4,[([0,2],[.1,.3]),([1,3],[.2,.4])])==[.1,.2,.3,.4]"
+          },
+          {
+            "label": {
+              "en": "Reverse folds",
+              "ru": "Обратные фолды"
+            },
+            "expression": "restore(2,[([1],[9]),([0],[7])])==[7,9]"
+          },
+          {
+            "label": {
+              "en": "Meta features",
+              "ru": "Meta-признаки"
+            },
+            "expression": "meta([1,2],[3,4])==[[1,3],[2,4]]"
+          }
+        ]
       }
     },
     {
@@ -781,7 +1357,7 @@
         "en": "Train and compare modern gradient boosting libraries",
         "ru": "Обучите и сравните современные библиотеки бустинга"
       },
-      "minutes": 40,
+      "minutes": 75,
       "prerequisites": [
         "ml-ensembles-stacking"
       ],
@@ -796,6 +1372,42 @@
           "text": {
             "en": "XGBoost uses regularized tree boosting with first and second derivatives of the objective. LightGBM uses histogram-based split search and often grows trees leaf-wise; constrain leaf count and depth to avoid overfitting. CatBoost supports categorical preprocessing and ordered boosting mechanisms; categorical feature handling must respect the data split. Use a common validation set, compare metrics and fit times, and tune learning rate, depth and iteration count independently. Early stopping APIs differ between libraries.",
             "ru": "XGBoost использует регуляризованный бустинг деревьев с производными функции потерь первого и второго порядка. LightGBM ищет разбиения по гистограммам и часто строит деревья leaf-wise; ограничивайте число листьев и глубину. CatBoost поддерживает обработку категорий и ordered boosting; категории обрабатывайте с учётом разбиения данных. Используйте общую валидацию, сравнивайте метрики и время, независимо подбирайте learning rate, depth и число итераций. API ранней остановки отличаются."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "XGBoost, LightGBM and CatBoost implement gradient boosting with optimized tree construction and regularization. They differ in split search, tree growth and categorical processing, not in the general principle of adding weak learners. Compare actual fitted models under the same split and metric; use the local code in this lesson because full libraries are not browser-bundled.",
+            "ru": "XGBoost, LightGBM и CatBoost реализуют бустинг с оптимизированными деревьями и регуляризацией. Они отличаются поиском split, ростом дерева и категориями, но принцип суммы слабых моделей тот же. Сравнивайте реальные обученные модели на одном split и метрике; локальный код урока нужен, поскольку браузер не включает пакеты."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "In a simplified second-order leaf objective G*w+.5*(H+lambda)w², G is summed gradient and H summed curvature. Derivative G+(H+lambda)w=0 gives leaf weight −G/(H+lambda). For G=−6,H=2,lambda=1, w=2. Shrink .1 gives update .2. Larger lambda reduces magnitude; true libraries include many other conditions.",
+            "ru": "В упрощённой leaf objective G*w+.5*(H+lambda)w², G сумма градиентов, H сумма кривизны. Производная G+(H+lambda)w=0 даёт вес −G/(H+lambda). G=−6,H=2,lambda=1→w=2. Усадка .1→поправка .2. Больший lambda уменьшает модуль; в реальных библиотеках много иных условий."
+          }
+        },
+        {
+          "id": "ml-ensembles-boosting-libraries-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not assume similarly named hyperparameters mean identical model capacity. Record validation split, seed and actual run time. Native categorical handling still must respect data boundaries. Never claim results for unexecuted package code.",
+            "ru": "Не считайте одинаковые названия параметров одинаковой ёмкостью. Записывайте val, seed и время. Категории тоже с соблюдением split. Не заявляйте метрики незапущенного package-кода."
           }
         },
         {
@@ -853,8 +1465,8 @@
           "ru": "Вычислительная практика"
         },
         "description": {
-          "en": "Compute an illustrative regularized second-order leaf weight and sum two shrunk updates.",
-          "ru": "Рассчитайте регуляризованный вес листа второго порядка и две поправки с усадкой."
+          "en": "Warm-up. Compute an illustrative regularized second-order leaf weight and sum two shrunk updates. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Рассчитайте регуляризованный вес листа второго порядка и две поправки с усадкой. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def leaf(g,h,lam):\n    pass\ndef update(base,corrections,rate):\n    pass",
         "solution": "def leaf(g,h,lam):\n    return -g/(h+lam)\ndef update(base,corrections,rate):\n    return base+rate*sum(corrections)",
@@ -880,6 +1492,13 @@
               "ru": "Усадка"
             },
             "expression": "abs(update(3,[2,-1],.1)-3.1)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Zero gradient",
+              "ru": "Нулевой градиент"
+            },
+            "expression": "leaf(0,3,1)==0"
           }
         ]
       },
@@ -907,6 +1526,50 @@
           "en": "CatBoost provides categorical feature handling.",
           "ru": "CatBoost умеет обрабатывать категориальные признаки."
         }
+      },
+      "transfer": {
+        "id": "ml-ensembles-boosting-libraries-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Compute leaf weight and objective value for several regularization strengths; show minimum point beats zero under positive H+lambda.",
+          "ru": "Вычислите вес и objective для нескольких lambda; покажите, что минимум лучше нуля при положительном H+lambda."
+        },
+        "starter": "def weight(G,H,lam):\n    pass\ndef objective(w,G,H,lam):\n    pass",
+        "solution": "def weight(G,H,lam):\n    return -G/(H+lam)\ndef objective(w,G,H,lam):\n    return G*w+.5*(H+lam)*w*w",
+        "hint": {
+          "en": "Differentiate scalar quadratic in w.",
+          "ru": "Найдите производную скалярной квадратичной функции по w."
+        },
+        "explanation": {
+          "en": "Positive curvature ensures the stationary solution is a minimum; stronger regularization reduces weight.",
+          "ru": "Положительная кривизна даёт минимум; больший штраф уменьшает вес."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Weight",
+              "ru": "Вес"
+            },
+            "expression": "weight(-6,2,1)==2"
+          },
+          {
+            "label": {
+              "en": "Minimum",
+              "ru": "Минимум"
+            },
+            "expression": "objective(2,-6,2,1)<objective(0,-6,2,1)"
+          },
+          {
+            "label": {
+              "en": "Shrink",
+              "ru": "Уменьшение"
+            },
+            "expression": "abs(weight(-6,2,8))<abs(weight(-6,2,1))"
+          }
+        ]
       }
     }
   ],

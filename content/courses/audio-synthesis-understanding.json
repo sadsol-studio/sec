@@ -90,7 +90,7 @@
   "lessons": [
     {
       "id": "audio-synthesis-understanding-production",
-      "minutes": 40,
+      "minutes": 50,
       "title": {
         "en": "Speech production and pronunciation",
         "ru": "Речеобразование и произношение"
@@ -111,6 +111,18 @@
           "text": {
             "en": "A common abstraction of voiced speech is an excitation source filtered by the vocal tract; unvoiced sounds have a different excitation. A TTS front end normalizes text, predicts pronunciations and possibly phonemes, then conditions an acoustic model. Ambiguous numbers or abbreviations are language dependent; normalization must be explicit and tested. A synthetic source-filter demonstration is not an imitation of a real speaker.",
             "ru": "Один из способов описать звонкую речь — источник возбуждения, фильтруемый голосовым трактом; у глухих звуков другое возбуждение. TTS front end нормализует текст, предсказывает произношение и фонемы, затем обусловливает акустическую модель. Неоднозначные числа и сокращения зависят от языка, нормализацию нужно явно тестировать. Синтетический source-filter — не имитация конкретного человека."
+          }
+        },
+        {
+          "id": "audio-synthesis-understanding-production-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Speech synthesis models how text relates to a spoken waveform. In source-filter abstraction, excitation e[n] supplies periodic impulses/noise and an impulse response h[k] describes resonances of a filter. Output y[n] sums shifted excitation samples weighted by h[k]; the FIR (finite impulse response) has finite support and a causal version only uses present/past inputs. This simple model helps explain formants and source versus articulation without claiming realistic personal voices. TTS normalizes text, maps to pronunciation, models duration/pitch/energy, then generates waveform. Generic synthetic voices or consented material only; no identity cloning or inference.",
+            "ru": "Синтез речи связывает текст и звуковую волну. Source-filter: excitation e[n] задаёт периодические импульсы/шум, импульсная характеристика h[k] описывает резонансы; y[n] суммирует сдвинутые excitation с весами h. FIR имеет конечную поддержку, причинная форма использует настоящее/прошлое. Модель объясняет formants и источник/артикуляцию, не реалистичный голос личности. TTS нормализует текст, произношение, длительность/высоту/энергию, генерирует waveform. Только обычные синтетические или разрешённые голоса, без копирования/идентификации личности."
           }
         },
         {
@@ -151,6 +163,14 @@
           "author": "NPTEL / IIT Kharagpur",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=X_JvfZiGEek"
+        },
+        {
+          "id": "audio-synthesis-understanding-production-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. x=[1,2,0,0], h=[1,.5] gives [1,2.5,1,0] with zero past and output length four. 2. Implement filter_signal and check boundaries. 3. Transfer shorter/longer filter and compare response. 4. Locally filter a synthetic nonmusical pulse train and noise at safe amplitude; plot spectra before/after, explain filter effect without imitating a person.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. x=[1,2,0,0],h=[1,.5]→[1,2.5,1,0] с нулевым прошлым/длиной 4. 2. Реализуйте filter_signal и края. 3. Перенос другой длины фильтра, сравните. 4. Локально фильтруйте немузыкальный импульсный сигнал и шум малой амплитуды, спектры до/после, эффект без имитации человека."
+          }
         }
       ],
       "exercise": {
@@ -160,8 +180,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Apply a causal finite impulse response filter with zero past samples, returning input length.",
-          "ru": "Примените причинный FIR-фильтр с нулевыми прошлыми отсчётами, верните длину входа."
+          "en": "Apply a causal finite impulse response filter with zero past samples, returning input length.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Примените причинный FIR-фильтр с нулевыми прошлыми отсчётами, верните длину входа.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def filter_signal(x,h):\n    raise NotImplementedError",
         "hint": {
@@ -187,6 +207,13 @@
               "ru": "Проверка 2"
             },
             "expression": "filter_signal([1,2,3],[1])==[1,2,3]"
+          },
+          {
+            "label": {
+              "en": "Impulse response overlaps multiple samples",
+              "ru": "Импульсный отклик нескольких отсчётов"
+            },
+            "expression": "filter_signal([1,2,0,0],[1,.5])==[1,2.5,1,0]"
           }
         ]
       },
@@ -214,11 +241,55 @@
           "en": "Voice identity involves many characteristics and requires independent evidence and consent.",
           "ru": "Личность по голосу связана с множеством характеристик и требует независимых оснований и согласия."
         }
+      },
+      "transfer": {
+        "id": "audio-synthesis-understanding-production-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Compute full causal convolution of two nonempty discrete lists, including tail of length len(h)-1.",
+          "ru": "Вычислите полную причинную свёртку двух непустых дискретных списков, включая хвост len(h)-1."
+        },
+        "starter": "def full_convolution(x,h):\n    pass",
+        "solution": "def full_convolution(x,h):\n    y=[0]*(len(x)+len(h)-1)\n    for i,a in enumerate(x):\n        for j,b in enumerate(h):y[i+j]+=a*b\n    return y",
+        "hint": {
+          "en": "Each input contributes shifted impulse response; accumulate all tails.",
+          "ru": "Каждый вход вносит сдвинутый импульсный отклик, суммируйте хвосты."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "full_convolution([1,2],[1,.5])==[1,2.5,1]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "full_convolution([1],[2,3,4])==[2,3,4]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "full_convolution([0,1],[2])==[0,2]"
+          }
+        ]
       }
     },
     {
       "id": "audio-synthesis-understanding-acoustic",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Acoustic model, prosody and duration",
         "ru": "Акустическая модель, просодия и длительность"
@@ -241,6 +312,18 @@
           "text": {
             "en": "Many modern TTS systems map linguistic tokens and optional prosody information to acoustic representations such as mel spectrograms. Alignment and duration estimation connect short text to longer acoustic frames. Pitch, pauses and duration affect naturalness and intelligibility; speaking-rate edits must preserve linguistic content. Model output is not guaranteed to match desired emotion or meaning.",
             "ru": "Многие TTS-системы преобразуют лингвистические токены и просодию в акустические представления, например mel-спектрограммы. Выравнивание и оценка длительности связывают короткий текст с длинной последовательностью акустических кадров. Высота, паузы и длительность влияют на естественность и понятность; изменение темпа должно сохранять содержание. Выход модели не гарантирует требуемую эмоцию и смысл."
+          }
+        },
+        {
+          "id": "audio-synthesis-understanding-acoustic-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Text or phoneme tokens describe discrete linguistic units, whereas acoustic frames represent continuous-time effort sampled into fixed hops. Alignment specifies which frames correspond to a token; length regulation expands token representations according to nonnegative frame durations. Sum of durations controls total output frame count. Acoustic models may predict mel features, duration and sometimes pitch/energy. Prosody conveys timing and intonation, not merely phoneme content. A duration model must match frame hop/sample rate and handling of punctuation/silence. Too many repeated token frames may yield slow or unnatural speech; too few may erase content. Learn on authorized data and use generic voice baselines.",
+            "ru": "Текст/фонемы — дискретные единицы, acoustic frames — непрерывная речь с фиксированным hop. Alignment связывает кадры с токеном; length regulation растягивает представления по неотрицательной длительности в кадрах. Сумма длительностей = число кадров. Acoustic model может предсказывать mel, duration, pitch/energy. Prosody — темп/интонация, не только фонемы. Duration зависит от hop/sample rate и правил punctuation/silence. Много повторов делает речь медленной, мало теряет содержание. Обучайте разрешённые данные, baseline обычного голоса."
           }
         },
         {
@@ -269,6 +352,14 @@
             "en": "Use synthetic phoneme IDs and duration labels. Train a tiny torch embedding/regression model to predict toy durations, compare measured frame counts with targets.",
             "ru": "Используйте синтетические ID фонем и длительности. Обучите малую torch embedding/regression модель прогнозировать игрушечные длительности и сравните кадры с эталоном."
           }
+        },
+        {
+          "id": "audio-synthesis-understanding-acoustic-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Tokens ['p','a','u','s'], durations [1,0,2,1] → ['p','u','u','s'], length 4. 2. Implement regulator and check zero-length token. 3. Transfer all-zero duration must give empty sequence. 4. In local torch create toy phoneme IDs with integer frame counts and fit embedding/regression. Compare absolute duration errors; never present this toy as a trained TTS model.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. ['p','a','u','s'],dur [1,0,2,1]→['p','u','u','s'], длина 4. 2. Реализуйте regulator, нулевой токен. 3. Перенос: все нули дают пустой список. 4. Локально torch toy phoneme ID и frames, embedding/regression; сравните абсолютную ошибку длительностей. Это не готовая TTS."
+          }
         }
       ],
       "exercise": {
@@ -278,8 +369,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Expand each token by its nonnegative integer duration.",
-          "ru": "Разверните каждый токен по его неотрицательной целочисленной длительности."
+          "en": "Expand each token by its nonnegative integer duration.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Разверните каждый токен по его неотрицательной целочисленной длительности.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def length_regulator(tokens,durations):\n    raise NotImplementedError",
         "hint": {
@@ -305,6 +396,13 @@
               "ru": "Проверка 2"
             },
             "expression": "length_regulator(['x','y'],[0,2])==['y','y']"
+          },
+          {
+            "label": {
+              "en": "Zero-duration and variable expansion",
+              "ru": "Нулевые длительности и развёртка"
+            },
+            "expression": "length_regulator(['p','a','u','s'],[1,0,2,1])==['p','u','u','s'] and length_regulator(['x'],[0])==[]"
           }
         ]
       },
@@ -332,11 +430,55 @@
           "en": "A duration determines how many acoustic frames one token occupies.",
           "ru": "Длительность определяет число кадров для токена."
         }
+      },
+      "transfer": {
+        "id": "audio-synthesis-understanding-acoustic-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Return half-open frame intervals (start,end) for nonnegative integer token durations, including empty intervals.",
+          "ru": "Верните полуоткрытые интервалы кадров (start,end) для неотрицательных целых длительностей, включая пустые."
+        },
+        "starter": "def duration_intervals(durations):\n    pass",
+        "solution": "def duration_intervals(durations):\n    out=[];start=0\n    for d in durations:\n        out.append((start,start+d));start+=d\n    return out",
+        "hint": {
+          "en": "Maintain cumulative starting frame, not token index.",
+          "ru": "Ведите накопленный индекс кадра, не токена."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "duration_intervals([2,0,3])==[(0,2),(2,2),(2,5)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "duration_intervals([1,1])==[(0,1),(1,2)]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "duration_intervals([])==[]"
+          }
+        ]
       }
     },
     {
       "id": "audio-synthesis-understanding-vocoder",
-      "minutes": 35,
+      "minutes": 75,
       "title": {
         "en": "Vocoder concepts and waveform quality",
         "ru": "Вокодеры и качество волны"
@@ -359,6 +501,18 @@
           "text": {
             "en": "A vocoder maps acoustic features to a waveform. Mel magnitudes do not retain full phase information, so neural vocoders learn or model the missing structure. Sample-rate and feature normalization mismatch can create artifacts. Evaluate waveform clipping, intelligibility and listening quality separately. Use generic licensed voices or your own consented material; never claim a generated recording is an authentic speaker recording.",
             "ru": "Вокодер переводит акустические признаки в волну. Модули mel не сохраняют полную фазу, нейровокодеры моделируют недостающую структуру. Несовпадение sample rate и нормировки вызывает артефакты. Отдельно оценивайте clipping, понятность и восприятие. Используйте разрешённые стандартные голоса или собственные материалы с согласием; не выдавайте генерацию за подлинную запись человека."
+          }
+        },
+        {
+          "id": "audio-synthesis-understanding-vocoder-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Acoustic features summarize sound over windows and bands; a vocoder produces the much longer waveform sample sequence. Exact inverse mel is generally impossible because phase and fine spectral details were discarded; a learned vocoder uses learned constraints or distributions to synthesize plausible detail. Alignment between acoustic feature settings and vocoder training is critical. A generic rule/formant TTS such as eSpeak demonstrates text-to-wave synthesis without neural inversion, allowing a baseline comparison. Clipping rate uses |x|≥threshold and is a simple distortion diagnostic, not pronunciation or listening score. For playback use safe volume and label generated recordings.",
+            "ru": "Acoustic features суммируют звук по окнам/полосам, vocoder создаёт длинную последовательность samples. Точное обратное mel обычно невозможно: фаза и детали потеряны; learned vocoder синтезирует правдоподобные детали по выученным ограничениям. Настройки features и training vocoder должны совпасть. Обычный rule/formant TTS eSpeak демонстрирует text→wave без нейроинверсии как baseline. Clipping rate |x|≥threshold — диагностика искажений, не произношение/оценка слушателей. Безопасная громкость и маркировка синтетики."
           }
         },
         {
@@ -411,6 +565,14 @@
           "runtime": "local",
           "language": "python",
           "code": "# LOCAL: installed espeak-ng executable, generic default speech voice.\nimport subprocess, shutil, wave, struct, time\nfrom pathlib import Path\nassert shutil.which('espeak-ng'), 'Install the official eSpeak NG package'\ntext='A blue square rests beside a small green circle.'\nfolder=Path('synthetic_tts'); folder.mkdir(exist_ok=True)\nfor rate in [130,190]:\n    path=folder/f'generic_en_{rate}.wav'\n    start=time.perf_counter()\n    subprocess.run(['espeak-ng','-v','en','-s',str(rate),'-w',str(path),text],check=True)\n    latency=time.perf_counter()-start\n    with wave.open(str(path),'rb') as wav:\n        assert wav.getsampwidth()==2\n        raw=wav.readframes(wav.getnframes())\n        samples=[v[0] for v in struct.iter_unpack('<h',raw)]\n        duration=wav.getnframes()/wav.getframerate()\n        clipped=sum(v==-32768 or v==32767 for v in samples)/max(1,len(samples))\n    print(rate,'duration',duration,'compute_seconds',latency,'endpoint clipping',clipped)\n# Files contain generated speech, not authentic voice recordings."
+        },
+        {
+          "id": "audio-synthesis-understanding-vocoder-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Waveform [−.9,−.8,0,.8,.9], threshold .8 means 4/5. 2. Implement clipping_rate with ≥ inclusion and empty policy. 3. Transfer lower threshold, predict increased fraction. 4. Run local generic eSpeak demo at two speeds, label WAV as synthetic; record sample rate, duration, compute seconds and clipping. Optional compare mel reconstruction on a generated chirp, not identity imitation.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [−.9,−.8,0,.8,.9], threshold .8 → 4/5. 2. Реализуйте clipping_rate с ≥ и правилом empty. 3. Перенос меньшего порога: доля растёт. 4. Локальный generic eSpeak при двух темпах, WAV синтетические; sample rate, duration, compute, clipping. Опционально обратный mel на chirp, не имитация личности."
+          }
         }
       ],
       "exercise": {
@@ -420,8 +582,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute the fraction of waveform values at or above a magnitude threshold.",
-          "ru": "Вычислите долю значений волны с модулем не меньше порога."
+          "en": "Compute the fraction of waveform values at or above a magnitude threshold.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите долю значений волны с модулем не меньше порога.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def clipping_rate(x,threshold=1.0):\n    raise NotImplementedError",
         "hint": {
@@ -454,6 +616,13 @@
               "ru": "Проверка 3"
             },
             "expression": "clipping_rate([])==0"
+          },
+          {
+            "label": {
+              "en": "Absolute clipping and inclusive threshold",
+              "ru": "Модуль clipping и включённый порог"
+            },
+            "expression": "clipping_rate([-.9,-.8,0,.8,.9],.8)==.8"
           }
         ]
       },
@@ -481,11 +650,55 @@
           "en": "Different waveforms can have similar magnitude features.",
           "ru": "Разные волны могут иметь похожие амплитудные признаки."
         }
+      },
+      "transfer": {
+        "id": "audio-synthesis-understanding-vocoder-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Given normalized waveform, return maximum absolute amplitude and fraction at/above full-scale 1, with zeros for empty. No peak normalization before diagnosis.",
+          "ru": "Для нормализованной волны верните max abs и долю >=full-scale 1; пустая — нули. Не peak-normalize до диагностики."
+        },
+        "starter": "def waveform_report(x):\n    pass",
+        "solution": "def waveform_report(x):\n    return (max(map(abs,x)),sum(abs(v)>=1 for v in x)/len(x)) if x else (0,0)",
+        "hint": {
+          "en": "Absolute peak and clipping fraction describe different properties.",
+          "ru": "Max abs и clipping fraction — разные свойства."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "waveform_report([-1.2,.2,1,0])==(1.2,.5)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "waveform_report([-.7,.2])==(.7,0)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "waveform_report([])==(0,0)"
+          }
+        ]
       }
     },
     {
       "id": "audio-synthesis-understanding-events",
-      "minutes": 30,
+      "minutes": 75,
       "title": {
         "en": "Audio event classification",
         "ru": "Классификация аудиособытий"
@@ -508,6 +721,18 @@
           "text": {
             "en": "Audio classification predicts an event such as a synthetic bell-like tone, noise or silence, rather than necessarily transcribing speech. Spectrogram encoders can use CNNs and pooling; clip-level labels provide weaker supervision than timestamped events. Class imbalance makes per-class metrics important, and background noise may become a shortcut if classes are recorded in different environments.",
             "ru": "Аудиоклассификация предсказывает событие, например синтетический одиночный тон, шум или тишину, а не обязательно текст речи. Энкодеры спектрограмм используют CNN и pooling; метки клипа слабее временных меток. Дисбаланс требует метрик по классам, а фоновый шум может стать ложным признаком, если классы записаны в разных условиях."
+          }
+        },
+        {
+          "id": "audio-synthesis-understanding-events-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Audio understanding can assign an event label to a clip (active tone, noise, silence) or locate when an event occurs. A waveform is raw sample sequence; energy is mean squared amplitude and summarizes overall activity. Different signals can have equal energy but different spectra, as a constant and alternating sequence show. Spectrogram features retain time/frequency structure and can feed CNNs; pooled features trade timing for clip-level invariance. Prevent label shortcuts from microphone, volume, duration or background. Use synthetic event data with matched noise/amplitude and independent generation seeds; measure confusion per class.",
+            "ru": "Audio understanding присваивает клипу метку события (active tone,noise,silence) или локализует время. Waveform — исходные samples; energy — средний квадрат, summarization активности. Разные волны имеют одинаковую energy и разный спектр (константа и чередование). Spectrogram хранит время/частоту, CNN использует её; pooling меняет локализацию на устойчивость клипа. Исключайте shortcuts микрофона, громкости, длины, фона. Синтетика с одинаковым шумом/амплитудой и независимыми seed, confusion по классам."
           }
         },
         {
@@ -543,6 +768,14 @@
           "language": "python",
           "runtime": "local",
           "code": "# LOCAL: use NumPy + sklearn. Synthetic non-musical time-domain events only.\nimport numpy as np\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import confusion_matrix\nsr=8000;t=np.arange(1024)/sr\ndef examples(seed,n):\n    rng=np.random.default_rng(seed)\n    x=[]; labels=[]\n    for i in range(n):\n        label=i%3\n        if label==0: signal=np.sin(2*np.pi*400*t)\n        elif label==1: signal=np.sin(2*np.pi*(400*t+1400*t*t))\n        else: signal=rng.normal(0,1,len(t))\n        signal=.1*signal/max(1e-8,np.sqrt(np.mean(signal**2)))\n        signal+=rng.normal(0,.02,len(t))\n        labels.append(label); x.append(signal)\n    return np.array(x),np.array(labels)\nx,y=examples(1,180); xt,yt=examples(2,90)\ndef features(x):\n    power=np.abs(np.fft.rfft(x,axis=1))**2\n    return np.log1p(np.stack([p.sum(axis=1) for p in np.array_split(power,16,axis=1)],axis=1))\nmodel=LogisticRegression(max_iter=500).fit(features(x),y)\nprint(confusion_matrix(yt,model.predict(features(xt))))\n# Compare with energy-only baseline under matched amplitude.\nbaseline=LogisticRegression(max_iter=500).fit((x*x).mean(1,keepdims=True),y)\nprint(confusion_matrix(yt,baseline.predict((xt*xt).mean(1,keepdims=True))))"
+        },
+        {
+          "id": "audio-synthesis-understanding-events-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compare [1,−1] and [1,1]: both energy 1. 2. Implement energy and check zero/empty. 3. Transfer scale waveform by 2: energy grows fourfold. 4. Run synthetic event lab energy-only vs spectral classifier, fixed seeds and matched amplitude; report confusion matrices, category failures and resource limits, no biometric training.",
+            "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [1,−1] и [1,1] обе energy 1. 2. Реализуйте energy, ноль/empty. 3. Перенос масштаб ×2 даёт energy×4. 4. Синтетическая лаборатория energy-only и спектрального classifier, seed, matched amplitude; confusion, ошибки и ресурсы, без биометрии."
+          }
         }
       ],
       "exercise": {
@@ -552,8 +785,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Compute average waveform energy, returning zero for empty clips.",
-          "ru": "Вычислите среднюю энергию волны, возвращая ноль для пустого клипа."
+          "en": "Compute average waveform energy, returning zero for empty clips.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Вычислите среднюю энергию волны, возвращая ноль для пустого клипа.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def energy(samples):\n    raise NotImplementedError",
         "hint": {
@@ -586,6 +819,13 @@
               "ru": "Проверка 3"
             },
             "expression": "energy([])==0"
+          },
+          {
+            "label": {
+              "en": "Equal energy does not imply same spectrum",
+              "ru": "Равная энергия не равна спектру"
+            },
+            "expression": "energy([1,-1])==energy([1,1]) and energy([2,-2])==4*energy([1,-1])"
           }
         ]
       },
@@ -613,11 +853,55 @@
           "en": "Models can confuse correlated context with the intended event signal.",
           "ru": "Модели путают коррелированный контекст с целевым звуковым событием."
         }
+      },
+      "transfer": {
+        "id": "audio-synthesis-understanding-events-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Classify complete nonoverlapping frames active if mean square >= threshold; return binary list. Ignore incomplete final frame.",
+          "ru": "Классифицируйте полные неперекрывающиеся кадры active при среднем квадрате >= порога, верните список 0/1. Неполный хвост пропустите."
+        },
+        "starter": "def activity_flags(x,size,threshold):\n    pass",
+        "solution": "def activity_flags(x,size,threshold):\n    return [int(sum(v*v for v in x[i:i+size])/size>=threshold) for i in range(0,len(x)-size+1,size)]",
+        "hint": {
+          "en": "Frame-level energy yields timing, not clip-wide mean.",
+          "ru": "Энергия кадра даёт время, не среднее всего клипа."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "activity_flags([0,0,1,-1],2,.5)==[0,1]"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "activity_flags([.5,-.5,1],2,.25)==[1]"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "activity_flags([1],2,0)==[]"
+          }
+        ]
       }
     },
     {
       "id": "audio-synthesis-understanding-assessment",
-      "minutes": 30,
+      "minutes": 50,
       "title": {
         "en": "Intelligibility, quality and consent",
         "ru": "Понятность, качество и согласие"
@@ -640,6 +924,18 @@
           "text": {
             "en": "Speech synthesis evaluation separates intelligibility, naturalness, pronunciation, latency and factual correctness of the spoken text. Listener ratings are subjective; report sample count, protocol and variability. Use anonymous comparisons of consented or generic synthetic material and clearly label generated speech. Avoid biometric inference, identity imitation, or recording people without permission. No single quality score establishes legitimacy or consent.",
             "ru": "Оценка TTS разделяет понятность, естественность, произношение, задержку и корректность произнесённого текста. Оценки слушателей субъективны; укажите объём, протокол и вариативность. Анонимно сравнивайте разрешённый или обычный синтетический материал, явно отмечая генерацию. Избегайте биометрических выводов, имитации личности и записи без разрешения. Одна оценка качества не подтверждает легитимность или согласие."
+          }
+        },
+        {
+          "id": "audio-synthesis-understanding-assessment-foundation-depth",
+          "type": "theory",
+          "heading": {
+            "en": "Build the mental model and connect the notation",
+            "ru": "Модель понятия и связь с обозначениями"
+          },
+          "text": {
+            "en": "Evaluation has different questions: intelligibility asks whether words are understood, naturalness asks perceived speech quality, acoustic diagnostics check distortion/latency, and content correctness checks intended text. A rating scale is ordinal but mean and sample standard deviation are useful descriptive summaries if protocol is consistent. Sample SD denominator n−1 estimates spread from a sample; one observation has no estimated spread (this exercise adopts zero as declared illustrative convention, report n=1). Observer variation and playback conditions matter. Randomize order and anonymize consenting ratings; report sample count, not a statistically unsupported claim. Never use listening quality to infer identity or consent.",
+            "ru": "Оценка имеет разные вопросы: intelligibility — понятны ли слова, naturalness — воспринимаемое качество, acoustic diagnostics — искажения/latency, content correctness — правильный текст. Шкала порядковая, но среднее/выборочное СКО удобные описания при одном протоколе. n−1 в sample SD оценивает разброс; для одного наблюдения он не оценивается (в упражнении задаётся условный ноль, укажите n=1). Условия прослушивания и люди влияют. Рандомизируйте порядок, анонимизируйте оценки согласившихся; сообщайте n вместо неподтверждённых выводов. Качество не доказывает личность/согласие."
           }
         },
         {
@@ -668,6 +964,14 @@
             "en": "Compare a generic licensed TTS voice across two documented speaking rates. Ask consenting listeners to rate intelligibility separately from naturalness, keep data anonymous and report uncertainty.",
             "ru": "Сравните легальный стандартный TTS-голос при двух темпах. Попросите согласившихся слушателей оценить понятность отдельно от естественности, анонимизируйте и сообщите неопределённость."
           }
+        },
+        {
+          "id": "audio-synthesis-understanding-assessment-deliberate-practice",
+          "type": "markdown",
+          "text": {
+            "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Ratings [1,3,5], mean 3, sample variance 4 and SD 2. 2. Implement rating_summary with declared single-score policy. 3. Transfer: ratings [3,3,3] same mean, SD0; compare uncertainty. 4. Project: generic licensed TTS at two rates, anonymous voluntary intelligibility/naturalness protocol, report mean/SD and n separately, clips synthetic labeled; also synthetic event classifier matrices and clipping. Do not invent listener ratings if none collected.",
+            "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [1,3,5],mean 3, sample variance4, SD2. 2. Реализуйте rating_summary, правило для одной. 3. Перенос [3,3,3] mean тот же, SD0. 4. Проект: generic licensed TTS два темпа, добровольные анонимные intelligibility/naturalness, mean/SD и n отдельно, клипы с маркировкой; также confusion синтетики и clipping. Не выдумывайте оценки без слушателей."
+          }
         }
       ],
       "exercise": {
@@ -677,8 +981,8 @@
           "ru": "Реализуйте операцию"
         },
         "description": {
-          "en": "Return mean and sample standard deviation of nonempty ratings; define SD as zero for a single rating.",
-          "ru": "Верните среднее и выборочное СКО непустых оценок; для одной оценки СКО по условию ноль."
+          "en": "Return mean and sample standard deviation of nonempty ratings; define SD as zero for a single rating.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
+          "ru": "Верните среднее и выборочное СКО непустых оценок; для одной оценки СКО по условию ноль.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
         },
         "starter": "def rating_summary(ratings):\n    raise NotImplementedError",
         "hint": {
@@ -711,6 +1015,13 @@
               "ru": "Проверка 3"
             },
             "expression": "rating_summary([4,4])==(4,0)"
+          },
+          {
+            "label": {
+              "en": "Same mean, different spread",
+              "ru": "То же среднее, разный разброс"
+            },
+            "expression": "rating_summary([1,3,5])==(3,2) and rating_summary([3,3,3])==(3,0)"
           }
         ]
       },
@@ -738,6 +1049,50 @@
           "en": "Quality metrics do not provide legal or ethical authorization.",
           "ru": "Метрики качества не дают юридического или этического разрешения."
         }
+      },
+      "transfer": {
+        "id": "audio-synthesis-understanding-assessment-independent-transfer",
+        "title": {
+          "en": "Independent application",
+          "ru": "Самостоятельный перенос"
+        },
+        "description": {
+          "en": "Return (n,mean,range) for anonymous nonempty rating scores; for empty return (0,None,None). Range is max−min.",
+          "ru": "Верните (n,mean,range) анонимных оценок, empty→(0,None,None). Range=max−min."
+        },
+        "starter": "def summarize_panel(ratings):\n    pass",
+        "solution": "def summarize_panel(ratings):\n    if not ratings:return 0,None,None\n    return len(ratings),sum(ratings)/len(ratings),max(ratings)-min(ratings)",
+        "hint": {
+          "en": "Always report observed sample count, no invented scores.",
+          "ru": "Указывайте реальное n, не выдумывайте оценки."
+        },
+        "explanation": {
+          "en": "Use the defined input/output contract and compare independently calculated boundary and ordinary cases. The solution is one implementation of this new task; the original lesson exercise remains separate.",
+          "ru": "Следуйте контракту входа/выхода и сравните независимо рассчитанные обычные и граничные случаи. Решение — реализация новой задачи; исходное упражнение отдельно."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Independent case 1",
+              "ru": "Независимый случай 1"
+            },
+            "expression": "summarize_panel([1,3,5])==(3,3,4)"
+          },
+          {
+            "label": {
+              "en": "Independent case 2",
+              "ru": "Независимый случай 2"
+            },
+            "expression": "summarize_panel([4])==(1,4,0)"
+          },
+          {
+            "label": {
+              "en": "Independent case 3",
+              "ru": "Независимый случай 3"
+            },
+            "expression": "summarize_panel([])==(0,None,None)"
+          }
+        ]
       }
     }
   ],

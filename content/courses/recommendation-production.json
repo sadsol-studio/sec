@@ -50,7 +50,7 @@
   "lessons": [
     {
       "id": "recommendation-production-pipeline",
-      "minutes": 38,
+      "minutes": 60,
       "title": {
         "en": "Multi-stage ranking",
         "ru": "Многоступенчатое ранжирование"
@@ -82,6 +82,42 @@
           }
         },
         {
+          "id": "recommendation-production-pipeline-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Production recommendation often separates retrieval (many cheap candidates), eligibility filtering (availability, policy, access), ranker (richer features), and re-ranking (diversity or operational constraints). Each stage can remove relevant items, so diagnose metrics stage by stage. Eligibility is a hard constraint, not another soft score.",
+            "ru": "Production recommendation разделяет retrieval (много дешёвых кандидатов), eligibility-фильтр (доступность, правила, права), ranker (богатые признаки) и re-ranking (разнообразие/ограничения). Каждый этап теряет релевантность; метрики по стадиям. Eligibility — жёсткое ограничение, не мягкий score."
+          }
+        },
+        {
+          "id": "recommendation-production-pipeline-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Retrieval [A,B,C,D,E], unavailable B and D. Remaining [A,C,E], scores .2,.8,.6, rank [C,E,A]. Top2 C,E. If relevant {C,D,E}, eligible relevant {C,E}, recall top2=1. Never let a high score on D override hard availability.",
+            "ru": "Retrieval [A,B,C,D,E], B и D недоступны. Остаются A,C,E, оценки .2,.8,.6, rank C,E,A. Top2 C,E. Relevant {C,D,E}, eligible {C,E}, recall1. Высокий score D не отменяет недоступность."
+          }
+        },
+        {
+          "id": "recommendation-production-pipeline-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Use versioned feature snapshots, keep candidate IDs unique, filter again if availability changes before response. Log aggregate stage counts, not raw personal histories.",
+            "ru": "Версионируйте feature snapshots, уникальные ID, при смене доступности повторно фильтруйте перед ответом. Логируйте агрегаты стадий, не личные истории."
+          }
+        },
+        {
           "id": "recommendation-production-pipeline-example",
           "type": "code",
           "language": "python",
@@ -107,8 +143,8 @@
           "ru": "Практика: Многоступенчатое ранжирование"
         },
         "description": {
-          "en": "Rank only available candidates that have scores, descending score and ties by ID.",
-          "ru": "Ранжируйте только доступных кандидатов с оценками, по убыванию оценки и ID при равенстве."
+          "en": "Warm-up. Rank only available candidates that have scores, descending score and ties by ID. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Ранжируйте только доступных кандидатов с оценками, по убыванию оценки и ID при равенстве. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def ranked(scores,available,k):\n    pass",
         "hint": {
@@ -157,11 +193,55 @@
           "en": "Ranking only processes provided candidates.",
           "ru": "Ранжирование работает лишь с переданными кандидатами."
         }
+      },
+      "transfer": {
+        "id": "recommendation-production-pipeline-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement filter-rank pipeline deduplicating candidate order, excluding unavailable and missing score items, ranking descending with ID tie. Return stage counts and top k.",
+          "ru": "Реализуйте filter-rank: дедупликация, исключение недоступных/без score, рейтинг по убыванию и ID tie. Верните объёмы стадий и top k."
+        },
+        "starter": "def serve(candidates,available,scores,k):\n    pass",
+        "solution": "def serve(candidates,available,scores,k):\n    unique=list(dict.fromkeys(candidates))\n    valid=[i for i in unique if i in available and i in scores]\n    top=sorted(valid,key=lambda i:(-scores[i],i))[:k]\n    return len(unique),len(valid),top",
+        "hint": {
+          "en": "Keep availability hard; do not assign arbitrary scores to missing items.",
+          "ru": "Доступность жёстко, пропускам не придумывайте score."
+        },
+        "explanation": {
+          "en": "Counts expose retrieval and filtering loss, ranking only sees valid entries.",
+          "ru": "Счётчики показывают потери retrieval/filter, rank только eligible."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Filtering",
+              "ru": "Фильтрация"
+            },
+            "expression": "serve([\"A\",\"B\",\"C\",\"D\",\"E\"],{\"A\",\"C\",\"E\"},{\"A\":.2,\"C\":.8,\"E\":.6,\"B\":1},2)==(5,3,[\"C\",\"E\"])"
+          },
+          {
+            "label": {
+              "en": "Deduplication",
+              "ru": "Дедуп"
+            },
+            "expression": "serve([\"A\",\"A\",\"B\"],{\"A\",\"B\"},{\"A\":1,\"B\":1},2)==(2,2,[\"A\",\"B\"])"
+          },
+          {
+            "label": {
+              "en": "Missing score",
+              "ru": "Пропуск score"
+            },
+            "expression": "serve([\"A\"],{\"A\"},{},2)==(1,0,[])"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-production-objectives",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Multi-objective scoring",
         "ru": "Многоцелевой скоринг"
@@ -187,6 +267,42 @@
           }
         },
         {
+          "id": "recommendation-production-objectives-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Ranking usually has competing objectives: relevance, conversion, satisfaction, diversity, latency and operational constraints. A weighted score combines calibrated or normalized components; weights express policy and should be validated. Hard constraints must remain separate. Avoid optimizing one short-term proxy at the expense of longer-term outcomes or fairness.",
+            "ru": "Ranking сочетает релевантность, конверсию, удовлетворённость, разнообразие, latency и ограничения. Взвешенный score объединяет калиброванные/нормированные компоненты; веса выражают политику и проверяются. Жёсткие ограничения отдельно. Не оптимизируйте краткий proxy в ущерб долгосрочным результатам или fairness."
+          }
+        },
+        {
+          "id": "recommendation-production-objectives-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Items A relevance .9,novelty .2; B .7,.8. Score=.8*rel+.2*nov: A=.76, B=.72, A first. Equal weights give A=.55,B=.75, B first. Weights affect ordering; units should be comparable. If A unavailable, exclude regardless.",
+            "ru": "A relevance .9,novelty .2; B .7,.8. Score=.8*rel+.2*nov: A=.76,B=.72, A первый. Равные веса: A=.55,B=.75, B первый. Веса меняют порядок; единицы сопоставимы. Недоступный A исключается."
+          }
+        },
+        {
+          "id": "recommendation-production-objectives-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Metric tradeoffs should use predeclared policy, not maximize arbitrary weighted score after seeing test. Weight normalization, missing component handling and constraints explicit.",
+            "ru": "Компромиссы по заранее оговорённой политике, не подбор score по test. Нормировка, пропуск компоненты и ограничения явны."
+          }
+        },
+        {
           "id": "recommendation-production-objectives-worked-example",
           "type": "markdown",
           "text": {
@@ -208,8 +324,8 @@
           "ru": "Практика: Многоцелевой скоринг"
         },
         "description": {
-          "en": "Combine equally long click and quality scores with alpha*click+(1-alpha)*quality.",
-          "ru": "Объедините равные по длине оценки клика и качества: alpha*click+(1-alpha)*quality."
+          "en": "Warm-up. Combine equally long click and quality scores with alpha*click+(1-alpha)*quality. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Объедините равные по длине оценки клика и качества: alpha*click+(1-alpha)*quality. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def blend(click,quality,alpha):\n    pass",
         "hint": {
@@ -262,11 +378,62 @@
           "en": "0.25×.8+0.75×.4=.5.",
           "ru": "0,25×0,8+0,75×0,4=0,5."
         }
+      },
+      "transfer": {
+        "id": "recommendation-production-objectives-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement normalized weighted score and sort eligible item feature vectors. Test how relative weights change winner and hard availability dominates score.",
+          "ru": "Реализуйте нормированный weighted score и сортировку eligible vectors. Проверьте смену победителя при весах и жёсткую доступность."
+        },
+        "starter": "def score(values,weights):\n    pass\ndef rank(items,weights,allowed):\n    pass",
+        "solution": "def score(values,weights):\n    return sum(a*b for a,b in zip(values,weights))/sum(weights)\ndef rank(items,weights,allowed):\n    return sorted((i for i in items if i in allowed),key=lambda i:(-score(items[i],weights),i))",
+        "hint": {
+          "en": "Normalize weights; filter before scoring.",
+          "ru": "Нормируйте веса; фильтр до score."
+        },
+        "explanation": {
+          "en": "Ranking tradeoff changes with weights but availability remains invariant.",
+          "ru": "Порядок меняется с весами, доступность неизменна."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Weighted score",
+              "ru": "Взвешенная оценка"
+            },
+            "expression": "abs(score([.9,.2],[.8,.2])-.76)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Relevance favors A",
+              "ru": "Релевантность A"
+            },
+            "expression": "rank({\"A\":[.9,.2],\"B\":[.7,.8]},[.8,.2],{\"A\",\"B\"})==[\"A\",\"B\"]"
+          },
+          {
+            "label": {
+              "en": "Equal weights favor B",
+              "ru": "Равные веса B"
+            },
+            "expression": "rank({\"A\":[.9,.2],\"B\":[.7,.8]},[1,1],{\"A\",\"B\"})==[\"B\",\"A\"]"
+          },
+          {
+            "label": {
+              "en": "Availability",
+              "ru": "Доступность"
+            },
+            "expression": "rank({\"A\":[1,1],\"B\":[0,0]},[1,1],{\"B\"})==[\"B\"]"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-production-diversity",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Diversity and cold-start safeguards",
         "ru": "Разнообразие и холодный старт"
@@ -292,6 +459,54 @@
           }
         },
         {
+          "id": "recommendation-production-diversity-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "A monotonous ranking can overexpose similar items. Diversity re-ranking may penalize category repeats or near-duplicate vectors while respecting relevance and constraints. Cold-start recommendations lack interaction history; use metadata, popularity among eligible items, or explicit user preferences. Exploration must be bounded and evaluated.",
+            "ru": "Однообразный рейтинг перепоказывает похожие товары. Diversity re-ranking может штрафовать повторы категорий или близкие векторы при релевантности и ограничениях. Cold-start без истории: metadata, popularity по eligible либо явные предпочтения. Exploration должен быть ограничен и оценён."
+          }
+        },
+        {
+          "id": "recommendation-production-diversity-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Rank [A(red),B(red),C(blue),D(green)] with category cap1 and k3. Greedy pass selects A, skips B, selects C,D. Unique categories3 instead of first3 original2. Relevance of skipped B may exceed D, so compare utility/diversity on validation rather than claim guaranteed improvement.",
+            "ru": "Rank [A(red),B(red),C(blue),D(green)], cap1,k3. Greedy: A, пропуск B, C,D. Уникальных3 вместо2 в первых3. B может быть релевантнее D; сравнивайте полезность/разнообразие на val, без гарантии."
+          }
+        },
+        {
+          "id": "recommendation-production-diversity-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "A simple quantitative coverage metric is unique recommended categories across all displayed positions divided by available categories. Three lists with categories [A,A,B], [A,C,C], [B,B,C] cover 3 of 4 available categories, .75. This does not show per-list variety or user benefit; report both. Compare constrained re-ranking with relevance-only on the same eligible candidate set, inspect short lists caused by caps, and never fill them with unavailable or policy-disallowed items.",
+            "ru": "Простая coverage — число уникальных показанных категорий из доступных. Три списка [A,A,B], [A,C,C], [B,B,C] покрывают 3 из4, .75. Это не показывает разнообразие внутри списка или пользу; сообщайте оба. Сравнивайте constrained re-ranking с relevance-only на тех же eligible-кандидатах, исследуйте короткие списки из-за cap; не дополняйте их недоступным/запрещённым."
+          }
+        },
+        {
+          "id": "recommendation-production-diversity-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Diversity cannot override safety/availability. Fixed caps may produce fewer than k; explicitly define fallback. Do not fabricate personal history for a cold user.",
+            "ru": "Разнообразие не отменяет безопасность/доступность. Cap может дать меньше k; правило fallback явно. Не придумывайте историю cold-user."
+          }
+        },
+        {
           "id": "recommendation-production-diversity-example",
           "type": "code",
           "language": "python",
@@ -305,8 +520,8 @@
           "ru": "Практика: Разнообразие и холодный старт"
         },
         "description": {
-          "en": "Keep ranked order but select at most cap items per category until reaching k.",
-          "ru": "Сохраните порядок, но выбирайте не больше cap объектов категории до достижения k."
+          "en": "Warm-up. Keep ranked order but select at most cap items per category until reaching k. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Сохраните порядок, но выбирайте не больше cap объектов категории до достижения k. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def diversify(rank,category,cap,k):\n    pass",
         "hint": {
@@ -355,11 +570,55 @@
           "en": "Diversity trades off with predicted relevance and must be evaluated.",
           "ru": "Разнообразие обменивается на прогнозную релевантность; результат нужно оценивать."
         }
+      },
+      "transfer": {
+        "id": "recommendation-production-diversity-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement category-capped re-ranking over an existing ordered eligible list. Preserve order, skip duplicates and return at most k. Do not backfill rejected category unless policy explicitly changes.",
+          "ru": "Реализуйте category-cap re-ranking упорядоченного eligible списка. Порядок сохранён, дубли пропущены, максимум k. Не возвращайте отклонённый category без смены правила."
+        },
+        "starter": "def diverse(rank,categories,cap,k):\n    pass",
+        "solution": "def diverse(rank,categories,cap,k):\n    count={};out=[]\n    for i in dict.fromkeys(rank):\n        if len(out)>=k:break\n        c=categories[i]\n        if count.get(c,0)>=cap:continue\n        out.append(i);count[c]=count.get(c,0)+1\n    return out",
+        "hint": {
+          "en": "Count selected items per category, not candidate items.",
+          "ru": "Считайте выбранные по категориям, не все кандидаты."
+        },
+        "explanation": {
+          "en": "Returning fewer items is honest when constraints cannot fill list.",
+          "ru": "Меньше k честно, если ограничение не позволяет заполнить."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Diversity",
+              "ru": "Разнообразие"
+            },
+            "expression": "diverse([\"A\",\"B\",\"C\",\"D\"],{\"A\":\"r\",\"B\":\"r\",\"C\":\"b\",\"D\":\"g\"},1,3)==[\"A\",\"C\",\"D\"]"
+          },
+          {
+            "label": {
+              "en": "No fill",
+              "ru": "Недостаточно"
+            },
+            "expression": "diverse([\"A\",\"B\"],{\"A\":\"r\",\"B\":\"r\"},1,3)==[\"A\"]"
+          },
+          {
+            "label": {
+              "en": "Deduplicate",
+              "ru": "Дубли"
+            },
+            "expression": "diverse([\"A\",\"A\",\"B\"],{\"A\":\"r\",\"B\":\"b\"},2,3)==[\"A\",\"B\"]"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-production-online-experiment",
-      "minutes": 35,
+      "minutes": 65,
       "title": {
         "en": "Online experiments and guardrails",
         "ru": "Онлайн-эксперименты и защитные метрики"
@@ -385,6 +644,42 @@
           }
         },
         {
+          "id": "recommendation-production-online-experiment-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "An online experiment compares randomized units (users or sessions) assigned to control/treatment. Define primary outcome, guardrail metrics, sample-size and stopping rule before launch. Conversion counts successes divided by eligible units; repeated observations within user are correlated, so choose appropriate unit. Offline ranking metric does not prove online benefit.",
+            "ru": "Онлайн-эксперимент сравнивает рандомизированные единицы (пользователи/сессии) control/treatment. До запуска primary outcome, guardrails, объём и правило остановки. Conversion успехи/eligible units; повторы пользователя коррелируют, единица должна быть подходящей. Offline ranking не доказательство онлайн-пользы."
+          }
+        },
+        {
+          "id": "recommendation-production-online-experiment-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "A: 40/200=.20; B: 50/200=.25. Absolute lift=.05 (5 percentage points), relative=.05/.20=.25 (25%). This is observed effect, not statistical significance. If B latency p95 exceeds predetermined budget, guardrail may stop rollout despite observed conversion lift.",
+            "ru": "A40/200=.20, B50/200=.25. Абсолютный lift .05 (5 п.п.), относительный .05/.20=.25 (25%). Это наблюдаемый эффект, не значимость. Если p95 B превышает бюджет, guardrail может остановить rollout несмотря на lift."
+          }
+        },
+        {
+          "id": "recommendation-production-online-experiment-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "No peeking or repeated tests without accounting for inference procedure. Record denominators, sample exclusions and guardrails. Avoid real experiments without owner authorization and privacy safeguards.",
+            "ru": "Не подглядывайте многократно без статистического учёта процедуры. Знаменатели/исключения/guardrails. Реальные эксперименты только с полномочиями владельца и приватностью."
+          }
+        },
+        {
           "id": "recommendation-production-online-experiment-worked-example",
           "type": "markdown",
           "text": {
@@ -406,8 +701,8 @@
           "ru": "Практика: Онлайн-эксперименты и защитные метрики"
         },
         "description": {
-          "en": "Return the absolute difference between mean binary outcomes treatment minus control (signed percentage-point fraction).",
-          "ru": "Верните разность средних бинарных исходов treatment минус control (доля, со знаком)."
+          "en": "Warm-up. Return the absolute difference between mean binary outcomes treatment minus control (signed percentage-point fraction). First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Верните разность средних бинарных исходов treatment минус control (доля, со знаком). Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def lift(control,treatment):\n    pass",
         "hint": {
@@ -460,11 +755,55 @@
           "en": "Difference 0.02 equals two percentage points; relative lift is 20%.",
           "ru": "Разность 0,02 равна двум процентным пунктам; относительный рост 20%."
         }
+      },
+      "transfer": {
+        "id": "recommendation-production-online-experiment-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement conversion comparison returning absolute lift and relative lift or None if baseline zero; apply predeclared latency/error gate to toy treatment.",
+          "ru": "Реализуйте сравнение conversion: absolute lift, relative lift или None при нулевом baseline; примените заранее заданный latency/error gate."
+        },
+        "starter": "def lift(a_count,a_n,b_count,b_n):\n    pass\ndef gate(p95,error_rate):\n    pass",
+        "solution": "def lift(a_count,a_n,b_count,b_n):\n    a=a_count/a_n;b=b_count/b_n\n    return b-a,(b-a)/a if a else None\ndef gate(p95,error_rate):\n    return p95<=100 and error_rate<=.01",
+        "hint": {
+          "en": "Absolute difference is B−A, relative divide by A when nonzero.",
+          "ru": "Absolute B−A, relative делите на A если не ноль."
+        },
+        "explanation": {
+          "en": "Observed lift and safety guardrails answer different questions.",
+          "ru": "Наблюдаемый lift и guardrails отвечают на разные вопросы."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Lift",
+              "ru": "Lift"
+            },
+            "expression": "abs(lift(40,200,50,200)[0]-.05)<1e-9 and abs(lift(40,200,50,200)[1]-.25)<1e-9"
+          },
+          {
+            "label": {
+              "en": "Zero baseline",
+              "ru": "Нулевой baseline"
+            },
+            "expression": "lift(0,10,2,10)==(.2,None)"
+          },
+          {
+            "label": {
+              "en": "Guardrail",
+              "ru": "Guardrail"
+            },
+            "expression": "gate(90,.005) and not gate(101,.005) and not gate(90,.02)"
+          }
+        ]
       }
     },
     {
       "id": "recommendation-production-serving",
-      "minutes": 35,
+      "minutes": 60,
       "title": {
         "en": "Serving, freshness and monitoring",
         "ru": "Serving, актуальность и мониторинг"
@@ -490,6 +829,54 @@
           }
         },
         {
+          "id": "recommendation-production-serving-deep-concept",
+          "type": "theory",
+          "heading": {
+            "en": "How the method works",
+            "ru": "Как работает метод"
+          },
+          "text": {
+            "en": "Recommendation serving combines request context, current eligibility, model-versioned item representations and ranker. Freshness means when features/items were updated; stale data can cause recommendations to unavailable items or old context. Monitoring tracks latency, error rate, candidate coverage, freshness and fallback frequency. Safe fallback should respect the same hard filters.",
+            "ru": "Serving рекомендаций объединяет context, текущую eligibility, версионированные embeddings и ranker. Freshness — когда обновлены признаки/товары; stale приводит к недоступным или устаревшему контексту. Monitor latency, ошибки, coverage, freshness, fallback. Fallback соблюдает те же жёсткие фильтры."
+          }
+        },
+        {
+          "id": "recommendation-production-serving-deep-example",
+          "type": "theory",
+          "heading": {
+            "en": "Step-by-step example",
+            "ru": "Пошаговый пример"
+          },
+          "text": {
+            "en": "Candidate A updated 5 minutes ago, B 70 minutes; max age60. At now120, timestamps115 and50, ages5 and70, eligible freshness only A. If no fresh candidates, popularity fallback [C,D] must still pass availability and freshness or documented alternative allowed policy.",
+            "ru": "A обновлён5 минут назад, B70; максимум60. now120, timestamp115 и50, age5/70, fresh только A. Если нет fresh, popularity fallback [C,D] всё ещё обязан пройти доступность/freshness или явно другую политику."
+          }
+        },
+        {
+          "id": "recommendation-production-serving-workflow-context",
+          "type": "theory",
+          "heading": {
+            "en": "From the example to a real workflow",
+            "ru": "От примера к реальному процессу"
+          },
+          "text": {
+            "en": "Suppose a new item catalog version changes item features while index vectors were generated by the previous item-tower. Even if dimensions match, scores become incomparable. Store both model version and index generation version, validate at load, and atomically switch coherent artifacts. During serving log response model/version, latency and count of valid candidates. A fallback can provide only permitted items; returning an empty list can be safer than inventing availability when metadata is unknown.",
+            "ru": "Предположим, новая версия каталога меняет признаки, а векторы индекса созданы прежней item-tower. Даже при совпадении формы score несопоставимы. Храните model version и index generation version, проверяйте при загрузке, переключайте согласованные артефакты атомарно. При serving логируйте версию ответа, latency и число валидных кандидатов. Fallback только разрешённые; пустой список безопаснее выдуманной доступности при неизвестных metadata."
+          }
+        },
+        {
+          "id": "recommendation-production-serving-deep-errors",
+          "type": "theory",
+          "heading": {
+            "en": "Common mistakes and checks",
+            "ru": "Частые ошибки и проверки"
+          },
+          "text": {
+            "en": "Do not label stale/missing data as healthy automatically. Specify timestamp units and handle future timestamps as invalid. Preserve response model/version and avoid logging private user histories.",
+            "ru": "Не считайте stale/missing здоровым. Единицы timestamp, будущие timestamp недопустимы. Фиксируйте model/version ответа без личных историй."
+          }
+        },
+        {
           "id": "recommendation-production-serving-example",
           "type": "code",
           "language": "python",
@@ -503,8 +890,8 @@
           "ru": "Практика: Serving, актуальность и мониторинг"
         },
         "description": {
-          "en": "Merge primary and fallback rankings, keeping unique available IDs and at most k.",
-          "ru": "Объедините основной и запасной рейтинги, сохраняя уникальные доступные ID и не более k."
+          "en": "Warm-up. Merge primary and fallback rankings, keeping unique available IDs and at most k. First calculate the intermediate quantities on paper or in variables; compare the result with the worked example, then run the checks. Continue to the independent task without copying its reference solution.",
+          "ru": "Разминка. Объедините основной и запасной рейтинги, сохраняя уникальные доступные ID и не более k. Сначала рассчитайте промежуточные величины на бумаге или в переменных, сопоставьте результат с разобранным примером, затем выполните проверки. Перейдите к самостоятельной задаче, не копируя эталон."
         },
         "starter": "def serve(primary,fallback,available,k):\n    pass",
         "hint": {
@@ -553,6 +940,50 @@
           "en": "Fallback must respect availability and safety constraints.",
           "ru": "Fallback соблюдает доступность и защитные ограничения."
         }
+      },
+      "transfer": {
+        "id": "recommendation-production-serving-transfer",
+        "title": {
+          "en": "Independent experiment",
+          "ru": "Самостоятельный эксперимент"
+        },
+        "description": {
+          "en": "Implement freshness filter using now and max_age minutes, reject missing and future timestamp; choose primary ranking or filtered fallback if primary empty, returning source.",
+          "ru": "Реализуйте freshness filter по now и max_age минут, отклоните missing и будущий timestamp; выберите primary или filtered fallback если пусто, верните источник."
+        },
+        "starter": "def serve(primary,fallback,available,updated,now,max_age,k):\n    pass",
+        "solution": "def serve(primary,fallback,available,updated,now,max_age,k):\n    def valid(items):\n        return [i for i in dict.fromkeys(items) if i in available and i in updated and 0<=now-updated[i]<=max_age][:k]\n    result=valid(primary)\n    return (\"primary\",result) if result else (\"fallback\",valid(fallback))",
+        "hint": {
+          "en": "Apply same predicate to fallback and primary; check age nonnegative.",
+          "ru": "Одинаковая проверка для primary/fallback, возраст неотрицателен."
+        },
+        "explanation": {
+          "en": "Freshness fallback maintains hard constraints; empty results are allowed.",
+          "ru": "Freshness fallback соблюдает ограничения; пустой список допустим."
+        },
+        "checks": [
+          {
+            "label": {
+              "en": "Fresh primary",
+              "ru": "Свежий primary"
+            },
+            "expression": "serve([\"A\",\"B\"],[\"C\"],{\"A\",\"B\",\"C\"},{\"A\":115,\"B\":50,\"C\":110},120,60,2)==(\"primary\",[\"A\"])"
+          },
+          {
+            "label": {
+              "en": "Fallback",
+              "ru": "Fallback"
+            },
+            "expression": "serve([\"B\"],[\"C\",\"D\"],{\"B\",\"C\"},{\"B\":50,\"C\":110,\"D\":119},120,60,2)==(\"fallback\",[\"C\"])"
+          },
+          {
+            "label": {
+              "en": "Future timestamp",
+              "ru": "Будущее"
+            },
+            "expression": "serve([\"A\"],[],{\"A\"},{\"A\":121},120,60,2)==(\"fallback\",[])"
+          }
+        ]
       }
     }
   ],

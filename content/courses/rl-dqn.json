@@ -101,7 +101,7 @@
   "lessons": [
     {
       "id": "rl-dqn-function",
-      "minutes": 29,
+      "minutes": 50,
       "title": {
         "en": "Function approximation",
         "ru": "Аппроксимация функций"
@@ -112,6 +112,18 @@
       },
       "prerequisites": [],
       "blocks": [
+        {
+          "id": "rl-dqn-function-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "For large or continuous state representations, a table cannot contain every state. DQN approximates Q(s,a) with shared neural weights. For discrete actions, feed a state vector and predict one scalar per legal action. A minibatch gathers the output coordinate corresponding to the action that was actually taken, not every coordinate.",
+            "ru": "Для больших или непрерывных представлений состояний таблица не охватит все. DQN аппроксимирует Q(s,a) общими весами сети. Для дискретных действий подайте вектор состояния и получите по скаляру на действие. В мини-батче выбирайте координату фактически выполненного действия, а не все."
+          }
+        },
         {
           "id": "rl-dqn-function-theory",
           "type": "theory",
@@ -133,8 +145,8 @@
           "id": "rl-dqn-function-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** For 5 one-hot state inputs, two action outputs and a batch of 32, network output is (32,2). If state rows have Q=[.1,.8] and [.7,.2] and actions [1,0], gather selects [.8,.7]. Targets must likewise be (32,) to avoid accidental (32,32) broadcasting.",
-            "ru": "**Разобранный пример.** Для 5 one-hot входов, двух действий и батча 32 выход (32,2). При Q=[.1,.8] и [.7,.2], действиях [1,0], gather выбирает [.8,.7]. Цели также формы (32,), иначе возможен случайный broadcasting (32,32)."
+            "en": "**Worked example — step by step**\n\n1. For 5 one-hot state inputs, two action outputs and a batch of 32, network output is (32,2).\n2. If state rows have Q=[.1,.8] and [.7,.2] and actions [1,0], gather selects [.8,.7].\n3. Targets must likewise be (32,) to avoid accidental (32,32) broadcasting.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Для 5 one-hot входов, двух действий и батча 32 выход (32,2).\n2. При Q=[.1,.8] и [.7,.2], действиях [1,0], gather выбирает [.8,.7].\n3. Цели также формы (32,), иначе возможен случайный broadcasting (32,32)."
           }
         },
         {
@@ -148,6 +160,26 @@
           "author": "David Silver, UCL",
           "language": "en",
           "source": "https://www.davidsilver.uk/teaching/"
+        },
+        {
+          "id": "rl-dqn-function-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Check shape (B,A); gather one action per row with action index in range. Prediction and target shapes must match explicitly.",
+            "ru": "Проверьте форму (B,A); выберите одно действие на строку с допустимым индексом. Формы прогноза и цели должны совпадать явно."
+          }
+        },
+        {
+          "id": "rl-dqn-function-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Use three rows [[1,2,3],[4,5,6],[7,8,9]], actions [2,0,1]; compute gathered values. Locally instantiate a linear PyTorch network with three actions, gather selected Q with torch.gather and compare shape to Python. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Возьмите строки [[1,2,3],[4,5,6],[7,8,9]], actions [2,0,1]; выберите значения. Локально создайте Linear PyTorch с тремя действиями, torch.gather и сравните форму с Python. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
+          }
         }
       ],
       "exercise": {
@@ -177,6 +209,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "select([[1,2],[8,9]],[1,0])==[2,8]"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "select([[9,2]],[0])==[9]"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "select([[4,5,6],[1,2,3]],[2,1])==[6,2]"
           }
         ]
       },
@@ -200,11 +246,55 @@
           "en": "Parameters are shared between states.",
           "ru": "Параметры общие для состояний."
         }
+      },
+      "transfer": {
+        "id": "rl-dqn-function-transfer",
+        "title": {
+          "en": "Independent practice: greedy_batch",
+          "ru": "Самостоятельная практика: greedy_batch"
+        },
+        "description": {
+          "en": "Return greedy action per state row. Resolve ties by first index.",
+          "ru": "Верните greedy action каждой строки состояния, равенство — первый индекс."
+        },
+        "starter": "def greedy_batch(q):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def greedy_batch(q):\n    return [max(range(len(row)),key=lambda i:row[i]) for row in q]",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "greedy_batch([[1,3],[4,2]])==[1,0]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "greedy_batch([[2,2],[0,-1]])==[0,0]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "greedy_batch([])==[]"
+          }
+        ]
       }
     },
     {
       "id": "rl-dqn-replay",
-      "minutes": 29,
+      "minutes": 50,
       "title": {
         "en": "Experience replay",
         "ru": "Буфер опыта"
@@ -217,6 +307,18 @@
         "rl-dqn-function"
       ],
       "blocks": [
+        {
+          "id": "rl-dqn-replay-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "Training only on consecutive transitions may produce strongly correlated batches. Replay memory stores each transition tuple and samples random indices, improving reuse and reducing local correlation. A finite capacity discards old items; replay data reflects past behavior, so sampling is not the same as fresh on-policy rollouts.",
+            "ru": "Обучение на последовательных переходах даёт коррелированные батчи. Replay хранит кортежи переходов и выбирает случайные индексы, переиспользуя данные и снижая локальную корреляцию. Конечная ёмкость удаляет старое; replay отражает прошлое поведение, не свежие on-policy rollouts."
+          }
+        },
         {
           "id": "rl-dqn-replay-theory",
           "type": "theory",
@@ -238,8 +340,28 @@
           "id": "rl-dqn-replay-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** A capacity-three queue [a,b,c] receiving d becomes [b,c,d]. Store the state, action, reward, next state and true termination, not just reward. Use a seeded random sampler and verify sampled shapes independently of model training.",
-            "ru": "**Разобранный пример.** Буфер ёмкости три [a,b,c] при d становится [b,c,d]. Храните состояние, действие, награду, следующее состояние и истинный terminal, не только награду. Используйте случайную выборку с seed и проверьте её формы отдельно от обучения."
+            "en": "**Worked example — step by step**\n\n1. A capacity-three queue [a,b,c] receiving d becomes [b,c,d].\n2. Store the state, action, reward, next state and true termination, not just reward.\n3. Use a seeded random sampler and verify sampled shapes independently of model training.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Буфер ёмкости три [a,b,c] при d становится [b,c,d].\n2. Храните состояние, действие, награду, следующее состояние и истинный terminal, не только награду.\n3. Используйте случайную выборку с seed и проверьте её формы отдельно от обучения."
+          }
+        },
+        {
+          "id": "rl-dqn-replay-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Do not store mutable state objects by reference if the simulator modifies them. Verify capacity and tuple order; store true terminal and truncation separately. Seed random sampling for reproducible debugging.",
+            "ru": "Не храните изменяемый state по ссылке, если среда его меняет. Проверьте ёмкость, порядок полей; храните terminal и truncation отдельно. Seed для воспроизводимой выборки."
+          }
+        },
+        {
+          "id": "rl-dqn-replay-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Create 8 synthetic transition tuples with IDs 0..7, append to capacity 5, verify remaining IDs 3..7. Sample three using fixed random seed; print state,action,reward,next,done for each. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Создайте 8 синтетических переходов с ID 0..7, добавьте при ёмкости 5, проверьте ID 3..7. Выберите три с seed; распечатайте state,action,reward,next,done. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
           }
         }
       ],
@@ -270,6 +392,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "push([1,2],3,2)==[2,3]"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "push([],3,2)==[3]"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "push([1,2,3],4,1)==[4]"
           }
         ]
       },
@@ -293,11 +429,55 @@
           "en": "Random replay reduces sequential correlation but cannot guarantee independence.",
           "ru": "Случайный replay снижает корреляцию, но не гарантирует независимость."
         }
+      },
+      "transfer": {
+        "id": "rl-dqn-replay-transfer",
+        "title": {
+          "en": "Independent practice: replay_counts",
+          "ru": "Самостоятельная практика: replay_counts"
+        },
+        "description": {
+          "en": "Given replay entries with terminal Boolean in last field, return counts of terminal and nonterminal entries.",
+          "ru": "По replay-переходам с terminal bool последним полем верните counts terminal/nonterminal."
+        },
+        "starter": "def replay_counts(rows):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def replay_counts(rows):\n    n=sum(bool(r[-1]) for r in rows);return n,len(rows)-n",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "replay_counts([(0,1,0,1,False),(1,1,1,2,True)])==(1,1)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "replay_counts([])==(0,0)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "replay_counts([(0,0,1,0,True)])==(1,0)"
+          }
+        ]
       }
     },
     {
       "id": "rl-dqn-target",
-      "minutes": 29,
+      "minutes": 50,
       "title": {
         "en": "Targets and terminal masks",
         "ru": "Цели и терминальные маски"
@@ -310,6 +490,18 @@
         "rl-dqn-replay"
       ],
       "blocks": [
+        {
+          "id": "rl-dqn-target-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "The online network predicts current Q; target network produces a slower-moving next-state estimate. Copy parameters periodically or softly update them. For each transition target = reward + gamma*max nextQ only when continuing. Terminal mask removes future return. A time cap may represent truncation of a continuing MDP, not true termination.",
+            "ru": "Online сеть предсказывает текущую Q; target сеть даёт медленно меняющуюся будущую оценку. Копируйте параметры периодически или мягко. Цель = reward + gamma*max nextQ только при продолжении. Terminal mask убирает будущий возврат. Лимит времени может быть truncation, а не истинное завершение."
+          }
+        },
         {
           "id": "rl-dqn-target-theory",
           "type": "theory",
@@ -331,8 +523,28 @@
           "id": "rl-dqn-target-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** Reward 1, nextQ=[2,5], gamma=.8 gives target 5 if continuing, target 1 if terminated. In PyTorch compute targets under no_grad and detach them: otherwise gradients can attempt to change both prediction and target.",
-            "ru": "**Разобранный пример.** Награда 1, nextQ=[2,5], gamma=.8 дают цель 5 при продолжении и 1 при завершении. В PyTorch вычисляйте target под no_grad: иначе градиенты могут менять и предсказание, и цель."
+            "en": "**Worked example — step by step**\n\n1. Reward 1, nextQ=[2,5], gamma=.8 gives target 5 if continuing, target 1 if terminated.\n2. In PyTorch compute targets under no_grad and detach them: otherwise gradients can attempt to change both prediction and target.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Награда 1, nextQ=[2,5], gamma=.8 дают цель 5 при продолжении и 1 при завершении.\n2. В PyTorch вычисляйте target под no_grad: иначе градиенты могут менять и предсказание, и цель."
+          }
+        },
+        {
+          "id": "rl-dqn-target-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Target must be detached; check true-terminal input with empty successor values. If both networks train directly from same loss, target moves with prediction and instability increases.",
+            "ru": "Target отделяйте от графа; проверьте истинный terminal с пустыми оценками. Если обе сети обновляются напрямую одной loss, цель движется вместе с прогнозом и повышает нестабильность."
+          }
+        },
+        {
+          "id": "rl-dqn-target-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Compute targets for three transitions: continue r=.2,next=[1,3], terminal r=1,next=[] and continue r=−1,next=[0,2], gamma=.9. In local PyTorch write detached target computation and verify no target gradient. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Посчитайте цели трёх переходов: continue r=.2,next=[1,3], terminal r=1,next=[] и continue r=−1,next=[0,2], gamma=.9. Локально PyTorch detached target, проверьте отсутствие градиента target. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
           }
         }
       ],
@@ -363,6 +575,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "target(3,[4,8],True,.9)==3 and target(2,[4,8],False,.5)==6"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "target(-1,[],True,.9)==-1"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "target(2,[5,6],False,0)==2"
           }
         ]
       },
@@ -386,11 +612,55 @@
           "en": "No future return exists after true termination.",
           "ru": "После истинного завершения будущего возврата нет."
         }
+      },
+      "transfer": {
+        "id": "rl-dqn-target-transfer",
+        "title": {
+          "en": "Independent practice: target_batch",
+          "ru": "Самостоятельная практика: target_batch"
+        },
+        "description": {
+          "en": "Calculate vector of targets from rewards, next action values and true terminal masks.",
+          "ru": "Вычислите вектор целей по rewards, next Q и true terminal masks."
+        },
+        "starter": "def target_batch(rewards,next_q,done,gamma):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def target_batch(rewards,next_q,done,gamma):\n    return [r if d else r+gamma*max(q) for r,q,d in zip(rewards,next_q,done)]",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "target_batch([1,2],[[3,4],[]],[False,True],.5)==[3,2]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "target_batch([0],[[-2,-1]],[False],.5)==[-.5]"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "target_batch([],[],[],.9)==[]"
+          }
+        ]
       }
     },
     {
       "id": "rl-dqn-loss",
-      "minutes": 25,
+      "minutes": 50,
       "title": {
         "en": "Huber loss",
         "ru": "Потери Huber"
@@ -403,6 +673,18 @@
         "rl-dqn-target"
       ],
       "blocks": [
+        {
+          "id": "rl-dqn-loss-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "Residual is target minus predicted value; squared error penalizes large deviations heavily. Huber switches from quadratic near zero to linear beyond a threshold, keeping finite slope for large errors. DQN uses a loss on chosen action predictions against detached targets, averaged over sampled transitions.",
+            "ru": "Остаток — цель минус прогноз; квадрат ошибки сильно штрафует большие отклонения. Huber переключается с квадратичной на линейную за порогом, ограничивая наклон. В DQN loss по выбранным действиям сравнивается с detached target и усредняется по батчу."
+          }
+        },
         {
           "id": "rl-dqn-loss-theory",
           "type": "theory",
@@ -424,8 +706,28 @@
           "id": "rl-dqn-loss-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** Residual 0.4 yields Huber .08; residual 4 yields 3.5 with threshold 1. MSE would be disproportionately affected by the large residual. Average only across sampled chosen actions; inspect errors per transition when learning fails.",
-            "ru": "**Разобранный пример.** Остаток .4 даёт Huber .08; остаток 4 даёт 3.5 при пороге 1. MSE намного сильнее реагировал бы на крупный остаток. Усредняйте только выбранные действия, проверяйте ошибки переходов при сбое обучения."
+            "en": "**Worked example — step by step**\n\n1. Residual 0.4 yields Huber .08\n2. residual 4 yields 3.5 with threshold 1.\n3. MSE would be disproportionately affected by the large residual.\n4. Average only across sampled chosen actions\n5. inspect errors per transition when learning fails.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Остаток .4 даёт Huber .08\n2. остаток 4 даёт 3.5 при пороге 1.\n3. MSE намного сильнее реагировал бы на крупный остаток.\n4. Усредняйте только выбранные действия, проверяйте ошибки переходов при сбое обучения."
+          }
+        },
+        {
+          "id": "rl-dqn-loss-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Check absolute residual for both signs and continuity at threshold. Mean versus sum changes gradient scale with batch size; compare consistent reduction.",
+            "ru": "Проверьте модуль остатка обоих знаков и непрерывность на пороге. Mean и sum меняют масштаб градиента с размером батча; сохраняйте соглашение."
+          }
+        },
+        {
+          "id": "rl-dqn-loss-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Compute Huber and half-squared losses for residuals [−4,−1,0,.5,4] with delta=1. Draw curve/slope; identify why one outlier dominates MSE but less strongly Huber. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Посчитайте Huber и половину квадрата для [−4,−1,0,.5,4] с delta=1. Нарисуйте кривую/наклон; объясните влияние выброса на MSE и Huber. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
           }
         }
       ],
@@ -456,6 +758,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "huber(.5)==.125 and huber(-3)==2.5"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "huber(0)==0"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "huber(3,2)==4"
           }
         ]
       },
@@ -479,11 +795,55 @@
           "en": "It grows linearly beyond the threshold.",
           "ru": "За порогом она растёт линейно."
         }
+      },
+      "transfer": {
+        "id": "rl-dqn-loss-transfer",
+        "title": {
+          "en": "Independent practice: huber_batch",
+          "ru": "Самостоятельная практика: huber_batch"
+        },
+        "description": {
+          "en": "Compute mean Huber loss of predictions versus targets for threshold 1.",
+          "ru": "Вычислите среднюю Huber loss предсказаний и целей при пороге 1."
+        },
+        "starter": "def huber_batch(pred,target):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def huber_batch(pred,target):\n    e=[abs(a-b) for a,b in zip(pred,target)]\n    return sum(x*x/2 if x<=1 else x-.5 for x in e)/len(e)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "huber_batch([0,0],[0,2])==.75"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "huber_batch([1],[1])==0"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "huber_batch([2,0],[0,2])==1.5"
+          }
+        ]
       }
     },
     {
       "id": "rl-dqn-double",
-      "minutes": 29,
+      "minutes": 50,
       "title": {
         "en": "Double DQN",
         "ru": "Double DQN"
@@ -496,6 +856,18 @@
         "rl-dqn-loss"
       ],
       "blocks": [
+        {
+          "id": "rl-dqn-double-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "When noisy action estimates are maximized, positive estimation errors are preferentially selected, introducing overestimation. Double DQN separates selection (online argmax) from evaluation (target Q at that index). The separation reduces selection bias but does not eliminate all model errors.",
+            "ru": "При максимизации шумных оценок предпочтительны положительные ошибки, вызывая завышение. Double DQN разделяет выбор (online argmax) и оценку (target Q этого индекса). Разделение уменьшает bias, но не исключает все ошибки."
+          }
+        },
         {
           "id": "rl-dqn-double-theory",
           "type": "theory",
@@ -517,8 +889,8 @@
           "id": "rl-dqn-double-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** Online estimates [5,8] select index 1, target estimates [9,2] evaluate only the selected index, giving 2 rather than target max 9. With r=1 and gamma=.9, double target is 2.8.",
-            "ru": "**Разобранный пример.** Online [5,8] выбирает индекс 1, target [9,2] оценивает только выбранный индекс, то есть 2 вместо max 9. При r=1 и gamma=.9 double target=2.8."
+            "en": "**Worked example — step by step**\n\n1. Online estimates [5,8] select index 1, target estimates [9,2] evaluate only the selected index, giving 2 rather than target max 9.\n2. With r=1 and gamma=.9, double target is 2.8.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Online [5,8] выбирает индекс 1, target [9,2] оценивает только выбранный индекс, то есть 2 вместо max 9.\n2. При r=1 и gamma=.9 double target=2.8."
           }
         },
         {
@@ -528,6 +900,26 @@
           "runtime": "browser",
           "code": "# Distinguish action selection from evaluation.\nonline=[5,8]; target=[9,2]\na=max(range(2),key=lambda i:online[i])\nprint('chosen:',a,'target evaluation:',target[a],'target max:',max(target))\n",
           "expectedOutput": "chosen: 1 target evaluation: 2 target max: 9"
+        },
+        {
+          "id": "rl-dqn-double-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "Do not use a target argmax for selection; that is ordinary DQN. Test online and target vectors whose argmax differ.",
+            "ru": "Не применяйте target argmax для выбора: это обычный DQN. Проверьте векторы online/target с разными argmax."
+          }
+        },
+        {
+          "id": "rl-dqn-double-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: For online [2,9,3], target [8,1,4], reward 0,gamma=.9 compute normal DQN and Double DQN backup; repeat with identical vectors and check equality. Explain why the choice must use the online vector. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: При online [2,9,3], target [8,1,4], reward 0,gamma=.9 посчитайте DQN/Double DQN; повторите при одинаковых векторах и проверьте совпадение. Объясните выбор online. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
+          }
         }
       ],
       "exercise": {
@@ -557,6 +949,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "double_target([9,5],[1,7],2,.5)==2.5"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "double_target([1,9],[5,2],0,.5)==1"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "double_target([4,2],[4,2],1,.5)==3"
           }
         ]
       },
@@ -580,11 +986,55 @@
           "en": "Selection uses online estimates and evaluation uses target estimates.",
           "ru": "Выбор использует online, оценка — target."
         }
+      },
+      "transfer": {
+        "id": "rl-dqn-double-transfer",
+        "title": {
+          "en": "Independent practice: compare_double",
+          "ru": "Самостоятельная практика: compare_double"
+        },
+        "description": {
+          "en": "Return Double DQN selected target value and ordinary max target value for diagnosis.",
+          "ru": "Верните Double DQN выбранную target ценность и обычный max target для диагностики."
+        },
+        "starter": "def compare_double(online,target):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def compare_double(online,target):\n    i=max(range(len(online)),key=lambda k:online[k]);return target[i],max(target)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "compare_double([1,5],[8,2])==(2,8)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "compare_double([5,1],[5,1])==(5,5)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "compare_double([2,2],[1,9])==(1,9)"
+          }
+        ]
       }
     },
     {
       "id": "rl-dqn-evaluation",
-      "minutes": 25,
+      "minutes": 50,
       "title": {
         "en": "Training and evaluation protocol",
         "ru": "Протокол обучения и оценки"
@@ -597,6 +1047,18 @@
         "rl-dqn-double"
       ],
       "blocks": [
+        {
+          "id": "rl-dqn-evaluation-learn-step",
+          "type": "theory",
+          "heading": {
+            "en": "Build the concept from first principles",
+            "ru": "Постройте понятие с нуля"
+          },
+          "text": {
+            "en": "Training uses exploration and changing parameters. Evaluation freezes the chosen checkpoint, turns off exploratory policy noise unless metric specifies stochastic evaluation, and runs new episodes. A mean is an average return, standard deviation reports episode/run variability. Compare baselines by environment interaction budget and record failures/episode caps.",
+            "ru": "Обучение использует exploration и меняющиеся параметры. Оценка фиксирует checkpoint, отключает исследовательский шум, если метрика не предполагает стохастический режим, и запускает новые эпизоды. Mean — средний возврат, std — разброс. Сравнивайте baseline по бюджету шагов среды, записывайте отказы/лимиты."
+          }
+        },
         {
           "id": "rl-dqn-evaluation-theory",
           "type": "theory",
@@ -618,8 +1080,8 @@
           "id": "rl-dqn-evaluation-example",
           "type": "markdown",
           "text": {
-            "en": "**Worked example.** Three evaluation returns [0,1,2] have mean 1 and population std≈.816. Record environment steps and independent evaluation episodes, no epsilon exploration during greedy scoring. Separate the seed used for training from final evaluation seeds; compare with random and tabular optimal policy.",
-            "ru": "**Разобранный пример.** Три evaluation возврата [0,1,2] дают mean 1 и генеральное std≈.816. Фиксируйте шаги среды и отдельные эпизоды оценки без epsilon при greedy. Отделяйте seed обучения от финальных seed, сравнивайте со случайной и таблично оптимальной стратегиями."
+            "en": "**Worked example — step by step**\n\n1. Three evaluation returns [0,1,2] have mean 1 and population std≈.816.\n2. Record environment steps and independent evaluation episodes, no epsilon exploration during greedy scoring.\n3. Separate the seed used for training from final evaluation seeds\n4. compare with random and tabular optimal policy.",
+            "ru": "**Разобранный пример — по шагам**\n\n1. Три evaluation возврата [0,1,2] дают mean 1 и генеральное std≈.816.\n2. Фиксируйте шаги среды и отдельные эпизоды оценки без epsilon при greedy.\n3. Отделяйте seed обучения от финальных seed, сравнивайте со случайной и таблично оптимальной стратегиями."
           }
         },
         {
@@ -644,6 +1106,26 @@
           "language": "python",
           "runtime": "local",
           "code": "import random,torch\nfrom torch import nn\nrandom.seed(1);torch.manual_seed(1)\nq=nn.Sequential(nn.Linear(5,16),nn.ReLU(),nn.Linear(16,2))\ntarget=nn.Sequential(nn.Linear(5,16),nn.ReLU(),nn.Linear(16,2))\ntarget.load_state_dict(q.state_dict())\nopt=torch.optim.Adam(q.parameters(),lr=.01)\ndata=[]\nfor s in range(4):\n    for a in range(2):\n        nxt=max(0,min(4,s+(1 if a else -1)))\n        data.append((s,a,int(nxt==4),nxt,nxt==4))\neye=torch.eye(5)\nfor step in range(250):\n    rows=random.choices(data,k=16)\n    s,a,r,n,d=zip(*rows)\n    pred=q(eye[list(s)]).gather(1,torch.tensor(a).view(-1,1)).flatten()\n    with torch.no_grad():\n        y=torch.tensor(r)+.9*(1-torch.tensor(d,dtype=torch.float32))*target(eye[list(n)]).max(1).values\n    loss=nn.functional.smooth_l1_loss(pred,y)\n    opt.zero_grad();loss.backward();opt.step()\n    if step%20==0:target.load_state_dict(q.state_dict())\nprint(q(eye).detach())\n"
+        },
+        {
+          "id": "rl-dqn-evaluation-diagnostics",
+          "type": "theory",
+          "heading": {
+            "en": "Common errors and how to diagnose them",
+            "ru": "Типичные ошибки и диагностика"
+          },
+          "text": {
+            "en": "One seed is weak evidence. Avoid choosing checkpoints based on final test episodes; use separate validation seeds. Episode cap and success rate should be reported alongside return.",
+            "ru": "Один seed слабое доказательство. Не выбирайте checkpoint по финальным test эпизодам; используйте validation seed. Лимит и долю успеха показывайте вместе с возвратом."
+          }
+        },
+        {
+          "id": "rl-dqn-evaluation-transfer-task",
+          "type": "markdown",
+          "text": {
+            "en": "**50-minute study plan: 20 minutes theory (40%) and 30 minutes practice (60%).** Theory timing: 8 minutes for concepts/notation, 7 minutes to reproduce the worked calculation on paper, 5 minutes for diagnostics and quiz. Watch the optional lecture separately.\n\n**Practice, 15 minutes — browser:** read the function contract; calculate its provided worked example by hand; write the missing implementation before opening the solution; run checks, then change an input and explain the result. These tests validate the concept, not a trained model.\n\n**Independent transfer, 15 minutes:** Complete the separate auto-checked transfer exercise before looking at its solution. For extra practice after the timed lesson: Compute return statistics for runs [0,1,1,1,2] and [1,1,1,1,1], compare mean and variance. Run provided local DQN lab, report exact-chain baseline and greedy actions, distinguish this simulator experiment from the browser statistic check. Save your commands, numerical outputs and one observation in lesson notes. If a task requires PyTorch, run it locally or in Colab, not in the browser Python runtime.",
+            "ru": "**План на 50 минут: 20 минут теория (40%) и 30 минут практика (60%).** В теории: 8 минут на понятия и обозначения, 7 минут на воспроизведение разбора на бумаге, 5 минут на диагностику и квиз. Дополнительное видео смотрите за пределами этого времени.\n\n**Практика, 15 минут — браузер:** прочтите контракт функции; вручную посчитайте разобранный пример; реализуйте пропущенную часть до просмотра решения; запустите проверки, затем измените один вход и объясните результат. Проверки подтверждают понятие, а не обученную модель.\n\n**Самостоятельный перенос, 15 минут:** Пройдите отдельное проверяемое задание переноса до просмотра решения. Дополнительная работа после основного занятия: Вычислите статистики [0,1,1,1,2] и [1,1,1,1,1], сравните mean/variance. Запустите локальный DQN lab, запишите точный baseline цепочки и greedy действия; отделяйте эксперимент симуляции от браузерной статистики. Сохраните команды, численные результаты и одно наблюдение в заметках урока. Если нужен PyTorch, запускайте локально или в Colab, не в браузерном Python."
+          }
         }
       ],
       "exercise": {
@@ -673,6 +1155,20 @@
               "ru": "Числовая проверка"
             },
             "expression": "stats([1,3])==(2,1)"
+          },
+          {
+            "label": {
+              "en": "Independent boundary case",
+              "ru": "Независимый граничный случай"
+            },
+            "expression": "stats([4,4])==(4,0)"
+          },
+          {
+            "label": {
+              "en": "Independent transfer case",
+              "ru": "Независимый перенос"
+            },
+            "expression": "stats([-2,2])==(0,2.)"
           }
         ]
       },
@@ -696,6 +1192,50 @@
           "en": "Multiple runs reveal variance.",
           "ru": "Несколько запусков выявляют разброс."
         }
+      },
+      "transfer": {
+        "id": "rl-dqn-evaluation-transfer",
+        "title": {
+          "en": "Independent practice: episode_metrics",
+          "ru": "Самостоятельная практика: episode_metrics"
+        },
+        "description": {
+          "en": "Return success rate and mean length from list of toy episodes (length, goal_reached).",
+          "ru": "Верните success rate и среднюю длину по списку игрушечных эпизодов (длина, цель достигнута)."
+        },
+        "starter": "def episode_metrics(rows):\n    pass",
+        "hint": {
+          "en": "Use the stated contract and work through one example manually before implementing.",
+          "ru": "Используйте заданный контракт и вручную разберите один пример перед реализацией."
+        },
+        "explanation": {
+          "en": "The transfer task applies the concept to a different output or input structure. Verify all independent cases, then vary inputs in your own tests.",
+          "ru": "Задание переносит понятие на другой выход или структуру входа. Проверьте независимые случаи, затем измените входы в собственных тестах."
+        },
+        "solution": "def episode_metrics(rows):\n    return sum(d for n,d in rows)/len(rows),sum(n for n,d in rows)/len(rows)",
+        "checks": [
+          {
+            "label": {
+              "en": "Transfer case 1",
+              "ru": "Случай переноса 1"
+            },
+            "expression": "episode_metrics([(4,True),(8,False)])==(.5,6)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 2",
+              "ru": "Случай переноса 2"
+            },
+            "expression": "episode_metrics([(3,True)])==(1,3)"
+          },
+          {
+            "label": {
+              "en": "Transfer case 3",
+              "ru": "Случай переноса 3"
+            },
+            "expression": "episode_metrics([(30,False),(30,False)])==(0,30)"
+          }
+        ]
       }
     }
   ],

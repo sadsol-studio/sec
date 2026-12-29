@@ -124,7 +124,7 @@ test("clearing guest data requires confirmation and preserves preferences", asyn
   await confirmation.getByRole("button", { name: "Clear data", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Learning data cleared.");
   await page.goto("/en");
-  await expect(page.getByText("0 of 12 lessons complete")).toBeVisible();
+  await expect(page.getByText("0 of 14 lessons complete")).toBeVisible();
   await expect(page.getByRole("link", { name: "Start course" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
