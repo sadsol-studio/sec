@@ -1,0 +1,1055 @@
+{
+  "id": "identity-access",
+  "direction": "foundations",
+  "module": "identity-access-module",
+  "requires": [
+    "security-foundations"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Идентичность и управление доступом",
+    "en": "Identity and access management"
+  },
+  "track": {
+    "ru": "Идентичность и доступ",
+    "en": "Identity and access"
+  },
+  "summary": {
+    "ru": "Аутентификация, MFA, роли, сессии и отзыв полномочий.",
+    "en": "Authentication, MFA, roles, sessions and revocation."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "identity-access-module",
+      "title": {
+        "ru": "Идентичность и управление доступом",
+        "en": "Identity and access management"
+      },
+      "lessons": [
+        "identity-authn",
+        "identity-mfa",
+        "identity-rbac",
+        "identity-lifecycle"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-accounts",
+      "title": {
+        "ru": "CS50 Cybersecurity — Securing Accounts",
+        "en": "CS50 Cybersecurity — Securing Accounts"
+      },
+      "author": "David J. Malan, Harvard CS50",
+      "href": "https://cs50.harvard.edu/cybersecurity/weeks/0/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "identity-authn",
+      "title": {
+        "ru": "Идентификация, аутентификация и авторизация",
+        "en": "Identification, authentication and authorization"
+      },
+      "summary": {
+        "ru": "Различайте заявленную личность, проверку личности и разрешённую операцию.",
+        "en": "Distinguish claimed identity, identity verification and an authorized operation."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "David J. Malan, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В начале лекции выделите понятия учётной записи и проверки входа. После просмотра сравните их с разрешением конкретного действия.",
+            "en": "In the opening of the lecture focus on accounts and sign-in verification. Then compare those concepts with permission for a particular action."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Три разных вопроса",
+            "en": "Three different questions"
+          },
+          "text": {
+            "ru": "Идентификация отвечает на вопрос, кем представляется участник: например, он вводит имя учётной записи. Аутентификация проверяет, что предъявлено допустимое подтверждение этой личности, например пароль или аппаратный ключ. Авторизация отвечает на вопрос, разрешена ли проверенному участнику конкретная операция над определённым ресурсом. Эти этапы связаны, но не взаимозаменяемы: успешный вход ученика не даёт ему право изменять учебные материалы.",
+            "en": "Identification asks who a participant claims to be, such as entering an account name. Authentication checks that acceptable evidence of that identity is presented, such as a password or security key. Authorization asks whether the authenticated participant can perform a specific operation on a specific resource. These stages are related but not interchangeable: a successful learner sign-in does not authorize editing learning materials."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Что следует хранить",
+            "en": "What to store"
+          },
+          "text": {
+            "ru": "Учётная запись — запись с внутренним идентификатором, состоянием и связанными полномочиями. Для проверяемых действий полезно хранить идентификатор пользователя и результат проверки, а не секрет, который использовался при входе. В журналы не помещают пароли и одноразовые коды. Идентификатор должен быть стабильным даже при смене отображаемого имени. При блокировке учётной записи статус должен изменяться централизованно, чтобы старые полномочия не сохранялись незаметно.",
+            "en": "An account is a record with an internal identifier, state and associated permissions. For auditable actions, retain the account ID and verification result rather than the secret used to sign in. Passwords and one-time codes do not belong in logs. An ID should remain stable when a display name changes. When an account is disabled, update its status centrally so old permissions do not silently remain."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Контроль на сервисе",
+            "en": "Server-side enforcement"
+          },
+          "text": {
+            "ru": "Интерфейс может скрыть кнопку, которую пользователю не следует видеть, но это только удобство. Сервис должен проверять полномочия независимо для каждой защищённой операции: кто авторизован, какой объект запрошен, какое действие требуется и действует ли разрешение сейчас. В учебной приёмке нужны успешные операции для разрешённой роли и отказы для остальных. Сравнение ожидаемых и полученных решений даёт доказательство конкретного свойства, а не общего заявления о безопасности.",
+            "en": "An interface can hide a button a user is not expected to see, but this is only convenience. The service should independently validate permissions for each protected operation: authenticated identity, requested object, action and current grant. Training acceptance checks need successful operations for the authorized role and denials for others. Comparing expected and actual decisions provides evidence of a specific property rather than a general security claim."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "identity-authn-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Сравните предоставленную политику и записи контрольной проверки.",
+          "en": "Compare the supplied policy with control-check records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "learner: read\neditor: read, draft, publish\noperator: manage accounts",
+              "en": "learner: read\neditor: read, draft, publish\noperator: manage accounts"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Журнал решений",
+              "en": "Decision log"
+            },
+            "content": {
+              "ru": "U01 learner authentication=success\nU01 publish authorization=denied\nU02 editor authentication=success\nU02 publish authorization=allowed",
+              "en": "U01 learner authentication=success\nU01 publish authorization=denied\nU02 editor authentication=success\nU02 publish authorization=allowed"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "login",
+            "question": {
+              "ru": "Что подтверждает authentication=success?",
+              "en": "What does authentication=success establish?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Личность проверена в рамках процесса входа",
+                  "en": "Identity verified within the sign-in process"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Разрешены любые операции",
+                  "en": "All operations allowed"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Содержимое документа корректно",
+                  "en": "Document contents are correct"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Проверка личности не выдаёт неограниченное разрешение.",
+              "en": "Identity verification does not grant unrestricted permission."
+            }
+          },
+          {
+            "id": "publish",
+            "question": {
+              "ru": "Корректен ли отказ U01?",
+              "en": "Is denying U01 correct?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Нет, любой вошедший может публиковать",
+                  "en": "No, every signed-in user may publish"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Да, роль learner не имеет права публикации",
+                  "en": "Yes, learner role has no publish permission"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Нельзя определить при заданной политике",
+                  "en": "Cannot tell under the given policy"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Отказ соответствует матрице.",
+              "en": "Denial matches the stated matrix."
+            }
+          },
+          {
+            "id": "enforcement",
+            "question": {
+              "ru": "Где проверять право на publish?",
+              "en": "Where must publish permission be checked?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только цвет кнопки",
+                  "en": "Only the button color"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Сервис перед изменением ресурса",
+                  "en": "Service before changing the resource"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Только в имени пользователя",
+                  "en": "Only in the username"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Сервис должен применять проверку независимо от интерфейса.",
+              "en": "The service must enforce authorization independently of UI."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что проверяет авторизация?",
+          "en": "What does authorization check?"
+        },
+        "choices": [
+          {
+            "ru": "Право субъекта выполнить действие над ресурсом",
+            "en": "Subject permission for an action on a resource"
+          },
+          {
+            "ru": "Скорость сети",
+            "en": "Network speed"
+          },
+          {
+            "ru": "Только отображаемое имя",
+            "en": "Only display name"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Авторизация относится к доступу.",
+          "en": "Authorization governs access."
+        }
+      }
+    },
+    {
+      "id": "identity-mfa",
+      "title": {
+        "ru": "Пароли, дополнительные факторы и восстановление",
+        "en": "Passwords, additional factors and recovery"
+      },
+      "summary": {
+        "ru": "Оцените требования к входу и процедуре восстановления без лишнего доступа.",
+        "en": "Assess sign-in and recovery requirements without overprovisioning access."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "identity-authn"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "David J. Malan, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на различие знания, владения и биометрического признака, а также риск восстановления учётной записи.",
+            "en": "Focus on knowledge, possession and inherence factors, and the importance of account recovery."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Факторы подтверждения",
+            "en": "Authentication factors"
+          },
+          "text": {
+            "ru": "Пароль является фактором знания: человек знает секрет. Устройство или аппаратный ключ подтверждает владение. Биометрический признак относится к свойствам человека. MFA означает применение независимых факторов; два пароля — два секрета одного вида, но не два независимых типа фактора. Для организации выбирайте способ входа в соответствии с риском: учётная запись публикации или администрирования заслуживает более строгой защиты, чем общедоступное чтение.",
+            "en": "A password is a knowledge factor: someone knows a secret. A device or hardware key demonstrates possession. A biometric characteristic is an inherence factor. MFA combines independent factors; two passwords are two secrets of one type, not two independent types. An organization chooses authentication proportional to risk: publishing and administrative accounts deserve stronger protection than public reading."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Пароль не должен храниться открыто",
+            "en": "Passwords must not be stored in plaintext"
+          },
+          "text": {
+            "ru": "Сервису не нужно знать пароль после проверки. Для хранения используют специально предназначенную функцию получения проверочного значения пароля с уникальной солью и подходящими параметрами, например Argon2id при поддержке надёжной библиотеки. Соль не является паролем: она предотвращает одинаковое представление одинаковых паролей в разных записях. Защищённый канал, ограничение попыток входа и наблюдаемость дополняют это, но не заменяют хранение проверочных значений.",
+            "en": "A service does not need to know the original password after verification. Use a password-specific verification function with a unique salt and suitable parameters, such as Argon2id via a trusted library where supported. Salt is not a password; it helps prevent identical passwords from producing identical stored representations across accounts. A protected channel, sign-in attempt controls and monitoring complement, rather than replace, appropriate password verification storage."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Восстановление — часть контура",
+            "en": "Recovery is part of the control"
+          },
+          "text": {
+            "ru": "Если человек потерял устройство, процедура восстановления не должна сводить MFA к одной неподтверждённой заявке. Определите заранее, кто проверяет право восстановления, какие подтверждения принимаются, уведомляются ли владельцы и как прекращается действие прежнего фактора после замены. Доступ службы поддержки ограничивайте той операцией, которая необходима; журналируйте решение без секретных значений. Проверяйте сценарий потери фактора на тестовых данных и убеждайтесь, что прежнее устройство больше не авторизуется как действующее.",
+            "en": "If someone loses a device, recovery must not turn MFA into a single unverified request. Define in advance who validates entitlement, which evidence is accepted, how owners are notified and how the former factor is invalidated. Limit support staff to the necessary operation, and log decisions without secret values. Test factor loss using fictional data and ensure a replaced device no longer authenticates as active."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "identity-mfa-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Сравните предоставленную политику и записи контрольной проверки.",
+          "en": "Compare the supplied policy with control-check records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Учебные способы входа",
+              "en": "Training sign-in methods"
+            },
+            "content": {
+              "ru": "A: password + PIN\nB: password + registered hardware security key\nC: password only",
+              "en": "A: password + PIN\nB: password + registered hardware security key\nC: password only"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Восстановление",
+              "en": "Recovery"
+            },
+            "content": {
+              "ru": "Владелец потерял фактор B. Требуется подтверждение личности и отзыв старой регистрации.",
+              "en": "The owner lost factor B. Identity verification and revocation of the old registration are required."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "factor",
+            "question": {
+              "ru": "Какой вариант сочетает независимые типы факторов?",
+              "en": "Which option combines different factor types?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "C",
+                  "en": "C"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Пароль — знание, аппаратный ключ — владение.",
+              "en": "Password is knowledge, hardware key is possession."
+            }
+          },
+          {
+            "id": "storage",
+            "question": {
+              "ru": "Что подходит для хранения проверочных значений паролей?",
+              "en": "What is suitable for password verification storage?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Открытые пароли",
+                  "en": "Plaintext passwords"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Специальная функция с солью и подходящими параметрами",
+                  "en": "A password-specific function with salt and suitable parameters"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Пароль в журнале",
+                  "en": "Password in logs"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Сервису не требуется открытый пароль.",
+              "en": "The service does not need the original password."
+            }
+          },
+          {
+            "id": "recovery",
+            "question": {
+              "ru": "Что проверить после замены фактора?",
+              "en": "What should be verified after factor replacement?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Старый фактор больше не действует",
+                  "en": "Former factor is no longer active"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Старый и новый работают бесконечно",
+                  "en": "Old and new work indefinitely"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Журнал содержит секрет",
+                  "en": "Log contains the secret"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Отзыв старой регистрации закрывает лишний доступ.",
+              "en": "Revoking old registration removes unnecessary access."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Два различных пароля всегда означают MFA?",
+          "en": "Do two different passwords always mean MFA?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Только для редактора",
+            "en": "Only for editors"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Оба относятся к одному типу — знанию.",
+          "en": "Both are knowledge factors."
+        }
+      }
+    },
+    {
+      "id": "identity-rbac",
+      "title": {
+        "ru": "Разграничение доступа по ролям",
+        "en": "Role-based access control"
+      },
+      "summary": {
+        "ru": "Постройте матрицу доступа и проверьте обязательные разрешения и запреты.",
+        "en": "Build an access matrix and test required grants and denials."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "identity-mfa"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "David J. Malan, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции проследите, почему подтверждение входа не даёт неограниченного доступа. В практикуме отдельно организуйте права трёх ролей.",
+            "en": "Notice why sign-in verification does not confer unlimited access. In the exercise, arrange rights for three roles."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Роль и разрешение",
+            "en": "Role and permission"
+          },
+          "text": {
+            "ru": "RBAC (role-based access control) связывает разрешения с ролями, а роли — с участниками. Роль объединяет осмысленные функции работы, например ученик или редактор, вместо разрозненного назначения множества прав. Разрешение связывает действие с ресурсом. Если роли созданы правильно, перевод сотрудника на другую задачу можно отразить изменением назначения роли и проверкой прежних полномочий. Не присваивайте административную роль для решения одной мелкой проблемы.",
+            "en": "RBAC (role-based access control) links permissions to roles and roles to subjects. A role groups meaningful job functions, such as learner or editor, instead of scattered grants. A permission maps an operation to a resource. With well-designed roles, a job change can be reflected by updating role assignments and reviewing old privileges. Do not assign an administrative role to solve one minor problem."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Матрица и минимальный доступ",
+            "en": "Matrix and least privilege"
+          },
+          "text": {
+            "ru": "В матрице строки обозначают роли, столбцы — операции над ресурсом. Каждая ячейка должна объясняться реальным требованием: зачем конкретная роль выполняет действие. Неопределённая ячейка по умолчанию считается запретом. ABAC (attribute-based access control) позволяет дополнительно учитывать атрибуты объекта и субъекта, например принадлежность документа группе. В этом занятии начинаем с простой матрицы RBAC и не смешиваем её с проверкой принадлежности конкретного объекта.",
+            "en": "A matrix has roles in rows and resource operations in columns. Each cell requires a business justification for the role to perform that operation. Unspecified cells default to denial. ABAC (attribute-based access control) can additionally use subject and object attributes, such as document group ownership. Here we begin with a simple RBAC matrix without mixing in object-specific ownership checks."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка обеих сторон",
+            "en": "Checking both sides"
+          },
+          "text": {
+            "ru": "Если вы проверили только то, что редактор публикует урок, вы подтвердили доступность операции, но не подтвердили запрет публикации ученику. Если проверяете только запреты, можно случайно полностью остановить сервис. Поэтому критерии включают положительные и отрицательные проверки. Изменения матрицы согласовываются владельцем процесса, а решение о фактически выданном доступе сравнивается с требованиями и сохраняется в контрольном отчёте.",
+            "en": "If you only verify that an editor can publish a lesson, you establish availability of that operation but not denial for learners. If you only test denials, you may accidentally stop the service entirely. Therefore criteria include positive and negative tests. Matrix changes are approved by the process owner, and actual access decisions are compared with requirements and recorded as control evidence."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "identity-rbac-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Сравните предоставленную политику и записи контрольной проверки.",
+          "en": "Compare the supplied policy with control-check records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Требования",
+              "en": "Requirements"
+            },
+            "content": {
+              "ru": "Ученик: только чтение. Редактор: чтение, черновик, публикация. Оператор: только управление аккаунтами.",
+              "en": "Learner: read only. Editor: read, draft, publish. Operator: accounts only."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Текущая матрица",
+              "en": "Current matrix"
+            },
+            "content": {
+              "ru": "learner: read, publish\neditor: read, draft\noperator: manage",
+              "en": "learner: read, publish\neditor: read, draft\noperator: manage"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "excess",
+            "question": {
+              "ru": "Какое лишнее право у learner?",
+              "en": "Which excess grant does learner have?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "read",
+                  "en": "read"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "publish",
+                  "en": "publish"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "manage",
+                  "en": "manage"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Публикация не входит в требования для ученика.",
+              "en": "Publishing is not a learner requirement."
+            }
+          },
+          {
+            "id": "missing",
+            "question": {
+              "ru": "Какое право отсутствует у editor?",
+              "en": "Which permission is missing for editor?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "read",
+                  "en": "read"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "manage",
+                  "en": "manage"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "publish",
+                  "en": "publish"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Редактору нужна публикация.",
+              "en": "Editor needs the publish permission."
+            }
+          },
+          {
+            "id": "verify",
+            "question": {
+              "ru": "Как принять исправление?",
+              "en": "How should correction be accepted?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Проверить все 12 ячеек матрицы",
+                  "en": "Check all 12 matrix cells"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Проверить только editor:publish",
+                  "en": "Check only editor:publish"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Снять все ограничения",
+                  "en": "Remove all restrictions"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Требуемые и запрещённые операции проверяются вместе.",
+              "en": "Required and forbidden operations should be checked together."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Как трактовать неописанное разрешение?",
+          "en": "How should an unspecified permission be treated?"
+        },
+        "choices": [
+          {
+            "ru": "Разрешить",
+            "en": "Allow"
+          },
+          {
+            "ru": "Запретить по умолчанию",
+            "en": "Deny by default"
+          },
+          {
+            "ru": "Случайно выбрать",
+            "en": "Choose randomly"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Неявная выдача прав нарушает принцип минимального доступа.",
+          "en": "Implicit grants violate least privilege."
+        }
+      },
+      "interactive": "access-matrix"
+    },
+    {
+      "id": "identity-lifecycle",
+      "title": {
+        "ru": "Жизненный цикл доступа и отзыв полномочий",
+        "en": "Access lifecycle and revocation"
+      },
+      "summary": {
+        "ru": "Проверьте, что прекращение роли отражается в учётных записях, сессиях и журналах.",
+        "en": "Verify that role termination is reflected in accounts, sessions and audit records."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "identity-rbac"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "David J. Malan, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сопоставьте тему защиты учётных записей с процессом приёма, изменения роли и ухода сотрудника.",
+            "en": "Connect account protection to joining, changing roles and leaving an organization."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Права не выдаются навечно",
+            "en": "Access is not permanent"
+          },
+          "text": {
+            "ru": "Жизненный цикл включает создание учётной записи, назначение временно необходимых прав, регулярный пересмотр и отзыв. Если человек переходит из редакции на поддержку, одних новых полномочий недостаточно: прежние права публикации должны быть пересмотрены. Назначение прав связано с владельцем процесса, датой, основанием и сроком, если он ограничен. В инвентаре фиксируется состояние, а не секреты аутентификации.",
+            "en": "The lifecycle includes account creation, necessary grants, regular review and revocation. When someone moves from editing to support, new permissions are not enough: old publishing rights must be reviewed. Grants refer to a process owner, date, justification and any expiration. Inventory records state, not authentication secrets."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сессии после изменения роли",
+            "en": "Sessions after a role change"
+          },
+          "text": {
+            "ru": "Сессия связывает подтверждённый вход с последующими запросами. Если права хранятся только в давно выданном представлении роли, изменения могут не вступить в силу своевременно. Архитектура должна предусматривать отзыв сессии, проверку актуального состояния или ограниченный срок действия с повторной проверкой. Выбор механизма зависит от требований и модели данных. Важен наблюдаемый результат: снятое разрешение больше не действует и разрешённая работа продолжается.",
+            "en": "A session links an authenticated sign-in to later requests. If permissions depend only on a stale role representation, changes may not take effect promptly. Architecture should support session revocation, current-state checks or bounded lifetime with revalidation. Mechanism choice depends on requirements and data model. The important observable result is that a revoked permission stops working while authorized work remains available."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Контроль и свидетельства",
+            "en": "Controls and evidence"
+          },
+          "text": {
+            "ru": "Проверка отзыва начинается с заявки или записи решения владельца, затем сравниваются состояние роли и сессии, журналы выполненных действий и ожидаемые тесты. Если старая сессия всё ещё имеет права публикации, фиксируйте конкретный риск и срок исправления; не утверждайте, что публикация уже произошла без события. После изменения результат должен подтвердить запрет прежней роли и корректную работу новой. Запись об отзыве не должна содержать токен сессии.",
+            "en": "Revocation review begins with the approved decision, then compares role and session state, action records and expected checks. If an old session still retains publishing permission, document the specific risk and remediation timing without claiming a publication occurred unless an event confirms it. After correction, verify denial of old-role actions and availability of new-role operations. The revocation record must not contain the session token."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "identity-lifecycle-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Сравните предоставленную политику и записи контрольной проверки.",
+          "en": "Compare the supplied policy with control-check records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Согласованное изменение",
+              "en": "Approved change"
+            },
+            "content": {
+              "ru": "U02: editor → operator at 12:00. Старое право publish отозвать.",
+              "en": "U02: editor → operator at 12:00. Revoke former publish right."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Контрольный результат",
+              "en": "Control result"
+            },
+            "content": {
+              "ru": "12:02 session old-s2, publish: allowed\n12:03 session new-s3, manage: allowed",
+              "en": "12:02 session old-s2, publish: allowed\n12:03 session new-s3, manage: allowed"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "old",
+            "question": {
+              "ru": "Что не соответствует требованиям?",
+              "en": "What violates requirements?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Новая сессия управляет аккаунтами",
+                  "en": "New session manages accounts"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Старая сессия всё ещё получает allowed для publish",
+                  "en": "Old session still returns allowed for publish"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Есть идентификатор U02",
+                  "en": "U02 identifier exists"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Прежнее право должно быть отозвано после изменения роли.",
+              "en": "Former permission must stop after role change."
+            }
+          },
+          {
+            "id": "evidence",
+            "question": {
+              "ru": "Как сформулировать риск?",
+              "en": "How should risk be stated?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Доказано изменение всех уроков",
+                  "en": "All lessons were proven modified"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Старая сессия сохраняет избыточное право; факт изменения неизвестен",
+                  "en": "Old session retains excess permission; actual modification is unknown"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Риск отсутствует",
+                  "en": "No risk"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Контроль показал решение доступа, не факт публикации содержимого.",
+              "en": "The control showed an access decision, not content publication."
+            }
+          },
+          {
+            "id": "accept",
+            "question": {
+              "ru": "Какие результаты нужны после исправления?",
+              "en": "What results are required after correction?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Старая публикация запрещена, новое управление разрешено",
+                  "en": "Old publishing denied, new account management allowed"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Всё запрещено",
+                  "en": "Everything denied"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Сессии никогда не отзываются",
+                  "en": "Sessions are never revoked"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Проверяют и безопасность, и необходимую функцию.",
+              "en": "Verify both protection and required functionality."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что нужно пересмотреть при переводе сотрудника?",
+          "en": "What should be reviewed when a worker changes roles?"
+        },
+        "choices": [
+          {
+            "ru": "Только новое имя",
+            "en": "Only new name"
+          },
+          {
+            "ru": "Новые и прежние полномочия",
+            "en": "Both new and previous permissions"
+          },
+          {
+            "ru": "Только тему интерфейса",
+            "en": "Only interface theme"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Старые права могут стать избыточными.",
+          "en": "Old privileges may become excessive."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "identity-access-project",
+    "title": {
+      "ru": "Матрица доступа учебного сервиса",
+      "en": "Training service access matrix"
+    },
+    "summary": {
+      "ru": "Спроектируйте права трёх ролей и критерии безопасной смены роли.",
+      "en": "Design three-role permissions and safe role-change criteria."
+    },
+    "steps": [
+      {
+        "ru": "Постройте матрицу для learner, editor, operator.",
+        "en": "Build the learner, editor and operator matrix."
+      },
+      {
+        "ru": "Опишите факторы входа и обработку восстановления.",
+        "en": "Describe authentication factors and recovery."
+      },
+      {
+        "ru": "Проверьте отзыв старой роли U02 и сохранение новой функции.",
+        "en": "Verify revocation of U02’s old role and preservation of the new function."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Требования ролей, журнал контрольных проверок и записи U02.",
+        "en": "Role requirements, control-check log and U02 records."
+      },
+      "deliverables": {
+        "ru": "Матрица 3×4, правила восстановления, протокол из положительных и отрицательных проверок.",
+        "en": "3×4 matrix, recovery rules, positive and negative verification report."
+      },
+      "criteria": {
+        "ru": "Разрешены только пять требуемых ячеек; прежняя публикация запрещена после смены роли; секреты не попадают в журнал.",
+        "en": "Only five required cells granted; former publishing denied after role change; no authentication secrets in logs."
+      },
+      "lessons": [
+        "identity-authn",
+        "identity-mfa",
+        "identity-rbac",
+        "identity-lifecycle"
+      ]
+    }
+  }
+}

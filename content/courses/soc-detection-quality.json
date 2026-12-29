@@ -1,0 +1,1065 @@
+{
+  "id": "soc-detection-quality",
+  "direction": "soc",
+  "module": "soc-detection-quality-module",
+  "requires": [
+    "soc-sql"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Detection Engineering: качество и приёмка",
+    "en": "Detection Engineering: quality and acceptance"
+  },
+  "track": {
+    "ru": "Detection Engineering",
+    "en": "Detection Engineering"
+  },
+  "summary": {
+    "ru": "Разметка, precision и recall, цена пропусков, регрессионные проверки.",
+    "en": "Labelling, precision and recall, miss costs and regression verification."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "soc-detection-quality-module",
+      "title": {
+        "ru": "Detection Engineering: качество и приёмка",
+        "en": "Detection Engineering: quality and acceptance"
+      },
+      "lessons": [
+        "detection-hypotheses",
+        "detection-metrics",
+        "detection-cost",
+        "detection-regression"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-sentinel",
+      "title": {
+        "ru": "Microsoft Sentinel overview",
+        "en": "Microsoft Sentinel overview"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources",
+      "usage": "reference"
+    },
+    {
+      "id": "source-soc",
+      "title": {
+        "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+        "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "detection-hypotheses",
+      "title": {
+        "ru": "От наблюдения к проверяемому детекту",
+        "en": "From observation to a testable detection"
+      },
+      "summary": {
+        "ru": "Сформулируйте условие анализа, источники и ожидаемый результат.",
+        "en": "Define an analysis condition, data sources and expected result."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "7An7BB-CcQI",
+          "title": {
+            "ru": "Microsoft Sentinel overview",
+            "en": "Microsoft Sentinel overview"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите, как телеметрия поступает в SIEM и как аналитика превращает записи в оповещения. Затем сформулируйте защитную гипотезу для учебной организации.",
+            "en": "Watch how telemetry enters SIEM and how analytics produces alerts. Then formulate a defensive hypothesis for the fictional organization."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что такое обнаружение",
+            "en": "What detection means"
+          },
+          "text": {
+            "ru": "Детект — формализованная проверка наблюдаемых данных, результатом которой может быть оповещение для аналитика. Оно не является автоматически подтверждённым инцидентом. Сначала определите защитную цель: например, обнаруживать несоответствия между утверждённым процессом доступа и результатами контрольных проверок. Затем укажите источники, поля, время, ограничения и решение, которое аналитик может принять по имеющемуся свидетельству.",
+            "en": "A detection is a formal check of observable data that may produce an alert for an analyst. It is not automatically a confirmed incident. Start with a defensive goal, such as finding mismatches between an approved access process and control-check outcomes. Then specify sources, fields, time, limitations and the decision an analyst can make from the available evidence."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Данные и разметка",
+            "en": "Data and labels"
+          },
+          "text": {
+            "ru": "Для оценки качества нужна выборка с известным ожидаемым результатом. Разметка создаётся на основе согласованных критериев и проверенных эпизодов, а не предположений по имени пользователя. В учебном наборе label=true означает, что эпизод требует анализа по утверждённому критерию, label=false — что обычный контекст подтверждён. В реальной работе неоднозначные эпизоды следует вынести в отдельную категорию до завершения рассмотрения.",
+            "en": "Quality assessment requires a sample with known expected outcomes. Labels come from agreed criteria and reviewed episodes, not assumptions about usernames. In the training dataset label=true means review is required under an agreed criterion, while label=false means routine context is verified. In real operations ambiguous episodes need a separate category until review is complete."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Документируем условие",
+            "en": "Documenting a condition"
+          },
+          "text": {
+            "ru": "Хороший детект имеет владельца, версию, назначение, список нужных источников и критерий приёмки. Отдельно записывают, что происходит при отсутствии телеметрии: отсутствие записи не означает, что проверка прошла. Перед внедрением прогоняют подготовленные положительные и отрицательные случаи и сравнивают нагрузку на аналитика. Действия по исправлению и эскалации остаются частью согласованного процесса, а не бесконтрольной автоматизации.",
+            "en": "A useful detection has an owner, version, purpose, required sources and acceptance criteria. Document what happens when telemetry is absent: a missing record does not mean a check passed. Before rollout, evaluate prepared positive and negative cases and compare analyst workload. Remediation and escalation remain part of an approved process rather than uncontrolled automation."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "detection-hypotheses-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Разберите подготовленные результаты контрольных проверок, обоснуйте решение.",
+          "en": "Inspect prepared control-check results and justify your decision."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Цель контроля",
+              "en": "Control objective"
+            },
+            "content": {
+              "ru": "Выявлять результаты проверки доступа, которые требуют анализа. Требуемые источники: журнал решений и утверждённая матрица.",
+              "en": "Identify access-check outcomes requiring review. Required sources: decision log and approved matrix."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Учебные эпизоды",
+              "en": "Training cases"
+            },
+            "content": {
+              "ru": "Q01: подтверждённое несоответствие, label=true\nQ05: согласованная операция, label=false\nQ11: источник отсутствует, статус неизвестен",
+              "en": "Q01: confirmed mismatch, label=true\nQ05: approved operation, label=false\nQ11: missing source, status unknown"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "label",
+            "question": {
+              "ru": "Что обозначает label=true?",
+              "en": "What does label=true mean?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Эпизод требует анализа по критерию",
+                  "en": "Case requires review under the criterion"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Любое событие стало инцидентом",
+                  "en": "Every event is an incident"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Виновность конкретного человека",
+                  "en": "A specific person is guilty"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Это определение ожидаемого результата оценки.",
+              "en": "This defines the expected assessment outcome."
+            }
+          },
+          {
+            "id": "missing",
+            "question": {
+              "ru": "Как трактовать Q11?",
+              "en": "How should Q11 be interpreted?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Контроль точно прошёл",
+                  "en": "Control definitely passed"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Неизвестно, требуется источник",
+                  "en": "Unknown; required source is missing"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Автоматически считать инцидентом",
+                  "en": "Automatically treat as incident"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Нет наблюдаемого материала для вывода.",
+              "en": "Evidence is unavailable."
+            }
+          },
+          {
+            "id": "criteria",
+            "question": {
+              "ru": "Что включить в спецификацию?",
+              "en": "What belongs in a specification?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только название",
+                  "en": "Only a title"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Цель, источники, владелец, версия и контрольные случаи",
+                  "en": "Purpose, sources, owner, version and review cases"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Только цвет оповещения",
+                  "en": "Only alert color"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Спецификация должна быть проверяемой.",
+              "en": "A specification should be testable."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Оповещение равно подтверждённому инциденту?",
+          "en": "Is an alert equal to a confirmed incident?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Только если оно красное",
+            "en": "Only if red"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Оповещение — повод для анализа.",
+          "en": "An alert is a reason to investigate."
+        }
+      }
+    },
+    {
+      "id": "detection-metrics",
+      "title": {
+        "ru": "TP, FP, FN, TN и качество обнаружения",
+        "en": "TP, FP, FN, TN and detection quality"
+      },
+      "summary": {
+        "ru": "Вычислите точность и полноту на размеченных учебных результатах.",
+        "en": "Calculate precision and recall from labelled training outcomes."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "detection-hypotheses"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "HloK6Ay4h1M",
+          "title": {
+            "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+            "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Проследите, как аналитик обрабатывает оповещения. Далее измерим качество на данных, где известна эталонная разметка.",
+            "en": "Watch how an analyst handles alerts. Next measure quality with data whose reference labels are known."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Четыре результата",
+            "en": "Four outcomes"
+          },
+          "text": {
+            "ru": "Положительный эталон означает, что эпизод требует проверки. TP — такой эпизод обнаружен; FP — оповещение для эпизода, который по эталону не требовал анализа. FN — требующий анализа эпизод не был обнаружен; TN — обычный эпизод правильно не создал оповещения. Сумма TP+FP+FN+TN равна числу оценённых записей. Эти числа зависят от качества эталонной разметки и набора тестов.",
+            "en": "A positive reference outcome means the episode requires review. TP is a detected positive episode; FP is an alert for a case that did not require review. FN is a missed positive case; TN is a routine case correctly left unalerted. TP+FP+FN+TN equals the number of evaluated records. The counts depend on reference-label quality and test coverage."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Precision и recall",
+            "en": "Precision and recall"
+          },
+          "text": {
+            "ru": "Precision = TP / (TP+FP) отвечает на вопрос, какая доля оповещений соответствует положительному эталону. Recall = TP / (TP+FN) отвечает, какая доля всех положительных эпизодов обнаружена. Например, при TP=3, FP=3, FN=1 precision=0,5, recall=0,75. При нулевом знаменателе показатель не определён: не подменяйте его произвольным нулём или единицей без оговорённой методики.",
+            "en": "Precision = TP / (TP+FP) answers what fraction of alerts are reference positives. Recall = TP / (TP+FN) answers what fraction of all positive episodes were detected. For example, with TP=3, FP=3, FN=1, precision=0.5 and recall=0.75. A zero denominator makes the metric undefined; do not substitute zero or one without a documented convention."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Практический смысл",
+            "en": "Practical meaning"
+          },
+          "text": {
+            "ru": "Высокая precision уменьшает долю лишних проверок; высокая recall уменьшает долю пропусков. У одной системы могут быть разные качества на разных источниках и типах событий. Если все обычные записи правильно проигнорированы, это не означает, что детект нашёл все значимые эпизоды. Считайте метрики на заранее размеченном наборе, объясняйте количество положительных случаев и сохраняйте таблицу ошибок для повторной проверки после изменений.",
+            "en": "High precision lowers the share of unnecessary investigations; high recall lowers the share of missed positives. A system may perform differently across sources and event categories. Correctly ignoring all routine cases does not mean detecting every important episode. Calculate metrics on a pre-labelled dataset, report the number of positives and preserve error tables for regression checks."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "detection-metrics-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Разберите подготовленные результаты контрольных проверок, обоснуйте решение.",
+          "en": "Inspect prepared control-check results and justify your decision."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Результаты A",
+              "en": "Results A"
+            },
+            "content": {
+              "ru": "TP=3 FP=3 FN=1 TN=3",
+              "en": "TP=3 FP=3 FN=1 TN=3"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Результаты B",
+              "en": "Results B"
+            },
+            "content": {
+              "ru": "TP=2 FP=0 FN=2 TN=6",
+              "en": "TP=2 FP=0 FN=2 TN=6"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "precision",
+            "question": {
+              "ru": "Precision варианта A?",
+              "en": "Precision for A?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "0,25",
+                  "en": "0.25"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "0,5",
+                  "en": "0.5"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "0,75",
+                  "en": "0.75"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "3/(3+3)=0,5.",
+              "en": "3/(3+3)=0.5."
+            }
+          },
+          {
+            "id": "recall",
+            "question": {
+              "ru": "Recall варианта B?",
+              "en": "Recall for B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "1",
+                  "en": "1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "0,5",
+                  "en": "0.5"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "0",
+                  "en": "0"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "2/(2+2)=0,5.",
+              "en": "2/(2+2)=0.5."
+            }
+          },
+          {
+            "id": "compare",
+            "question": {
+              "ru": "Почему вариант B требует осторожности?",
+              "en": "Why does B require caution?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Он пропустил два положительных эпизода",
+                  "en": "It missed two positive episodes"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "У него больше FP, чем у A",
+                  "en": "It has more FP than A"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Его точность равна нулю",
+                  "en": "Its precision is zero"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Отсутствие FP не означает отсутствие FN.",
+              "en": "No FP does not imply no FN."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Как определяется recall?",
+          "en": "How is recall defined?"
+        },
+        "choices": [
+          {
+            "ru": "TP/(TP+FN)",
+            "en": "TP/(TP+FN)"
+          },
+          {
+            "ru": "FP/(FP+TN)",
+            "en": "FP/(FP+TN)"
+          },
+          {
+            "ru": "TP/(TP+FP)",
+            "en": "TP/(TP+FP)"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Recall учитывает пропущенные положительные эпизоды.",
+          "en": "Recall includes missed positives."
+        }
+      }
+    },
+    {
+      "id": "detection-cost",
+      "title": {
+        "ru": "Компромисс между пропусками и нагрузкой",
+        "en": "Balancing misses and review workload"
+      },
+      "summary": {
+        "ru": "Сравните готовые результаты по стоимости ошибки, а не только одному показателю.",
+        "en": "Compare supplied outcomes by error costs rather than one metric."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "detection-metrics"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "HloK6Ay4h1M",
+          "title": {
+            "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+            "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на время аналитика и приоритеты рассмотрения. В лаборатории используйте фиксированный набор контрольных эпизодов.",
+            "en": "Focus on analyst time and review priorities. Use a fixed set of reviewed training cases in the lab."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Цена ошибок",
+            "en": "Error costs"
+          },
+          "text": {
+            "ru": "Пропуск положительного эпизода может привести к позднему обнаружению проблемы контроля. Лишнее оповещение занимает время аналитика и уменьшает внимание к действительно важным событиям. Простая учебная модель присваивает условные издержки каждому FN и FP. Общая цена = FN × цена пропуска + FP × цена лишней проверки. Эти стоимости задаются владельцем процесса и зависят от приоритетов, а не вычисляются из количества записей сами по себе.",
+            "en": "Missing a positive episode may delay recognition of a control issue. An unnecessary alert consumes analyst time and attention. A teaching model assigns assumed costs to each FN and FP. Total cost = FN × miss cost + FP × unnecessary review cost. These costs reflect process-owner priorities and cannot be inferred from event counts alone."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение вариантов",
+            "en": "Comparing alternatives"
+          },
+          "text": {
+            "ru": "Сравним три заранее рассчитанных варианта: A имеет FN=1 и FP=3; B — FN=2, FP=0; C — FN=0, FP=2. При цене пропуска 4 и лишней проверки 1 затраты A=7, B=8, C=2. Если пропуск стоит 1, а проверка 5, затраты A=16, B=2, C=10. В учебной лаборатории вы можете изменить эти две стоимости и проверить собственный выбор. Не выводите из этого конкретные технические пороги для работающей системы.",
+            "en": "Compare three supplied outcomes: A has FN=1 and FP=3; B has FN=2 and FP=0; C has FN=0 and FP=2. At a miss cost of 4 and review cost of 1 the costs are A=7, B=8, C=2. At miss cost 1 and review cost 5 they become A=16, B=2, C=10. In the training lab you can vary the two cost assumptions and check your own choice. This does not establish technical thresholds for a live system."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Ограничения маленькой выборки",
+            "en": "Small sample limitations"
+          },
+          "text": {
+            "ru": "Десять учебных эпизодов позволяют разобраться с вычислением, но не доказывают качество на всей организации. Перед изменением реального детекта проверьте независимый период, разные источники телеметрии, покрытие критичных активов и допустимую нагрузку. Согласуйте критерии с владельцем, сохраните предыдущую версию и заранее установите, при каких наблюдениях требуется повторное рассмотрение. В отчёте указывайте не только стоимость, но и состав ошибок.",
+            "en": "Ten training episodes teach the calculation but do not establish organization-wide quality. Before changing a real detection, review an independent period, different telemetry sources, critical-asset coverage and acceptable workload. Agree on criteria with the owner, retain the previous version and define observations that require re-evaluation. Report both cost and error composition."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "detection-cost-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Разберите подготовленные результаты контрольных проверок, обоснуйте решение.",
+          "en": "Inspect prepared control-check results and justify your decision."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Сводка",
+              "en": "Summary"
+            },
+            "content": {
+              "ru": "A: FP=3 FN=1\nB: FP=0 FN=2\nC: FP=2 FN=0",
+              "en": "A: FP=3 FN=1\nB: FP=0 FN=2\nC: FP=2 FN=0"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Стоимость",
+              "en": "Costs"
+            },
+            "content": {
+              "ru": "Сценарий 1: FN=4, FP=1\nСценарий 2: FN=1, FP=5",
+              "en": "Scenario 1: FN=4, FP=1\nScenario 2: FN=1, FP=5"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "cost1",
+            "question": {
+              "ru": "Лучший вариант при сценарии 1?",
+              "en": "Lowest cost in scenario 1?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "C",
+                  "en": "C"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "C даёт 0×4+2×1=2.",
+              "en": "C costs 0×4+2×1=2."
+            }
+          },
+          {
+            "id": "cost2",
+            "question": {
+              "ru": "Лучший вариант при сценарии 2?",
+              "en": "Lowest cost in scenario 2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "C",
+                  "en": "C"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "B даёт 2×1+0×5=2.",
+              "en": "B costs 2×1+0×5=2."
+            }
+          },
+          {
+            "id": "deploy",
+            "question": {
+              "ru": "Достаточно ли этого набора перед рабочим релизом?",
+              "en": "Is this dataset sufficient before production release?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да, всегда",
+                  "en": "Yes, always"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, нужны независимые данные и согласованные критерии",
+                  "en": "No, independent evidence and agreed criteria are needed"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Только если по A нет FN",
+                  "en": "Only when A has no FN"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Игрушечный набор учит метрикам, а рабочая приёмка требует репрезентативности.",
+              "en": "A teaching dataset illustrates metrics; production acceptance needs representative evidence."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какая формула стоимости используется?",
+          "en": "Which formula represents cost?"
+        },
+        "choices": [
+          {
+            "ru": "FN×цена пропуска + FP×цена проверки",
+            "en": "FN×miss cost + FP×review cost"
+          },
+          {
+            "ru": "TP+TN всегда",
+            "en": "TP+TN always"
+          },
+          {
+            "ru": "Только количество источников",
+            "en": "Only source count"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Модель учитывает оба вида ошибки.",
+          "en": "The model accounts for both error types."
+        }
+      },
+      "interactive": "detection-quality"
+    },
+    {
+      "id": "detection-regression",
+      "title": {
+        "ru": "Регрессии и сопровождение детектов",
+        "en": "Regression and detection maintenance"
+      },
+      "summary": {
+        "ru": "Подготовьте контрольный набор и решение о выпуске изменения.",
+        "en": "Prepare a regression set and a release decision for a change."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "detection-cost"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "7An7BB-CcQI",
+          "title": {
+            "ru": "Microsoft Sentinel overview",
+            "en": "Microsoft Sentinel overview"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Свяжите жизненный цикл аналитического правила с наблюдаемостью и работой очереди SOC. Затем определите границы проверяемого результата.",
+            "en": "Connect the analytics-rule lifecycle to observability and SOC workflow, then define the boundaries of a verified result."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Версия и контрольный набор",
+            "en": "Version and regression set"
+          },
+          "text": {
+            "ru": "Детекты должны меняться управляемо, как другой код или конфигурация. Зафиксируйте идентификатор, версию, описание требований, источник тестовых данных и ожидаемые исходы. После исправления повторите те же проверки, чтобы сравнить изменение с предыдущей версией, и добавьте контрольный эпизод для обнаруженной ошибки. Это позволяет увидеть регрессию — ухудшение ранее подтверждённого свойства.",
+            "en": "Detections should change in a controlled manner like other code or configuration. Record identifier, version, requirements, test-data provenance and expected outcomes. After correction, repeat the same checks for comparison with the preceding version and add a control episode covering the discovered error. This reveals regressions: degradation of a previously verified property."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Независимая приёмка",
+            "en": "Independent acceptance"
+          },
+          "text": {
+            "ru": "Если настройка многократно выбирается на одном и том же наборе, результат на нём может становиться оптимистичным. Отделяйте материал для разработки от независимого контроля и сохраняйте неизменными определения классов. Сравнение до и после должно использовать одинаковые правила разметки и единицы измерения. Проверьте также наличие всех требуемых источников: отчёт по неполной телеметрии нельзя выдавать за проверку всей системы.",
+            "en": "Repeatedly selecting configuration based on the same cases can make its results optimistic. Separate development material from independent acceptance and keep class definitions stable. Before-and-after comparisons must use identical labelling rules and metrics. Check availability of required sources too: results from incomplete telemetry cannot stand for a whole-system evaluation."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Решение и сопровождение",
+            "en": "Decision and maintenance"
+          },
+          "text": {
+            "ru": "Порог приёмки задаётся не желанием скрыть лишние оповещения, а требованиями владельца. Если обязательный тест пропущен или ухудшился за пределами допуска, результат фиксируют и релиз откладывают до рассмотрения. После внедрения контролируют доступность источников, объём очереди и качество на проверенных эпизодах. В журнале изменений отмечают ответственного, дату, причину, доказательства и способ возврата на предыдущую версию.",
+            "en": "Acceptance criteria come from owner requirements rather than a desire to conceal alerts. If a mandatory test is missing or degrades beyond tolerance, document it and defer release pending review. After deployment, monitor source availability, queue volume and quality on reviewed episodes. Change records include owner, date, reason, evidence and rollback approach."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "detection-regression-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Разберите подготовленные результаты контрольных проверок, обоснуйте решение.",
+          "en": "Inspect prepared control-check results and justify your decision."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Согласованные критерии",
+              "en": "Agreed criteria"
+            },
+            "content": {
+              "ru": "Максимум 1 FN, максимум 2 FP, оба источника доступны. Независимый набор обязателен.",
+              "en": "At most 1 FN and 2 FP, both sources available. Independent set required."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Результаты",
+              "en": "Results"
+            },
+            "content": {
+              "ru": "v1: FN=1 FP=2, оба источника, независимый набор\nv2: FN=0 FP=1, один источник, независимый набор не готов",
+              "en": "v1: FN=1 FP=2, both sources, independent set\nv2: FN=0 FP=1, one source, independent set not ready"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "gate",
+            "question": {
+              "ru": "Какая версия удовлетворяет всем критериям?",
+              "en": "Which version satisfies all criteria?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "v1",
+                  "en": "v1"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "v2",
+                  "en": "v2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Обе",
+                  "en": "Both"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "У v2 отсутствуют обязательные свидетельства.",
+              "en": "v2 is missing required evidence."
+            }
+          },
+          {
+            "id": "metric",
+            "question": {
+              "ru": "Почему нельзя заявить улучшение v2?",
+              "en": "Why cannot v2 be claimed improved?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Цифры никогда не важны",
+                  "en": "Numbers never matter"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Данные неполны и сравнение не независимо",
+                  "en": "Data is incomplete and comparison is not independent"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Версия с большим номером всегда хуже",
+                  "en": "Higher version is always worse"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Условия приёмки не выполнены.",
+              "en": "Acceptance conditions are unmet."
+            }
+          },
+          {
+            "id": "action",
+            "question": {
+              "ru": "Что делать дальше?",
+              "en": "What next?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Опубликовать без проверок",
+                  "en": "Release without verification"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Подтвердить оба источника и выполнить независимый контроль",
+                  "en": "Restore source coverage and run independent acceptance"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Удалить контрольные данные",
+                  "en": "Delete review data"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Нужна подтверждённая полнота контроля.",
+              "en": "Control coverage must be established."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что такое регрессия?",
+          "en": "What is a regression?"
+        },
+        "choices": [
+          {
+            "ru": "Ухудшение ранее подтверждённого свойства",
+            "en": "Degradation of previously verified behavior"
+          },
+          {
+            "ru": "Любая версия детекта",
+            "en": "Any detection version"
+          },
+          {
+            "ru": "Название источника",
+            "en": "Source name"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Регрессионный тест позволяет выявить такое ухудшение.",
+          "en": "Regression checks reveal such degradation."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "soc-detection-quality-project",
+    "title": {
+      "ru": "Отчёт о качестве детекта",
+      "en": "Detection quality report"
+    },
+    "summary": {
+      "ru": "Сравните три готовых результата и подготовьте критерии приёмки изменения.",
+      "en": "Compare three supplied outcomes and prepare acceptance criteria for a change."
+    },
+    "steps": [
+      {
+        "ru": "Заполните матрицы TP/FP/FN/TN для A, B, C.",
+        "en": "Complete TP/FP/FN/TN matrices for A, B and C."
+      },
+      {
+        "ru": "Вычислите precision, recall и цену для двух сценариев.",
+        "en": "Compute precision, recall and cost for two scenarios."
+      },
+      {
+        "ru": "Сформулируйте решение по v2 и недостающие свидетельства.",
+        "en": "State the v2 decision and missing evidence."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "10 размеченных эпизодов, готовые результаты A/B/C, критерии v1/v2.",
+        "en": "10 labelled cases, supplied A/B/C outcomes and v1/v2 criteria."
+      },
+      "deliverables": {
+        "ru": "Таблица метрик, два расчёта стоимости, план контрольной приёмки.",
+        "en": "Metric table, two cost calculations and acceptance plan."
+      },
+      "criteria": {
+        "ru": "Верные показатели A/B/C, сценарий 1 выбирает C, сценарий 2 — B; v2 не признана готовой без источников и независимого теста.",
+        "en": "Correct A/B/C metrics, scenario 1 selects C, scenario 2 selects B; v2 not accepted without sources and independent testing."
+      },
+      "lessons": [
+        "detection-hypotheses",
+        "detection-metrics",
+        "detection-cost",
+        "detection-regression"
+      ]
+    }
+  }
+}

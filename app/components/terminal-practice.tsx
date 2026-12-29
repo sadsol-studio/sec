@@ -9,6 +9,8 @@ import "./terminal-practice.css";
 type Props={lessonId:string;locale:Locale;onPass?:(assisted:boolean)=>void;onHint?:()=>void;previouslyAssisted?:boolean};
 type Log={id:number;cwd:string;command:string;output:string;success:boolean};
 const titles={
+  "linux-paths":{en:"Files and directories",ru:"Файлы и каталоги"},
+  "linux-log-filter":{en:"Event log report",ru:"Отчёт по журналу событий"},
   "developer-tools-shell":{en:"Terminal and filesystem",ru:"Терминал и файловая система"},
   "developer-tools-pipeline":{en:"Filter text with a pipeline",ru:"Фильтрация текста конвейером"},
   "developer-tools-git":{en:"Version a training project",ru:"Версионирование учебного проекта"},

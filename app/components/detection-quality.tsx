@@ -1,0 +1,16 @@
+import {useState} from 'react';
+import {detectionCases,detectionIds,compareDetections,scoreDetection,type DetectionId} from '../practice/detection-quality';
+import type {Locale} from '../content/course-schema';
+import './detection-quality.css';
+export function DetectionQuality({locale}:{locale:Locale}){
+ const ru=locale==='ru';
+ const [missed,setMissed]=useState(4),[review,setReview]=useState(1),[guess,setGuess]=useState<DetectionId|''>(''),[checked,setChecked]=useState(false);
+ const names={baseline:ru?'A · Базовый':'A · Baseline',focused:ru?'B · Узкий':'B · Focused',balanced:ru?'C · Сбалансированный':'C · Balanced'};
+ const results=compareDetections(missed,review);
+ return <section className="plain-panel detection-quality"><h2>{ru?'Качество обнаружения':'Detection quality'}</h2><p>{ru?'Сопоставьте готовые результаты трёх вариантов с десятью проверенными учебными эпизодами. «Да» в эталоне означает, что эпизод требует анализа. Выберите вариант, минимизирующий заданные издержки.':'Compare three supplied result sets against ten reviewed training cases. A positive reference label means that analysis is required. Choose the variant that minimizes the specified cost.'}</p>
+ <div className="quality-table"><table><thead><tr><th>ID</th><th>{ru?'Эталон':'Reference'}</th>{detectionIds.map(id=><th key={id}>{names[id]}</th>)}</tr></thead><tbody>{detectionCases.map(c=><tr key={c.id}><th scope="row">{c.id}</th>{(['label',...detectionIds] as const).map(k=><td key={k}>{c[k]?(ru?'Да':'Yes'):(ru?'Нет':'No')}</td>)}</tr>)}</tbody></table></div>
+ <div className="quality-cost"><label>{ru?'Цена пропуска':'Missed finding cost'} <strong>{missed}</strong><input type="range" min={1} max={10} step={1} value={missed} onChange={e=>{setMissed(Number(e.target.value));setChecked(false)}}/></label><label>{ru?'Цена лишней проверки':'Unnecessary review cost'} <strong>{review}</strong><input type="range" min={1} max={10} step={1} value={review} onChange={e=>{setReview(Number(e.target.value));setChecked(false)}}/></label></div>
+ <fieldset><legend>{ru?'Выберите вариант':'Choose a variant'}</legend>{detectionIds.map(id=><label key={id}><input type="radio" name="quality-choice" checked={guess===id} onChange={()=>{setGuess(id);setChecked(false)}}/>{names[id]}</label>)}</fieldset>
+ <button className="button primary" disabled={!guess} onClick={()=>setChecked(true)}>{ru?'Сравнить варианты':'Compare variants'}</button>
+ {checked&&<><div className="quality-table"><table><thead><tr><th>{ru?'Вариант':'Variant'}</th><th>TP</th><th>FP</th><th>FN</th><th>TN</th><th>Precision</th><th>Recall</th><th>{ru?'Цена':'Cost'}</th></tr></thead><tbody>{detectionIds.map(id=>{const s=scoreDetection(id),cost=results.find(r=>r.id===id)!.cost;return <tr key={id}><th>{names[id]}</th><td>{s.tp}</td><td>{s.fp}</td><td>{s.fn}</td><td>{s.tn}</td><td>{s.precision?.toFixed(2)??'—'}</td><td>{s.recall?.toFixed(2)??'—'}</td><td>{cost}</td></tr>})}</tbody></table></div><p role="status" className="security-lab-result" data-passed={results.find(r=>r.id===guess)?.cost===results[0].cost}>{results.find(r=>r.id===guess)?.cost===results[0].cost?(ru?'Верно.':'Correct.'):(ru?'Посмотрите на стоимость FP и FN.':'Compare FP and FN costs.')} {ru?'Лучшая стоимость:':'Lowest cost:'} {results[0].cost}.</p></>}</section>
+}

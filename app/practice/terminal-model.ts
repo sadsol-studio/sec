@@ -1,6 +1,6 @@
 /** A deliberately limited teaching simulator. Nothing in this module invokes a
  * shell, host filesystem, subprocess, network, or server endpoint. */
-export const TERMINAL_LESSONS = ["developer-tools-shell", "developer-tools-pipeline", "developer-tools-git"] as const;
+export const TERMINAL_LESSONS = ["developer-tools-shell", "developer-tools-pipeline", "developer-tools-git", "linux-paths", "linux-log-filter"] as const;
 type TerminalLesson = typeof TERMINAL_LESSONS[number];
 type LocaleText = { en: string; ru: string };
 type Entry = { kind: "directory" } | { kind: "file"; text: string };
@@ -13,6 +13,8 @@ export const MAX_TERMINAL_COMMAND = 512;
 const MAX_ENTRIES=100, MAX_FILE=8192, MAX_TOTAL=32*1024, MAX_COMMITS=20;
 const HOME="/home/student";
 const LOG="ok load\nerror parse\nok transform\nwarning retry\nok export\n";
+const EVENTS_LOG="allowed guest-01 portal\ndenied guest-02 finance\nallowed operator-01 portal\ndenied guest-03 archive\n";
+const DENIED_LOG="denied guest-02 finance\ndenied guest-03 archive\n";
 const OK_LOG="ok load\nok transform\nok export\n";
 const text=(en:string,ru:string):LocaleText=>({en,ru});
 const own=(object:object,key:string)=>Object.hasOwn(object,key);
@@ -26,6 +28,7 @@ function initialFiles():Record<string,Entry>{
 export function createTerminalState(lesson:TerminalLesson):TerminalState {
   const files=initialFiles();
   if(lesson==="developer-tools-pipeline") files[HOME+"/sample.log"]={kind:"file",text:LOG};
+  if(lesson==="linux-log-filter") files[HOME+"/events.log"]={kind:"file",text:EVENTS_LOG};
   return {lesson,cwd:HOME,files,repo:null,evidence:[]};
 }
 function pathOf(cwd:string,value:string):string {
@@ -291,7 +294,7 @@ export function runTerminalCommand(previous:TerminalState,line:string):TerminalR
     }
     if(segments.some(s=>!s.length))fail("Incomplete command.");
     let output:string|null=null;
-    let realFiltered=false;
+    let realFiltered=false, deniedFiltered=false;
     for(let i=0;i<segments.length;i++){
       const argv=segments[i],input=output;
       output=execute(state,argv,input,segments.length>1,target!==null);
@@ -300,6 +303,11 @@ export function runTerminalCommand(previous:TerminalState,line:string):TerminalR
       if(argv[0]==="grep"&&output===OK_LOG&&(sampleSource||samplePipe&&input===LOG)){
         realFiltered=true;note(state,"pipeline-filter");
       }
+      const eventSource=argv[0]==="grep"&&argv.slice(argv[1]==="-F"?3:2).some(a=>pathOf(state.cwd,a)===HOME+"/events.log");
+      const eventPipe=i>0&&segments[i-1][0]==="cat"&&segments[i-1].slice(1).some(a=>pathOf(state.cwd,a)===HOME+"/events.log");
+      if(argv[0]==="grep"&&output===DENIED_LOG&&(eventSource||eventPipe&&input===EVENTS_LOG)){deniedFiltered=true;note(state,"events-filter")}
+      const deniedPipe=i>0&&segments[i-1][0]==="cat"&&segments[i-1].slice(1).some(a=>pathOf(state.cwd,a)===HOME+"/denied.log");
+      if(argv[0]==="wc"&&output==="2\n"&&input===DENIED_LOG&&(deniedFiltered||deniedPipe&&state.evidence.includes("events-filter")))note(state,"events-count");
       const successfulPipe=i>0&&segments[i-1][0]==="cat"&&segments[i-1].slice(1).some(a=>pathOf(state.cwd,a)===HOME+"/successful.log");
       if(argv[0]==="wc"&&output==="3\n"&&input===OK_LOG&&(realFiltered||successfulPipe))note(state,"pipeline-count");
     }
@@ -311,9 +319,9 @@ export function runTerminalCommand(previous:TerminalState,line:string):TerminalR
 const file=(s:TerminalState,path:string,value:string)=>s.files[path]?.kind==="file"&&(s.files[path] as {kind:"file";text:string}).text===value;
 const shellGoals:TerminalGoal[]=[
   {id:"inspect",title:text("Print the current directory.","Напечатайте текущий каталог."),hint:text("Enter pwd and read the path.","Введите pwd и прочитайте путь."),check:s=>s.evidence.includes("shell-pwd")},
-  {id:"directory",title:text("Create ml-lab under your home directory and enter it.","Создайте ml-lab в домашнем каталоге и войдите в неё."),hint:text("mkdir ml-lab, then cd ml-lab.","mkdir ml-lab, затем cd ml-lab."),check:s=>dir(s,HOME+"/ml-lab")&&s.cwd===HOME+"/ml-lab"},
-  {id:"write",title:text('Create README.txt containing the line "study".','Создайте README.txt со строкой «study».'),hint:text('printf "study\\n" > README.txt','printf "study\\n" > README.txt'),check:s=>file(s,HOME+"/ml-lab/README.txt","study\n")},
-  {id:"read",title:text("List the new directory and read README.txt.","Перечислите содержимое каталога и прочитайте README.txt."),hint:text("Run ls, then cat README.txt.","Выполните ls, затем cat README.txt."),check:s=>s.evidence.includes("ls:"+HOME+"/ml-lab")&&s.evidence.includes("cat:"+HOME+"/ml-lab/README.txt")},
+  {id:"directory",title:text("Create sec-lab under your home directory and enter it.","Создайте sec-lab в домашнем каталоге и войдите в неё."),hint:text("mkdir sec-lab, then cd sec-lab.","mkdir sec-lab, затем cd sec-lab."),check:s=>dir(s,HOME+"/sec-lab")&&s.cwd===HOME+"/sec-lab"},
+  {id:"write",title:text('Create README.txt containing the line "study".','Создайте README.txt со строкой «study».'),hint:text('printf "study\\n" > README.txt','printf "study\\n" > README.txt'),check:s=>file(s,HOME+"/sec-lab/README.txt","study\n")},
+  {id:"read",title:text("List the new directory and read README.txt.","Перечислите содержимое каталога и прочитайте README.txt."),hint:text("Run ls, then cat README.txt.","Выполните ls, затем cat README.txt."),check:s=>s.evidence.includes("ls:"+HOME+"/sec-lab")&&s.evidence.includes("cat:"+HOME+"/sec-lab/README.txt")},
 ];
 const pipelineGoals:TerminalGoal[]=[
   {id:"preview",title:text("Read the existing sample.log file.","Прочитайте существующий файл sample.log."),hint:text("cat sample.log displays its contents.","cat sample.log выводит содержимое."),check:s=>s.evidence.includes("cat:"+HOME+"/sample.log")},
@@ -332,7 +340,21 @@ const gitGoals:TerminalGoal[]=[
   }},
   {id:"review",title:text("Inspect a nonempty staged diff and view commit history.","Изучите непустой staged diff и историю коммитов."),hint:text("Run git diff --cached before committing; run git log --oneline on experiment afterwards.","Выполните git diff --cached перед коммитом; после — git log --oneline на experiment."),check:s=>s.evidence.includes("git-reviewed-staged")&&s.evidence.includes("git-viewed-log")},
 ];
+const linuxPathGoals:TerminalGoal[]=[
+ {id:"inspect",title:text("Print and list your home directory.","Выведите путь и содержимое домашнего каталога."),hint:text("Run pwd and ls.","Выполните pwd и ls."),check:s=>s.evidence.includes("shell-pwd")&&s.evidence.includes("ls:"+HOME)},
+ {id:"dir",title:text("Create and enter reports.","Создайте каталог reports и перейдите в него."),hint:text("mkdir reports, then cd reports.","mkdir reports, затем cd reports."),check:s=>dir(s,HOME+"/reports")&&s.cwd===HOME+"/reports"},
+ {id:"note",title:text("Write the line inventory into notes.txt.","Запишите строку inventory в notes.txt."),hint:text('echo inventory > notes.txt','echo inventory > notes.txt'),check:s=>file(s,HOME+"/reports/notes.txt","inventory\n")},
+ {id:"read",title:text("Read the note back.","Прочитайте сохранённую заметку."),hint:text("cat notes.txt","cat notes.txt"),check:s=>s.evidence.includes("cat:"+HOME+"/reports/notes.txt")},
+];
+const linuxLogGoals:TerminalGoal[]=[
+ {id:"read",title:text("Inspect events.log.","Прочитайте events.log."),hint:text("cat events.log","cat events.log"),check:s=>s.evidence.includes("cat:"+HOME+"/events.log")&&file(s,HOME+"/events.log",EVENTS_LOG)},
+ {id:"filter",title:text("Save lines beginning with denied to denied.log.","Сохраните строки, начинающиеся с denied, в denied.log."),hint:text('grep "^denied " events.log > denied.log','grep "^denied " events.log > denied.log'),check:s=>file(s,HOME+"/denied.log",DENIED_LOG)&&s.evidence.includes("events-filter")},
+ {id:"count",title:text("Count the filtered lines using a pipeline and save the count to count.txt.","Посчитайте отобранные строки конвейером и сохраните число в count.txt."),hint:text("cat denied.log | wc -l > count.txt","cat denied.log | wc -l > count.txt"),check:s=>file(s,HOME+"/count.txt","2\n")&&s.evidence.includes("events-count")},
+ {id:"review",title:text("Read count.txt.","Прочитайте count.txt."),hint:text("cat count.txt","cat count.txt"),check:s=>s.evidence.includes("cat:"+HOME+"/count.txt")},
+];
 export function terminalGoals(lesson:TerminalLesson):TerminalGoal[]{
+  if(lesson==="linux-paths")return linuxPathGoals;
+  if(lesson==="linux-log-filter")return linuxLogGoals;
   return lesson==="developer-tools-shell"?shellGoals:lesson==="developer-tools-pipeline"?pipelineGoals:gitGoals;
 }
 export function terminalScore(state:TerminalState){

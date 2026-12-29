@@ -67,3 +67,57 @@ test('AppSec lab safely preserves bound query values and literal output',async({
  await page.goto('/ru/laboratory');await page.getByRole('button',{name:'AppSec-лаборатория',exact:true}).click();await page.getByLabel('Имя для поиска',{exact:true}).fill("O'Connor");await page.getByRole('button',{name:'Выполнить поиск'}).click();await expect(page.locator('.secure-query-result')).toContainText("O'Connor",{timeout:20000});await expect(page.locator('.secure-query-result')).toContainText('3');
  await page.getByLabel('Текст заметки',{exact:true}).fill('hello <world>');await page.getByRole('button',{name:'Проверить вывод'}).click();await expect(page.locator('.literal-output')).toHaveText('hello <world>');await expect(page.locator('.literal-output world')).toHaveCount(0);await expect(page.locator('.literal-check[role=status]')).toContainText('Текст сохранён');
 });
+test('transport lesson lets a learner change loss, predict and verify both models',async({page})=>{
+ await page.goto('/ru/courses/network-transport/transport-reliability');
+ await expect(page.getByRole('heading',{name:'Потеря и доставка данных',exact:true})).toBeVisible();
+ await page.getByLabel('Какие номера получит адресат?').fill('1,3');await page.getByLabel('Количество повторов').fill('0');
+ await page.getByRole('button',{name:'Проверить прогноз'}).click();await expect(page.locator('.transport-exercise [role=status]')).toContainText('Сравните прогноз');
+ await page.getByLabel('Модель доставки').selectOption('datagram');
+ await page.getByLabel('Какие номера получит адресат?').fill('1,3');await page.getByLabel('Количество повторов').fill('0');
+ await page.getByRole('button',{name:'Проверить прогноз'}).click();await expect(page.locator('.transport-exercise [role=status]')).toContainText('Прогноз верен');
+});
+test('Linux lesson includes a working local terminal report exercise',async({page})=>{
+ await page.goto('/ru/courses/linux-foundations/linux-log-filter');
+ const command=page.getByLabel('Команда терминала',{exact:true});await expect(command).toBeVisible();
+ for(const line of ['cat events.log','grep "^denied " events.log > denied.log','cat denied.log | wc -l > count.txt','cat count.txt']){
+  await command.fill(line);await command.press('Enter');
+ }
+ await expect(page.locator('.terminal-pill')).toHaveText('4/4 целей');
+ await expect(page.getByRole('log',{name:'Вывод терминала'})).toContainText('denied guest-02 finance');
+});
+test('certificate lesson distinguishes name mismatch from trust and validity',async({page})=>{
+ await page.goto('/ru/courses/network-http-tls/tls-certificate');
+ await expect(page.getByRole('heading',{name:'Проверка сертификата',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Запись 2',exact:true}).click();
+ await page.getByLabel('Имя узла не совпадает',{exact:true}).check();
+ await page.getByLabel('Решение',{exact:true}).selectOption('stop');
+ await page.getByRole('button',{name:'Проверить решение',exact:true}).click();
+ await expect(page.locator('.tls-review [role=status]')).toContainText('Верно');
+});
+test('SOC SQL executes a real local query and validates original evidence',async({page})=>{
+ await page.goto('/en/courses/soc-sql/soc-sql-filter');
+ const task=page.locator('.sql-task').first();await expect(task).toBeVisible();
+ await task.getByRole('textbox',{name:'SQL editor'}).fill("SELECT id,actor FROM events WHERE source='auth' AND outcome='denied' ORDER BY id;");
+ await task.getByRole('button',{name:'Check SQL',exact:true}).click();
+ await expect(task.getByText('Passed independently',{exact:true})).toBeVisible({timeout:20000});
+});
+test('access matrix requires least privilege and rejects surplus permissions',async({page})=>{
+ await page.goto('/ru/courses/identity-access/identity-rbac');
+ const matrix=page.locator('.access-matrix');await expect(matrix).toBeVisible();
+ await matrix.getByRole('button',{name:'Проверить доступ'}).click();await expect(matrix.getByRole('status')).toContainText('7 / 12');
+ for(const name of ['Ученик: Чтение','Редактор: Чтение','Редактор: Черновик','Редактор: Публикация','Оператор: Аккаунты']) await matrix.getByLabel(name,{exact:true}).check();
+ await matrix.getByRole('button',{name:'Проверить доступ'}).click();await expect(matrix.getByRole('status')).toContainText('12 / 12');
+ await matrix.getByLabel('Ученик: Публикация',{exact:true}).check();
+ await matrix.getByRole('button',{name:'Проверить доступ'}).click();await expect(matrix.getByRole('status')).toContainText('11 / 12');
+});
+test('detection-quality lab grades choice from reviewed confusion matrices and changing cost',async({page})=>{
+ await page.goto('/ru/courses/soc-detection-quality/detection-cost');
+ const lab=page.locator('.detection-quality');await expect(lab).toBeVisible();
+ await lab.getByLabel('C · Сбалансированный',{exact:true}).check();
+ await lab.getByRole('button',{name:'Сравнить варианты'}).click();
+ await expect(lab.getByRole('status')).toContainText('Верно');
+ await expect(lab.getByRole('status')).toContainText('2.');
+ await lab.getByLabel('B · Узкий',{exact:true}).check();
+ await lab.getByRole('button',{name:'Сравнить варианты'}).click();
+ await expect(lab.getByRole('status')).toContainText('Посмотрите');
+});

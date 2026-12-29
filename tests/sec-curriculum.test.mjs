@@ -9,3 +9,8 @@ test('active catalog contains security-specific content and only explicitly reta
 test('every newly written published candidate has bilingual theory, case and project; no placeholders',()=>{
  for(const c of courses.filter(c=>!inherited.has(c.id))){assert.ok(c.lessons.length>=4,c.id);assert.ok(c.project?.brief,c.id);for(const l of c.lessons){assert.ok(l.blocks.some(b=>b.type==='youtube-lecture'||b.type==='video'),l.id);const sections=l.blocks.filter(b=>b.type==='theory');assert.ok(sections.length>=3,l.id);assert.ok(sections.reduce((n,b)=>n+b.text.ru.length,0)>=750,l.id);assert.ok(sections.reduce((n,b)=>n+b.text.en.length,0)>=750,l.id);assert.ok(l.casePractice?.steps.length>=3,l.id);assert.ok(l.casePractice.artifacts.every(a=>a.label.ru&&a.content.ru&&a.content.en),l.id);assert.ok(l.minutes>=40,l.id);}}
 });
+test('general courses no longer expose inherited ML-specific text and examples',()=>{
+ for(const c of courses.filter(c=>inherited.has(c.id))){
+  assert.doesNotMatch(JSON.stringify(c),/\bML\b|ml-lab|ml-demo|machine learning|машинн\w* обуч/iu,c.id);
+ }
+});

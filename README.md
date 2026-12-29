@@ -9,7 +9,7 @@ A bilingual learning platform developed by [sadsol.](https://sadsol.ru/). Securi
 ## Learning experience
 
 - Russian and English lessons, open lectures with attributed sources, prerequisite-aware career routes, diagnostics and weekly study plans.
-- Interactive local work: synthetic SOC event triage, network segmentation and subnet calculations, secure release gates, parameterized SQLite queries, safe DOM text rendering, Python, SQL and an educational terminal.
+- Interactive local work: synthetic SOC event triage, network segmentation, subnet, transport and certificate review; access matrices; detection quality comparison; secure release gates; parameterized SQLite queries, safe DOM text rendering, SOC SQL, Python and an educational terminal.
 - Knowledge checks, evidence-based scenario assessments, projects with acceptance criteria, a skill profile, review scheduling and exportable progress.
 - Separate guest and account progress. No student-supplied code executes on the application server. Security exercises use fictional data, prepared records, and defensive controls; they never interact with live targets.
 

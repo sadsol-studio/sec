@@ -4,7 +4,7 @@ import {
   type TerminalState,
 } from "../app/practice/terminal-model";
 
-const SHELL=["pwd","mkdir ml-lab","cd ml-lab",'printf "study\\n" > README.txt',"ls","cat README.txt"];
+const SHELL=["pwd","mkdir sec-lab","cd sec-lab",'printf "study\\n" > README.txt',"ls","cat README.txt"];
 const PIPELINE=["cat sample.log",'grep "^ok " sample.log > successful.log',"cat successful.log | wc -l > count.txt","cat count.txt"];
 const GIT=["git init",'printf "first\\n" > README.md',"git add README.md","git diff --cached",'git commit -m "Initial note"',"git switch -c experiment",'printf "second\\n" > README.md',"git add README.md",'git commit -m "Update note"',"git log --oneline"];
 function replay(state:TerminalState,commands:string[]){
@@ -18,7 +18,7 @@ function replay(state:TerminalState,commands:string[]){
 test("all terminal learning paths verify actual filesystem and Git state",()=>{
   const shell=replay(createTerminalState("developer-tools-shell"),SHELL);
   expect(terminalScore(shell)).toEqual({passed:4,total:4});
-  expect(shell.files["/home/student/ml-lab/README.txt"]).toEqual({kind:"file",text:"study\n"});
+  expect(shell.files["/home/student/sec-lab/README.txt"]).toEqual({kind:"file",text:"study\n"});
   const pipeline=replay(createTerminalState("developer-tools-pipeline"),PIPELINE);
   expect(terminalScore(pipeline)).toEqual({passed:4,total:4});
   expect(pipeline.files["/home/student/count.txt"]).toEqual({kind:"file",text:"3\n"});

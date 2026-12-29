@@ -1,0 +1,19 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {createTerminalState,runTerminalCommand,terminalScore,hasTerminalPractice} from '../app/practice/terminal-model.ts';
+function run(id,lines){let s=createTerminalState(id);for(const line of lines){const r=runTerminalCommand(s,line);assert.equal(r.success,true,r.output);s=r.state}return s}
+test('security filesystem task validates inspection and writing a local note',()=>{
+ assert.equal(hasTerminalPractice('linux-paths'),true);
+ const state=run('linux-paths',['pwd','ls','mkdir reports','cd reports','printf "inventory\\n" > notes.txt','cat notes.txt']);
+ assert.deepEqual(terminalScore(state),{passed:4,total:4});
+});
+test('log report task requires filtering original evidence instead of typing guessed output',()=>{
+ assert.equal(hasTerminalPractice('linux-log-filter'),true);
+ const state=run('linux-log-filter',['cat events.log','grep "^denied " events.log > denied.log','cat denied.log | wc -l > count.txt','cat count.txt']);
+ assert.deepEqual(terminalScore(state),{passed:4,total:4});
+ const guessed=run('linux-log-filter',['printf "2\\n" > count.txt','cat count.txt']);
+ assert.ok(terminalScore(guessed).passed<4);
+});
+test('terminal refuses arbitrary programs and preserves virtual filesystem on error',()=>{
+ const s=createTerminalState('linux-paths');
+ const bad=runTerminalCommand(s,'unlisted-command');assert.equal(bad.success,false);assert.deepEqual(bad.state,s);
+});

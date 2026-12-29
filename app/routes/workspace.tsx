@@ -13,10 +13,9 @@ import { CareerGoals } from "../personalization/career-goals";
 import { Onboarding, PersonalRoute } from "../personalization/onboarding";
 import { hasTerminalPractice } from "../practice/terminal-model";
 import { lectureWorkshops, courseWorkshops } from "../content/lecture-workshops";
-import { mlsecopsWorkshops, mlsecopsCourseWorkshops } from "../content/mlsecops-workshops";
 import { WorkshopPractice } from "../components/workshop-practice";
-const lessonWorkshop = (id:string)=>lectureWorkshops[id]??mlsecopsWorkshops[id];
-const getCourseWorkshop = (id:string)=>courseWorkshops[id]??mlsecopsCourseWorkshops[id];
+const lessonWorkshop = (id:string)=>lectureWorkshops[id];
+const getCourseWorkshop = (id:string)=>courseWorkshops[id];
 const SqlPracticeLab = lazy(() => import("../components/sql-practice").then(({SqlPracticeLab})=>({default:SqlPracticeLab})));
 const TerminalPractice = lazy(() => import("../components/terminal-practice").then(({TerminalPractice})=>({default:TerminalPractice})));
 import { learningRoute, routeCourses } from "../personalization/career-route";
@@ -28,6 +27,10 @@ import { CasePracticePanel } from "../components/case-practice";
 import { NetworkExercise } from "../components/network-exercise";
 import { SocConsole } from "../components/soc-console";
 import { ReleaseGate } from "../components/release-gate";
+import { DetectionQuality } from "../components/detection-quality";
+import { AccessMatrix } from "../components/access-matrix";
+import { TlsReview } from "../components/tls-review";
+import { TransportExercise } from "../components/transport-exercise";
 import { SecureInputLab } from "../components/secure-input-lab";
 import { ProjectReflection } from "../components/project-reflection";
 import { LessonNotes } from "../components/lesson-notes";
@@ -231,7 +234,7 @@ function LessonPage({ course, locale, state, lesson }: { course: Course; locale:
         {hasVideo&&<section id="lesson-video" className="lesson-phase lesson-video-phase" aria-label={ru?"Видеолекции к уроку":"Lesson videos"}><LessonBlocks blocks={[...guideBlocks,...videoBlocks]} locale={locale}/></section>}
         <div id="lesson-theory" className="lesson-phase"><LessonBlocks blocks={hasVideo?readingBlocks:lesson.blocks} locale={locale} /></div>
         <section id="lesson-practice" className="lesson-practice-phase" aria-label={ru?"Практическая часть":"Hands-on practice"}>
-        {lesson.interactive&&state.ready&&(lesson.interactive==="soc-console"?<SocConsole locale={locale} accountId={state.accountId} context={lesson.id}/>:lesson.interactive==="release-gate"?<ReleaseGate locale={locale} accountId={state.accountId} context={lesson.id}/>:lesson.interactive==="secure-input"?<SecureInputLab locale={locale}/>:<NetworkExercise locale={locale} mode={lesson.interactive}/>)}
+        {lesson.interactive&&state.ready&&(lesson.interactive==="soc-console"?<SocConsole locale={locale} accountId={state.accountId} context={lesson.id}/>:lesson.interactive==="release-gate"?<ReleaseGate locale={locale} accountId={state.accountId} context={lesson.id}/>:lesson.interactive==="secure-input"?<SecureInputLab locale={locale}/>:lesson.interactive==="transport"?<TransportExercise locale={locale}/>:lesson.interactive==="tls-review"?<TlsReview locale={locale}/>:lesson.interactive==="access-matrix"?<AccessMatrix locale={locale}/>:lesson.interactive==="detection-quality"?<DetectionQuality locale={locale}/>:<NetworkExercise locale={locale} mode={lesson.interactive}/>)}
         {lesson.casePractice&&state.ready&&<CasePracticePanel key={`${state.accountId??"guest"}:${lesson.id}`} task={lesson.casePractice} locale={locale} state={state} onOutcome={correct=>recordLessonPracticeOutcome(state.accountId,lesson.id,correct)}/>}
         {sql&&lesson.sqlPractice&&<Suspense fallback={<p>{ru?"Загрузка SQLite…":"Loading SQLite…"}</p>}>{state.ready&&<SqlPracticeLab key={`${state.accountId??"guest"}:${lesson.id}`} tasks={lesson.sqlPractice} locale={locale} state={state} legacyId={lesson.exercise?.id}/>}</Suspense>}
         {terminal && <section id="terminal-practice"><Suspense fallback={<p>{ru?"Загрузка терминала…":"Loading terminal…"}</p>}>{state.ready&&<TerminalPractice key={`${state.accountId??"guest"}:${lesson.id}`} lessonId={lesson.id} locale={locale} previouslyAssisted={lesson.exercise?exerciseProgress(state.progress,lesson.exercise.id).revealed:false} onHint={()=>{if(lesson.exercise)void state.updateExercise(lesson.exercise.id,{revealed:true}).catch(()=>{});}} onPass={(assisted)=>{if(lesson.exercise)void state.updateExercise(lesson.exercise.id,assisted?{assisted:true}:{independent:true}).catch(()=>{});recordLessonPracticeOutcome(state.accountId,lesson.id,true);}}/>}</Suspense></section>}

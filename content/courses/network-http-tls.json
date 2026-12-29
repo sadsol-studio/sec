@@ -1,0 +1,1075 @@
+{
+  "id": "network-http-tls",
+  "direction": "network",
+  "module": "network-http-tls-module",
+  "requires": [
+    "network-transport"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "HTTP, HTTPS и архитектура веб-сервиса",
+    "en": "HTTP, HTTPS and web service architecture"
+  },
+  "track": {
+    "ru": "Сети и протоколы",
+    "en": "Networks and protocols"
+  },
+  "summary": {
+    "ru": "Обмен запросами, сертификаты, прокси и защищённые журналы.",
+    "en": "Request exchanges, certificates, proxies and protected logs."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "network-http-tls-module",
+      "title": {
+        "ru": "HTTP, HTTPS и архитектура веб-сервиса",
+        "en": "HTTP, HTTPS and web service architecture"
+      },
+      "lessons": [
+        "http-exchange",
+        "tls-certificate",
+        "http-proxy",
+        "http-privacy"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-internet",
+      "title": {
+        "ru": "CS50 Business — Implementing the Internet",
+        "en": "CS50 Business — Implementing the Internet"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/business/weeks/5/",
+      "usage": "reference"
+    },
+    {
+      "id": "mdn-http",
+      "title": {
+        "ru": "HTTP: обзор",
+        "en": "HTTP overview"
+      },
+      "author": "MDN",
+      "href": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview",
+      "usage": "reference"
+    },
+    {
+      "id": "mdn-tls",
+      "title": {
+        "ru": "TLS",
+        "en": "TLS"
+      },
+      "author": "MDN",
+      "href": "https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Transport_Layer_Security",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "http-exchange",
+      "title": {
+        "ru": "HTTP: запросы, ответы и ресурсы",
+        "en": "HTTP: requests, responses and resources"
+      },
+      "summary": {
+        "ru": "Разберите структуру подготовленного обмена и значение ответа.",
+        "en": "Inspect the structure of a prepared exchange and interpret its response."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите в лекции раздел HTTP, HTTPS и URL. После просмотра разложите пример запроса на метод, путь, заголовки и тело.",
+            "en": "Find HTTP, HTTPS and URLs in the lecture. After watching, identify the method, path, headers and body in the sample request."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Клиент, сервер и URL",
+            "en": "Client, server and URL"
+          },
+          "text": {
+            "ru": "Браузер представляет приложение-клиент, которое обращается к серверу за ресурсами: HTML, изображениями или данными. URL описывает способ обращения, имя узла и путь. В https://portal.example/library схема https обозначает защищённый протокол HTTP, portal.example — имя узла, /library — путь. Это вымышленный учебный адрес. Сервер определяет, какой ответ соответствует запросу, и проверяет полномочия на защищённые ресурсы.",
+            "en": "A browser is a client application that requests resources such as HTML, images or data from a server. A URL identifies the access scheme, hostname and path. In https://portal.example/library, https is the secured HTTP scheme, portal.example is the hostname, and /library is the path. This is a fictional example address. The server determines the response and enforces permission on protected resources."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Структура HTTP",
+            "en": "HTTP structure"
+          },
+          "text": {
+            "ru": "В текстовом представлении HTTP/1.1 строка запроса содержит метод, путь и версию. GET обычно означает чтение ресурса, POST — обработку представленных данных. Заголовки передают дополнительные свойства, например Host и Accept; тело содержит данные, когда это предусмотрено обменом. Ответ включает код состояния и заголовки, а тело может содержать результат. HTTP/2 и HTTP/3 имеют другие форматы передачи, но сохраняют семантику методов и кодов.",
+            "en": "In the textual HTTP/1.1 representation, the request line contains a method, path and version. GET usually reads a resource, POST submits data for processing. Headers convey properties such as Host and Accept; the body carries data when the exchange specifies one. Responses include status and headers and may carry content. HTTP/2 and HTTP/3 use different wire formats while preserving method and status semantics."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Не путать статус с причиной",
+            "en": "Do not confuse status with cause"
+          },
+          "text": {
+            "ru": "Код 200 сообщает об успешной обработке запроса в смысле HTTP, 404 — что ресурс не найден или сервер не раскрывает его наличие, 503 — временную недоступность сервиса. Код сам по себе не описывает бизнес-результат или первопричину. Если пользователь заявляет, что не удалось сохранить документ, сопоставьте ожидаемую операцию, код, безопасное прикладное сообщение и журнал с идентификатором запроса. Не записывайте содержимое документов там, где достаточно метаданных.",
+            "en": "Status 200 indicates successful processing in HTTP terms, 404 indicates a resource was not found or its existence is not disclosed, and 503 means temporary service unavailability. A status alone does not explain business outcome or root cause. If a user reports a failed document save, correlate the intended operation, status, safe application message and request-ID log. Do not record document contents where metadata is sufficient."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "http-exchange-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Запрос",
+              "en": "Request"
+            },
+            "content": {
+              "ru": "GET /library HTTP/1.1\nHost: portal.example\nAccept: application/json",
+              "en": "GET /library HTTP/1.1\nHost: portal.example\nAccept: application/json"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Ответ",
+              "en": "Response"
+            },
+            "content": {
+              "ru": "HTTP/1.1 503 Service Unavailable\nContent-Type: application/json\nX-Request-ID: R-51\n\n{\"message\":\"temporarily unavailable\"}",
+              "en": "HTTP/1.1 503 Service Unavailable\nContent-Type: application/json\nX-Request-ID: R-51\n\n{\"message\":\"temporarily unavailable\"}"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "method",
+            "question": {
+              "ru": "Что запрошено?",
+              "en": "What was requested?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Чтение /library",
+                  "en": "Read /library"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Изменение пароля",
+                  "en": "Change password"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Отправка файла",
+                  "en": "Upload file"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "GET запрашивает представление ресурса.",
+              "en": "GET requests a resource representation."
+            }
+          },
+          {
+            "id": "status",
+            "question": {
+              "ru": "Что сообщено ответом?",
+              "en": "What does the response indicate?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Успешная загрузка",
+                  "en": "Successful load"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Временная недоступность",
+                  "en": "Temporary service unavailability"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Доказанная утечка",
+                  "en": "Proven data leak"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "503 обозначает временную недоступность, а причина неизвестна.",
+              "en": "503 indicates temporary unavailability, not its root cause."
+            }
+          },
+          {
+            "id": "log",
+            "question": {
+              "ru": "Как связать обмен с журналом?",
+              "en": "How do you link the exchange to a log?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Использовать R-51",
+                  "en": "Use R-51"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Использовать только Content-Type",
+                  "en": "Use only Content-Type"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Не проверять журнал",
+                  "en": "Skip logs"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Идентификатор запроса помогает сопоставить запись.",
+              "en": "The request identifier helps correlate records."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что обозначает путь /library?",
+          "en": "What does the path /library identify?"
+        },
+        "choices": [
+          {
+            "ru": "Ресурс приложения",
+            "en": "An application resource"
+          },
+          {
+            "ru": "Пароль сервера",
+            "en": "Server password"
+          },
+          {
+            "ru": "Порт коммутатора",
+            "en": "Switch port"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Путь указывает ресурс в контексте узла.",
+          "en": "The path identifies a resource within the host."
+        }
+      }
+    },
+    {
+      "id": "tls-certificate",
+      "title": {
+        "ru": "HTTPS, TLS и проверка сертификата",
+        "en": "HTTPS, TLS and certificate verification"
+      },
+      "summary": {
+        "ru": "Научитесь отличать защищённый канал от неподтверждённой идентичности.",
+        "en": "Distinguish a secured channel from unverified identity."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "http-exchange"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите объяснение HTTPS в лекции. Затем разберите три свойства защищённого канала: конфиденциальность, целостность и подлинность сервера.",
+            "en": "Watch the HTTPS explanation in the lecture. Then examine three secured-channel properties: confidentiality, integrity and server authentication."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Почему шифрования недостаточно",
+            "en": "Why encryption alone is insufficient"
+          },
+          "text": {
+            "ru": "TLS защищает данные в пути от чтения и изменения сторонними участниками и позволяет клиенту удостовериться в идентичности сервера. Если клиент не проверяет, с кем установлен защищённый канал, само шифрование не решает задачу доверия. TLS не заменяет прикладную авторизацию, защиту данных на сервере или проверку достоверности содержимого. Законный сертификат подтверждает идентичность в рамках проверенной цепочки, а не отсутствие ошибок в приложении.",
+            "en": "TLS protects data in transit against third-party reading and tampering and lets the client authenticate the server. Encryption alone does not establish trust if the client fails to verify who is at the other endpoint. TLS does not replace application authorization, data protection at the server, or content trustworthiness. A valid certificate establishes identity within the validated chain, not absence of application bugs."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Имя, срок, цепочка",
+            "en": "Name, validity and chain"
+          },
+          "text": {
+            "ru": "При проверке сертификата клиент должен удостовериться, что запрошенное имя входит в допустимые имена сертификата, текущий момент находится в интервале действия и цепочка приходит к доверенному корню. Полная проверка также учитывает криптографические подписи, ограничения сертификатов и политику клиента. В учебной лаборатории цепочка уже оценена, имена точные, даты упрощены до календарных дней. Поэтому вы оцениваете предоставленные записи, а не реализуете криптографическую проверку.",
+            "en": "Certificate verification requires that the requested identity matches an authorized certificate name, the current instant lies within its validity period, and the chain leads to a trusted root. Full verification also checks signatures, certificate constraints and client policy. In the training lab chain trust is pre-evaluated, names are exact and dates are simplified to calendar days. You review supplied evidence rather than implementing cryptographic verification."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Что делать с ошибкой",
+            "en": "Responding to a verification error"
+          },
+          "text": {
+            "ru": "Ошибка имени может означать неправильную настройку виртуального узла, истёкший срок — пропущенное обновление, а недоверенная цепочка — несоответствие ожиданий клиента и сервера. Любое из этих состояний требует исправления у владельца сервиса. Не отключайте проверку сертификата для получения «рабочего» результата. Сначала зафиксируйте вид ошибки и ограничьте обмен чувствительными данными; после исправления повторно подтвердите совпадение имени, действительность и доверие.",
+            "en": "A hostname mismatch can indicate incorrect virtual-host configuration, expiry can indicate missed renewal, and an untrusted chain can reflect a mismatch between client and server trust expectations. Each requires correction by the service owner. Do not disable certificate verification to make a connection appear to work. Record the error type and restrict sensitive exchange; after correction re-confirm the name, validity and trust."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "tls-certificate-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Запись сертификата",
+              "en": "Certificate record"
+            },
+            "content": {
+              "ru": "Запрошено: portal.example\nИмена: docs.example\nДата: 2027-01-12\nПериод: 2027-01-01–2027-02-01\nЦепочка: подтверждена",
+              "en": "Requested: portal.example\nNames: docs.example\nDate: 2027-01-12\nValidity: 2027-01-01–2027-02-01\nChain: trusted"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Ожидание",
+              "en": "Expectation"
+            },
+            "content": {
+              "ru": "Передача личных данных только при подтверждённых имени, сроке и доверии.",
+              "en": "Personal data is exchanged only when name, validity and trust are confirmed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "mismatch",
+            "question": {
+              "ru": "Какая проверка не пройдена?",
+              "en": "Which verification failed?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Имя",
+                  "en": "Name"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Срок",
+                  "en": "Validity"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Цепочка",
+                  "en": "Chain"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Запрошено portal.example, указан только docs.example.",
+              "en": "Requested portal.example, certificate lists only docs.example."
+            }
+          },
+          {
+            "id": "action",
+            "question": {
+              "ru": "Что сделать?",
+              "en": "What should be done?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Игнорировать предупреждение",
+                  "en": "Ignore the warning"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Остановить чувствительный обмен и передать владельцу на исправление",
+                  "en": "Stop sensitive exchange and request owner correction"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Считать сертификат подтверждением безопасности приложения",
+                  "en": "Treat the certificate as proof of application safety"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Нельзя считать неподтверждённое имя надёжным.",
+              "en": "An unverified identity cannot be treated as trustworthy."
+            }
+          },
+          {
+            "id": "after",
+            "question": {
+              "ru": "Что перепроверить после исправления?",
+              "en": "What should be rechecked after correction?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только доступность",
+                  "en": "Only availability"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только цвет значка",
+                  "en": "Only icon color"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Имя, срок и доверенную цепочку",
+                  "en": "Name, validity and trusted chain"
+                }
+              }
+            ],
+            "correct": "c",
+            "explanation": {
+              "ru": "Все необходимые проверки должны быть успешны.",
+              "en": "All required checks must pass."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что даёт TLS?",
+          "en": "What does TLS provide?"
+        },
+        "choices": [
+          {
+            "ru": "Защиту данных в пути и проверку идентичности при корректной настройке",
+            "en": "Protection in transit and verified identity when correctly configured"
+          },
+          {
+            "ru": "Гарантию отсутствия уязвимостей приложения",
+            "en": "Guarantee of no application vulnerabilities"
+          },
+          {
+            "ru": "Автоматическую выдачу роли администратора",
+            "en": "Automatic administrator roles"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "TLS решает задачу защищённой связи, а не всех прикладных рисков.",
+          "en": "TLS addresses secure communication, not all application risks."
+        }
+      },
+      "interactive": "tls-review"
+    },
+    {
+      "id": "http-proxy",
+      "title": {
+        "ru": "Обратный прокси и границы доверия",
+        "en": "Reverse proxy and trust boundaries"
+      },
+      "summary": {
+        "ru": "Разберите ответственность прокси, приложения и базы данных.",
+        "en": "Distinguish proxy, application and database responsibilities."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "tls-certificate"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Свяжите рассказ о клиентах и серверах с многокомпонентной архитектурой. Не требуется изучать конфигурацию конкретного прокси заранее.",
+            "en": "Connect the client/server discussion to a multi-component architecture. No prior proxy configuration knowledge is required."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Путь запроса",
+            "en": "Request path"
+          },
+          "text": {
+            "ru": "Reverse proxy — сервер, который принимает запрос клиента и передаёт его внутреннему приложению по настроенным правилам. Он может завершать TLS, обслуживать статические файлы, ограничивать размер запросов или определять время ожидания. Внутренний сервис при этом не обязательно должен быть доступен из Интернета. Опишите цепочку браузер → прокси → приложение → база и какие данные передаются между звеньями.",
+            "en": "A reverse proxy receives a client request and forwards it to an internal application based on configuration. It may terminate TLS, serve static files, limit request sizes or set timeouts. The internal service does not need to be internet-accessible. Describe the browser → proxy → application → database path and what data moves at each hop."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Защита на каждом переходе",
+            "en": "Protection at every hop"
+          },
+          "text": {
+            "ru": "Прокси отвечает за внешнее соединение и маршрутизацию, но приложение всё равно отвечает за проверку прав пользователя. Если TLS завершается на прокси, следующий участок должен оцениваться отдельно как граница доверия: где расположены компоненты, кто имеет доступ к сети и нужна ли дополнительная защита канала. Не принимайте пользовательские заголовки как доказательство привилегий. Внутренние компоненты должны доверять только проверенному источнику и документированным полям.",
+            "en": "The proxy handles external connectivity and routing, but the application remains responsible for user authorization. If TLS terminates at the proxy, the next link is a separate trust boundary: where components reside, who can reach the network, and whether additional channel protection is required. Do not treat user-controlled headers as proof of privileges. Internal components should trust only verified sources and documented fields."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Ошибки перегрузки и настройки",
+            "en": "Load and configuration errors"
+          },
+          "text": {
+            "ru": "Прокси может вернуть ошибку, если приложение не отвечает вовремя. Для диагностики сопоставьте код ответа, запись прокси, состояние приложения, время и идентификатор запроса. Не увеличивайте бездумно ограничения времени и ресурсов: это может скрывать причину и увеличивать расход памяти или очередь. Согласуйте требуемый размер запросов и задержку, измерьте ожидаемую нагрузку, затем внесите ограниченное изменение и подтвердите защитные свойства.",
+            "en": "A proxy may return an error when the application does not respond in time. Correlate status, proxy record, application health, timing and request ID. Do not blindly increase timeouts and resource limits: this may hide the cause and increase memory use or queues. Agree on required request size and latency, measure expected workload, then make a bounded change and verify protective properties."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "http-proxy-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Топология",
+              "en": "Topology"
+            },
+            "content": {
+              "ru": "Browser → TLS proxy → app → database\nУтверждённые внешние связи: только HTTPS к proxy.",
+              "en": "Browser → TLS proxy → app → database\nApproved public flows: HTTPS to proxy only."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Записи",
+              "en": "Records"
+            },
+            "content": {
+              "ru": "R-72: proxy 504 upstream timeout\nR-72: app worker queue busy\nПрямой доступ к database запрещён политикой.",
+              "en": "R-72: proxy 504 upstream timeout\nR-72: app worker queue busy\nDirect database access is denied by policy."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "responsibility",
+            "question": {
+              "ru": "Кто должен проверить права на запись документа?",
+              "en": "Who must verify permission to write a document?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только DNS",
+                  "en": "Only DNS"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Приложение",
+                  "en": "Application"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Только TLS-сертификат",
+                  "en": "Only TLS certificate"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Авторизация бизнес-операции проверяется приложением.",
+              "en": "Business-operation authorization is enforced by the application."
+            }
+          },
+          {
+            "id": "reason",
+            "question": {
+              "ru": "Что подтверждает R-72?",
+              "en": "What does R-72 confirm?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Внешний доступ к базе получен",
+                  "en": "External database access succeeded"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Прокси не дождался ответа, очередь занята",
+                  "en": "Proxy waited too long and worker queue was busy"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Доказан отказ сертификата",
+                  "en": "Certificate failure is proven"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Записи подтверждают симптомы задержки, не точную первопричину.",
+              "en": "Records establish latency symptoms, not the definitive cause."
+            }
+          },
+          {
+            "id": "control",
+            "question": {
+              "ru": "Что сохранить при исправлении?",
+              "en": "What should correction preserve?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Внешний запрет прямого доступа к app/database",
+                  "en": "Public denial of direct app/database access"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Разрешить прямой доступ к базе всем",
+                  "en": "Permit direct database access for all"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Отключить проверку TLS",
+                  "en": "Disable TLS validation"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Устранение сбоя не должно разрушать границы.",
+              "en": "Resolving an outage must not remove boundaries."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Достаточно ли HTTPS на прокси для пользовательской авторизации?",
+          "en": "Is HTTPS at the proxy sufficient for user authorization?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет, нужны проверки приложения",
+            "en": "No, the application needs access checks"
+          },
+          {
+            "ru": "Только для POST",
+            "en": "Only for POST"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Защита связи и полномочия — разные свойства.",
+          "en": "Channel protection and permissions are different properties."
+        }
+      }
+    },
+    {
+      "id": "http-privacy",
+      "title": {
+        "ru": "HTTP-журналы, минимизация данных и проверки",
+        "en": "HTTP logs, data minimization and checks"
+      },
+      "summary": {
+        "ru": "Сформируйте безопасный набор диагностических записей.",
+        "en": "Design a safe set of diagnostic records."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "http-proxy"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Повторите компоненты HTTP и вспомните, какие поля нужны для диагностики запроса и какие могут содержать личные данные.",
+            "en": "Review HTTP components and identify which fields aid diagnosis and which may hold private data."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Зачем журналировать",
+            "en": "Why log"
+          },
+          "text": {
+            "ru": "Журнал HTTP помогает увидеть ошибки, распределение времени обработки и повторяющиеся проблемы. Для технического отчёта часто нужны отметка времени, метод, безопасная категория пути, статус, продолжительность и идентификатор запроса. Сохранение полного тела запроса обычно не требуется. В чувствительных приложениях заранее определите допустимые поля, срок хранения и роли, имеющие право читать журнал.",
+            "en": "HTTP logging helps reveal errors, request duration and recurring problems. Technical reports often need timestamp, method, safe route category, status, duration and request ID. Full request bodies are usually unnecessary. For sensitive applications, define allowed fields, retention periods and the roles permitted to read logs in advance."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Данные, которых не должно быть в журнале",
+            "en": "Data that should not be logged"
+          },
+          "text": {
+            "ru": "Заголовок Authorization, сессионный cookie, пароль, одноразовый код и содержимое приватного документа не являются обычными диагностическими полями. Путь или строка параметров тоже могут содержать личные данные. Применяйте список разрешённых полей, скрывайте чувствительные значения до записи и проверяйте тестовыми данными, что они не попадают в результат. Защита журналов нужна даже при исправном HTTPS, потому что TLS относится к передаче, а не хранению.",
+            "en": "Authorization headers, session cookies, passwords, one-time codes and private document contents are not ordinary diagnostic fields. Paths and query strings can also contain personal data. Allowlist required fields, redact sensitive values before writing and verify using training data that they do not appear. Logs require protection even when HTTPS works, because TLS secures transit rather than storage."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Приёмка защитной настройки",
+            "en": "Accepting a protective configuration"
+          },
+          "text": {
+            "ru": "Успешная проверка должна подтвердить, что необходимые события остаются доступны аналитикам, а чувствительные значения отсутствуют. Проверьте также, кто может читать журнал и когда данные удаляются согласно принятому периоду. Если ошибки становятся неразличимы после редактирования полей, измените структуру: безопасный код ошибки и идентификатор запроса сохраняют диагностическую пользу. Не требуйте восстановления скрытых значений ради выяснения причины.",
+            "en": "A successful acceptance check confirms that required events remain available to analysts while sensitive values are absent. Also check who can read logs and when records are deleted under the chosen retention period. If redaction makes errors indistinguishable, adjust the structure: safe error codes and request IDs preserve diagnostic usefulness. Do not request reconstruction of redacted values just to diagnose an issue."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "http-privacy-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Пример схемы",
+              "en": "Sample schema"
+            },
+            "content": {
+              "ru": "timestamp, method, route, status, duration_ms, request_id, session_cookie_value, document_body",
+              "en": "timestamp, method, route, status, duration_ms, request_id, session_cookie_value, document_body"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Условия",
+              "en": "Conditions"
+            },
+            "content": {
+              "ru": "Аналитику нужны статус, длительность и связь с приложением. Содержимое документов и значения сеансов не нужны.",
+              "en": "The analyst needs status, duration and correlation with the application. Document contents and session values are unnecessary."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "remove",
+            "question": {
+              "ru": "Какие поля исключить?",
+              "en": "Which fields should be excluded?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "status, duration_ms",
+                  "en": "status, duration_ms"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "session_cookie_value, document_body",
+                  "en": "session_cookie_value, document_body"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "request_id, timestamp",
+                  "en": "request_id, timestamp"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Диагностическая задача не требует содержимого документов и значения cookie.",
+              "en": "Diagnosis does not require document contents or cookie values."
+            }
+          },
+          {
+            "id": "keep",
+            "question": {
+              "ru": "Какое поле помогает сопоставлению?",
+              "en": "Which field enables correlation?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "request_id",
+                  "en": "request_id"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "document_body",
+                  "en": "document_body"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "session_cookie_value",
+                  "en": "session_cookie_value"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Безопасный идентификатор запроса связывает записи.",
+              "en": "A safe request ID links records."
+            }
+          },
+          {
+            "id": "verify",
+            "question": {
+              "ru": "Как подтвердить исправление?",
+              "en": "How do you verify correction?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Проверить, что нет журналов вообще",
+                  "en": "Verify there are no logs"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Проверить тестовый запрос: ID и статус есть, чувствительных значений нет",
+                  "en": "Check training request: ID and status present, sensitive values absent"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Восстановить скрытые пароли",
+                  "en": "Recover redacted passwords"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Сохраняются диагностика и минимизация данных.",
+              "en": "Both diagnostics and data minimization are preserved."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Защищает ли HTTPS сохранённый сервером журнал автоматически?",
+          "en": "Does HTTPS automatically protect a saved server log?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Только для GET",
+            "en": "Only for GET"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "HTTPS защищает передачу; хранение требует отдельных мер.",
+          "en": "HTTPS protects transit; storage needs separate controls."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "network-http-tls-project",
+    "title": {
+      "ru": "Разбор веб-сервиса",
+      "en": "Web service review"
+    },
+    "summary": {
+      "ru": "Объясните сбой по журналу, проверку сертификата и границы между компонентами.",
+      "en": "Explain a log-based outage, certificate review and component boundaries."
+    },
+    "steps": [
+      {
+        "ru": "Разберите R-51 и R-72, перечислите факты и неизвестное.",
+        "en": "Review R-51 and R-72, listing facts and unknowns."
+      },
+      {
+        "ru": "Проверьте четыре сертификата в учебной лаборатории.",
+        "en": "Review four certificates in the training lab."
+      },
+      {
+        "ru": "Составьте набор полей HTTP-журнала и критерии приёмки.",
+        "en": "Specify HTTP log fields and acceptance criteria."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Предоставленные записи, схема прокси и четыре сертификата.",
+        "en": "Supplied records, proxy diagram and four certificates."
+      },
+      "deliverables": {
+        "ru": "Таблица проверок, схема потока, безопасный минимум журнала.",
+        "en": "Verification table, flow diagram and safe minimal log."
+      },
+      "criteria": {
+        "ru": "Выводы не подменяют наблюдение первопричиной; три несоответствия сертификата распознаны; защищённые ресурсы не открываются напрямую; cookie и документ не попадают в журнал.",
+        "en": "Conclusions distinguish observations from causes; all three certificate failure cases recognized; protected services not exposed directly; cookie values and documents excluded from logs."
+      },
+      "lessons": [
+        "http-exchange",
+        "tls-certificate",
+        "http-proxy",
+        "http-privacy"
+      ]
+    }
+  }
+}

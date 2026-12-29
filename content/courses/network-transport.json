@@ -1,0 +1,1065 @@
+{
+  "id": "network-transport",
+  "direction": "network",
+  "module": "network-transport-module",
+  "requires": [
+    "network-routing"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Транспорт и доступность",
+    "en": "Transport and availability"
+  },
+  "track": {
+    "ru": "Сети и протоколы",
+    "en": "Networks and protocols"
+  },
+  "summary": {
+    "ru": "TCP, UDP, подтверждения, потери, задержки и разбор журналов.",
+    "en": "TCP, UDP, acknowledgements, loss, latency and log analysis."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "network-transport-module",
+      "title": {
+        "ru": "Транспорт и доступность",
+        "en": "Transport and availability"
+      },
+      "lessons": [
+        "transport-ports",
+        "transport-reliability",
+        "transport-latency",
+        "transport-service"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-transport",
+      "title": {
+        "ru": "MIT 6.02 — Reliable Transport",
+        "en": "MIT 6.02 — Reliable Transport"
+      },
+      "author": "Hari Balakrishnan, MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-21-reliable-transport/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-internet",
+      "title": {
+        "ru": "CS50 Business — Implementing the Internet",
+        "en": "CS50 Business — Implementing the Internet"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/business/weeks/5/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "transport-ports",
+      "title": {
+        "ru": "Транспортный уровень и порты",
+        "en": "Transport layer and ports"
+      },
+      "summary": {
+        "ru": "Различайте адрес узла и адрес приложения, выберите подходящий протокол.",
+        "en": "Distinguish host and application addressing and choose a transport protocol."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "qpYjftJbGYI",
+          "title": {
+            "ru": "MIT 6.02 — Reliable Transport",
+            "en": "MIT 6.02 — Reliable Transport"
+          },
+          "author": "Hari Balakrishnan, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-21-reliable-transport/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции обратите внимание на передачу фрагментов между конечными приложениями и необходимость подтверждения. После просмотра разберите таблицу соединений.",
+            "en": "In the lecture focus on sending pieces between endpoint applications and why acknowledgements matter. Then inspect the connection table."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "От IP к приложению",
+            "en": "From IP to an application"
+          },
+          "text": {
+            "ru": "IP-адрес нужен, чтобы доставить пакет по сети до узла. На одном узле одновременно работают разные приложения, поэтому транспортный уровень добавляет номера портов: это числовые идентификаторы конечных точек связи. Например, два клиента могут обратиться к одному HTTPS-сервису, но их соединения различаются параметрами источника. В записи потока важно видеть оба адреса, оба порта и протокол. Один номер порта сам по себе не доказывает, какое приложение его использует.",
+            "en": "An IP address helps deliver a packet across a network to a host. Multiple applications can run on one host, so the transport layer provides port numbers: numerical identifiers for communication endpoints. Two clients can contact the same HTTPS service while their connections differ in source parameters. A flow record needs both addresses, both ports and the protocol. A port number alone does not prove which application uses it."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "TCP и UDP",
+            "en": "TCP and UDP"
+          },
+          "text": {
+            "ru": "TCP предоставляет упорядоченный поток байтов с установлением соединения, подтверждениями и повторной передачей утраченных данных. UDP передаёт отдельные датаграммы и не гарантирует их доставку или порядок. Приложение поверх UDP может реализовать собственную надёжность. Поэтому выбор транспорта зависит от того, нужны ли гарантированный порядок, допустимость потерь и задержка. Не считайте UDP автоматически быстрее: результат зависит от приложения, сети и нагрузки.",
+            "en": "TCP supplies an ordered byte stream with connection establishment, acknowledgements and retransmission of lost data. UDP sends separate datagrams without guaranteeing delivery or ordering. An application above UDP can implement its own reliability. Choose according to ordering requirements, acceptable loss and latency. UDP is not automatically faster: application design, network and load all matter."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Что видит защитник",
+            "en": "What a defender can see"
+          },
+          "text": {
+            "ru": "Журнал межсетевого устройства описывает связь, но не всегда её содержание. Поле TCP в записи позволяет понять тип транспорта, а результат allowed означает решение политики, не успешное прикладное действие. Например, запись о разрешённом соединении к веб-сервису не доказывает, что клиент вошёл в систему. Для выводов о входе сравните запись с журналом аутентификации, временем и идентификатором сеанса.",
+            "en": "A firewall log describes communication but does not necessarily reveal its contents. A TCP field identifies transport, while an allowed result means a policy decision, not successful application behavior. For example, an allowed connection to a web service does not prove a user logged in. To make a login finding, compare the record with authentication logs, time and session identifiers."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "transport-ports-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Учебные записи",
+              "en": "Training records"
+            },
+            "content": {
+              "ru": "F1 TCP 192.0.2.11:54001 → 198.51.100.20:443 allowed\nF2 TCP 192.0.2.12:54001 → 198.51.100.20:443 allowed\nF3 UDP 192.0.2.11:53000 → 198.51.100.53:53 allowed",
+              "en": "F1 TCP 192.0.2.11:54001 → 198.51.100.20:443 allowed\nF2 TCP 192.0.2.12:54001 → 198.51.100.20:443 allowed\nF3 UDP 192.0.2.11:53000 → 198.51.100.53:53 allowed"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "Файлы учебного портала должны поступать без пропущенных байтов. Потеря единичного периодического измерения температуры допустима.",
+              "en": "Training portal files must arrive without missing bytes. An occasional lost periodic temperature measurement is acceptable."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "connection",
+            "question": {
+              "ru": "Почему F1 и F2 — разные соединения?",
+              "en": "Why are F1 and F2 different connections?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Различаются адреса источника",
+                  "en": "Source addresses differ"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Одинаковый порт назначения делает их одним соединением",
+                  "en": "The same destination port makes them one connection"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Различается протокол",
+                  "en": "Protocols differ"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Учитываются обе пары адресов и портов и протокол.",
+              "en": "Both endpoint address/port pairs and protocol matter."
+            }
+          },
+          {
+            "id": "transport",
+            "question": {
+              "ru": "Какой базовый транспорт соответствует требованию к файлам?",
+              "en": "Which basic transport suits the file requirement?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "UDP без контроля на уровне приложения",
+                  "en": "UDP without application-level checks"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "TCP с упорядоченной доставкой",
+                  "en": "TCP with ordered delivery"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "IP без транспортного протокола",
+                  "en": "IP without a transport protocol"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "TCP обеспечивает надёжный поток, а приложение дополнительно проверяет целостность файла.",
+              "en": "TCP provides a reliable stream; the application can additionally verify file integrity."
+            }
+          },
+          {
+            "id": "evidence",
+            "question": {
+              "ru": "Доказывает ли F1 успешный вход?",
+              "en": "Does F1 prove a successful login?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да, потому что порт 443",
+                  "en": "Yes, because port 443"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, нужен прикладной журнал",
+                  "en": "No, application evidence is needed"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Да, любой разрешённый TCP-поток — вход",
+                  "en": "Yes, any allowed TCP flow is a login"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Разрешённая связь не равна успешной аутентификации.",
+              "en": "Allowed communication is not successful authentication."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что обозначает номер порта?",
+          "en": "What does a port number identify?"
+        },
+        "choices": [
+          {
+            "ru": "Транспортную конечную точку",
+            "en": "A transport endpoint"
+          },
+          {
+            "ru": "Физический кабель",
+            "en": "A physical cable"
+          },
+          {
+            "ru": "Доказанный тип программы",
+            "en": "A proven program type"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Порт участвует в идентификации конечной точки.",
+          "en": "A port helps identify an endpoint."
+        }
+      }
+    },
+    {
+      "id": "transport-reliability",
+      "title": {
+        "ru": "Подтверждения, потери и повторная доставка",
+        "en": "Acknowledgements, loss and retransmission"
+      },
+      "summary": {
+        "ru": "Прогнозируйте результат доставки в учебной модели и объясняйте появление повторов.",
+        "en": "Predict delivery in a teaching model and explain retries."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "transport-ports"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "qpYjftJbGYI",
+          "title": {
+            "ru": "MIT 6.02 — Reliable Transport",
+            "en": "MIT 6.02 — Reliable Transport"
+          },
+          "author": "Hari Balakrishnan, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-21-reliable-transport/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Остановите лекцию на объяснении подтверждений. Нарисуйте три пакета, потерю второго и повторную передачу.",
+            "en": "Pause the lecture at acknowledgements. Draw three pieces, loss of the second and a retransmission."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Почему данные теряются",
+            "en": "Why data can be lost"
+          },
+          "text": {
+            "ru": "Пакеты проходят через промежуточные устройства, очереди и каналы связи. Если очередь переполняется, связь прерывается или возникает ошибка, пакет может не достичь получателя. Потеря не означает сама по себе преднамеренное воздействие: для такого вывода нужны дополнительные доказательства. Задержка определяет время доставки, а вариация задержки особенно заметна в голосовой связи. Для диагностики измеряйте показатели в контексте нормального состояния.",
+            "en": "Packets traverse intermediate devices, queues and links. Overflowing queues, link interruptions or errors may prevent a packet from arriving. Loss alone does not establish deliberate interference: that conclusion requires additional evidence. Latency is delivery time; variation in latency matters particularly for voice. Diagnose by comparing metrics with the normal baseline."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Механизм подтверждений",
+            "en": "Acknowledgement mechanism"
+          },
+          "text": {
+            "ru": "Представьте отправителя, который посылает фрагмент с номером и ожидает подтверждение. Если подтверждения нет до истечения заданного времени, отправитель повторяет фрагмент. Получатель может распознать повтор по идентификатору и не передавать дубликат приложению. Это простая учебная схема stop-and-wait. TCP использует более сложные механизмы, включая скользящее окно и номера байтов, а не буквально три последовательных фрагмента.",
+            "en": "Imagine a sender transmitting a numbered piece and waiting for acknowledgement. If acknowledgement does not arrive before a timeout, the sender retries. A receiver can recognize a duplicate by its identifier and avoid delivering it twice. This is a simple stop-and-wait teaching model. TCP uses more complex mechanisms, including sliding windows and byte sequence numbers rather than literally three consecutive pieces."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Оценка наблюдений",
+            "en": "Interpreting observations"
+          },
+          "text": {
+            "ru": "Повторы увеличивают задержку и расход пропускной способности, но помогают восстановить недостающие данные. Если график повторов вырос одновременно с задержкой, это повод запросить показатели интерфейсов, загрузки, очередей и состояния конечных узлов. Не делайте вывод о первопричине только по одному графику. Для сервиса передачи документов проверяйте ещё завершённость загрузки, длину и контрольную сумму файла в прикладных данных.",
+            "en": "Retransmissions increase latency and consume capacity but help restore missing data. If retries increase with latency, request interface, utilization, queue and endpoint metrics. Do not infer a root cause from one graph alone. For a document-transfer service, also check application evidence of completion, length and file integrity."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "transport-reliability-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Хронология A",
+              "en": "Timeline A"
+            },
+            "content": {
+              "ru": "t0 send 1, ack 1\nt1 send 2, loss\nt2 retry 2, ack 2\nt3 send 3, ack 3",
+              "en": "t0 send 1, ack 1\nt1 send 2, loss\nt2 retry 2, ack 2\nt3 send 3, ack 3"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Хронология B",
+              "en": "Timeline B"
+            },
+            "content": {
+              "ru": "t0 send 1, delivered\nt1 send 2, loss\nt2 send 3, delivered",
+              "en": "t0 send 1, delivered\nt1 send 2, loss\nt2 send 3, delivered"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "a",
+            "question": {
+              "ru": "Какие номера получены в A?",
+              "en": "Which items arrive in A?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "1, 3",
+                  "en": "1, 3"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "1, 2, 3",
+                  "en": "1, 2, 3"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "2, 3",
+                  "en": "2, 3"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Потерянный второй фрагмент доставлен повторно.",
+              "en": "The lost second piece was delivered on retry."
+            }
+          },
+          {
+            "id": "b",
+            "question": {
+              "ru": "Какое свойство отсутствует в B?",
+              "en": "Which property is absent in B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Автоматическое восстановление потери",
+                  "en": "Automatic loss recovery"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Возможность отправить третий фрагмент",
+                  "en": "Ability to send the third piece"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Нумерация в учебной записи",
+                  "en": "Numbering in the training record"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "В модели B никто не повторяет второй фрагмент.",
+              "en": "In model B no one retries piece two."
+            }
+          },
+          {
+            "id": "cause",
+            "question": {
+              "ru": "Достаточно ли одной потери для вывода об инциденте?",
+              "en": "Does a single loss establish an incident?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, нужны контекст и другие измерения",
+                  "en": "No, context and other measurements are required"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Да, если есть TCP",
+                  "en": "Yes, when TCP exists"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Потери возможны при обычных сбоях сети.",
+              "en": "Loss is possible during routine network faults."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что обычно делает надёжная транспортная схема при потере данных?",
+          "en": "What does a reliable transport scheme usually do after data loss?"
+        },
+        "choices": [
+          {
+            "ru": "Игнорирует потерю всегда",
+            "en": "Always ignores loss"
+          },
+          {
+            "ru": "Повторяет недостающие данные",
+            "en": "Retransmits missing data"
+          },
+          {
+            "ru": "Меняет пароль пользователя",
+            "en": "Changes the user password"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Подтверждения и повтор позволяют восстанавливать утраченные данные.",
+          "en": "Acknowledgements and retransmission help restore lost data."
+        }
+      },
+      "interactive": "transport"
+    },
+    {
+      "id": "transport-latency",
+      "title": {
+        "ru": "Задержка, пропускная способность и разбор метрик",
+        "en": "Latency, throughput and interpreting metrics"
+      },
+      "summary": {
+        "ru": "Рассчитывайте скорость доставки по учебным измерениям и отличайте симптом от причины.",
+        "en": "Compute delivery rates from training measurements and distinguish symptom from cause."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "transport-reliability"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "qpYjftJbGYI",
+          "title": {
+            "ru": "MIT 6.02 — Reliable Transport",
+            "en": "MIT 6.02 — Reliable Transport"
+          },
+          "author": "Hari Balakrishnan, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-02-introduction-to-eecs-ii-digital-communication-systems-fall-2012/resources/lecture-21-reliable-transport/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции сопоставьте ожидание подтверждения с объёмом данных, который можно передать за один интервал.",
+            "en": "In the lecture relate waiting for acknowledgement to the data volume sent in an interval."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Три разные величины",
+            "en": "Three distinct quantities"
+          },
+          "text": {
+            "ru": "Задержка измеряется временем, например миллисекундами. Пропускная способность характеризует возможный объём передачи за единицу времени. Фактическая полезная скорость — количество успешно переданных прикладных данных за время измерения. Если передано 8 мегабит за 2 секунды, полезная скорость равна 4 Мбит/с. Не путайте биты и байты: в одном байте восемь бит.",
+            "en": "Latency is measured in time, such as milliseconds. Capacity describes how much data a link can carry per time unit. Useful throughput is successfully transferred application data divided by elapsed time. Transferring 8 megabits in 2 seconds yields 4 Mbit/s. Do not confuse bits and bytes: one byte has eight bits."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Круговое время и очередь",
+            "en": "Round-trip time and queues"
+          },
+          "text": {
+            "ru": "RTT — время от отправки сообщения до получения соответствующего ответа. Оно включает оба направления, обработку и возможное ожидание. При росте очереди RTT может увеличиваться даже до появления заметных потерь. Измерение среднего значения скрывает редкие большие задержки, поэтому полезно рассматривать распределение, например медиану и высокий перцентиль. Сравнивайте одинаковый тип запроса и одинаковый период.",
+            "en": "RTT is the time from sending a message to receiving its corresponding response. It includes both directions, processing and possible queueing. Growing queues can increase RTT before noticeable loss occurs. A mean hides rare high delays, so inspect the distribution, such as median and high percentiles. Compare the same type of request over comparable intervals."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Вывод по нескольким сигналам",
+            "en": "Conclusion from multiple signals"
+          },
+          "text": {
+            "ru": "При анализе качества услуги запишите исходный интервал, объём полезных данных, потери, повторы и наблюдаемую задержку. Сопоставьте изменение с журналом работ: обновление приложения, перераспределение нагрузки или обслуживание канала могут объяснять рост. Если данных недостаточно, в отчёте укажите гипотезу и недостающую метрику, а не вердикт. Чётко отделите доступность сервиса как пользовательское свойство от доступности отдельного сетевого пути.",
+            "en": "When investigating service quality, record the time interval, useful bytes, loss, retries and observed latency. Compare changes with maintenance records: application updates, load redistribution or link maintenance may explain increases. If evidence is insufficient, state a hypothesis and missing measurement instead of a verdict. Distinguish end-user service availability from availability of one network path."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "transport-latency-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Интервалы",
+              "en": "Intervals"
+            },
+            "content": {
+              "ru": "A: 8 Mbit / 2 s; RTT 20 ms; retries 0\nB: 8 Mbit / 4 s; RTT 80 ms; retries 6",
+              "en": "A: 8 Mbit / 2 s; RTT 20 ms; retries 0\nB: 8 Mbit / 4 s; RTT 80 ms; retries 6"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Журнал обслуживания",
+              "en": "Maintenance log"
+            },
+            "content": {
+              "ru": "В момент начала B зарегистрировано увеличение числа одновременных пользователей. Метрики очереди устройства отсутствуют.",
+              "en": "At the start of B, simultaneous user count rose. Device queue metrics are unavailable."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "rate",
+            "question": {
+              "ru": "Полезная скорость в B?",
+              "en": "Useful throughput in B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "32 Мбит/с",
+                  "en": "32 Mbit/s"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "2 Мбит/с",
+                  "en": "2 Mbit/s"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "4 Мбит/с",
+                  "en": "4 Mbit/s"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "8 / 4 = 2 Мбит/с.",
+              "en": "8 / 4 = 2 Mbit/s."
+            }
+          },
+          {
+            "id": "rtt",
+            "question": {
+              "ru": "Как изменился RTT?",
+              "en": "How did RTT change?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Вырос в 4 раза",
+                  "en": "Increased fourfold"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Уменьшился",
+                  "en": "Decreased"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Не изменился",
+                  "en": "Unchanged"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "80 / 20 = 4.",
+              "en": "80 / 20 = 4."
+            }
+          },
+          {
+            "id": "conclusion",
+            "question": {
+              "ru": "Наиболее обоснованный вывод?",
+              "en": "Most justified conclusion?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Причина точно установлена",
+                  "en": "Root cause is proven"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Рост нагрузки и задержки совпал; запросить метрики очереди",
+                  "en": "Load and latency rose together; request queue metrics"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Это доказательство компрометации",
+                  "en": "This proves compromise"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Совпадение не доказывает причину. Нужна очередь и другие измерения.",
+              "en": "Coincidence does not prove causation. Queue and other measurements are needed."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что измеряет RTT?",
+          "en": "What does RTT measure?"
+        },
+        "choices": [
+          {
+            "ru": "Время полного обмена сообщением и ответом",
+            "en": "Round-trip message-and-response time"
+          },
+          {
+            "ru": "Максимальный размер файла",
+            "en": "Maximum file size"
+          },
+          {
+            "ru": "Порт назначения",
+            "en": "Destination port"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "RTT — round-trip time.",
+          "en": "RTT means round-trip time."
+        }
+      }
+    },
+    {
+      "id": "transport-service",
+      "title": {
+        "ru": "Транспортные записи и доступность сервиса",
+        "en": "Transport records and service availability"
+      },
+      "summary": {
+        "ru": "Сопоставляйте журналы разных уровней и корректно формулируйте вывод.",
+        "en": "Correlate logs across layers and state a justified finding."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "transport-latency"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "pjDtNVZXRHo",
+          "title": {
+            "ru": "CS50 Business — Implementing the Internet",
+            "en": "CS50 Business — Implementing the Internet"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/business/weeks/5/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на роль протоколов и разных частей интернет-сервиса. Используйте материал как контекст для разбора записей.",
+            "en": "Focus on the roles of protocols and different layers of an internet service. Use that context to inspect the records."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Уровни доступности",
+            "en": "Layers of availability"
+          },
+          "text": {
+            "ru": "Успешная доставка IP-пакета не означает, что сервис готов обработать запрос. Даже установленное TCP-соединение не доказывает корректность прикладного протокола. Веб-приложение может ответить ошибкой из-за недоступной базы данных или неверной конфигурации. Поэтому полезно описывать, какой конкретно этап проверен: установление связи, согласование защищённого канала, прикладной ответ или бизнес-операция.",
+            "en": "Successful IP packet delivery does not mean a service is ready to process requests. Even an established TCP connection does not establish application correctness. A web application may return an error because its database is unavailable or configuration is wrong. Identify the particular verified stage: connectivity, secure-channel negotiation, application response or business operation."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сопоставление журналов",
+            "en": "Correlating logs"
+          },
+          "text": {
+            "ru": "Пусть у одной пользовательской операции есть идентификатор запроса r-101. Прикладной журнал и журнал прокси могут содержать этот идентификатор, а сетевые записи — адреса, порты и время. Идентификатор даёт более точную связь, чем близкие отметки времени. Если часы не синхронизированы или идентификатор отсутствует, укажите, что связь предположительная, и запросите дополнительное свидетельство. Никогда не добавляйте в отчёт лишние данные пользователя.",
+            "en": "Suppose a user operation has request ID r-101. Application and proxy logs can contain that ID; network records carry addresses, ports and time. A shared ID is stronger linkage than nearby timestamps. If clocks are unsynchronized or the identifier is missing, state that correlation is tentative and request another artifact. Never add unnecessary user data to a report."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Корректирующие действия",
+            "en": "Corrective actions"
+          },
+          "text": {
+            "ru": "Если ответ приложения сообщает недоступность базы, первая задача — проверить разрешённый путь обслуживания, состояние базы и журнал приложения, а не менять все сетевые правила. Разрешайте только связи, необходимые для работы сервиса, под наблюдением владельца. После исправления нужны положительный тест легитимной операции и отрицательный тест доступа, который должен оставаться запрещённым. Такой подход сохраняет доступность и границы доверия.",
+            "en": "If an application response reports database unavailability, first verify its authorized service path, database health and application logs rather than changing every network rule. Permit only connections necessary for service operation, under the owner’s supervision. After correction, run a positive legitimate-operation test and a negative test for access that must remain denied. This preserves availability and trust boundaries."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "transport-service-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Прокси и приложение",
+              "en": "Proxy and application"
+            },
+            "content": {
+              "ru": "10:00:02 request=r-101 TCP established\n10:00:03 request=r-101 HTTP 503\n10:00:03 request=r-101 db_health=unavailable",
+              "en": "10:00:02 request=r-101 TCP established\n10:00:03 request=r-101 HTTP 503\n10:00:03 request=r-101 db_health=unavailable"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "Приложению разрешён доступ к базе; внешним клиентам — только HTTPS к прокси.",
+              "en": "Application may reach the database; external clients may reach only HTTPS at the proxy."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "layer",
+            "question": {
+              "ru": "Какой этап не сработал?",
+              "en": "Which stage failed?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Установление TCP",
+                  "en": "TCP establishment"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Обработка прикладного запроса",
+                  "en": "Application request handling"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Доказана поломка физического кабеля",
+                  "en": "Physical cable failure is proven"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "TCP установлен; 503 и db_health указывают на прикладную проблему.",
+              "en": "TCP was established; HTTP 503 and db_health indicate an application issue."
+            }
+          },
+          {
+            "id": "correlation",
+            "question": {
+              "ru": "Что связывает записи?",
+              "en": "What links the records?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "request=r-101",
+                  "en": "request=r-101"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Любой порт",
+                  "en": "Any port"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Имя пользователя",
+                  "en": "User name"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Одинаковый идентификатор связывает цепочку операции.",
+              "en": "The shared ID links the operation."
+            }
+          },
+          {
+            "id": "test",
+            "question": {
+              "ru": "Что проверить после восстановления?",
+              "en": "What should be checked after recovery?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только открытие страницы",
+                  "en": "Only loading a page"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Работу запроса и сохранение запрета прямого доступа к базе",
+                  "en": "Working request and continued denial of direct database access"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Разрешить всем доступ к базе",
+                  "en": "Allow everyone database access"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Корректирующее действие не должно разрушить сегментацию.",
+              "en": "A correction must preserve segmentation."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Установленное TCP-соединение гарантирует успешную бизнес-операцию?",
+          "en": "Does established TCP guarantee a successful business operation?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Только на 443",
+            "en": "Only on 443"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Прикладной результат проверяется отдельно.",
+          "en": "Application outcomes need separate verification."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "network-transport-project",
+    "title": {
+      "ru": "Отчёт о качестве доставки",
+      "en": "Delivery quality report"
+    },
+    "summary": {
+      "ru": "Сравните две модели транспорта, измерения и запись прикладного сервиса.",
+      "en": "Compare two transport models, measurements and an application log."
+    },
+    "steps": [
+      {
+        "ru": "Проверьте три варианта потери в модели и запишите доставленные номера.",
+        "en": "Check three loss settings in the model and record delivered numbers."
+      },
+      {
+        "ru": "Вычислите полезную скорость для двух интервалов.",
+        "en": "Calculate useful throughput for both intervals."
+      },
+      {
+        "ru": "Объясните вывод по запросу r-101 и предложите защитную проверку.",
+        "en": "Explain the r-101 finding and propose a defensive verification."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Хронологии из урока, два интервала A/B и r-101.",
+        "en": "Lesson timelines, A/B intervals and r-101."
+      },
+      "deliverables": {
+        "ru": "Таблица прогнозов, расчёты с единицами, вывод и два критерия проверки.",
+        "en": "Prediction table, calculations with units, a finding and two verification criteria."
+      },
+      "criteria": {
+        "ru": "Доставленные номера верны; скорость A=4, B=2 Мбит/с; вывод отличает транспорт от приложения, после восстановления прямой доступ к базе остаётся закрыт.",
+        "en": "Correct delivered items; throughput A=4, B=2 Mbit/s; conclusion separates transport and application, with direct database access still denied after recovery."
+      },
+      "lessons": [
+        "transport-ports",
+        "transport-reliability",
+        "transport-latency",
+        "transport-service"
+      ]
+    }
+  }
+}

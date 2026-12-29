@@ -1,0 +1,2517 @@
+{
+  "id": "soc-sql",
+  "direction": "soc",
+  "module": "soc-sql-module",
+  "requires": [
+    "soc-telemetry",
+    "sql-data"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "SQL для анализа журналов SOC",
+    "en": "SQL for SOC log analysis"
+  },
+  "track": {
+    "ru": "Аналитика событий",
+    "en": "Event analytics"
+  },
+  "summary": {
+    "ru": "Практический анализ событий: фильтры, группировка, инвентарь и хронология.",
+    "en": "Practical event analysis: filters, grouping, asset context and timelines."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "soc-sql-module",
+      "title": {
+        "ru": "SQL для анализа журналов SOC",
+        "en": "SQL for SOC log analysis"
+      },
+      "lessons": [
+        "soc-sql-filter",
+        "soc-sql-counts",
+        "soc-sql-context",
+        "soc-sql-timeline"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-query",
+      "title": {
+        "ru": "CS50 SQL — Querying",
+        "en": "CS50 SQL — Querying"
+      },
+      "author": "Carter Zenke, Harvard CS50",
+      "href": "https://cs50.harvard.edu/sql/weeks/0/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-relate",
+      "title": {
+        "ru": "CS50 SQL — Relating",
+        "en": "CS50 SQL — Relating"
+      },
+      "author": "Carter Zenke, Harvard CS50",
+      "href": "https://cs50.harvard.edu/sql/weeks/1/",
+      "usage": "reference"
+    },
+    {
+      "id": "source-soc",
+      "title": {
+        "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+        "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources",
+      "usage": "reference"
+    },
+    {
+      "id": "sqlite-select",
+      "title": {
+        "ru": "SQLite SELECT: справочник",
+        "en": "SQLite SELECT reference"
+      },
+      "author": "SQLite",
+      "href": "https://www.sqlite.org/lang_select.html",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "soc-sql-filter",
+      "title": {
+        "ru": "Фильтры и выборка событий",
+        "en": "Filtering and selecting events"
+      },
+      "summary": {
+        "ru": "Выбирайте доказательства по явным критериям, а не по догадкам.",
+        "en": "Select evidence by explicit criteria rather than guesses."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "vHYeChEf2lA",
+          "title": {
+            "ru": "CS50 SQL — Querying",
+            "en": "CS50 SQL — Querying"
+          },
+          "author": "Carter Zenke, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/sql/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите в лекции SELECT, WHERE и ORDER BY. Затем примените эти операции к другому набору — журналу учебной организации.",
+            "en": "Find SELECT, WHERE and ORDER BY in the lecture. Apply them to a different dataset: the training organization’s event log."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "События как таблица",
+            "en": "Events as a table"
+          },
+          "text": {
+            "ru": "SIEM собирает данные разных источников и позволяет искать записи по общим полям. Для изучения языка запросов используем таблицу events: id — идентификатор, minute — минута смены, source — источник, actor — условная учётная запись, asset — ресурс, outcome — решение и session — идентификатор сеанса, который может отсутствовать. Один отказ сам по себе не доказывает инцидент. Запрос возвращает кандидатов для анализа, а не готовый вывод.",
+            "en": "A SIEM collects data from different sources and enables searching through common fields. To learn query logic, use the events table: id is an identifier, minute a shift minute, source the origin, actor a fictional account, asset the resource, outcome the decision, and session a possibly absent session ID. A denial alone does not establish an incident. Queries return candidates for analysis, not final findings."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Выбрать и ограничить",
+            "en": "Select and constrain"
+          },
+          "text": {
+            "ru": "SELECT id, outcome FROM events возвращает только столбцы id и outcome. WHERE добавляет условие отбора, например outcome = 'denied'. AND требует выполнения обоих условий, OR — хотя бы одного; скобки явно показывают группировку условий. Для практики используйте запросы чтения. При реальном расследовании сохраняйте исходную выгрузку и описывайте фильтр, чтобы другому аналитику было понятно, как получен результат.",
+            "en": "SELECT id, outcome FROM events returns only id and outcome. WHERE adds a row condition such as outcome = 'denied'. AND requires both conditions, OR at least one; parentheses make condition grouping explicit. For the lab use read-only queries. In incident work, preserve the original export and describe filters so another analyst understands how you obtained the result."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Стабильный результат",
+            "en": "Stable results"
+          },
+          "text": {
+            "ru": "ORDER BY minute, id сортирует записи по минуте, затем по идентификатору. Без сортировки база не обещает определённого порядка. Если условие включает границу времени, укажите её точно: minute >= 10 AND minute < 20 означает от 10 включительно до 20 исключительно. Это позволяет разделить смену на непересекающиеся окна. Для двух записей на одной минуте сортировка по id создаёт стабильный порядок вывода, но не доказывает реальный порядок выполнения.",
+            "en": "ORDER BY minute, id sorts by minute and then by identifier. Without ordering the database does not promise a particular sequence. State time boundaries precisely: minute >= 10 AND minute < 20 includes 10 and excludes 20. This allows splitting a shift into non-overlapping intervals. Sorting two records at the same minute by ID produces stable display order, but does not establish the actual execution order."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-sql-filter-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите учебный журнал и сформулируйте вывод, который подтверждают записи.",
+          "en": "Inspect the training log and state a conclusion supported by the records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Учебные события",
+              "en": "Training events"
+            },
+            "content": {
+              "ru": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5",
+              "en": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Условие",
+              "en": "Condition"
+            },
+            "content": {
+              "ru": "Выберите только отказы auth и отдельно записи в окне [10,20).",
+              "en": "Select only auth denials and separately records in window [10,20)."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "auth",
+            "question": {
+              "ru": "Какие id соответствуют отказам auth?",
+              "en": "Which IDs match auth denials?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "E01, E04, E06",
+                  "en": "E01, E04, E06"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "E01, E04, E06, E07",
+                  "en": "E01, E04, E06, E07"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "E02, E08",
+                  "en": "E02, E08"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "E07 — отказ, но источник file.",
+              "en": "E07 is denied but comes from file."
+            }
+          },
+          {
+            "id": "window",
+            "question": {
+              "ru": "Включается ли E08 в [10,20)?",
+              "en": "Is E08 included in [10,20)?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет",
+                  "en": "No"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Только при allowed",
+                  "en": "Only if allowed"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Минута 20 исключена правой границей.",
+              "en": "Minute 20 is excluded by the upper bound."
+            }
+          },
+          {
+            "id": "finding",
+            "question": {
+              "ru": "Что означает результат запроса отказов?",
+              "en": "What does the denial query establish?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Подтверждение всех инцидентов",
+                  "en": "Confirmation of all incidents"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Список записей для дальнейшей проверки",
+                  "en": "A list of records for further review"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Отсутствие любых рисков",
+                  "en": "Absence of all risks"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Фильтрация не заменяет оценку контекста.",
+              "en": "Filtering is not contextual assessment."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Для чего ORDER BY?",
+          "en": "What is ORDER BY for?"
+        },
+        "choices": [
+          {
+            "ru": "Для сортировки",
+            "en": "Sorting"
+          },
+          {
+            "ru": "Для удаления строк",
+            "en": "Deleting rows"
+          },
+          {
+            "ru": "Для изменения паролей",
+            "en": "Changing passwords"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "ORDER BY задаёт порядок вывода.",
+          "en": "ORDER BY specifies output order."
+        }
+      },
+      "sqlPractice": [
+        {
+          "id": "soc-filter-auth",
+          "title": {
+            "ru": "Отказы аутентификации",
+            "en": "Authentication denials"
+          },
+          "description": {
+            "ru": "Верните id и actor только для source=auth и outcome=denied, по id.",
+            "en": "Return id and actor only for source=auth and outcome=denied, ordered by id."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT id, actor FROM events;",
+          "hint": {
+            "ru": "Добавьте WHERE с двумя условиями и ORDER BY id.",
+            "en": "Add WHERE with both conditions and ORDER BY id."
+          },
+          "explanation": {
+            "ru": "Нужны оба условия, иначе попадёт отказ ресурса finance.",
+            "en": "Both conditions are needed, otherwise the finance denial is included."
+          },
+          "solution": "SELECT id,actor FROM events WHERE source='auth' AND outcome='denied' ORDER BY id;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "id",
+                "actor"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  "u01"
+                ],
+                [
+                  "E04",
+                  "u02"
+                ],
+                [
+                  "E06",
+                  "u02"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "soc-filter-window",
+          "title": {
+            "ru": "Окно смены",
+            "en": "Shift window"
+          },
+          "description": {
+            "ru": "Верните id и minute для минут от 10 включительно до 20 исключительно. Сортируйте minute, id.",
+            "en": "Return id and minute for minutes 10 inclusive to 20 exclusive. Sort by minute, id."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT id, minute FROM events;",
+          "hint": {
+            "ru": "Укажите minute >= 10 AND minute < 20.",
+            "en": "Use minute >= 10 AND minute < 20."
+          },
+          "explanation": {
+            "ru": "Правая граница исключена, сортировка по двум полям однозначна.",
+            "en": "The upper bound is excluded and two-column ordering is deterministic."
+          },
+          "solution": "SELECT id,minute FROM events WHERE minute>=10 AND minute<20 ORDER BY minute,id;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "id",
+                "minute"
+              ],
+              "rows": [
+                [
+                  "E04",
+                  12
+                ],
+                [
+                  "E05",
+                  12
+                ],
+                [
+                  "E06",
+                  15
+                ],
+                [
+                  "E07",
+                  17
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soc-sql-counts",
+      "title": {
+        "ru": "Группировка, подсчёт и отчётность",
+        "en": "Grouping, counting and reporting"
+      },
+      "summary": {
+        "ru": "Различайте число записей, уникальных участников и групп.",
+        "en": "Distinguish record counts, unique actors and groups."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-sql-filter"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "_2t18Hy9Z0Y",
+          "title": {
+            "ru": "CS50 SQL — Relating",
+            "en": "CS50 SQL — Relating"
+          },
+          "author": "Carter Zenke, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/sql/weeks/1/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите разделы GROUP BY и HAVING. Перед практикой определите, какой объект хотите посчитать: событие, пользователя или ресурс.",
+            "en": "Watch the GROUP BY and HAVING sections. Before practice decide which object to count: event, actor or resource."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Количество — это измерение",
+            "en": "Count is a measurement"
+          },
+          "text": {
+            "ru": "COUNT(*) подсчитывает строки, а COUNT(DISTINCT actor) — разные ненулевые значения actor. Если один пользователь получил несколько отказов, эти числа различаются. В отчёте о нагрузке аналитика важно число проверяемых записей; в отчёте об охвате контроля — число уникальных субъектов. Обе метрики полезны, но отвечают на разные вопросы. Не используйте слово «инцидент» для произвольной строки, пока организация не определила критерий инцидента.",
+            "en": "COUNT(*) counts rows, while COUNT(DISTINCT actor) counts distinct non-null actor values. If one actor has multiple denials, these numbers differ. Analyst workload may depend on records needing review, while control coverage concerns distinct subjects. Both metrics are useful, but answer different questions. Do not call an arbitrary row an incident before the organization defines incident criteria."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "GROUP BY и HAVING",
+            "en": "GROUP BY and HAVING"
+          },
+          "text": {
+            "ru": "GROUP BY source собирает строки с одинаковым источником. SELECT source, COUNT(*) AS total FROM events GROUP BY source возвращает число строк на источник. WHERE применяется к исходным строкам, HAVING — к готовым группам; поэтому HAVING COUNT(*) >= 2 оставляет только группы с двумя и более строками. Имена вычисляемых столбцов задавайте явно через AS, чтобы отчёт имел понятный заголовок.",
+            "en": "GROUP BY source groups rows sharing a source. SELECT source, COUNT(*) AS total FROM events GROUP BY source returns a count per source. WHERE filters input rows, HAVING filters the completed groups; HAVING COUNT(*) >= 2 keeps groups with at least two records. Give computed columns explicit AS aliases so the report has clear headings."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка цифр",
+            "en": "Checking the numbers"
+          },
+          "text": {
+            "ru": "Сумма числа записей по взаимоисключающим источникам должна совпасть с общим количеством записей. Если расходится, проверьте фильтры, дублирование при объединении таблиц и пропущенные источники. Набор только из одной смены не позволяет утверждать, что обнаружена долгосрочная тенденция. Воспроизводимый отчёт фиксирует временной интервал, условие отбора, единицу измерения и объём входных данных.",
+            "en": "Counts across mutually exclusive sources should sum to the total input record count. If they disagree, check filters, duplicate rows produced by joins and missing sources. One shift’s dataset cannot establish a long-term trend. A reproducible report records the time interval, selection logic, measurement unit and input volume."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-sql-counts-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите учебный журнал и сформулируйте вывод, который подтверждают записи.",
+          "en": "Inspect the training log and state a conclusion supported by the records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Учебные события",
+              "en": "Training events"
+            },
+            "content": {
+              "ru": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5",
+              "en": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "План отчёта",
+              "en": "Report plan"
+            },
+            "content": {
+              "ru": "Всего 9 записей. Отдельно посчитать отказы и уникальных участников отказов.",
+              "en": "9 total records. Count denials and distinct actors among denials separately."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "records",
+            "question": {
+              "ru": "Сколько отказов за смену?",
+              "en": "How many denials in the shift?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "2",
+                  "en": "2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "4",
+                  "en": "4"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "9",
+                  "en": "9"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "E01, E04, E06, E07 — четыре строки.",
+              "en": "E01, E04, E06, E07 are four rows."
+            }
+          },
+          {
+            "id": "actors",
+            "question": {
+              "ru": "Сколько уникальных участников отказов?",
+              "en": "How many distinct actors with denials?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "2",
+                  "en": "2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "4",
+                  "en": "4"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "3",
+                  "en": "3"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "В отказах встречаются u01 и u02.",
+              "en": "Denials involve u01 and u02."
+            }
+          },
+          {
+            "id": "having",
+            "question": {
+              "ru": "Как отобрать готовые группы с количеством >=2?",
+              "en": "How do you keep grouped results with count >=2?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "HAVING COUNT(*) >= 2",
+                  "en": "HAVING COUNT(*) >= 2"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "WHERE source = 2",
+                  "en": "WHERE source = 2"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "ORDER BY 2",
+                  "en": "ORDER BY 2"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "HAVING фильтрует агрегированные группы.",
+              "en": "HAVING filters aggregated groups."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что считает COUNT(DISTINCT actor)?",
+          "en": "What does COUNT(DISTINCT actor) count?"
+        },
+        "choices": [
+          {
+            "ru": "Все строки",
+            "en": "All rows"
+          },
+          {
+            "ru": "Уникальные ненулевые значения actor",
+            "en": "Distinct non-null actor values"
+          },
+          {
+            "ru": "Всегда число инцидентов",
+            "en": "Always the incident count"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Уникальность относится к выбранному полю.",
+          "en": "Distinctness applies to the selected field."
+        }
+      },
+      "sqlPractice": [
+        {
+          "id": "soc-count-source",
+          "title": {
+            "ru": "Объём телеметрии",
+            "en": "Telemetry volume"
+          },
+          "description": {
+            "ru": "Для каждого source верните source и COUNT(*) AS total, по source.",
+            "en": "Return source and COUNT(*) AS total for each source, ordered by source."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT source FROM events;",
+          "hint": {
+            "ru": "GROUP BY source и ORDER BY source.",
+            "en": "GROUP BY source and ORDER BY source."
+          },
+          "explanation": {
+            "ru": "Сумма 5+1+3 = 9.",
+            "en": "Total 5+1+3 = 9."
+          },
+          "solution": "SELECT source, COUNT(*) AS total FROM events GROUP BY source ORDER BY source;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "source",
+                "total"
+              ],
+              "rows": [
+                [
+                  "auth",
+                  5
+                ],
+                [
+                  "backup",
+                  1
+                ],
+                [
+                  "file",
+                  3
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "soc-denial-by-actor",
+          "title": {
+            "ru": "Повторяющиеся записи отказов",
+            "en": "Repeated denial records"
+          },
+          "description": {
+            "ru": "Для отказов верните actor и COUNT(*) AS total только для участников с двумя или более записями; по actor.",
+            "en": "For denials return actor and COUNT(*) AS total only for actors with at least two records, ordered by actor."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT actor FROM events;",
+          "hint": {
+            "ru": "Сначала WHERE outcome, затем GROUP BY actor и HAVING COUNT(*) >= 2.",
+            "en": "First WHERE outcome, then GROUP BY actor and HAVING COUNT(*) >= 2."
+          },
+          "explanation": {
+            "ru": "u02 имеет три отказа, u01 один. Это не означает три инцидента.",
+            "en": "u02 has three denials, u01 one. This does not mean three incidents."
+          },
+          "solution": "SELECT actor,COUNT(*) AS total FROM events WHERE outcome='denied' GROUP BY actor HAVING COUNT(*)>=2 ORDER BY actor;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "actor",
+                "total"
+              ],
+              "rows": [
+                [
+                  "u02",
+                  3
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soc-sql-context",
+      "title": {
+        "ru": "Объединение событий с контекстом ресурсов",
+        "en": "Joining event and asset context"
+      },
+      "summary": {
+        "ru": "Обогащайте записи инвентарём и не теряйте неизвестные значения.",
+        "en": "Enrich events with inventory context without discarding unknowns."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-sql-counts"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "_2t18Hy9Z0Y",
+          "title": {
+            "ru": "CS50 SQL — Relating",
+            "en": "CS50 SQL — Relating"
+          },
+          "author": "Carter Zenke, Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/sql/weeks/1/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции посмотрите JOIN и LEFT JOIN. Объясните, почему ключ ресурса нужен для связи разных таблиц.",
+            "en": "Watch JOIN and LEFT JOIN in the lecture. Explain why a resource key links tables."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Зачем нужен инвентарь",
+            "en": "Why inventory matters"
+          },
+          "text": {
+            "ru": "Запись события описывает, что произошло, но не всегда содержит значение ресурса для бизнеса. Инвентарь assets хранит asset, criticality и owner. Присоединяя его к events по полю asset, аналитик видит критичность и ответственного за ресурс. Это помогает определить приоритет обработки: отказ к учебному каталогу и отказ к финансовому разделу могут потребовать разной оценки. Сама высокая критичность не доказывает реальный ущерб.",
+            "en": "An event describes what happened but may omit business significance. The assets inventory stores asset, criticality and owner. Joining it to events on asset lets the analyst see criticality and owner. This helps prioritize review: a denial to a training catalog and one to a finance area may deserve different assessment. High criticality alone does not prove harm."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Связь по ключу",
+            "en": "Joining on a key"
+          },
+          "text": {
+            "ru": "INNER JOIN возвращает пары строк, для которых выполнено условие ON. Если инвентаризация неполна, часть событий исчезнет из результата. LEFT JOIN сохраняет строки левой таблицы, а при отсутствии соответствия поля правой таблицы будут NULL. Для полноты расследования полезно отдельно проверять неизвестные ресурсы. Используйте квалифицированные имена e.asset и a.asset, чтобы указать, из какой таблицы взято значение.",
+            "en": "INNER JOIN returns matched row pairs satisfying ON. If inventory is incomplete, some events disappear from the output. LEFT JOIN preserves left-table rows and returns NULL right-table fields for unmatched events. To maintain investigation completeness, explicitly check unknown resources. Qualified names such as e.asset and a.asset make the source of each value clear."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Качество объединения",
+            "en": "Join quality"
+          },
+          "text": {
+            "ru": "Если поле asset в инвентаре не уникально, одно событие может сопоставиться нескольким записям, увеличив количество строк. До интерпретации проверьте ожидаемую кардинальность: в учебной таблице assets первичный ключ гарантирует единственный ресурс на имя. Если JOIN производится по некачественному ключу, выводы об объёме и приоритетах искажаются. Сравните количество строк до и после обогащения, сохраните исходные идентификаторы.",
+            "en": "If asset is not unique in inventory, one event may match multiple records and inflate row counts. Before interpretation, check expected cardinality: the training assets table uses a primary key, establishing one asset per name. Joining on a poor key distorts volume and priorities. Compare record counts before and after enrichment and preserve original IDs."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-sql-context-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите учебный журнал и сформулируйте вывод, который подтверждают записи.",
+          "en": "Inspect the training log and state a conclusion supported by the records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Учебные события",
+              "en": "Training events"
+            },
+            "content": {
+              "ru": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5",
+              "en": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Инвентарь assets",
+              "en": "Assets inventory"
+            },
+            "content": {
+              "ru": "portal medium web\ndocs medium content\nfinance high finance\narchive high operations",
+              "en": "portal medium web\ndocs medium content\nfinance high finance\narchive high operations"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "high",
+            "question": {
+              "ru": "Какая запись отказа относится к high?",
+              "en": "Which denial concerns a high-criticality asset?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "E01",
+                  "en": "E01"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "E07",
+                  "en": "E07"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "E05",
+                  "en": "E05"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "E07 касается finance. E05 — allowed.",
+              "en": "E07 concerns finance. E05 is allowed."
+            }
+          },
+          {
+            "id": "missing",
+            "question": {
+              "ru": "Как сохранить событие без записи ресурса?",
+              "en": "How do you preserve an event with no inventory row?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "LEFT JOIN от events",
+                  "en": "LEFT JOIN from events"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "INNER JOIN от events",
+                  "en": "INNER JOIN from events"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "DELETE FROM events",
+                  "en": "DELETE FROM events"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "LEFT JOIN сохраняет левые строки.",
+              "en": "LEFT JOIN preserves left-side rows."
+            }
+          },
+          {
+            "id": "impact",
+            "question": {
+              "ru": "Как трактовать high?",
+              "en": "How should high criticality be interpreted?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Ущерб точно подтверждён",
+                  "en": "Harm is confirmed"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Контекст приоритета, но не доказательство ущерба",
+                  "en": "Priority context, not proof of impact"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Пользователь автоматически виновен",
+                  "en": "The actor is automatically guilty"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Критичность описывает ресурс.",
+              "en": "Criticality describes the asset."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Для чего PRIMARY KEY в assets?",
+          "en": "Why use a PRIMARY KEY in assets?"
+        },
+        "choices": [
+          {
+            "ru": "Обеспечить уникальную идентификацию ресурса",
+            "en": "Uniquely identify an asset"
+          },
+          {
+            "ru": "Шифровать журнал",
+            "en": "Encrypt the log"
+          },
+          {
+            "ru": "Убрать столбцы",
+            "en": "Remove columns"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Уникальный ключ поддерживает корректное сопоставление.",
+          "en": "A unique key supports reliable joining."
+        }
+      },
+      "sqlPractice": [
+        {
+          "id": "soc-join-critical",
+          "title": {
+            "ru": "Критичные отказы",
+            "en": "High-criticality denials"
+          },
+          "description": {
+            "ru": "Объедините events e и assets a по asset. Для high и denied верните e.id, e.asset и a.owner, по id.",
+            "en": "Join events e and assets a on asset. For high and denied return e.id, e.asset and a.owner, ordered by id."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT e.id FROM events e;",
+          "hint": {
+            "ru": "JOIN assets a ON e.asset=a.asset; два условия в WHERE.",
+            "en": "JOIN assets a ON e.asset=a.asset; two WHERE conditions."
+          },
+          "explanation": {
+            "ru": "E07 — finance, владелец finance.",
+            "en": "E07 is finance, owned by finance."
+          },
+          "solution": "SELECT e.id,e.asset,a.owner FROM events e JOIN assets a ON e.asset=a.asset WHERE a.criticality='high' AND e.outcome='denied' ORDER BY e.id;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "id",
+                "asset",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "E07",
+                  "finance",
+                  "finance"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "soc-join-inventory",
+          "title": {
+            "ru": "Полнота инвентаря",
+            "en": "Inventory completeness"
+          },
+          "description": {
+            "ru": "Для всех событий LEFT JOIN с assets. Верните COUNT(*) AS total и COUNT(a.asset) AS matched.",
+            "en": "LEFT JOIN all events with assets. Return COUNT(*) AS total and COUNT(a.asset) AS matched."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT COUNT(*) AS total FROM events;",
+          "hint": {
+            "ru": "COUNT(a.asset) не считает NULL.",
+            "en": "COUNT(a.asset) ignores NULL."
+          },
+          "explanation": {
+            "ru": "Все 9 событий имеют ресурс в учебном инвентаре.",
+            "en": "All 9 events have a matching training asset."
+          },
+          "solution": "SELECT COUNT(*) AS total,COUNT(a.asset) AS matched FROM events e LEFT JOIN assets a ON e.asset=a.asset;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "total",
+                "matched"
+              ],
+              "rows": [
+                [
+                  9,
+                  9
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soc-sql-timeline",
+      "title": {
+        "ru": "Хронология по сеансу и контроль выводов",
+        "en": "Session timeline and conclusion checks"
+      },
+      "summary": {
+        "ru": "Соберите хронологию, отличайте контекст сеанса от доказательства поведения.",
+        "en": "Build a timeline and distinguish session context from proof of behavior."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-sql-context"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "HloK6Ay4h1M",
+          "title": {
+            "ru": "Microsoft Sentinel — A day in a SOC analyst’s life",
+            "en": "Microsoft Sentinel — A day in a SOC analyst’s life"
+          },
+          "author": "Microsoft Learn",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В демонстрации работы SOC обратите внимание на переход от события к расследованию. Напишите запросы к нашему учебному SQLite; язык Sentinel может отличаться.",
+            "en": "In the SOC workflow demonstration focus on the transition from event to investigation. Write queries against our training SQLite; Sentinel’s own language may differ."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Идентификатор сеанса",
+            "en": "Session identifier"
+          },
+          "text": {
+            "ru": "Когда несколько записей имеют общий session, это помогает собрать относящиеся к одной операции артефакты. Идентификатор отличается от actor: один пользователь может иметь несколько сеансов. В учебном наборе s2 связывает успешную аутентификацию и обращение к docs. Сравните также источник, время и ресурс; даже общий session не доказывает личность человека за устройством. Для такого вывода нужны более сильные свидетельства.",
+            "en": "When records share a session, that helps collect artifacts related to one operation. The identifier differs from actor: an account can have multiple sessions. In the dataset s2 links an allowed authentication event and a docs access record. Compare source, time and asset as well; even a shared session does not prove the physical identity behind a device. That conclusion requires stronger evidence."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "NULL и отсутствующая информация",
+            "en": "NULL and missing evidence"
+          },
+          "text": {
+            "ru": "NULL обозначает отсутствующее значение. Выражение session IS NULL выбирает такие записи, тогда как session = NULL не является корректным способом проверки отсутствия. Отсутствующий идентификатор может быть нормальным для резервного процесса, но также может означать разрыв телеметрии. Уточните ожидания конкретного источника. Не объединяйте все NULL в один сеанс: это разные неизвестные отношения.",
+            "en": "NULL represents a missing value. session IS NULL selects such records, whereas session = NULL is not the proper missing-value test. A missing identifier may be normal for a backup job or may indicate a telemetry gap. Determine expectations for the source. Do not treat all NULL values as one session: they represent different unknown relationships."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "От запроса к отчёту",
+            "en": "From query to report"
+          },
+          "text": {
+            "ru": "Запишите идентификаторы фактических событий в порядке времени, укажите значение каждого исхода, а рядом — отдельно интерпретацию. Если в журнале s4 есть два отказа в разных источниках, это повод проверить контекст и состояние контроля. Нельзя утверждать, что доступ был получен, когда все записи denied. В отчёте также укажите происхождение данных, ограничения набора и следующую обоснованную проверку.",
+            "en": "Record actual event IDs in chronological order, state each outcome, and keep interpretation separate. If s4 includes denials from different sources, investigate control context. Do not claim access was obtained when all observed records show denied. The report should also state data provenance, dataset limitations and a justified next check."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-sql-timeline-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите учебный журнал и сформулируйте вывод, который подтверждают записи.",
+          "en": "Inspect the training log and state a conclusion supported by the records."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Учебные события",
+              "en": "Training events"
+            },
+            "content": {
+              "ru": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5",
+              "en": "E01 05 auth u01 portal denied s1\nE02 07 auth u01 portal allowed s2\nE03 09 file u01 docs allowed s2\nE04 12 auth u02 portal denied s3\nE05 12 backup svc01 archive allowed NULL\nE06 15 auth u02 portal denied s4\nE07 17 file u02 finance denied s4\nE08 20 auth u03 portal allowed s5\nE09 24 file u03 docs allowed s5"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Задание аналитика",
+              "en": "Analyst task"
+            },
+            "content": {
+              "ru": "Проверить хронологию s4 и записи с отсутствующим session.",
+              "en": "Inspect session s4 and records missing session."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "s4",
+            "question": {
+              "ru": "Какие записи относятся к s4?",
+              "en": "Which records belong to s4?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "E04, E06",
+                  "en": "E04, E06"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "E06, E07",
+                  "en": "E06, E07"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "E08, E09",
+                  "en": "E08, E09"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "E04 имеет s3, E06 и E07 — s4.",
+              "en": "E04 has s3; E06 and E07 have s4."
+            }
+          },
+          {
+            "id": "null",
+            "question": {
+              "ru": "Как проверить отсутствие session?",
+              "en": "How do you check for missing session?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "session = NULL",
+                  "en": "session = NULL"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "session IS NULL",
+                  "en": "session IS NULL"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "session = 0",
+                  "en": "session = 0"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "IS NULL — проверка отсутствующего значения.",
+              "en": "IS NULL tests for absence."
+            }
+          },
+          {
+            "id": "conclusion",
+            "question": {
+              "ru": "Что подтверждено по s4?",
+              "en": "What is confirmed about s4?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Два отказа, полученный доступ не подтверждён",
+                  "en": "Two denials, obtained access is not established"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Вход точно выполнен",
+                  "en": "Login was definitely successful"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Все события связаны с backup",
+                  "en": "All records are backup events"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Оба исхода denied, а не allowed.",
+              "en": "Both outcomes are denied, not allowed."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Общий session доказывает личность физического пользователя?",
+          "en": "Does a common session prove a person’s physical identity?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Всегда для auth",
+            "en": "Always for auth"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Это связь записей, а не доказательство личности.",
+          "en": "It links records, not physical identity."
+        }
+      },
+      "sqlPractice": [
+        {
+          "id": "soc-session-timeline",
+          "title": {
+            "ru": "Хронология s4",
+            "en": "Timeline s4"
+          },
+          "description": {
+            "ru": "Для session=s4 верните id, minute, source, outcome в порядке minute,id.",
+            "en": "For session=s4 return id, minute, source, outcome ordered by minute,id."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT id,minute,source,outcome FROM events;",
+          "hint": {
+            "ru": "WHERE session = 's4' и ORDER BY minute,id.",
+            "en": "WHERE session = 's4' and ORDER BY minute,id."
+          },
+          "explanation": {
+            "ru": "E06 и E07 — отказ аутентификации и отказ файлового ресурса.",
+            "en": "E06 and E07 are authentication and file-service denials."
+          },
+          "solution": "SELECT id,minute,source,outcome FROM events WHERE session='s4' ORDER BY minute,id;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "outcome"
+              ],
+              "rows": [
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "denied"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "denied"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "soc-missing-session",
+          "title": {
+            "ru": "Отсутствующий контекст",
+            "en": "Missing context"
+          },
+          "description": {
+            "ru": "Верните id и source для session IS NULL, по id.",
+            "en": "Return id and source for session IS NULL, ordered by id."
+          },
+          "setup": "CREATE TABLE events(id TEXT PRIMARY KEY,minute INTEGER NOT NULL,source TEXT NOT NULL,actor TEXT NOT NULL,asset TEXT NOT NULL,outcome TEXT NOT NULL,session TEXT);\nINSERT INTO events VALUES\n('E01',5,'auth','u01','portal','denied','s1'),\n('E02',7,'auth','u01','portal','allowed','s2'),\n('E03',9,'file','u01','docs','allowed','s2'),\n('E04',12,'auth','u02','portal','denied','s3'),\n('E05',12,'backup','svc01','archive','allowed',NULL),\n('E06',15,'auth','u02','portal','denied','s4'),\n('E07',17,'file','u02','finance','denied','s4'),\n('E08',20,'auth','u03','portal','allowed','s5'),\n('E09',24,'file','u03','docs','allowed','s5');\nCREATE TABLE assets(asset TEXT PRIMARY KEY,criticality TEXT NOT NULL,owner TEXT NOT NULL);\nINSERT INTO assets VALUES ('portal','medium','web'),('docs','medium','content'),('finance','high','finance'),('archive','high','operations');",
+          "starter": "SELECT id,source FROM events;",
+          "hint": {
+            "ru": "Используйте IS NULL, не = NULL.",
+            "en": "Use IS NULL, not = NULL."
+          },
+          "explanation": {
+            "ru": "Е05 — резервное копирование; проверьте ожидаемую схему телеметрии.",
+            "en": "E05 is a backup event; check expected telemetry schema."
+          },
+          "solution": "SELECT id,source FROM events WHERE session IS NULL ORDER BY id;",
+          "checks": [
+            {
+              "label": {
+                "ru": "Результат запроса",
+                "en": "Query result"
+              },
+              "columns": [
+                "id",
+                "source"
+              ],
+              "rows": [
+                [
+                  "E05",
+                  "backup"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Исходные события сохранены",
+                "en": "Original events preserved"
+              },
+              "query": "SELECT * FROM events ORDER BY 1",
+              "columns": [
+                "id",
+                "minute",
+                "source",
+                "actor",
+                "asset",
+                "outcome",
+                "session"
+              ],
+              "rows": [
+                [
+                  "E01",
+                  5,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "denied",
+                  "s1"
+                ],
+                [
+                  "E02",
+                  7,
+                  "auth",
+                  "u01",
+                  "portal",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E03",
+                  9,
+                  "file",
+                  "u01",
+                  "docs",
+                  "allowed",
+                  "s2"
+                ],
+                [
+                  "E04",
+                  12,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s3"
+                ],
+                [
+                  "E05",
+                  12,
+                  "backup",
+                  "svc01",
+                  "archive",
+                  "allowed",
+                  null
+                ],
+                [
+                  "E06",
+                  15,
+                  "auth",
+                  "u02",
+                  "portal",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E07",
+                  17,
+                  "file",
+                  "u02",
+                  "finance",
+                  "denied",
+                  "s4"
+                ],
+                [
+                  "E08",
+                  20,
+                  "auth",
+                  "u03",
+                  "portal",
+                  "allowed",
+                  "s5"
+                ],
+                [
+                  "E09",
+                  24,
+                  "file",
+                  "u03",
+                  "docs",
+                  "allowed",
+                  "s5"
+                ]
+              ]
+            },
+            {
+              "label": {
+                "ru": "Инвентарь сохранён",
+                "en": "Inventory preserved"
+              },
+              "query": "SELECT * FROM assets ORDER BY 1",
+              "columns": [
+                "asset",
+                "criticality",
+                "owner"
+              ],
+              "rows": [
+                [
+                  "archive",
+                  "high",
+                  "operations"
+                ],
+                [
+                  "docs",
+                  "medium",
+                  "content"
+                ],
+                [
+                  "finance",
+                  "high",
+                  "finance"
+                ],
+                [
+                  "portal",
+                  "medium",
+                  "web"
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "project": {
+    "id": "soc-sql-project",
+    "title": {
+      "ru": "Отчёт по смене SOC",
+      "en": "SOC shift report"
+    },
+    "summary": {
+      "ru": "Соберите воспроизводимый отчёт по девяти событиям.",
+      "en": "Build a reproducible report for nine events."
+    },
+    "steps": [
+      {
+        "ru": "Сохраните запросы к интервалу, отказам и объёму исходных записей.",
+        "en": "Save queries for the interval, denials and source volume."
+      },
+      {
+        "ru": "Сопоставьте отказы с критичностью ресурсов и выделите s4.",
+        "en": "Match denials to asset criticality and isolate s4."
+      },
+      {
+        "ru": "Сформулируйте вывод, ограничения и следующую проверку.",
+        "en": "State a finding, limitations and next check."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Таблицы events и assets из практики; 9 записей, 4 ресурса.",
+        "en": "Practice events and assets tables; 9 records and 4 resources."
+      },
+      "deliverables": {
+        "ru": "Восемь SQL-запросов, таблица результатов, короткий отчёт с ID событий.",
+        "en": "Eight SQL queries, result tables and a short report with event IDs."
+      },
+      "criteria": {
+        "ru": "4 отказа, 2 уникальных участника; E07 — high; s4 содержит E06/E07, оба denied; одна запись без session; исходный журнал сохранён.",
+        "en": "4 denials, 2 distinct actors; high-criticality E07; s4 includes E06/E07, both denied; one record without session; original log preserved."
+      },
+      "lessons": [
+        "soc-sql-filter",
+        "soc-sql-counts",
+        "soc-sql-context",
+        "soc-sql-timeline"
+      ]
+    }
+  }
+}
