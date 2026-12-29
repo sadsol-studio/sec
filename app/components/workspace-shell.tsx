@@ -12,7 +12,7 @@ export const pages = {
   practice: ["Practice", "Практика", Code],
   review: ["Review", "Повторение", Clock],
   projects: ["Projects", "Проекты", FolderOpen],
-  laboratory: ["Local AI lab", "AI-лаборатория", Flask],
+  laboratory: ["Laboratory", "Лаборатория", Flask],
   contribute: ["Contribute", "Внести вклад", GitPullRequest],
   settings: ["Settings", "Настройки", GearSix],
 } as const;

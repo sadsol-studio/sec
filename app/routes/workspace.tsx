@@ -38,7 +38,7 @@ const ReviewLab = lazy(() => import("../personalization/review-lab").then(({ Rev
 const ChallengesLab = lazy(() => import("../components/challenges-lab").then(({ ChallengesLab }) => ({ default: ChallengesLab })));
 const ContributionLab = lazy(() => import("../components/contribution-lab").then(({ ContributionLab }) => ({ default: ContributionLab })));
 const DataLab = lazy(() => import("../components/data-lab").then(({ DataLab }) => ({ default: DataLab })));
-const LocalAILab = import.meta.env.VITE_PRIVATE_DEMO === "1" ? null : lazy(() => import("../components/local-ai-lab").then(({ LocalAILab }) => ({ default: LocalAILab })));
+const SecurityLab = lazy(() => import("../components/security-lab").then(({ SecurityLab }) => ({ default: SecurityLab })));
 const PythonExercise = lazy(() => import("../practice/exercise").then(({ PythonExercise }) => ({ default: PythonExercise })));
 import { pages, ThemeOptions, WorkspaceShell } from "../components/workspace-shell";
 
@@ -397,7 +397,7 @@ function RemainingPage({ page, locale, state, session }: { page: Exclude<Page, "
     case "data-lab":
       return <><PageIntro title={pageTitle(page,locale)}/><Suspense fallback={<p>{ru?"Загрузка редактора…":"Loading editor…"}</p>}><DataLab locale={locale}/></Suspense></>;
     case "laboratory":
-      return <><PageIntro title={pageTitle(page, locale)}/><Suspense fallback={<p>{ru?"Загрузка интерфейса…":"Loading the interface…"}</p>}>{LocalAILab?<LocalAILab lang={locale}/>:<p className="plain-panel">{ru?"В приватном демо крупные файлы распознавания речи и перевода не загружаются. Python, ноутбуки, графики и ML-задачи доступны.":"Large speech and translation model files are disabled in the private demo. Python, notebooks, plots and ML challenges are available."}</p>}</Suspense></>;
+      return <><PageIntro title={pageTitle(page, locale)}/><Suspense fallback={<p>{ru?"Загрузка…":"Loading…"}</p>}>{state.ready&&<SecurityLab locale={locale} accountId={state.accountId}/>}</Suspense></>;
     case "contribute":
       return <><PageIntro title={pageTitle(page, locale)} />
         <Suspense fallback={<p>{ru?"Загрузка редактора…":"Loading editor…"}</p>}>{state.ready ? <ContributionLab key={state.accountId??"guest"} locale={locale} accountId={state.accountId}/> : <p>{ru?"Подготовка локального пространства…":"Preparing local workspace…"}</p>}</Suspense>
