@@ -399,3 +399,50 @@ test('lesson segmentation grades the six fictional flows and records evidence',a
  await expect(page.locator('.security-lab').getByRole('status')).toContainText('6 / 6');
  await page.goto('/ru/profile');await expect(page.getByRole('link',{name:/Самостоятельная работа зачтена:.*VLAN/})).toBeVisible();
 });
+
+test('advanced SOC practice checks both independent programs and retains translated drafts',async({page})=>{
+ test.setTimeout(75000);
+ const en='/en/courses/soc-investigations/soc-shift-metrics',ru='/ru/courses/soc-investigations/soc-shift-metrics';
+ await page.goto(en);
+ const main=page.locator('.python-exercise').first();
+ await expect(main.getByRole('heading',{name:'Shift latency metrics'})).toBeVisible();
+ await main.getByRole('button',{name:'Run checks'}).click();
+ await expect(main.locator('.feedback[role=status]')).toHaveText('0 of 4 checks passed.',{timeout:30000});
+ await main.getByRole('textbox',{name:'Python editor',exact:true}).fill('def shift(delay,target):\n    known=[x for x in delay if x is not None]\n    return len(known),len(delay)-len(known),sum(x<=target for x in known),round(sum(known)/len(known),2) if known else None');
+ await main.getByRole('button',{name:'Run checks'}).click();
+ await expect(main.locator('.feedback[role=status]')).toHaveText('4 of 4 checks passed.',{timeout:30000});
+ await page.getByText('Try an independent alternate task',{exact:true}).click();
+ const alternate=page.locator('.transfer-task .python-exercise');
+ await expect(alternate.getByRole('textbox',{name:'Alternate Python editor'})).toContainText('def by_priority');
+ await alternate.getByRole('textbox',{name:'Alternate Python editor'}).fill('def by_priority(rows,targets):\n    result={}\n    for p,limit in targets.items():\n        known=[v for k,v in rows if k==p and v is not None]\n        unknown=sum(k==p and v is None for k,v in rows)\n        result[p]=(len(known),unknown,sum(v<=limit for v in known))\n    return result');
+ await alternate.getByRole('button',{name:'Run checks'}).click();
+ await expect(alternate.locator('.feedback[role=status]')).toHaveText('4 of 4 checks passed.',{timeout:30000});
+ await page.goto(ru);
+ await expect(page.getByRole('textbox',{name:'Редактор Python',exact:true})).toContainText('known=[x for x');
+ await page.getByText('Новая самостоятельная задача',{exact:true}).click();
+ await expect(page.getByRole('textbox',{name:'Редактор новой задачи',exact:true})).toContainText('def by_priority(rows,targets)');
+});
+
+test('lesson with a case and interactive lab mounts without duplicate React keys',async({page})=>{
+ const duplicateKeys:string[]=[];
+ page.on('console',message=>{if(message.text().includes('Encountered two children with the same key'))duplicateKeys.push(message.text())});
+ await page.goto('/en/courses/grc-risk-management/grc-risk-register');
+ await expect(page.locator('.written-practice').getByRole('textbox',{name:'Your solution'})).toBeVisible();
+ expect(duplicateKeys).toEqual([]);
+});
+
+test('advanced DFIR project downloads a dataset and grades a portfolio checkpoint',async({page})=>{
+ test.setTimeout(60000);
+ await page.goto('/en/projects/dfir-timeline/dfir-timeline-project');
+ await expect(page.getByRole('heading',{name:'Normalize and correlate investigation artifacts'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Acceptance criteria'})).toBeVisible();
+ const [dataset]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'Download CSV data'}).click()]);
+ expect(dataset.suggestedFilename()).toBe('dfir-timeline-case.csv');
+ const [notebook]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download project workbook'}).click()]);
+ expect(notebook.suggestedFilename()).toBe('dfir-timeline-project-project.ipynb');
+ const manifest=JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../content/courses/dfir-timeline.json',import.meta.url),'utf8'));
+ const part=page.locator('.python-exercise');
+ await part.getByRole('textbox',{name:'Python editor',exact:true}).fill(manifest.project.exercise.solution);
+ await part.getByRole('button',{name:'Run checks'}).click();
+ await expect(part.locator('.feedback[role=status]')).toHaveText('7 of 7 checks passed.',{timeout:30000});
+});

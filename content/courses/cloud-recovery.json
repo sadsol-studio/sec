@@ -328,7 +328,7 @@
         "ru": "В лекции сравните способы восстановления из копий (8:40–12:25). У каждого способа сохраните требования к доказательствам.",
         "en": "Compare backup recovery options in the lecture (8:40–12:25), retaining evidence requirements for each."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "recovery-objectives"
       ],
@@ -350,8 +350,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "В лекции сравните способы восстановления из копий (8:40–12:25). У каждого способа сохраните требования к доказательствам.",
-            "en": "Compare backup recovery options in the lecture (8:40–12:25), retaining evidence requirements for each."
+            "ru": "Откройте главу Recovering from Legacy Backups (8:40). Выпишите, что отличает существование резервной копии от фактического восстановления. Самостоятельно определите, каких доказательств не хватает в реестре точек ниже.",
+            "en": "Open Recovering from Legacy Backups (8:40). Distinguish backup existence from actual restoration. Identify missing evidence in the restore-point register below."
           }
         },
         {
@@ -388,6 +388,18 @@
           "text": {
             "ru": "Сохранённая копия имеет ценность, только если доступна при восстановлении и защищена от недопустимого изменения. Определите допустимых владельцев, разделите право обычного чтения, создания и удаления, а также проверьте сроки хранения. Исключения фиксируются с причиной и сроком. Критерии успешной проверки должны включать не только наличие файла, но и возможность получить его по разрешённой процедуре, проверку целостности, восстановление согласованного состояния и необходимых функций.",
             "en": "A retained backup is useful only if accessible during recovery and protected from unauthorized changes. Define responsible roles, separate ordinary read, create and delete rights, and check retention. Exceptions have a rationale and expiry. Verification criteria include not only file existence but retrieval via an approved procedure, integrity, coherent restored state and required functions."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Подтверждение восстановимости",
+            "en": "Evidence of recoverability"
+          },
+          "text": {
+            "ru": "В 12:00 произошёл учебный сбой. Точки резервирования: 11:30 — успешное тестовое восстановление, 11:45 — копия есть, но тест не завершён, 11:50 — тест зафиксировал ошибку целостности. Последней точкой, на которую можно опираться, остаётся 11:30. Потеря составляет тридцать минут, даже если более свежие файлы физически существуют. Для проверки RPO (Recovery Point Objective) сравните тридцать минут с утверждённой целью; при цели двадцать минут требование не выполнено. В случае отсутствия подходящей копии потеря неизвестна, а не равна нулю. Отдельно фиксируются длительность восстановления, проверка доступности функций, прав доступа и целостности. Если система состоит из нескольких сервисов, у каждого может быть своё допустимое окно потерь и своя последняя проверенная точка. Общий отчёт не должен скрывать, что у одного из сервисов копии не проверены. Для машинной обработки используйте синтетические минуты, а не локальные строки времени: это устраняет неоднозначность перехода дат.",
+            "en": "A fictional outage occurs at 12:00. Backup points: 11:30 with a successful restore test; 11:45 exists but has not completed verification; 11:50 failed an integrity check. The last dependable point remains 11:30. Estimated data loss is thirty minutes even if newer backup files physically exist. To evaluate the Recovery Point Objective, compare thirty minutes to the approved target; a twenty-minute objective is not met. If no verified point exists, data loss is unknown rather than zero. Record recovery duration, functional availability, access checks and integrity separately. A system with multiple services can have different tolerated loss windows and verified restore points for each. The overall report must not conceal an unverified service. For the programming exercise, represent synthetic timestamps as integer minutes rather than local clock strings, avoiding ambiguity around dates."
           }
         },
         {
@@ -576,6 +588,108 @@
           "ru": "Ошибочные изменения могут попасть в реплику.",
           "en": "Incorrect changes may propagate to replicas."
         }
+      },
+      "exercise": {
+        "id": "recovery-backup-evidence-workbench",
+        "title": {
+          "ru": "Выберите проверенную точку восстановления",
+          "en": "Choose a verified recovery point"
+        },
+        "description": {
+          "ru": "Напишите recovery(outage, points). outage — минута сбоя; points — список пар (минута точки, статус). PASS означает подтверждённые целостность и возможность восстановления. Верните (последняя подходящая точка, потери в минутах), учитывая только PASS не позднее outage. Нет подходящей точки — (None,None).",
+          "en": "Implement recovery(outage, points). outage is the outage minute; points is a list of (point minute, status) pairs. PASS denotes verified integrity and recoverability. Return (latest eligible point, lost minutes), considering only PASS points no later than outage. Return (None,None) if none qualify."
+        },
+        "starter": "def recovery(outage, points):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Сначала исключите неподтверждённые и поздние точки. max выбирает наибольшую минуту среди оставшихся.",
+          "en": "Exclude unverified and future points first. max chooses the greatest remaining minute."
+        },
+        "explanation": {
+          "ru": "Свежая непроверенная копия не считается восстановимой. RPO оценивается по последней подтверждённой точке.",
+          "en": "A fresh but unverified backup does not establish recoverability. RPO is evaluated from the latest verified point."
+        },
+        "solution": "def recovery(outage, points):\n    eligible=[m for m,s in points if s==\"PASS\" and m<=outage]\n    if not eligible:\n        return None,None\n    latest=max(eligible)\n    return latest,outage-latest\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Выбор последней PASS",
+              "en": "Latest pass"
+            },
+            "expression": "recovery(100,[(80,'PASS'),(95,'UNKNOWN'),(90,'PASS')])==(90,10)"
+          },
+          {
+            "label": {
+              "ru": "Точка в момент сбоя",
+              "en": "At outage"
+            },
+            "expression": "recovery(100,[(100,'PASS')])==(100,0)"
+          },
+          {
+            "label": {
+              "ru": "Будущая точка",
+              "en": "Future point"
+            },
+            "expression": "recovery(100,[(101,'PASS'),(90,'FAIL')])==(None,None)"
+          },
+          {
+            "label": {
+              "ru": "Пустой реестр",
+              "en": "Empty register"
+            },
+            "expression": "recovery(100,[])==(None,None)"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "recovery-backup-evidence-independent-variant",
+        "title": {
+          "ru": "Независимый реестр сервиса оплаты",
+          "en": "Independent billing service register"
+        },
+        "description": {
+          "ru": "Напишите recovery_report(outage,points,limit). points — тройки (сервис, минута, PASS/FAIL/UNKNOWN), limit — словарь допустимой потери по сервисам. Для каждого сервиса из limit верните (последняя подтверждённая точка или None, потеря или None, укладывается ли в цель). Будущие точки исключите, отсутствие доказательства даёт False.",
+          "en": "Implement recovery_report(outage,points,limit). points contains (service, minute, PASS/FAIL/UNKNOWN) triples; limit maps services to tolerated loss. For each service in limit return (latest verified point or None, loss or None, meets objective). Exclude future points; missing evidence yields False."
+        },
+        "starter": "def recovery_report(outage, points, limit):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Группируйте точки по сервису, сравнивайте каждую потерю с её целью.",
+          "en": "Group points by service and compare each loss with its own target."
+        },
+        "explanation": {
+          "ru": "Группируйте точки по сервису, сравнивайте каждую потерю с её целью.",
+          "en": "Group points by service and compare each loss with its own target."
+        },
+        "solution": "def recovery_report(outage, points, limit):\n    result={}\n    for service,target in limit.items():\n        times=[m for s,m,status in points if s==service and status==\"PASS\" and m<=outage]\n        point=max(times) if times else None\n        loss=outage-point if point is not None else None\n        result[service]=(point,loss,loss is not None and loss<=target)\n    return result\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Два сервиса",
+              "en": "Two services"
+            },
+            "expression": "recovery_report(100,[('a',95,'PASS'),('b',80,'PASS'),('b',98,'UNKNOWN')],{'a':5,'b':10})=={'a':(95,5,True),'b':(80,20,False)}"
+          },
+          {
+            "label": {
+              "ru": "Нет копии",
+              "en": "No backup"
+            },
+            "expression": "recovery_report(10,[],{'a':5})=={'a':(None,None,False)}"
+          },
+          {
+            "label": {
+              "ru": "Будущая точка",
+              "en": "Future point"
+            },
+            "expression": "recovery_report(10,[('a',11,'PASS'),('a',0,'PASS')],{'a':10})=={'a':(0,10,True)}"
+          },
+          {
+            "label": {
+              "ru": "Необязательный сервис",
+              "en": "Non-required service"
+            },
+            "expression": "recovery_report(10,[('b',9,'PASS')],{})=={}"
+          }
+        ]
       }
     },
     {
@@ -588,7 +702,7 @@
         "ru": "Обратите внимание на разные способы восстановления и связь затрат с требуемым временем (8:10–12:25).",
         "en": "Note the different recovery methods and time/cost trade-offs (8:10–12:25)."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "recovery-backup-evidence"
       ],
@@ -610,8 +724,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Обратите внимание на разные способы восстановления и связь затрат с требуемым временем (8:10–12:25).",
-            "en": "Note the different recovery methods and time/cost trade-offs (8:10–12:25)."
+            "ru": "Видео с 8:10 знакомит с несколькими методами Disaster Recovery, но не обучает вычислению графа зависимостей. Сравните две стратегии восстановления по доступности необходимых компонентов, затем рассчитайте длительность этапов по модели урока.",
+            "en": "The video from 8:10 introduces several disaster recovery methods, not dependency graph calculations. Compare two strategies by the availability of dependent components, then calculate stage duration using the lesson model."
           }
         },
         {
@@ -648,6 +762,18 @@
           "text": {
             "ru": "Проверка должна восстановить именно заявленную функциональность и защитные свойства: допустимая роль открывает свою запись, неподходящая роль получает отказ, данные соответствуют согласованной точке, журнал фиксирует контрольное действие. Заранее назначьте, кто сравнит результаты и кто завершит процедуру. Если обязательная проверка не проведена, не объявляйте весь сервис готовым. Отдельно согласуйте возвращение в обычный режим, если использовалась временная инфраструктура.",
             "en": "Verification must restore the declared function and defensive properties: an allowed role reads its own record, an unrelated role receives a denial, data match the agreed point, and the log records the control action. Assign who compares results and authorizes completion in advance. If a required check was not performed, do not claim the entire service is ready. Separately agree on the return to normal operations if temporary infrastructure was used."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Зависимости, параллелизм и критический путь",
+            "en": "Dependencies, parallelism and the critical path"
+          },
+          "text": {
+            "ru": "Пусть после сбоя нужно восстановить каталог и службу документов. Проверка резервной копии занимает 5 минут; каталог восстанавливается за 8 минут, документы за 12. Оба процесса начинаются только после проверки, но могут идти одновременно. Итоговая проверка доступа занимает ещё 4 минуты после завершения обоих процессов. Минимальная длительность равна 5 + max(8,12) + 4 = 21 минуте. Если документы зависят от восстановленного каталога, параллелизм уже недопустим: оценка становится 29 минут. Это пример критического пути — последовательности зависимостей, определяющей ранний возможный срок завершения. При составлении плана этапы представляются вершинами графа, связи указывают, что один этап должен завершиться перед другим. Для ациклического графа можно рассчитывать сроки постепенно от этапов без предшественников. Модель не учитывает дефицит людей или оборудования, если такие ограничения не заданы. В отчёте разделите расчётную длительность и фактическое время приёмочного испытания; не подменяйте последнюю первой.",
+            "en": "After a fictional outage, a catalog and document service must recover. Backup validation takes five minutes; catalog restoration takes eight, document restoration twelve. Both start after validation but can run concurrently. Final access verification takes four more minutes after both finish. The earliest duration is 5 + max(8,12) + 4 = 21 minutes. If documents depend on the restored catalog, parallelism is no longer possible and the estimate becomes 29 minutes. This illustrates the critical path, the dependency chain determining the earliest possible completion. Represent stages as graph vertices and edges as prerequisite relationships. In an acyclic graph, finish times can be calculated gradually from stages without predecessors. This model does not account for shortages of people or hardware unless constraints are specified. Separate estimated duration from measured acceptance-test duration in the report; an estimate is not a substitute for an actual measurement."
           }
         },
         {
@@ -825,6 +951,108 @@
           "ru": "Зависимости могут оставаться недоступны.",
           "en": "Dependencies may remain unavailable."
         }
+      },
+      "exercise": {
+        "id": "recovery-dependency-workbench",
+        "title": {
+          "ru": "Рассчитайте длительность этапов восстановления",
+          "en": "Calculate recovery stage duration"
+        },
+        "description": {
+          "ru": "Составьте duration(pre, parallel, post): pre и post — списки длительностей последовательных этапов, parallel — список длительностей независимой работы, запускаемой одновременно после pre. Верните общую длительность: сумма pre, максимум parallel (0 при пустом), сумма post. Пример: [5], [12,8], [4] → 21 минута.",
+          "en": "Implement duration(pre, parallel, post): pre and post contain durations of sequential stages; parallel contains independent work started together after pre. Return total time as sum(pre), plus max(parallel) (zero for an empty list), plus sum(post). Example: [5], [12,8], [4] gives 21 minutes."
+        },
+        "starter": "def duration(pre, parallel, post):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Одновременные независимые этапы завершаются, когда заканчивается самый длинный. Последовательные длительности складываются.",
+          "en": "Independent simultaneous stages finish when the longest one finishes. Sequential durations add."
+        },
+        "explanation": {
+          "ru": "Модель учитывает явно заявленные зависимости. Не считать зависимые этапы параллельными: это занизит реальное RTO.",
+          "en": "The model follows stated dependencies. Dependent stages cannot be assumed parallel because that understates RTO."
+        },
+        "solution": "def duration(pre, parallel, post):\n    return sum(pre)+max(parallel,default=0)+sum(post)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Параллельные этапы",
+              "en": "Parallel stages"
+            },
+            "expression": "duration([5],[12,8],[4])==21"
+          },
+          {
+            "label": {
+              "ru": "Несколько последовательных",
+              "en": "Multiple sequential stages"
+            },
+            "expression": "duration([4,3],[8,9,2],[5,1])==22"
+          },
+          {
+            "label": {
+              "ru": "Нет параллельной работы",
+              "en": "No parallel work"
+            },
+            "expression": "duration([7],[],[3])==10"
+          },
+          {
+            "label": {
+              "ru": "Нет этапов",
+              "en": "No stages"
+            },
+            "expression": "duration([],[],[])==0"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "recovery-dependency-independent-variant",
+        "title": {
+          "ru": "Восстановление внешнего каталога",
+          "en": "External catalog restoration"
+        },
+        "description": {
+          "ru": "Напишите finish(stages). stages — словарь {название: (длительность, список зависимостей)}; все зависимости известны, циклов нет. Возвращайте словарь ранних минут завершения каждой стадии при неограниченном параллелизме. Время равно длительности плюс максимальное время завершения зависимостей.",
+          "en": "Implement finish(stages). stages maps names to (duration, dependency list); all dependencies exist and there are no cycles. Return earliest finishing minutes for every stage with unlimited parallelism. Completion equals duration plus the maximum predecessor finish time."
+        },
+        "starter": "def finish(stages):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Обрабатывайте этап, только когда рассчитаны все предшественники; без предшественников время равно длительности.",
+          "en": "Process stages only when all predecessors are known; stages with no predecessors finish at their own duration."
+        },
+        "explanation": {
+          "ru": "Обрабатывайте этап, только когда рассчитаны все предшественники; без предшественников время равно длительности.",
+          "en": "Process stages only when all predecessors are known; stages with no predecessors finish at their own duration."
+        },
+        "solution": "def finish(stages):\n    result={}\n    remaining=set(stages)\n    while remaining:\n        ready=[k for k in remaining if all(dep in result for dep in stages[k][1])]\n        for k in ready:\n            duration,deps=stages[k]\n            result[k]=duration+max((result[d] for d in deps),default=0)\n        remaining.difference_update(ready)\n    return result\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Развилка",
+              "en": "Fork"
+            },
+            "expression": "finish({'a':(5,[]),'b':(7,['a']),'c':(9,['a']),'d':(2,['b','c'])})=={'a':5,'b':12,'c':14,'d':16}"
+          },
+          {
+            "label": {
+              "ru": "Порядок произвольный",
+              "en": "Unordered stages"
+            },
+            "expression": "finish({'b':(3,['a']),'a':(2,[])})=={'a':2,'b':5}"
+          },
+          {
+            "label": {
+              "ru": "Независимые этапы",
+              "en": "Independent stages"
+            },
+            "expression": "finish({'a':(4,[]),'b':(6,[])})=={'a':4,'b':6}"
+          },
+          {
+            "label": {
+              "ru": "Пустой план",
+              "en": "Empty plan"
+            },
+            "expression": "finish({})=={}"
+          }
+        ]
       }
     },
     {
@@ -859,8 +1087,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Сведите требования и тестовые данные в план регулярной проверки, независимо от выбранного сервиса.",
-            "en": "Combine requirements and training records into a periodic verification plan independent of vendor."
+            "ru": "Повторите главу RTO/RPO с 7:15, если нужны определения. Основная работа здесь — провести учебную приёмку: измерить длительность, указать последнюю доказанную точку и составить перечень невыполненных контролей.",
+            "en": "Revisit RTO/RPO at 7:15 if you need the definitions. The main work is a fictional acceptance exercise: measure elapsed time, identify the latest verified restore point and list unmet controls."
           }
         },
         {

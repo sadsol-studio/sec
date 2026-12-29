@@ -848,7 +848,7 @@
         "ru": "Сведите наблюдения Atlas в один проверяемый пакет для владельца.",
         "en": "Consolidate Atlas findings into a single auditable owner package."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "capstone-operations"
       ],
@@ -869,8 +869,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Сведите наблюдения Atlas в один проверяемый пакет для владельца.",
-            "en": "Consolidate Atlas findings into a single auditable owner package."
+            "ru": "Используйте обзор архитектуры MIT, чтобы вспомнить защитные свойства границ компонентов. Сопоставьте каждый выбранный инвариант с конкретным доказательством из Atlas. Основная цель занятия — собрать собственный пакет приёмки, а не пересказать весь ролик.",
+            "en": "Use the MIT architecture overview to review protective properties of component boundaries. Map each chosen invariant to concrete Atlas evidence. The main lesson objective is to produce your own acceptance package rather than summarize the whole video."
           }
         },
         {
@@ -907,6 +907,18 @@
           "text": {
             "ru": "Сохраните исходные артефакты, матрицы до/после и результаты вычислений. Резюме не должно содержать неподтверждённое утверждение о готовности всего продукта. В приложении укажите методику RPO/RTO, условия проверки роли и версии данных. Контроль завершения включает явное решение владельца после получения открытых результатов. Это позволяет передать проект следующей команде без потери контекста и проверить, какие свойства реально подтверждены.",
             "en": "Preserve original artifacts, before/after matrices and calculations. The summary should not claim total product readiness without evidence. The appendix includes RPO/RTO method, role-check conditions and data versions. Closure requires an explicit owner decision after outstanding results are received. This enables another team to continue without losing context and review which properties are actually established."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Итоговое решение на основании доказательств",
+            "en": "Evidence-based final decision"
+          },
+          "text": {
+            "ru": "Для сквозного проекта установите обязательные требования до начала приёмки. Например, проверка доступа I1 должна быть PASS, аудит I2 должен быть PASS, RPO не более двадцати минут, RTO не более сорока пяти. Если I1 подтверждён, I2 неизвестен, потеря данных пятнадцать минут и восстановление сорок минут, обе числовые цели соблюдены, но приёмка пока блокируется I2. Если вместо сорока минут восстановление заняло пятьдесят, появляется второй блокер RTO. Отчёт должен включать оба, а не один наиболее заметный. Не меняйте обязательные пороги только ради успешного результата. Исключения из требований могут согласовываться отдельно с владельцем, но в учебной задаче исключений нет. При расширении системы у каждого сервиса возможны свои цели и обязательные контроли; формируйте отдельные ведомости, затем сводный перечень открытых требований. Из результата вычисления должно быть легко понять, что именно осталось проверить. В итоговом документе сохраните владельцев, критерии подтверждения и доказательства по каждой строке.",
+            "en": "For an end-to-end project, establish mandatory requirements before acceptance begins. For example, access control I1 and audit I2 must be PASS, RPO no more than twenty minutes and RTO no more than forty-five. If I1 is confirmed, I2 unknown, data loss fifteen minutes and recovery forty minutes, both numerical objectives are met but I2 blocks acceptance. If recovery instead takes fifty minutes, RTO becomes a second blocker. The report should include both, not just the most prominent one. Do not alter mandatory thresholds merely to obtain success. An exception may require separate owner approval, but the exercise assumes no exceptions. In a larger system, each service may require its own objectives and mandatory controls; produce independent registers and then consolidate the outstanding requirements. It should be easy to determine what still needs validation. Preserve owners, acceptance criteria and evidence alongside every row."
           }
         },
         {
@@ -1095,6 +1107,108 @@
           "ru": "Приёмка определяется всеми согласованными критериями.",
           "en": "Acceptance is defined by all agreed criteria."
         }
+      },
+      "exercise": {
+        "id": "capstone-final-report-workbench",
+        "title": {
+          "ru": "Итоговое решение по пакету доказательств",
+          "en": "Final evidence package decision"
+        },
+        "description": {
+          "ru": "Напишите conclude(controls, required, lost, duration, rpo, rto). controls — словарь ID→PASS/FAIL/UNKNOWN; required — список обязательных ID; lost и duration — минуты или None. Верните (можно принять, блокеры). Блокеры — отсортированные ID без PASS, а также RPO и RTO, если соответствующая величина неизвестна или больше цели. Приёмка только без блокеров.",
+          "en": "Implement conclude(controls, required, lost, duration, rpo, rto). controls maps IDs to PASS/FAIL/UNKNOWN; required lists mandatory IDs; lost and duration contain minutes or None. Return (acceptance allowed, blockers). Blockers are sorted IDs missing PASS and RPO/RTO if the respective value is unknown or exceeds the target. Accept only with no blockers."
+        },
+        "starter": "def conclude(controls, required, lost, duration, rpo, rto):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Проверяйте каждый обязательный контроль и обе числовые цели независимо. Неизвестная величина не считается нулём.",
+          "en": "Check each required control and both numerical goals independently. An unknown value is not zero."
+        },
+        "explanation": {
+          "ru": "Готовность означает соответствие всей совокупности обязательных требований. Итоговое решение должно оставлять видимыми конкретные открытые требования.",
+          "en": "Readiness means meeting every mandatory requirement. The final decision must keep specific unresolved requirements visible."
+        },
+        "solution": "def conclude(controls, required, lost, duration, rpo, rto):\n    blockers=[k for k in required if controls.get(k)!=\"PASS\"]\n    if lost is None or lost>rpo:\n        blockers.append(\"RPO\")\n    if duration is None or duration>rto:\n        blockers.append(\"RTO\")\n    return not blockers,sorted(blockers)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Все условия выполнены",
+              "en": "All requirements met"
+            },
+            "expression": "conclude({'I1':'PASS'},['I1'],20,45,20,45)==(True,[])"
+          },
+          {
+            "label": {
+              "ru": "Неизвестный контроль",
+              "en": "Unknown control"
+            },
+            "expression": "conclude({'I1':'UNKNOWN'},['I1'],15,40,20,45)==(False,['I1'])"
+          },
+          {
+            "label": {
+              "ru": "Обе цели нарушены",
+              "en": "Both recovery objectives fail"
+            },
+            "expression": "conclude({'I1':'PASS'},['I1'],21,46,20,45)==(False,['RPO','RTO'])"
+          },
+          {
+            "label": {
+              "ru": "Нет подтверждения потери",
+              "en": "Unknown loss"
+            },
+            "expression": "conclude({},['I2'],None,10,20,45)==(False,['I2','RPO'])"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "capstone-final-report-independent-variant",
+        "title": {
+          "ru": "Независимая итоговая приёмка Spruce",
+          "en": "Independent Spruce acceptance"
+        },
+        "description": {
+          "ru": "Напишите summarize(services). services — список троек (имя сервиса, словарь ID→PASS/FAIL/UNKNOWN, RPO/RTO), где RPO/RTO — кортеж (потеря, время, цель потери, цель времени). Верните словарь имя→отсортированные блокеры (ID не PASS, RPO или RTO при неизвестном значении или превышении). Все перечисленные ID обязательны.",
+          "en": "Implement summarize(services). services contains triples (service name, ID→PASS/FAIL/UNKNOWN dictionary, recovery tuple). The recovery tuple is (loss, duration, loss target, duration target). Return a mapping name→sorted blockers (non-PASS ID, RPO or RTO if unknown or over target). Every listed control is mandatory."
+        },
+        "starter": "def summarize(services):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Для каждого сервиса формируйте независимую ведомость; одного успешного компонента недостаточно для приёмки остальных.",
+          "en": "Build an independent register per service; one successful component cannot establish readiness of others."
+        },
+        "explanation": {
+          "ru": "Для каждого сервиса формируйте независимую ведомость; одного успешного компонента недостаточно для приёмки остальных.",
+          "en": "Build an independent register per service; one successful component cannot establish readiness of others."
+        },
+        "solution": "def summarize(services):\n    report={}\n    for name,controls,(lost,elapsed,rpo,rto) in services:\n        blockers=[k for k,s in controls.items() if s!=\"PASS\"]\n        if lost is None or lost>rpo:\n            blockers.append(\"RPO\")\n        if elapsed is None or elapsed>rto:\n            blockers.append(\"RTO\")\n        report[name]=sorted(blockers)\n    return report\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Два сервиса",
+              "en": "Two services"
+            },
+            "expression": "summarize([('A',{'I1':'PASS'},(5,10,5,10)),('B',{'I2':'FAIL'},(6,None,5,10))])=={'A':[],'B':['I2','RPO','RTO']}"
+          },
+          {
+            "label": {
+              "ru": "Неизвестная потеря",
+              "en": "Unknown data loss"
+            },
+            "expression": "summarize([('C',{},(None,0,5,10))])=={'C':['RPO']}"
+          },
+          {
+            "label": {
+              "ru": "Неизвестный контроль",
+              "en": "Unknown control"
+            },
+            "expression": "summarize([('D',{'I1':'UNKNOWN'},(0,0,0,0))])=={'D':['I1']}"
+          },
+          {
+            "label": {
+              "ru": "Нет сервисов",
+              "en": "No services"
+            },
+            "expression": "summarize([])=={}"
+          }
+        ]
       }
     }
   ],

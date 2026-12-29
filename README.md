@@ -10,6 +10,7 @@ A bilingual learning platform developed by [sadsol.](https://sadsol.ru/). Securi
 
 - Russian and English lessons, open lectures with attributed sources, prerequisite-aware career routes, diagnostics and weekly study plans.
 - Interactive local work: synthetic SOC event triage, network segmentation, subnet, transport and certificate review; access matrices; detection quality comparison; secure release gates; a four-component SBOM reconciliation exercise; DNS cache and TTL; risk register scoring; local workload JSON policy review; evidence-based configuration audits; network flow filters; DFIR timestamp correction and interval comparisons; RPO/RTO recovery planning; IaC plan review; SOC queues; Bash trace and formatting exercises; WebCrypto HMAC verification; local SHA-256 predictions; defensive access regression matrices; cloud storage review; parameterized SQLite queries, safe DOM text rendering, SOC SQL, Python and an educational terminal.
+- Advanced Python checkpoints and independent alternatives for SOC, DFIR, secure deployment, cloud recovery, AI security and protective regression; three portfolio projects with CSV datasets, workbooks and checked computational deliverables.
 - Knowledge checks, evidence-based scenario assessments, saved written assignments and self-review, projects with acceptance criteria, integrated Atlas, Cedar audit and Orchard Purple Team capstones, a skill profile based on saved practice outcomes, review scheduling and exportable progress.
 - Separate guest and account progress. No student-supplied code executes on the application server. Security exercises use fictional data, prepared records, and defensive controls; they never interact with live targets.
 
@@ -44,7 +45,7 @@ The default `npm test` runs the sec-specific unit and browser suite. Original en
 
 ## Curriculum and contributions
 
-Read [the curriculum coverage map](docs/CURRICULUM_COVERAGE.md), [the curriculum roadmap](docs/security-curriculum.md) and [the current development checkpoint](docs/SEC_PROGRESS.md). Course manifests under `content/courses/` distinguish actual lessons from planned content. Explanations, scenarios and projects are original; external lectures are linked or embedded in accordance with their source permissions. Verify attribution, use conditions, technical accuracy, both locales and expected outputs before contributing. Never include real credentials or data belonging to another person or organization.
+Read [the curriculum coverage map](docs/CURRICULUM_COVERAGE.md), [the curriculum roadmap](docs/security-curriculum.md) and [the current development checkpoint](docs/SEC_PROGRESS.md). See the [lecture audit](docs/LECTURE_AUDIT_2026-12-29.md) and [advanced practice review](docs/ADVANCED_PRACTICE_REVIEW.md) for evidence and remaining gaps. Course manifests under `content/courses/` distinguish actual lessons from planned content. Explanations, scenarios and projects are original; external lectures are linked or embedded in accordance with their source permissions. Verify attribution, use conditions, technical accuracy, both locales and expected outputs before contributing. Never include real credentials or data belonging to another person or organization.
 
 ## About
 

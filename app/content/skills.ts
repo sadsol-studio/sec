@@ -30,8 +30,8 @@ function buildSkills(): Skill[] {
         continue;
       }
       const known = legacy[exerciseId];
-      const id = known?.id ?? `${exerciseId}-skill`;
-      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId, transferId: lesson.transfer?.id, requiredEvidence: requiredLabEvidenceIds(lesson), requires: prerequisites });
+      const id = known?.id ?? `${lesson.casePractice?.id??exerciseId}-skill`;
+      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId, transferId: lesson.transfer?.id, requiredEvidence: [...requiredLabEvidenceIds(lesson),...(lesson.exercise&&lesson.casePractice?[lesson.casePractice.id]:[])], requires: prerequisites });
       current.push(id);
       lessonSkills.set(lesson.id, [id]);
     }

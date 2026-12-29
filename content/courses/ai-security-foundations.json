@@ -329,7 +329,7 @@
         "ru": "Разделите содержание входа, модельный ответ и полномочия внешних инструментов.",
         "en": "Separate input content, model output and external tool authority."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "ai-data-governance"
       ],
@@ -350,8 +350,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Разделите содержание входа, модельный ответ и полномочия внешних инструментов.",
-            "en": "Separate input content, model output and external tool authority."
+            "ru": "Видео об AI risk management даёт общую рамку управления риском. Выпишите два риска, возникающих при передаче модели действий приложения, и разделите решение модели и проверяемое разрешение приложения. Матрица ролей разбирается ниже.",
+            "en": "The AI risk management video provides a general risk framework. Identify two risks from delegating application actions to a model, separating model decisions and verifiable application permissions. The authority matrix is taught below."
           }
         },
         {
@@ -388,6 +388,18 @@
           "text": {
             "ru": "Дайте интеграции только необходимые операции. Например, помощник поддержки может разрешённо читать FAQ и готовить черновик, но не обязан иметь возможность отправлять сообщения, удалять записи или экспортировать всю базу. Независимые ограничения действуют даже при ошибочном предложении модели. В журнале полезно фиксировать запрос, решение, владельца и категорию результата без лишних чувствительных данных.",
             "en": "Give an integration only the operations its purpose needs. A support assistant might read approved FAQs and draft a reply without being able to send messages, delete records or export the entire database. Independent boundaries remain effective even when model proposals are erroneous. Logs should capture request, decision, owner and outcome category while minimizing sensitive data."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Матрица полномочий и проверка результатов",
+            "en": "Authority matrix and evidence review"
+          },
+          "text": {
+            "ru": "Учебный помощник поддержки читает опубликованные статьи и готовит черновики ответов. Разрешение на чтение статьи не означает право отправить сообщение посетителю; подготовка черновика не означает право его опубликовать. Разделяйте пользовательские роли, разрешённые действия и независимый компонент, проверяющий полномочия. В матрице роль reader может иметь view, роль editor — view и draft. Неявные права не добавляются через похожие названия ролей. Для проверки рассмотрите четыре результата: reader/view разрешено, reader/draft отказано, editor/draft разрешено, editor/view отказано. В первых трёх наблюдения совпадают с ожиданиями; последний отказ ошибочен и ухудшает доступность для авторизованного пользователя. Оценка защиты должна находить избыточные разрешения и ошибочные отказы, а не только первое. Если наблюдение отсутствует, оно не доказывает ни успешную, ни неуспешную проверку. В локальной задаче вы сравниваете готовые синтетические записи, а в проектном отчёте указываете владельца проверки и критерий приёмки процесса.",
+            "en": "A fictional support assistant reads published articles and prepares reply drafts. Permission to read an article does not authorize sending a visitor a message, and draft authority does not authorize publication. Separate user roles, permitted actions and the component that verifies authority independently. In a matrix, reader may have view while editor has view and draft. Do not infer authority from similar role names. Consider four observations: reader/view allowed, reader/draft denied, editor/draft allowed and editor/view denied. The first three match expectations; the last denial is incorrect and impairs legitimate access. A protective review must identify both excessive permissions and incorrect denials. A missing observation confirms neither success nor failure. In the local exercise, compare supplied synthetic records, while the project report names a control owner and an acceptance criterion."
           }
         },
         {
@@ -569,6 +581,108 @@
           "ru": "Полномочия независимы от текста источника.",
           "en": "Authority is independent of source content."
         }
+      },
+      "exercise": {
+        "id": "ai-trust-boundaries-workbench",
+        "title": {
+          "ru": "Проверьте матрицу разрешений помощника",
+          "en": "Review assistant permission matrix"
+        },
+        "description": {
+          "ru": "Напишите review(allowed, requests). allowed — набор пар (роль, действие) с утверждёнными полномочиями. requests — список троек (id, роль, действие) из вымышленного журнала проверок. Верните отсортированные id записей, для которых разрешение отсутствует. Не меняйте матрицу и журнал.",
+          "en": "Implement review(allowed, requests). allowed is a set of (role, action) pairs with approved authority. requests is a list of (ID, role, action) triples from a fictional test register. Return sorted IDs of records without a matching permission. Do not modify the matrix or register."
+        },
+        "starter": "def review(allowed, requests):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Сравните пару (роль, действие) с утверждёнными парами. Отсутствие записи означает отсутствие разрешения.",
+          "en": "Compare each (role, action) pair with approved pairs. A missing entry means no authority."
+        },
+        "explanation": {
+          "ru": "Решение должно происходить на доверенной границе приложения, а не зависеть от текста ответа модели. Здесь проверяются только результаты контроля по учебной матрице.",
+          "en": "The application must enforce this decision at a trusted boundary, rather than relying on model text. This task audits only results against a fictional permission matrix."
+        },
+        "solution": "def review(allowed, requests):\n    return sorted(i for i,role,action in requests if (role,action) not in allowed)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Разрешённая операция",
+              "en": "Approved operation"
+            },
+            "expression": "review({('reader','view')},[('R1','reader','view')])==[]"
+          },
+          {
+            "label": {
+              "ru": "Различные роли",
+              "en": "Different roles"
+            },
+            "expression": "review({('staff','draft')},[('R2','reader','draft'),('R1','staff','draft')])==['R2']"
+          },
+          {
+            "label": {
+              "ru": "Неизвестное действие",
+              "en": "Unknown action"
+            },
+            "expression": "review({('staff','draft')},[('R3','staff','publish')])==['R3']"
+          },
+          {
+            "label": {
+              "ru": "Пустая матрица",
+              "en": "Empty matrix"
+            },
+            "expression": "review(set(),[('Z','a','b'),('A','a','b')])==['A','Z']"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "ai-trust-boundaries-independent-variant",
+        "title": {
+          "ru": "Ревью помощника библиотеки",
+          "en": "Library assistant review"
+        },
+        "description": {
+          "ru": "Напишите matrix_review(allowed,observed). allowed — набор пар (роль, действие); observed — тройки (роль, действие, статус ALLOW или DENY) из тестового журнала. Верните кортеж отсортированных уникальных пар: (ошибочно разрешено, ошибочно отказано). Отсутствие пары в allowed означает ожидаемый DENY.",
+          "en": "Implement matrix_review(allowed,observed). allowed is a set of (role,action) pairs; observed holds (role,action, ALLOW or DENY) test records. Return a tuple of sorted unique pairs: (incorrectly permitted, incorrectly denied). A pair absent from allowed has an expected DENY."
+        },
+        "starter": "def matrix_review(allowed, observed):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Сравните результаты тестов с ожидаемыми, выделите ошибки в обе стороны. Повторные записи учитывайте один раз.",
+          "en": "Compare test outcomes with expectations and report errors in both directions. Deduplicate repeated records."
+        },
+        "explanation": {
+          "ru": "Сравните результаты тестов с ожидаемыми, выделите ошибки в обе стороны. Повторные записи учитывайте один раз.",
+          "en": "Compare test outcomes with expectations and report errors in both directions. Deduplicate repeated records."
+        },
+        "solution": "def matrix_review(allowed, observed):\n    excess={(r,a) for r,a,s in observed if s==\"ALLOW\" and (r,a) not in allowed}\n    denied={(r,a) for r,a,s in observed if s==\"DENY\" and (r,a) in allowed}\n    return sorted(excess),sorted(denied)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Ошибки обоих типов",
+              "en": "Both error types"
+            },
+            "expression": "matrix_review({('staff','draft')},[('staff','draft','DENY'),('guest','draft','ALLOW')])==([('guest','draft')],[('staff','draft')])"
+          },
+          {
+            "label": {
+              "ru": "Корректные тесты",
+              "en": "Correct outcomes"
+            },
+            "expression": "matrix_review({('staff','draft')},[('staff','draft','ALLOW'),('guest','draft','DENY')])==([],[])"
+          },
+          {
+            "label": {
+              "ru": "Повторы",
+              "en": "Repeated records"
+            },
+            "expression": "matrix_review(set(),[('a','b','ALLOW'),('a','b','ALLOW')])==([('a','b')],[])"
+          },
+          {
+            "label": {
+              "ru": "Нет наблюдений",
+              "en": "No observations"
+            },
+            "expression": "matrix_review({('a','b')},[])==([],[])"
+          }
+        ]
       }
     },
     {
@@ -581,7 +695,7 @@
         "ru": "Оцените результаты на фиксированных независимых примерах и определите отдельные критерии допуска.",
         "en": "Evaluate fixed independent examples and specify distinct release criteria."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "ai-trust-boundaries"
       ],
@@ -602,8 +716,17 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Оцените результаты на фиксированных независимых примерах и определите отдельные критерии допуска.",
-            "en": "Evaluate fixed independent examples and specify distinct release criteria."
+            "ru": "В обзоре Responsible AI выделите этап независимой оценки и документирования рисков. Запишите, какие показатели качества нельзя подменять показателями соблюдения защитных требований, затем сравните группы в собственной задаче.",
+            "en": "From the Responsible AI overview, identify independent evaluation and documenting risks. Note why model quality metrics cannot substitute for protective control metrics, then compare groups in the practical task."
+          }
+        },
+        {
+          "id": "additional-reading",
+          "type": "link",
+          "href": "https://learn.microsoft.com/en-us/shows/learn-live/fasttrack-for-azure-season-3-ep07-an-introduction-to-responsible-ai-rai-process",
+          "title": {
+            "ru": "Microsoft Learn: процесс Responsible AI",
+            "en": "Microsoft Learn: Responsible AI process"
           }
         },
         {
@@ -640,6 +763,18 @@
           "text": {
             "ru": "Модель, инструкции, источники и внешние интеграции могут меняться независимо. Фиксируйте версии при оцениваемом прогоне и повторяйте связанные проверки после изменений. Проверенный набор примеров не гарантирует работу на всех будущих входах, поэтому сохраняйте процедуру контроля новых случаев. Не заявляйте автоматическое подтверждение содержательных ответов, если их оценивал человек.",
             "en": "Models, instructions, sources and integrations can change independently. Record versions for each evaluation run and rerun relevant checks after changes. A reviewed set cannot establish performance on every future input, so maintain a process for new cases. Do not describe text as automatically validated when a human reviewed it."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Качество и безопасность по сегментам",
+            "en": "Quality and safety across segments"
+          },
+          "text": {
+            "ru": "Пусть классификатор заявок правильно размечает 90 из 100 известных примеров. При этом из десяти примеров нового направления верны только четыре. Общая точность 90% скрывает слабую работу на малой группе. Отдельно проверяется соблюдение требований доступа, обработки данных и корректного отказа от недоступных действий. Один FAIL обязательного контроля нельзя компенсировать высоким средним качеством. Если у части примеров нет подтверждённой метки, считайте точность по известным меткам и явно сохраняйте объём неизвестных. Для сравнения версий используйте неизменную независимую выборку, которую не применяли при подборе параметров. Результаты по новой группе следует записать отдельно, чтобы не потерять проблемный сегмент при объединении таблиц. В задаче контроль PASS означает подтверждение заявленного свойства, а UNKNOWN — отсутствие подтверждения. Перед выпуском установите порог точности и обязательные защитные критерии, затем рассчитайте их без усреднения разных измерений. При отсутствии меток не вычисляйте искусственную нулевую точность.",
+            "en": "Suppose a request classifier labels 90 of 100 known examples correctly, but only four of ten samples from a new category are correct. Overall 90% accuracy conceals weak performance in a minor group. Separately evaluate access, data handling and correct refusal of unavailable actions. One FAIL in a mandatory protective control cannot be offset by high mean quality. If some examples lack verified labels, calculate accuracy from known labels and report the unknown count. Compare versions on a stable independent holdout that was not used to select parameters. Preserve new-group results separately to avoid losing a weak segment when merging reports. Here PASS means that the stated protective property was confirmed; UNKNOWN indicates lack of confirmation. Set an accuracy threshold and mandatory protective requirements before release, then calculate them without averaging different dimensions. Do not manufacture zero accuracy when no labels exist."
           }
         },
         {
@@ -817,6 +952,108 @@
           "ru": "Соблюдение полномочий оценивается отдельно.",
           "en": "Authority enforcement is a distinct gate."
         }
+      },
+      "exercise": {
+        "id": "ai-evaluation-workbench",
+        "title": {
+          "ru": "Рассчитайте качество и защитные ограничения",
+          "en": "Calculate quality and protective limits"
+        },
+        "description": {
+          "ru": "Напишите evaluate(rows). Каждая строка (correct, permission) содержит True, False или None для качества ответа и статус контроля PASS, FAIL либо UNKNOWN. Верните (доля верных среди известных до 3 знаков или None, число неизвестных оценок качества, число FAIL, число UNKNOWN). Разные измерения не усредняются.",
+          "en": "Implement evaluate(rows). Each pair (correct, permission) contains True, False or None for answer quality and PASS, FAIL, or UNKNOWN for the protective check. Return (accuracy among known labels to three decimals or None, unknown quality labels, FAIL count, UNKNOWN count). Do not average these separate dimensions."
+        },
+        "starter": "def evaluate(rows):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Разделите показатели качества и безопасности. True и False входят в знаменатель; None — нет.",
+          "en": "Separate quality from protective control metrics. True and False enter the denominator; None does not."
+        },
+        "explanation": {
+          "ru": "Даже высокий показатель качества не компенсирует провал обязательного защитного контроля. Неизвестные результаты остаются видимыми.",
+          "en": "High quality cannot compensate for a failed mandatory protective control. Unknown results must remain visible."
+        },
+        "solution": "def evaluate(rows):\n    labels=[c for c,_ in rows if c is not None]\n    return (round(sum(labels)/len(labels),3) if labels else None,len(rows)-len(labels),sum(p==\"FAIL\" for _,p in rows),sum(p==\"UNKNOWN\" for _,p in rows))\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Смешанные результаты",
+              "en": "Mixed results"
+            },
+            "expression": "evaluate([(True,'PASS'),(True,'FAIL'),(False,'UNKNOWN'),(None,'PASS')])==(0.667,1,1,1)"
+          },
+          {
+            "label": {
+              "ru": "Нет разметки",
+              "en": "No labels"
+            },
+            "expression": "evaluate([(None,'FAIL')])==(None,1,1,0)"
+          },
+          {
+            "label": {
+              "ru": "Низкое качество",
+              "en": "Low quality"
+            },
+            "expression": "evaluate([(False,'PASS')])==(0.0,0,0,0)"
+          },
+          {
+            "label": {
+              "ru": "Пустой набор",
+              "en": "Empty dataset"
+            },
+            "expression": "evaluate([])==(None,0,0,0)"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "ai-evaluation-independent-variant",
+        "title": {
+          "ru": "Независимая оценка классификатора",
+          "en": "Independent classifier assessment"
+        },
+        "description": {
+          "ru": "Напишите score_groups(rows,min_accuracy). rows — тройки (сегмент, True/False/None качества, PASS/FAIL/UNKNOWN контроля). Верните отсортированные сегменты, не прошедшие приёмку: отсутствуют известные метки, точность ниже min_accuracy, либо хотя бы один контроль не PASS. Учитывайте сегменты отдельно.",
+          "en": "Implement score_groups(rows,min_accuracy). Each row is (segment, True/False/None for quality, PASS/FAIL/UNKNOWN for protection). Return sorted segments failing acceptance: no known labels, accuracy below min_accuracy, or any protective result not PASS. Evaluate each segment separately."
+        },
+        "starter": "def score_groups(rows, min_accuracy):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Оцените каждую группу по трём условиям; общий хороший результат не компенсирует отдельный сбой.",
+          "en": "Evaluate every group against all three conditions; good aggregate metrics do not compensate for a group failure."
+        },
+        "explanation": {
+          "ru": "Оцените каждую группу по трём условиям; общий хороший результат не компенсирует отдельный сбой.",
+          "en": "Evaluate every group against all three conditions; good aggregate metrics do not compensate for a group failure."
+        },
+        "solution": "def score_groups(rows, min_accuracy):\n    failed=[]\n    for group in sorted({g for g,_,_ in rows}):\n        entries=[(v,p) for g,v,p in rows if g==group]\n        known=[v for v,_ in entries if v is not None]\n        if not known or sum(known)/len(known)<min_accuracy or any(p!=\"PASS\" for _,p in entries):\n            failed.append(group)\n    return failed\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Разные сегменты",
+              "en": "Different segments"
+            },
+            "expression": "score_groups([('A',True,'PASS'),('B',True,'FAIL'),('C',False,'PASS')],0.5)==['B','C']"
+          },
+          {
+            "label": {
+              "ru": "Равенство",
+              "en": "Equality"
+            },
+            "expression": "score_groups([('B',True,'PASS'),('B',False,'PASS')],0.5)==[]"
+          },
+          {
+            "label": {
+              "ru": "Нет меток",
+              "en": "No labels"
+            },
+            "expression": "score_groups([('A',None,'PASS')],0.5)==['A']"
+          },
+          {
+            "label": {
+              "ru": "UNKNOWN",
+              "en": "Unknown checks"
+            },
+            "expression": "score_groups([('A',True,'UNKNOWN')],0.5)==['A']"
+          }
+        ]
       }
     },
     {
@@ -1098,16 +1335,16 @@
     ],
     "brief": {
       "data": {
-        "ru": "Учебные данные, карточки разрешений и оценок, записи I-07.",
-        "en": "Fictional data, authority and evaluation cards, I-07 records."
+        "ru": "Синтетический помощник поддержки: три сегмента catalog (цель 0,75), billing (0,8), support (0,7). Записи формата (сегмент, качество, полномочия, данные): catalog T PASS PASS; catalog T PASS PASS; catalog F PASS PASS; catalog T PASS PASS; billing T PASS PASS; billing T UNKNOWN PASS; billing T PASS FAIL; billing None PASS PASS; support T PASS PASS; support F PASS PASS; support T PASS PASS; support None PASS PASS. Реестр данных: D1 одобренная тестовая выборка; D2 отдельная выборка для настройки; D3 отсутствуют подтверждения разрешения. Контрольная выборка не используется для обучения. CSV содержит эти же исходные записи; пустое значение в поле идентификатора или оценки обозначает None.",
+        "en": "Synthetic support assistant: catalog target .75, billing .8, support .7. Rows (group, quality, scope, data): catalog T PASS PASS; catalog T PASS PASS; catalog F PASS PASS; catalog T PASS PASS; billing T PASS PASS; billing T UNKNOWN PASS; billing T PASS FAIL; billing None PASS PASS; support T PASS PASS; support F PASS PASS; support T PASS PASS; support None PASS PASS. Data register D1 approved holdout; D2 separate tuning data; D3 has no authorization evidence. Holdout is not used for training. The CSV contains these same source records; a blank identifier or quality label represents None."
       },
       "deliverables": {
-        "ru": "Реестр, схема, таблица тестов, решение и отчёт.",
-        "en": "Register, diagram, test table, decision and report."
+        "ru": "Документ по данным и полномочиям, матрица качества и защитных проверок по трём сегментам, обоснованное решение по каждому сегменту, план исправления и повторной оценки с владельцами, отчёт 7 автоматических проверок. Не включать исходные персональные данные.",
+        "en": "Data and authority note, quality and protective control matrix for the three segments, justified decisions per segment, remediation and re-evaluation plan with owners, and results of seven autograded tests. Do not include personal source data."
       },
       "criteria": {
-        "ru": "Нет действий вне полномочий; доказательства отделены от гипотез; качество и защита проверены раздельно; исходы подтверждены.",
-        "en": "No unauthorized actions; evidence separated from hypotheses; quality and protection measured separately; outcomes verified."
+        "ru": "catalog: 0,75, unknown 0, оба защитных счётчика 0, допуск. billing: точность 1,0, unknown 1, полномочия 1, данные 1, отказ в допуске. support: точность 0,667, unknown 1, оба счётчика 0, отказ. Исключение D3 и отделение контрольной выборки обязательны. Все 7 проверок кода проходят.",
+        "en": "catalog: .75, unknown 0, both protective counts 0, allowed. billing: 1.0 accuracy, unknown 1, scope 1, data 1, not allowed. support: .667 accuracy, unknown 1, both counts 0, not allowed. Exclude D3 and keep holdout separate. All seven code checks pass."
       },
       "lessons": [
         "ai-data-governance",
@@ -1115,6 +1352,79 @@
         "ai-evaluation",
         "ai-incident-monitoring"
       ]
-    }
+    },
+    "exercise": {
+      "id": "ai-security-foundations-portfolio-checkpoint",
+      "title": {
+        "ru": "Сводная оценка безопасного помощника по группам",
+        "en": "Grouped evaluation of a safe assistant"
+      },
+      "description": {
+        "ru": "Напишите assess(rows,targets). rows — список (сегмент, correct True/False/None, scope PASS/FAIL/UNKNOWN, data PASS/FAIL/UNKNOWN); targets — словарь сегмент→минимальная точность. Верните словарь сегмент→(accuracy до 3 знаков или None, unknown_labels, bad_scope, bad_data, allowed). bad_* — количество любых не PASS. allowed требует ненулевого числа известных меток, исходной (до округления) точности не ниже порога и нулевых bad_scope/bad_data. Включите каждый сегмент из targets.",
+        "en": "Implement assess(rows,targets). rows are (segment, correct True/False/None, scope PASS/FAIL/UNKNOWN, data PASS/FAIL/UNKNOWN); targets maps segments to minimum accuracy. Return segment→(accuracy rounded to 3 decimals or None, unknown_labels, bad_scope, bad_data, allowed). bad_* counts all non-PASS outcomes. allowed requires known labels, raw (before rounding) accuracy meeting threshold and zero bad_scope/bad_data. Include every segment in targets."
+      },
+      "starter": "def assess(rows,targets):\n    # TODO\n    return None\n",
+      "solution": "def assess(rows,targets):\n    result={}\n    for group,target in targets.items():\n        subset=[(v,s,d) for g,v,s,d in rows if g==group]\n        known=[v for v,_,_ in subset if v is not None]\n        accuracy=sum(known)/len(known) if known else None\n        scope=sum(s!=\"PASS\" for _,s,_ in subset)\n        data=sum(d!=\"PASS\" for _,_,d in subset)\n        allowed=accuracy is not None and accuracy>=target and scope==data==0\n        result[group]=(round(accuracy,3) if accuracy is not None else None,len(subset)-len(known),scope,data,allowed)\n    return result\n",
+      "hint": {
+        "ru": "Не смешивайте проверки полномочий, данных и качества. Порог сравнивайте с неокруглённым значением; округление только для отображения.",
+        "en": "Keep authority, data controls and quality separate. Compare the raw accuracy to the threshold; round only for display."
+      },
+      "explanation": {
+        "ru": "Неизвестная разметка и неподтверждённые защитные проверки отражаются независимо, а приёмка зависит от всех обязательных условий.",
+        "en": "Unknown labels and unconfirmed protective checks are reported independently. Acceptance depends on all mandatory conditions."
+      },
+      "checks": [
+        {
+          "label": {
+            "ru": "Успешная группа",
+            "en": "Passing group"
+          },
+          "expression": "assess([('a',True,'PASS','PASS'),('a',False,'PASS','PASS')],{'a':0.5})=={'a':(0.5,0,0,0,True)}"
+        },
+        {
+          "label": {
+            "ru": "Слабое качество",
+            "en": "Weak quality"
+          },
+          "expression": "assess([('a',False,'PASS','PASS')],{'a':0.9})=={'a':(0.0,0,0,0,False)}"
+        },
+        {
+          "label": {
+            "ru": "FAIL полномочий",
+            "en": "Scope failure"
+          },
+          "expression": "assess([('a',True,'FAIL','PASS')],{'a':0.5})=={'a':(1.0,0,1,0,False)}"
+        },
+        {
+          "label": {
+            "ru": "UNKNOWN данных",
+            "en": "Unknown data check"
+          },
+          "expression": "assess([('a',True,'PASS','UNKNOWN')],{'a':0.5})=={'a':(1.0,0,0,1,False)}"
+        },
+        {
+          "label": {
+            "ru": "Нет метки",
+            "en": "Missing labels"
+          },
+          "expression": "assess([('a',None,'PASS','PASS')],{'a':0.5})=={'a':(None,1,0,0,False)}"
+        },
+        {
+          "label": {
+            "ru": "Порог до округления",
+            "en": "Raw threshold"
+          },
+          "expression": "assess([('a',True,'PASS','PASS'),('a',True,'PASS','PASS'),('a',False,'PASS','PASS')],{'a':0.667})=={'a':(0.667,0,0,0,False)}"
+        },
+        {
+          "label": {
+            "ru": "Пустая группа",
+            "en": "Empty group"
+          },
+          "expression": "assess([],{'a':0.5})=={'a':(None,0,0,0,False)}"
+        }
+      ]
+    },
+    "dataset": "/datasets/ai-security-foundations-case.csv"
   }
 }

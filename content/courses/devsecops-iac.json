@@ -56,6 +56,16 @@
       "author": "HashiCorp Developer",
       "href": "https://developer.hashicorp.com/terraform/tutorials/cli/plan",
       "usage": "reference"
+    },
+    {
+      "id": "source-iac-state-secrets-video",
+      "title": {
+        "ru": "Terraform 1.10: Ephemeral resources & values",
+        "en": "Terraform 1.10: Ephemeral resources & values"
+      },
+      "author": "Elif Samedin, HashiCorp",
+      "href": "https://www.youtube.com/watch?v=S4zPbj3XLTU",
+      "usage": "reference"
     }
   ],
   "lessons": [
@@ -585,8 +595,8 @@
         "en": "State, secrets and access boundaries"
       },
       "summary": {
-        "ru": "В лекции выделите policy as code и управляемый жизненный цикл (10:13–15:13). Сопоставьте это с защитой чувствительных данных состояния.",
-        "en": "Focus on policy as code and lifecycle management (10:13–15:13), then relate them to sensitive state protection."
+        "ru": "Управление чувствительными значениями, доступом к плану и состоянию Terraform.",
+        "en": "Handling sensitive values, plan and Terraform state access."
       },
       "minutes": 65,
       "prerequisites": [
@@ -596,22 +606,30 @@
         {
           "id": "video",
           "type": "youtube-lecture",
-          "videoId": "ZFLWA1kQ3ls",
+          "videoId": "S4zPbj3XLTU",
           "title": {
-            "ru": "Introduction to Terraform",
-            "en": "Introduction to Terraform"
+            "ru": "Terraform 1.10: Ephemeral resources & values",
+            "en": "Terraform 1.10: Ephemeral resources & values"
           },
-          "author": "Armon Dadgar, HashiCorp",
+          "author": "Elif Samedin, HashiCorp",
           "language": "en",
-          "source": "https://www.youtube.com/watch?v=ZFLWA1kQ3ls",
-          "startSeconds": 613
+          "source": "https://www.youtube.com/watch?v=S4zPbj3XLTU"
         },
         {
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "В лекции выделите policy as code и управляемый жизненный цикл (10:13–15:13). Сопоставьте это с защитой чувствительных данных состояния.",
-            "en": "Focus on policy as code and lifecycle management (10:13–15:13), then relate them to sensitive state protection."
+            "ru": "Из материала об ephemeral resources выделите различие между чувствительным значением, скрытым в выводе, и значением, не сохраняемым в плане или состоянии. Затем отметьте в учебной матрице, какие категории информации нужны reviewer, runner и admin.",
+            "en": "From the ephemeral resources material, distinguish sensitive values hidden in displayed output from values not persisted in plan or state. Apply this distinction to the information categories needed by reviewer, runner and admin."
+          }
+        },
+        {
+          "id": "additional-reading",
+          "type": "link",
+          "href": "https://developer.hashicorp.com/terraform/language/manage-sensitive-data",
+          "title": {
+            "ru": "Terraform: работа с чувствительными данными",
+            "en": "Terraform: managing sensitive data"
           }
         },
         {
@@ -837,7 +855,7 @@
         "ru": "Сопоставьте изменения, результаты проверок и версию плана.",
         "en": "Relate proposed changes, control test results, and plan version."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "iac-state-secrets"
       ],
@@ -859,8 +877,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Сопоставьте изменения, результаты проверок и версию плана.",
-            "en": "Relate proposed changes, control test results, and plan version."
+            "ru": "Откройте главу policy as code (10:13) и объясните, зачем правила проверки описывать заранее. Затем сравните результаты V8 и V9 из задания; видео даёт основу, а конкретные критерии версии и повторной приёмки приведены ниже.",
+            "en": "Open the policy-as-code chapter (10:13) and explain why validation rules should be declared in advance. Compare the V8 and V9 records below; the lecture supplies context while this lesson defines version-specific acceptance criteria."
           }
         },
         {
@@ -897,6 +915,18 @@
           "text": {
             "ru": "В решении о выпуске перечислите успешные, неудачные и неизвестные критерии. Если обязательный результат не подтверждён, передайте владельцу конкретный открытый вопрос и план проверки. Для обратимого изменения определите согласованный откат до известной версии, сохранность данных и критерий проверки отката. Откат не означает восстановление всей среды автоматически; он должен быть проверяемым отдельным сценарием.",
             "en": "In the release decision list passed, failed and unknown criteria. If a required result remains unverified, give the owner a concrete open issue and verification plan. For reversible changes define an approved rollback to a known version, data preservation and rollback verification criteria. Rollback is not automatic recovery of the entire environment; it needs its own check."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Версия результата важнее зелёной отметки",
+            "en": "Evidence version matters more than a green label"
+          },
+          "text": {
+            "ru": "Представьте версию плана V8, для которой журналирование проверено, права доступа проверены, восстановление не проверено. Матрица показывает PASS, PASS и UNKNOWN. Команда исправляет журналирование в V9; отчёт PASS от V8 нельзя переносить на V9 автоматически, потому что поменялись входы контроля. Свяжите каждый результат с идентификатором проверенного артефакта. Для текущей версии повторно проверяются и изменённые, и зависящие от них требования. Если для одной версии есть PASS и FAIL одной проверки, сначала выясняется причина расхождения: разные условия, данные или ошибка теста. До этого доказательство противоречиво. Контрольный список должен отличать обязательные требования от необязательных, PASS от FAIL и UNKNOWN от отсутствующей записи. Для практики определите, что блокирует учебный выпуск, затем реализуйте функцию, которая формирует список блокеров по переданным данным. Сама функция не публикует и не меняет инфраструктуру; она подготавливает объяснимое решение для ответственного инженера.",
+            "en": "Imagine plan version V8 with logging and access checks passed but recovery not verified. Its matrix reads PASS, PASS and UNKNOWN. The team changes logging in V9; a V8 PASS cannot automatically transfer to V9 because inputs to the control changed. Bind each result to the checked artifact identifier. For the current version, recheck changed requirements and relevant dependent controls. If the same version has both PASS and FAIL for a requirement, investigate the discrepancy: differing conditions, data or test defects. Evidence is conflicting until resolved. A useful checklist distinguishes mandatory from optional requirements, PASS from FAIL, and UNKNOWN from missing records. First identify which evidence blocks a fictional release, then implement a function listing blockers from supplied records. The function neither deploys nor modifies infrastructure; it prepares a decision that the responsible engineer can explain."
           }
         },
         {
@@ -1074,6 +1104,108 @@
           "ru": "Эти сведения связывают результат с изменением.",
           "en": "They link evidence to the change."
         }
+      },
+      "exercise": {
+        "id": "iac-regression-workbench",
+        "title": {
+          "ru": "Контроль обязательных проверок релиза",
+          "en": "Mandatory release checks"
+        },
+        "description": {
+          "ru": "Реализуйте release(required, results, version). required — список названий обязательных проверок. results — словарь {название: (версия, статус)}; статус PASS, FAIL или UNKNOWN. Верните отсортированный список обязательных проверок, для которых нет PASS именно запрошенной версии. Отсутствующая запись блокирует выпуск.",
+          "en": "Implement release(required, results, version). required is a list of mandatory check names; results maps each name to (version, status), where status is PASS, FAIL, or UNKNOWN. Return a sorted list of mandatory checks missing a PASS for the requested version. A missing record blocks release."
+        },
+        "starter": "def release(required, results, version):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "dict.get возвращает None для отсутствующего ключа. Для каждой проверки сравните пару целиком, не только статус.",
+          "en": "dict.get returns None for a missing key. Compare the full pair for each check, not only the status."
+        },
+        "explanation": {
+          "ru": "Успешный отчёт старой версии не является доказательством проверки новой версии. Отсутствие или UNKNOWN требует повторной проверки.",
+          "en": "A previous version’s successful result is not evidence for the new version. Missing or UNKNOWN results require revalidation."
+        },
+        "solution": "def release(required, results, version):\n    return sorted(name for name in required if results.get(name)!=(version,\"PASS\"))\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Все обязательные PASS",
+              "en": "All mandatory pass"
+            },
+            "expression": "release(['logs','access'],{'logs':('v4','PASS'),'access':('v4','PASS')},'v4')==[]"
+          },
+          {
+            "label": {
+              "ru": "Старый результат",
+              "en": "Stale result"
+            },
+            "expression": "release(['restore'],{'restore':('v3','PASS')},'v4')==['restore']"
+          },
+          {
+            "label": {
+              "ru": "Неизвестно и нет записи",
+              "en": "Unknown and absent"
+            },
+            "expression": "release(['logs','access'],{'logs':('v4','UNKNOWN')},'v4')==['access','logs']"
+          },
+          {
+            "label": {
+              "ru": "FAIL блокирует",
+              "en": "Fail blocks"
+            },
+            "expression": "release(['logs'],{'logs':('v4','FAIL')},'v4')==['logs']"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "iac-regression-independent-variant",
+        "title": {
+          "ru": "Повторная приёмка стенда Birch",
+          "en": "Birch release revalidation"
+        },
+        "description": {
+          "ru": "Напишите partition(required,reports,version). required — набор обязательных ID; reports — тройки (id, версия, статус). Верните словарь с ключами pass, fail, unknown и отсортированными списками ID. Учитывайте только текущую версию; FAIL имеет приоритет, PASS допустим лишь при отсутствии UNKNOWN и FAIL. Нет записей — unknown.",
+          "en": "Implement partition(required,reports,version). required is a set of mandatory IDs; reports contains (ID, version, status) triples. Return pass, fail, unknown keys with sorted ID lists. Consider current-version records only. FAIL takes precedence; PASS is valid only without UNKNOWN or FAIL. Missing records mean unknown."
+        },
+        "starter": "def partition(required, reports, version):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Соберите статусы текущей версии по ID. Противоречивые результаты не объединяются в PASS.",
+          "en": "Gather current-version statuses by ID. Conflicting results must not become PASS."
+        },
+        "explanation": {
+          "ru": "Соберите статусы текущей версии по ID. Противоречивые результаты не объединяются в PASS.",
+          "en": "Gather current-version statuses by ID. Conflicting results must not become PASS."
+        },
+        "solution": "def partition(required, reports, version):\n    groups={\"pass\":[],\"fail\":[],\"unknown\":[]}\n    for key in sorted(required):\n        statuses={s for k,v,s in reports if k==key and v==version}\n        group=\"fail\" if \"FAIL\" in statuses else \"pass\" if statuses=={\"PASS\"} else \"unknown\"\n        groups[group].append(key)\n    return groups\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Разные статусы",
+              "en": "Mixed statuses"
+            },
+            "expression": "partition({'A','B','C'},[('A','v2','PASS'),('B','v2','FAIL'),('C','v1','PASS')],'v2')=={'pass':['A'],'fail':['B'],'unknown':['C']}"
+          },
+          {
+            "label": {
+              "ru": "Противоречие",
+              "en": "Conflict"
+            },
+            "expression": "partition({'A'},[('A','v2','PASS'),('A','v2','FAIL')],'v2')=={'pass':[],'fail':['A'],'unknown':[]}"
+          },
+          {
+            "label": {
+              "ru": "Неполное подтверждение",
+              "en": "Incomplete verification"
+            },
+            "expression": "partition({'A'},[('A','v2','PASS'),('A','v2','UNKNOWN')],'v2')=={'pass':[],'fail':[],'unknown':['A']}"
+          },
+          {
+            "label": {
+              "ru": "Пустой список",
+              "en": "Empty list"
+            },
+            "expression": "partition(set(),[('A','v2','PASS')],'v2')=={'pass':[],'fail':[],'unknown':[]}"
+          }
+        ]
       }
     }
   ],
@@ -1103,16 +1235,16 @@
     ],
     "brief": {
       "data": {
-        "ru": "P1 update portal v6 approval v6 PASS; P2 replace records protected=true restore UNKNOWN; P3 update audit v7 approval v6; после v6 T1 allow PASS, T2 deny UNKNOWN, T3 logging PASS.",
-        "en": "P1 update portal v6 approval v6 PASS; P2 replace records protected=true restore UNKNOWN; P3 update audit v7 approval v6; post v6 T1 allow PASS, T2 deny UNKNOWN, T3 logging PASS."
+        "ru": "Учебный релиз Birch: portal V7, требования allow, deny, audit, RPO 10/RTO 30, потеря 8/время 24. archive V3, требования owner, integrity, restore, RPO 15/RTO 45, потеря неизвестна/время 51. Ведомость portal: V6 audit PASS; V7 allow PASS, deny PASS, audit PASS. archive: V3 owner PASS, integrity PASS и UNKNOWN (два отчёта), restore FAIL; V2 restore PASS. Никакие изменения реальной инфраструктуры не выполняются. CSV содержит эти же исходные записи; пустое значение в поле идентификатора или оценки обозначает None.",
+        "en": "Fictional Birch release: portal V7, required allow, deny, audit, RPO 10/RTO 30, loss 8/duration 24. archive V3, required owner, integrity, restore, RPO 15/RTO 45, loss unknown/duration 51. Portal register: V6 audit PASS; V7 allow PASS, deny PASS, audit PASS. Archive: V3 owner PASS, integrity PASS and UNKNOWN (two reports), restore FAIL; V2 restore PASS. No real infrastructure modifications. The CSV contains these same source records; a blank identifier or quality label represents None."
       },
       "deliverables": {
-        "ru": "Ведомость состояния и версии, оценки P1–P3, список доказательств, матрица после и краткий отчёт.",
-        "en": "State/version register, P1–P3 assessments, evidence list, post-change matrix and brief."
+        "ru": "План зависимостей сервисов, сводка состояния 6 контролей с версиями и результатами, 2 решения по выпуску, перечень блокеров, порядок безопасного исправления и повторной приёмки с владельцами и критериями; сохраните исходные записи и результаты 7 автоматических проверок.",
+        "en": "Dependency map, summary of six controls with versions and evidence, two release decisions, blockers, safe remediation and revalidation plan with owners and criteria; preserve original records and seven computational test results."
       },
       "criteria": {
-        "ru": "P1 условно готов, P2 нужны сведения, P3 остановлен; T2 не проверен; выполнение не заявляется без проверки.",
-        "en": "P1 ready for review, P2 evidence needed, P3 held; T2 unknown; execution not claimed without evidence."
+        "ru": "portal допускается; archive блокируется по integrity, restore, RPO и RTO. Доказательство V2 не заменяет V3; противоречие не считать PASS. Указать, какая проверка подтвердит каждое из четырёх требований. Все семь проверок кода проходят.",
+        "en": "Portal is allowed; archive has integrity, restore, RPO and RTO blockers. V2 evidence cannot stand in for V3 and conflicting data must not be PASS. Describe which verification would address each of the four requirements. All seven code checks pass."
       },
       "lessons": [
         "iac-intent-state",
@@ -1120,6 +1252,79 @@
         "iac-state-secrets",
         "iac-regression"
       ]
-    }
+    },
+    "exercise": {
+      "id": "devsecops-iac-portfolio-checkpoint",
+      "title": {
+        "ru": "Ведомость выпуска и восстановления для двух сервисов",
+        "en": "Release and recovery register for two services"
+      },
+      "description": {
+        "ru": "Реализуйте gate_plan(services,reports). services — словарь сервис → (версия, список обязательных ID, RPO, RTO, измеренная потеря, измеренное время). reports — список (сервис, ID, версия, PASS/FAIL/UNKNOWN). Верните словарь сервис → (решение bool, отсортированные блокеры). Проверка проходит только когда для текущей версии есть PASS и нет иных результатов; отсутствующая проверка блокирует. Неизвестные или превышенные числовые цели добавьте как RPO, RTO. Игнорируйте отчёты другой версии/сервиса.",
+        "en": "Implement gate_plan(services,reports). services maps service→(version, required IDs, RPO, RTO, observed loss, observed duration). reports contains (service, ID, version, PASS/FAIL/UNKNOWN). Return service→(boolean decision, sorted blockers). A check passes only with current-version PASS and no conflicting results; missing checks block. Unknown or exceeded objectives add RPO or RTO. Ignore reports for other versions/services."
+      },
+      "starter": "def gate_plan(services, reports):\n    # TODO\n    return None\n",
+      "solution": "def gate_plan(services, reports):\n    output={}\n    for service,(version,required,rpo,rto,lost,elapsed) in services.items():\n        blockers=[]\n        for key in required:\n            states={s for service_id,i,v,s in reports if service_id==service and i==key and v==version}\n            if states!={\"PASS\"}:\n                blockers.append(key)\n        if lost is None or lost>rpo:\n            blockers.append(\"RPO\")\n        if elapsed is None or elapsed>rto:\n            blockers.append(\"RTO\")\n        output[service]=(not blockers,sorted(blockers))\n    return output\n",
+      "hint": {
+        "ru": "Обрабатывайте каждый сервис независимо. Для каждого обязательного контроля соберите множество статусов нужной версии, затем сравните цели восстановления.",
+        "en": "Process every service independently. Gather the current-version statuses for each required control, then compare recovery objectives."
+      },
+      "explanation": {
+        "ru": "Решение объяснимо: версия, требование и измерение должны совпадать, а неизвестные данные не превращаются в PASS.",
+        "en": "The decision is explainable: version, requirement and measurement must agree, and unknowns never become PASS."
+      },
+      "checks": [
+        {
+          "label": {
+            "ru": "Проход на границе",
+            "en": "Pass at boundary"
+          },
+          "expression": "gate_plan({'a':('v2',['audit'],5,10,5,10)},[('a','audit','v2','PASS')])=={'a':(True,[])}"
+        },
+        {
+          "label": {
+            "ru": "Старый отчёт",
+            "en": "Stale report"
+          },
+          "expression": "gate_plan({'a':('v2',['audit'],5,10,2,8)},[('a','audit','v1','PASS')])=={'a':(False,['audit'])}"
+        },
+        {
+          "label": {
+            "ru": "Другой сервис",
+            "en": "Other service"
+          },
+          "expression": "gate_plan({'a':('v2',['audit'],5,10,2,8)},[('b','audit','v2','PASS')])=={'a':(False,['audit'])}"
+        },
+        {
+          "label": {
+            "ru": "Противоречивый отчёт",
+            "en": "Conflicting report"
+          },
+          "expression": "gate_plan({'a':('v2',['audit'],5,10,2,8)},[('a','audit','v2','PASS'),('a','audit','v2','FAIL')])=={'a':(False,['audit'])}"
+        },
+        {
+          "label": {
+            "ru": "Две цели",
+            "en": "Recovery objectives"
+          },
+          "expression": "gate_plan({'a':('v2',[],5,10,6,None)},[])=={'a':(False,['RPO','RTO'])}"
+        },
+        {
+          "label": {
+            "ru": "Два сервиса",
+            "en": "Two services"
+          },
+          "expression": "gate_plan({'a':('v2',['audit'],5,10,2,8),'b':('v1',['audit'],4,9,3,9)},[('a','audit','v2','PASS'),('b','audit','v1','UNKNOWN')])=={'a':(True,[]),'b':(False,['audit'])}"
+        },
+        {
+          "label": {
+            "ru": "Нет сервисов",
+            "en": "No services"
+          },
+          "expression": "gate_plan({},[])=={}"
+        }
+      ]
+    },
+    "dataset": "/datasets/devsecops-iac-case.csv"
   }
 }

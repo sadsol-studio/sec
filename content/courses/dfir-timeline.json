@@ -39,11 +39,11 @@
     {
       "id": "source-video",
       "title": {
-        "ru": "Microsoft Security — Incident investigation",
-        "en": "Microsoft Security — Incident investigation"
+        "ru": "Incident investigation in Microsoft Defender",
+        "en": "Incident investigation in Microsoft Defender"
       },
       "author": "Microsoft Security",
-      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources",
+      "href": "https://www.youtube.com/watch?v=BnZBVm8ZGsY",
       "usage": "reference"
     },
     {
@@ -76,12 +76,12 @@
           "type": "youtube-lecture",
           "videoId": "BnZBVm8ZGsY",
           "title": {
-            "ru": "Microsoft Security — Incident investigation",
-            "en": "Microsoft Security — Incident investigation"
+            "ru": "Incident investigation in Microsoft Defender",
+            "en": "Incident investigation in Microsoft Defender"
           },
           "author": "Microsoft Security",
           "language": "en",
-          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+          "source": "https://www.youtube.com/watch?v=BnZBVm8ZGsY"
         },
         {
           "id": "video-focus",
@@ -330,7 +330,7 @@
         "ru": "Обратите внимание на связь предупреждений и сущностей при расследовании; отличайте совпадение от подтверждённой связи.",
         "en": "Note how alerts and entities are connected in an investigation; distinguish a coincidence from a supported link."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "dfir-clock-correction"
       ],
@@ -340,19 +340,19 @@
           "type": "youtube-lecture",
           "videoId": "BnZBVm8ZGsY",
           "title": {
-            "ru": "Microsoft Security — Incident investigation",
-            "en": "Microsoft Security — Incident investigation"
+            "ru": "Incident investigation in Microsoft Defender",
+            "en": "Incident investigation in Microsoft Defender"
           },
           "author": "Microsoft Security",
           "language": "en",
-          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+          "source": "https://www.youtube.com/watch?v=BnZBVm8ZGsY"
         },
         {
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Обратите внимание на связь предупреждений и сущностей при расследовании; отличайте совпадение от подтверждённой связи.",
-            "en": "Note how alerts and entities are connected in an investigation; distinguish a coincidence from a supported link."
+            "ru": "Обзор Microsoft показывает связь сущностей при расследовании. Найдите пример общей сущности и запишите, какое поле связывает наблюдения. Для вычисления точных связей и непарных записей используйте материал урока ниже.",
+            "en": "The Microsoft overview illustrates related investigation entities. Identify an example shared entity and record which field connects observations. Use the lesson below for exact matching and unmatched records."
           }
         },
         {
@@ -389,6 +389,18 @@
           "text": {
             "ru": "В реестре связей храните исходные IDs, правило сопоставления и статус: подтверждено, предположено, не установлено. Если кроме совпадающего пользователя и близких времён сведений нет, связь остаётся гипотезой. Для сильного вывода нужны независимые признаки, например одинаковый идентификатор операции в двух журналах и совместимые времена. Различайте связанные записи и причину инцидента: совпавший request ID не доказывает, что действие было неразрешённым.",
             "en": "In a link register, retain source IDs, matching rule and status: supported, hypothesized, or unresolved. If the only shared features are a user and nearby times, the link remains a hypothesis. A strong conclusion needs independent indicators, such as the same operation identifier across two records with compatible times. Distinguish related records from incident cause: a matching request ID does not prove an action was unauthorized."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "От совпадения ключей к выводу",
+            "en": "From matching keys to a finding"
+          },
+          "text": {
+            "ru": "Представьте три источника: журнал входа, аудит изменения документа и журнал приложения. Одна операция может породить несколько записей, поэтому количество строк и количество операций не равны. Если A17 и B23 содержат общий идентификатор R-32, это повод связать их в одну группу. Отдельная запись C09 с тем же пользователем, но без идентификатора операции, в эту группу автоматически не входит. В отчёте разделите точную связь по ключу и предположение по времени. Если в источнике один ключ встретился дважды, не выбирайте произвольную строку: оставьте все связи, затем уточните, является ли повтор нормой. Для локальной проверки удобно представлять запись парой (идентификатор строки, идентификатор операции). Сначала выполните мысленный разбор, затем переведите правило в Python. Проверьте три особых случая: отсутствующий ключ, два события с одним ключом, пустой источник. В приложении к отчёту укажите исходные ID и ограничение: совпадение не доказывает, какое событие вызвало другое.",
+            "en": "Imagine three sources: a sign-in log, a document change audit and an application log. One operation can produce multiple records, so row count is not operation count. If A17 and B23 share request identifier R-32, they can be linked within the defined model. A separate C09 record with the same user but without a request identifier does not automatically belong to that group. Separate exact identifier matching from temporal hypotheses in the report. If a source repeats the same key, keep all links rather than choosing an arbitrary row, and then determine whether the repetition is normal. A local exercise can represent records as pairs of row ID and request ID. Reason through the rule, then express it in Python. Test missing keys, two events sharing a key, and an empty source. Include original IDs and a limitation in your report: matching identifiers do not establish the direction of causality."
           }
         },
         {
@@ -581,6 +593,108 @@
           "ru": "Уровни идентификации различны.",
           "en": "They describe different identity scopes."
         }
+      },
+      "exercise": {
+        "id": "dfir-correlation-workbench",
+        "title": {
+          "ru": "Сопоставьте записи разных журналов",
+          "en": "Correlate records across logs"
+        },
+        "description": {
+          "ru": "Напишите correlate(left, right). Каждый журнал — список пар (id записи, request_id). Верните отсортированный список пар id из разных журналов, где request_id равны и не равны None. Не объединяйте записи без идентификатора, не удаляйте повторы запроса. Например, [(\"A1\", \"r5\")] и [(\"B1\", \"r5\")] дают [(\"A1\", \"B1\")].",
+          "en": "Implement correlate(left, right). Each log is a list of (record ID, request ID) pairs. Return a sorted list of cross-log record ID pairs whose request IDs are equal and not None. Keep repeated request IDs and never match missing identifiers. For example, [(\"A1\", \"r5\")] and [(\"B1\", \"r5\")] produce [(\"A1\", \"B1\")]."
+        },
+        "starter": "def correlate(left, right):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Сравнивайте ключ запроса, а не порядок или номер записи. Для каждой пары из двух списков проверяйте наличие ключа.",
+          "en": "Compare request keys, not array positions or record IDs. Check that the key exists before matching each pair."
+        },
+        "explanation": {
+          "ru": "Совпадение идентификатора связывает две записи в рамках принятой модели, но не доказывает причинность. Повторные строки не отбрасываются.",
+          "en": "Matching identifiers links records under the stated model, but does not establish causality. Repeated records are preserved."
+        },
+        "solution": "def correlate(left, right):\n    return sorted((a,b) for a,r in left for b,s in right if r is not None and r==s)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Точное совпадение",
+              "en": "Exact match"
+            },
+            "expression": "correlate([('A1','r5'),('A2','r6')],[('B1','r5')])==[('A1','B1')]"
+          },
+          {
+            "label": {
+              "ru": "Нет ключа",
+              "en": "Missing key"
+            },
+            "expression": "correlate([('A1',None)],[('B1',None)])==[]"
+          },
+          {
+            "label": {
+              "ru": "Несколько записей запроса",
+              "en": "Repeated request"
+            },
+            "expression": "correlate([('A1','r'),('A2','r')],[('B2','r'),('B1','r')])==[('A1','B1'),('A1','B2'),('A2','B1'),('A2','B2')]"
+          },
+          {
+            "label": {
+              "ru": "Пустой журнал",
+              "en": "Empty log"
+            },
+            "expression": "correlate([], [('B1','r')])==[]"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "dfir-correlation-independent-variant",
+        "title": {
+          "ru": "Хронология службы регистрации",
+          "en": "Registration service timeline"
+        },
+        "description": {
+          "ru": "Напишите unmatched(left,right). Каждый журнал содержит пары (id записи, request_id). Верните кортеж отсортированных списков: записи первого журнала без пары и записи второго без пары. None всегда означает отсутствие установленной связи, даже если встречается в обоих журналах.",
+          "en": "Implement unmatched(left,right). Each log contains (record ID, request ID) pairs. Return a tuple of sorted ID lists: unmatched first-log records and unmatched second-log records. None always represents an unestablished link even when present on both sides."
+        },
+        "starter": "def unmatched(left, right):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Соберите множество непустых ключей каждого журнала и проверяйте наличие ключа в противоположном множестве. Непарная запись не означает ложное событие.",
+          "en": "Collect non-missing keys from both logs and compare each key to the opposite set. An unmatched record is not proof of a false event."
+        },
+        "explanation": {
+          "ru": "Соберите множество непустых ключей каждого журнала и проверяйте наличие ключа в противоположном множестве. Непарная запись не означает ложное событие.",
+          "en": "Collect non-missing keys from both logs and compare each key to the opposite set. An unmatched record is not proof of a false event."
+        },
+        "solution": "def unmatched(left, right):\n    lk={k for _,k in left if k is not None}\n    rk={k for _,k in right if k is not None}\n    return sorted(i for i,k in left if k not in rk),sorted(i for i,k in right if k not in lk)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Две стороны",
+              "en": "Both sides"
+            },
+            "expression": "unmatched([('A','r'),('B','s')],[('C','r'),('D','t')])==(['B'],['D'])"
+          },
+          {
+            "label": {
+              "ru": "Нет ключей",
+              "en": "No keys"
+            },
+            "expression": "unmatched([('A',None)],[('B',None)])==(['A'],['B'])"
+          },
+          {
+            "label": {
+              "ru": "Повторы",
+              "en": "Repeated identifiers"
+            },
+            "expression": "unmatched([('A','r'),('B','r')],[('C','r')])==([],[])"
+          },
+          {
+            "label": {
+              "ru": "Пустая сторона",
+              "en": "Empty side"
+            },
+            "expression": "unmatched([], [('B','x'),('A','y')])==([],['A','B'])"
+          }
+        ]
       }
     },
     {
@@ -593,7 +707,7 @@
         "ru": "Свяжите наблюдаемые события с возможными объяснениями и определите, какие записи нужны дальше.",
         "en": "Connect observed events to possible explanations and identify the records needed next."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "dfir-correlation"
       ],
@@ -603,19 +717,19 @@
           "type": "youtube-lecture",
           "videoId": "BnZBVm8ZGsY",
           "title": {
-            "ru": "Microsoft Security — Incident investigation",
-            "en": "Microsoft Security — Incident investigation"
+            "ru": "Incident investigation in Microsoft Defender",
+            "en": "Incident investigation in Microsoft Defender"
           },
           "author": "Microsoft Security",
           "language": "en",
-          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+          "source": "https://www.youtube.com/watch?v=BnZBVm8ZGsY"
         },
         {
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Свяжите наблюдаемые события с возможными объяснениями и определите, какие записи нужны дальше.",
-            "en": "Connect observed events to possible explanations and identify the records needed next."
+            "ru": "Видео даёт представление о видимых в консоли данных. Составьте список двух вопросов, на которые невозможно ответить, если журнал за часть периода отсутствует. Расчёт покрытия и сравнение гипотез изучаются отдельно ниже.",
+            "en": "The video introduces the data visible in an investigation console. Write two questions that cannot be answered when some logs are absent. Coverage calculation and hypothesis comparison are taught separately below."
           }
         },
         {
@@ -652,6 +766,18 @@
           "text": {
             "ru": "Факт: в журнале зафиксировано три отказа. Интерпретация: отказ связан с новой политикой. Гипотеза: политика вызвала все отказы в этот период. Укажите, какие дополнительные сведения отделяют гипотезу от вывода: отчёт об изменении, контрольный запрос и данные другого источника. Если часть наблюдений не доступна, опишите неизвестность как отдельный результат работы, а не как причину завершить расследование без оговорок.",
             "en": "Fact: a log records three denials. Interpretation: a denial relates to a new policy. Hypothesis: the policy caused all denials in the interval. State what extra evidence would turn the hypothesis into a conclusion: change record, control request and data from another source. If observations are unavailable, document the gap as a result instead of ending the investigation without qualification."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Покрытие журнала в числах",
+            "en": "Quantifying log coverage"
+          },
+          "text": {
+            "ru": "Покрытие — период, для которого удалось подтвердить сбор данных, а не количество записей. Допустим, приложение подтверждает сбор с минуты 10 по 15, а резервный сборщик — с 13 по 19. При полуоткрытых интервалах [10,15) и [13,19) минуты 13 и 14 не нужно считать дважды: объединение покрывает [10,19). Для общего окна [8,22) остаются два пробела: [8,10) и [19,22). Покрытие равно девяти минутам из четырнадцати. Если у нас нет данных в пробеле, мы не можем подтвердить ни отсутствие инцидента, ни его наличие. Аналитик сохраняет исходные интервалы, чтобы коллега мог повторить расчёт. Не объединяйте интервалы, если один источник наблюдает другой класс событий: наличие журнала доступности не заменяет аудит операций над данными. В учебной задаче источники наблюдают одинаковый класс; поэтому их интервалы допустимо объединить. В реальном отчёте для каждой категории событий нужна отдельная оценка полноты.",
+            "en": "Coverage is the period for which collection can be confirmed, not the count of records. Suppose an application confirms collection from minute 10 to 15 and a backup collector covers minutes 13 to 19. With half-open intervals [10,15) and [13,19), minutes 13 and 14 must not be counted twice: their union covers [10,19). Within the overall window [8,22), two gaps remain: [8,10) and [19,22). Coverage is nine minutes out of fourteen. Without data in a gap, neither the absence nor the presence of an incident can be established. Preserve the original intervals so another analyst can reproduce the calculation. Do not combine intervals when one source observes a different event class: uptime logs do not substitute for data access audit records. In the exercise, both sources cover the same event class, so their intervals may be combined. A real report needs separate completeness assessments for distinct event types."
           }
         },
         {
@@ -840,6 +966,108 @@
           "ru": "Нужны согласованные независимые признаки.",
           "en": "Consistent independent evidence is needed."
         }
+      },
+      "exercise": {
+        "id": "dfir-gaps-workbench",
+        "title": {
+          "ru": "Вычислите пробелы журнала",
+          "en": "Calculate log coverage gaps"
+        },
+        "description": {
+          "ru": "Напишите missing_minutes(start, end, intervals). В интервалах (a,b) целые минуты a включена, b исключена. Верните список непокрытых минут в полуинтервале [start,end), по возрастанию. Пересечения не увеличивают покрытие; интервалы вне окна не учитываются. Пример: (0,5,[(1,3)]) → [0,3,4].",
+          "en": "Implement missing_minutes(start, end, intervals). In each interval (a,b), integer minute a is included and b is excluded. Return uncovered minutes in [start,end), ascending. Overlaps do not increase coverage; ignore times outside the window. Example: (0,5,[(1,3)]) returns [0,3,4]."
+        },
+        "starter": "def missing_minutes(start, end, intervals):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Переберите каждую минуту окна. any возвращает True, когда хотя бы один интервал её покрывает.",
+          "en": "Iterate over the window. any returns True if at least one interval covers a given minute."
+        },
+        "explanation": {
+          "ru": "Пробел означает отсутствие наблюдения, а не отсутствие событий. Полуоткрытые границы предотвращают двойной учёт стыков.",
+          "en": "A coverage gap means missing observations, not absence of events. Half-open intervals avoid counting adjacent boundaries twice."
+        },
+        "solution": "def missing_minutes(start, end, intervals):\n    return [m for m in range(start,end) if not any(a<=m<b for a,b in intervals)]\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Правая граница",
+              "en": "Upper boundary"
+            },
+            "expression": "missing_minutes(0,5,[(1,3)])==[0,3,4]"
+          },
+          {
+            "label": {
+              "ru": "Пересечение",
+              "en": "Overlap"
+            },
+            "expression": "missing_minutes(0,6,[(0,4),(2,6)])==[]"
+          },
+          {
+            "label": {
+              "ru": "Выход за окно",
+              "en": "Outside window"
+            },
+            "expression": "missing_minutes(10,15,[(0,11),(14,20)])==[11,12,13]"
+          },
+          {
+            "label": {
+              "ru": "Нет данных",
+              "en": "No data"
+            },
+            "expression": "missing_minutes(3,6,[])==[3,4,5]"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "dfir-gaps-independent-variant",
+        "title": {
+          "ru": "Покрытие резервного источника",
+          "en": "Backup source coverage"
+        },
+        "description": {
+          "ru": "Реализуйте gap_ranges(start,end,intervals): вход — полуоткрытое целочисленное окно и интервалы покрытия. Верните максимальные непрерывные полуоткрытые интервалы без покрытия, а не отдельные минуты. Пример: в [0,6) при покрытии [2,4) ответ [(0,2),(4,6)].",
+          "en": "Implement gap_ranges(start,end,intervals): the input is a half-open integer window and coverage intervals. Return maximal contiguous half-open uncovered intervals rather than individual minutes. Example: [0,6) with coverage [2,4) yields [(0,2),(4,6)]."
+        },
+        "starter": "def gap_ranges(start, end, intervals):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Начинайте диапазон при первой непокрытой минуте и закрывайте его при возвращении покрытия или в конце окна.",
+          "en": "Start a range at the first uncovered minute; close it when coverage resumes or the window ends."
+        },
+        "explanation": {
+          "ru": "Начинайте диапазон при первой непокрытой минуте и закрывайте его при возвращении покрытия или в конце окна.",
+          "en": "Start a range at the first uncovered minute; close it when coverage resumes or the window ends."
+        },
+        "solution": "def gap_ranges(start, end, intervals):\n    gaps=[]\n    first=None\n    for m in range(start,end+1):\n        uncovered=m<end and not any(a<=m<b for a,b in intervals)\n        if uncovered and first is None:\n            first=m\n        elif not uncovered and first is not None:\n            gaps.append((first,m))\n            first=None\n    return gaps\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Два пробела",
+              "en": "Two gaps"
+            },
+            "expression": "gap_ranges(0,6,[(2,4)])==[(0,2),(4,6)]"
+          },
+          {
+            "label": {
+              "ru": "Смежные интервалы",
+              "en": "Adjacent intervals"
+            },
+            "expression": "gap_ranges(1,7,[(1,3),(3,7)])==[]"
+          },
+          {
+            "label": {
+              "ru": "Всё окно неизвестно",
+              "en": "Whole window unknown"
+            },
+            "expression": "gap_ranges(5,10,[])==[(5,10)]"
+          },
+          {
+            "label": {
+              "ru": "Пустое окно",
+              "en": "Empty window"
+            },
+            "expression": "gap_ranges(4,4,[])==[]"
+          }
+        ]
       }
     },
     {
@@ -862,12 +1090,12 @@
           "type": "youtube-lecture",
           "videoId": "BnZBVm8ZGsY",
           "title": {
-            "ru": "Microsoft Security — Incident investigation",
-            "en": "Microsoft Security — Incident investigation"
+            "ru": "Incident investigation in Microsoft Defender",
+            "en": "Incident investigation in Microsoft Defender"
           },
           "author": "Microsoft Security",
           "language": "en",
-          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+          "source": "https://www.youtube.com/watch?v=BnZBVm8ZGsY"
         },
         {
           "id": "video-focus",
@@ -1128,16 +1356,16 @@
     ],
     "brief": {
       "data": {
-        "ru": "09:18 релиз A; источник P: 09:24 request=t1, offset +3±1; источник Q: 09:22 request=t1, offset 0±1; источник Q: 09:40 request=t2, offset 0; журнал D отсутствует 09:20–09:30; монитор: 5/20 ошибок, позднее 0/20.",
-        "en": "09:18 release A; source P: 09:24 request=t1, offset +3±1; source Q: 09:22 request=t1, offset 0±1; source Q: 09:40 request=t2, zero offset; D logs unavailable 09:20–09:30; monitor: 5/20 errors, later 0/20."
+        "ru": "Учебный сервис Archive. Время — целая минута после 09:00. Релиз R1 в 18; записи (ID, источник, локальная минута, offset, ±, request): E01 P 24 +3 1 t1; E02 Q 22 0 1 t1; E03 P 25 +3 1 t1; E04 Q 40 0 0 t2; E05 D 19 −1 1 None; E06 D 45 −1 1 t2; E07 P 44 +3 1 t3; E08 Q 42 0 2 t3. Журнал D отсутствует 09:20–09:30. Монитор: 5/20 ошибок после релиза, затем 0/20. Необходимая инженерная фиксация: оригинальные записи, UTC-интервалы, связи по request, неполнота источника, две конкурирующие гипотезы. CSV содержит эти же исходные записи; пустое значение в поле идентификатора или оценки обозначает None.",
+        "en": "Fictional Archive service. Times are integer minutes after 09:00. Release R1 at minute 18; records (ID, source, local minute, offset, ±, request): E01 P 24 +3 1 t1; E02 Q 22 0 1 t1; E03 P 25 +3 1 t1; E04 Q 40 0 0 t2; E05 D 19 −1 1 None; E06 D 45 −1 1 t2; E07 P 44 +3 1 t3; E08 Q 42 0 2 t3. D log unavailable 09:20–09:30. Monitor: 5/20 errors after release, later 0/20. Preserve originals, UTC intervals, request links, source gaps and two competing hypotheses. The CSV contains these same source records; a blank identifier or quality label represents None."
       },
       "deliverables": {
-        "ru": "Таблица времён, карта связей, две гипотезы, статус и три проверяемых действия.",
-        "en": "Timing table, link map, two hypotheses, status and three verifiable actions."
+        "ru": "Отчёт из 5 частей: таблица 8 исходных записей и интервалов UTC; граф связей и спорных последовательностей; карта покрытия источников; две гипотезы и какие сведения могут их подтверждать/опровергать; резюме для владельца (до 150 слов) с двумя предлагаемыми действиями и критериями. В редакторе пройдите автопроверку расчёта; её результат приложите к отчёту.",
+        "en": "Five-part report: eight raw records and UTC intervals; link graph and ambiguous ordering; source coverage; two hypotheses with supporting/refuting evidence; owner summary (up to 150 words) with two actions and criteria. Pass the computational checkpoint and attach results."
       },
       "criteria": {
-        "ru": "Точная арифметика и неопределённость P/Q, не смешаны t1/t2, подтверждён только наблюдаемый эффект; ровно отмечен пробел D; действия имеют владельца и критерии.",
-        "en": "Accurate arithmetic and P/Q uncertainty, t1/t2 not merged, only observed impact confirmed; D gap recorded precisely; actions have owners and criteria."
+        "ru": "В E01 UTC [20,22], E02 [21,23], связь t1 неопределённа по очередности. E04 [40,40], E06 [45,47] — непересечение; E07 [40,42], E08 [40,44] — пересечение. E05 не связывать по None. Всего четыре межисточниковых связи: две t1, одна t2, одна t3. Не утверждать причину сбоя по одному совпадению. Код: семь проверок, отчёт: все восемь записей и два объяснимых действия.",
+        "en": "E01 UTC [20,22], E02 [21,23], t1 order ambiguous. E04 [40,40], E06 [45,47] disjoint; E07 [40,42], E08 [40,44] overlap. Do not link E05 via None. Four cross-source links: two t1, one t2 and one t3. Do not declare causation based on a coincidence. Code: seven checks; report: eight records and two justified actions."
       },
       "lessons": [
         "dfir-clock-correction",
@@ -1145,6 +1373,79 @@
         "dfir-gaps",
         "dfir-timeline-report"
       ]
-    }
+    },
+    "exercise": {
+      "id": "dfir-timeline-portfolio-checkpoint",
+      "title": {
+        "ru": "Нормализуйте и сопоставьте артефакты расследования",
+        "en": "Normalize and correlate investigation artifacts"
+      },
+      "description": {
+        "ru": "Реализуйте report(records). Запись — (id, источник, локальная минута, смещение локального времени от UTC, погрешность в минутах, request_id или None). Вычислите UTC-интервал [локальная минута − смещение − погрешность, локальная минута − смещение + погрешность]. Верните словарь с ключами timeline (список (id, нижняя, верхняя), по нижней границе и ID), links (отсортированные пары ID записей разных источников с одинаковым непустым request_id; внутри пары ID тоже отсортированы), ambiguous (подмножество links с пересекающимися замкнутыми интервалами). Не объявляйте связь причинностью.",
+        "en": "Implement report(records). Each record is (ID, source, local minute, clock offset from UTC, uncertainty minutes, request ID or None). Compute the closed UTC interval [local − offset − uncertainty, local − offset + uncertainty]. Return timeline (list of (ID,lower,upper) sorted by lower and ID), links (sorted ID pairs for different sources sharing a non-missing request ID, with IDs sorted within each pair), and ambiguous (subset of links with overlapping closed intervals). Do not treat a link as causation."
+      },
+      "starter": "def report(records):\n    # TODO\n    return None\n",
+      "solution": "def report(records):\n    ordered=sorted([(i,t-o-u,t-o+u) for i,s,t,o,u,r in records],key=lambda x:(x[1],x[0]))\n    bounds={i:(low,high) for i,low,high in ordered}\n    links=[]\n    ambiguous=[]\n    for j,(i,s,t,o,u,r) in enumerate(records):\n        for k,other,_,_,_,key in records[j+1:]:\n            if s==other or r is None or r!=key:\n                continue\n            pair=tuple(sorted((i,k)))\n            links.append(pair)\n            a,b=bounds[i]\n            c,d=bounds[k]\n            if max(a,c)<=min(b,d):\n                ambiguous.append(pair)\n    return {\"timeline\":ordered,\"links\":sorted(links),\"ambiguous\":sorted(ambiguous)}\n",
+      "hint": {
+        "ru": "Начните с интервалов UTC; затем переберите пары записей из разных источников. Пересечение замкнутых интервалов проверяется сравнением максимума нижних и минимума верхних границ.",
+        "en": "Start with UTC intervals, then compare pairs across different sources. Closed intervals overlap when max(lower) is at most min(upper)."
+      },
+      "explanation": {
+        "ru": "Нормализация времени, точные идентификаторы и отметка неопределённости позволяют обосновать связи, не выдумывая последовательность.",
+        "en": "Time normalization, exact identifiers and explicit ambiguity establish links without inventing event order."
+      },
+      "checks": [
+        {
+          "label": {
+            "ru": "Коррекция часов",
+            "en": "Clock correction"
+          },
+          "expression": "report([('A','P',24,3,1,'r'),('B','Q',22,0,1,'r')])=={'timeline':[('A',20,22),('B',21,23)],'links':[('A','B')],'ambiguous':[('A','B')]}"
+        },
+        {
+          "label": {
+            "ru": "Разные интервалы",
+            "en": "Disjoint intervals"
+          },
+          "expression": "report([('A','P',5,0,0,'r'),('B','Q',9,0,1,'r')])['ambiguous']==[]"
+        },
+        {
+          "label": {
+            "ru": "Один источник",
+            "en": "Same source"
+          },
+          "expression": "report([('A','P',5,0,0,'r'),('B','P',5,0,0,'r')])['links']==[]"
+        },
+        {
+          "label": {
+            "ru": "Ключ отсутствует",
+            "en": "Missing identifier"
+          },
+          "expression": "report([('A','P',5,0,0,None),('B','Q',5,0,0,None)])['links']==[]"
+        },
+        {
+          "label": {
+            "ru": "Соприкосновение границ",
+            "en": "Touching boundaries"
+          },
+          "expression": "report([('B','P',5,0,1,'r'),('A','Q',7,0,1,'r')])['ambiguous']==[('A','B')]"
+        },
+        {
+          "label": {
+            "ru": "Несколько источников",
+            "en": "Multiple sources"
+          },
+          "expression": "report([('B','P',5,0,0,'r'),('A','Q',5,0,0,'r'),('C','P',4,0,0,'r')])['links']==[('A','B'),('A','C')]"
+        },
+        {
+          "label": {
+            "ru": "Пустой журнал",
+            "en": "Empty register"
+          },
+          "expression": "report([])=={'timeline':[],'links':[],'ambiguous':[]}"
+        }
+      ]
+    },
+    "dataset": "/datasets/dfir-timeline-case.csv"
   }
 }

@@ -574,7 +574,7 @@
         "ru": "Сопоставьте защиту пользовательских данных с ограничениями загрузки, хранения и чтения.",
         "en": "Connect protection of user data to upload, storage and read constraints."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "appsec-session-lifecycle"
       ],
@@ -595,8 +595,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Сопоставьте защиту пользовательских данных с ограничениями загрузки, хранения и чтения.",
-            "en": "Connect protection of user data to upload, storage and read constraints."
+            "ru": "Это обзор защиты аккаунтов, а не специализированное видео о файловой обработке. Свяжите тему полномочий с проверкой принадлежности объекта: почему успешный вход не является разрешением на любой файл? Затем оцените матрицу метаданных и контрольные случаи в уроке.",
+            "en": "This is an account security overview, not a specialized file handling lecture. Connect authorization to object ownership: why does successful sign-in not authorize every file? Then review the metadata matrix and control cases below."
           }
         },
         {
@@ -633,6 +633,18 @@
           "text": {
             "ru": "Приёмка включает обычный документ согласованного размера и формата, слишком большой обычный файл, несовместимый формат, отсутствие результата проверки структуры и запрос чтения от неподходящей роли. Для разрешённой загрузки подтвердите корректную привязку владельца и сохранность данных; для отказа — отсутствие лишнего доступного объекта. Используйте искусственные документы и контрольные метаданные, без выполнения содержимого. Обязательные тесты должны защищать и целостность, и конфиденциальность.",
             "en": "Acceptance includes a normal document of agreed size/format, an oversized ordinary file, an incompatible type, missing structure validation and a read request by an unrelated role. For permitted uploads verify ownership and persistence; for denial verify no additional accessible object. Use synthetic documents and control metadata without executing their contents. Mandatory tests should protect integrity and confidentiality."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяемые свойства файлов",
+            "en": "Testable properties of uploaded files"
+          },
+          "text": {
+            "ru": "Рассмотрим условный архив, который принимает документы до 1000 байт установленного формата. Одного расширения имени недостаточно: отдельно проверяются допустимый тип, размер, структура, принадлежность объекта и результат доверенного анализа. Контроль размера не заменяет проверку структуры. Проверка структуры не заменяет проверку права пользователя на связанный объект. Если искусственная карточка F1 имеет размер 1000, допустимый тип, PASS структуры и подтверждённую принадлежность, она подходит; F2 размером 1001 не подходит; F3 с UNKNOWN структуры тоже не подходит, даже при нормальных остальных полях. Пустой размер отклоняется в рамках данной политики. При проектировании тестов полезно проверить не только одно нарушение, но и несколько нарушений одновременно, чтобы отчёт показал все причины отказа. В учебном редакторе вы работаете исключительно с готовыми метаданными, а не с содержимым файлов. В реальном проекте результат проверки структуры должен исходить от доверенного компонента, а поля принадлежащего объекта — от серверного состояния и правил доступа.",
+            "en": "Consider a fictional archive accepting documents of an allowed type up to 1000 bytes. A name extension is insufficient: allowed type, size, structure, ownership and trusted inspection results must be verified separately. Size checks do not replace structural checks. Structural checks do not establish authorization to the related object. A synthetic F1 record with size 1000, an allowed type, structural PASS and confirmed ownership qualifies; F2 with size 1001 does not; F3 with structural UNKNOWN does not qualify even if other fields look normal. A zero-size entry is rejected under this policy. Design tests for one and multiple requirement failures so the report identifies every rejection reason. The exercise only processes supplied metadata, not file contents. In a real project the structural result must originate from a trusted component, while related-object ownership must come from server state and access rules."
           }
         },
         {
@@ -810,6 +822,108 @@
           "ru": "Нужны доверенные проверки формата и другие ограничения.",
           "en": "Trusted format validation and other bounds are required."
         }
+      },
+      "exercise": {
+        "id": "appsec-upload-controls-workbench",
+        "title": {
+          "ru": "Проверка политики файлов по метаданным",
+          "en": "Check file metadata policy"
+        },
+        "description": {
+          "ru": "Напишите classify(rows,limit,types). rows — список (id, размер в байтах, тип, результат проверки структуры, принадлежность), структура PASS/FAIL/UNKNOWN, принадлежность True/False. Верните отсортированные id записей, допустимых по всем условиям: 0 < size ≤ limit, тип в types, структура PASS и принадлежность True. Работа только с метаданными.",
+          "en": "Implement classify(rows,limit,types). rows contains (ID, size in bytes, type, structural review result, ownership), with structure PASS/FAIL/UNKNOWN and ownership True/False. Return sorted IDs admitted under all requirements: 0 < size ≤ limit, type in types, structure PASS and ownership True. Use metadata only."
+        },
+        "starter": "def classify(rows, limit, types):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Соберите все условия через and. Название или тип сами по себе не подтверждают структуру, а PASS структуры не подтверждает принадлежность.",
+          "en": "Combine all conditions with and. Name or MIME type alone does not confirm structure; structural PASS does not confirm ownership."
+        },
+        "explanation": {
+          "ru": "Это проверка заданной политики по уже полученным результатам. В реальном приложении тип, структура и права проверяются доверенными средствами до принятия файла.",
+          "en": "This evaluates a stated policy using already obtained evidence. Real applications must validate type, structure and access with trusted controls before accepting a file."
+        },
+        "solution": "def classify(rows, limit, types):\n    return sorted(i for i,size,kind,structure,owned in rows if 0<size<=limit and kind in types and structure==\"PASS\" and owned is True)\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Граница размера",
+              "en": "Size boundary"
+            },
+            "expression": "classify([('F1',100,'pdf','PASS',True),('F2',101,'pdf','PASS',True)],100,{'pdf'})==['F1']"
+          },
+          {
+            "label": {
+              "ru": "Неизвестная структура",
+              "en": "Unknown structure"
+            },
+            "expression": "classify([('F1',1,'pdf','UNKNOWN',True)],100,{'pdf'})==[]"
+          },
+          {
+            "label": {
+              "ru": "Принадлежность",
+              "en": "Ownership"
+            },
+            "expression": "classify([('F1',1,'pdf','PASS',False)],100,{'pdf'})==[]"
+          },
+          {
+            "label": {
+              "ru": "Разные типы",
+              "en": "Different types"
+            },
+            "expression": "classify([('A',0,'pdf','PASS',True),('B',1,'txt','PASS',True),('C',1,'pdf','PASS',True)],100,{'pdf'})==['C']"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "appsec-upload-controls-independent-variant",
+        "title": {
+          "ru": "Политика архива документов",
+          "en": "Document archive policy"
+        },
+        "description": {
+          "ru": "Напишите reasons(rows,limit,types). Строка имеет поля (id, размер, тип, структура PASS/FAIL/UNKNOWN, принадлежность True/False). Верните словарь ID→отсортированный список причин отказа: size (не 0 < size ≤ limit), type, structure, ownership. У принятой записи список пустой. Не останавливайтесь после первой причины.",
+          "en": "Implement reasons(rows,limit,types). A row contains (ID,size,type,structure PASS/FAIL/UNKNOWN,ownership True/False). Return a mapping ID→sorted rejection reasons: size (not 0 < size ≤ limit), type, structure, ownership. Accepted rows have empty lists. Do not stop at the first reason."
+        },
+        "starter": "def reasons(rows,limit,types):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Все требования проверяются отдельно. Не заменяйте результат проверки структуры заявленным типом файла.",
+          "en": "Evaluate each requirement independently. Do not replace structural validation with declared file type."
+        },
+        "explanation": {
+          "ru": "Все требования проверяются отдельно. Не заменяйте результат проверки структуры заявленным типом файла.",
+          "en": "Evaluate each requirement independently. Do not replace structural validation with declared file type."
+        },
+        "solution": "def reasons(rows,limit,types):\n    report={}\n    for i,size,kind,structure,owned in rows:\n        flags=[]\n        if not 0<size<=limit:\n            flags.append(\"size\")\n        if kind not in types:\n            flags.append(\"type\")\n        if structure!=\"PASS\":\n            flags.append(\"structure\")\n        if owned is not True:\n            flags.append(\"ownership\")\n        report[i]=sorted(flags)\n    return report\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Все причины",
+              "en": "All reasons"
+            },
+            "expression": "reasons([('X',101,'bin','UNKNOWN',False)],100,{'pdf'})=={'X':['ownership','size','structure','type']}"
+          },
+          {
+            "label": {
+              "ru": "Корректная запись",
+              "en": "Accepted record"
+            },
+            "expression": "reasons([('A',100,'pdf','PASS',True)],100,{'pdf'})=={'A':[]}"
+          },
+          {
+            "label": {
+              "ru": "Только размер",
+              "en": "Only size"
+            },
+            "expression": "reasons([('B',0,'pdf','PASS',True)],100,{'pdf'})=={'B':['size']}"
+          },
+          {
+            "label": {
+              "ru": "Разные записи",
+              "en": "Different records"
+            },
+            "expression": "reasons([('A',7,'txt','PASS',True),('B',8,'txt','FAIL',True)],9,{'txt'})=={'A':[],'B':['structure']}"
+          }
+        ]
       }
     },
     {
@@ -822,7 +936,7 @@
         "ru": "Соберите тесты безопасности и нормальной функции в отчёт повторной проверки.",
         "en": "Combine security and legitimate behavior checks in a retest report."
       },
-      "minutes": 65,
+      "minutes": 90,
       "prerequisites": [
         "appsec-upload-controls"
       ],
@@ -843,8 +957,8 @@
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Соберите тесты безопасности и нормальной функции в отчёт повторной проверки.",
-            "en": "Combine security and legitimate behavior checks in a retest report."
+            "ru": "Обзор DevSecOps даёт контекст ранней проверки. Постройте три строки ведомости: ожидаемое разрешение, ожидаемый отказ и неизвестное наблюдение. Объясните, почему отчёт PASS только для первой строки не подтверждает всё исправление.",
+            "en": "The DevSecOps overview provides context on early checks. Design three acceptance rows: expected permission, expected denial and an unknown observation. Explain why a PASS for only the first row does not establish complete remediation."
           }
         },
         {
@@ -881,6 +995,18 @@
           "text": {
             "ru": "Приёмка включает известную версию, успешные обязательные регрессии и подтверждение сохранения функции. Там, где нет результата, укажите владельца и следующий артефакт. Если один тест отложен, статус должен показывать неполную приёмку; не убирайте критерий ради зелёного отчёта. В итоговом резюме отметьте проверенную причину, возможное влияние, закрытые критерии и остаточный риск. Так результат можно передать команде разработки и ответственному владельцу.",
             "en": "Acceptance requires a known version, passing mandatory regressions and preservation of legitimate function. Where results are missing, identify owner and next evidence. A deferred test implies partial acceptance; do not remove it to obtain a green report. Summarize supported cause, potential impact, completed checks and residual risk. This allows responsible engineering and product teams to continue with accurate context."
+          }
+        },
+        {
+          "id": "advanced-worked-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Приёмка исправления и противоречивые результаты",
+            "en": "Remediation acceptance and conflicting evidence"
+          },
+          "text": {
+            "ru": "Допустим, первоначальная версия учебного сервиса нарушала правило доступа к объекту. Требование приёмки формулируется независимо от реализации: владелец получает разрешение, другой пользователь — отказ, неопределённый контекст — отказ. Для каждого ожидаемого результата заведите свой ID. При проверке новой версии первый и второй случаи совпадают с ожиданием, третий не проверен. Считать исправление полностью принятым преждевременно. Также важно убедиться, что исправление не лишило законного пользователя доступа: отказ в каждом случае не является правильной защитой. Если в двух отчётах одного контрольного случая написано PASS и FAIL, расхождение необходимо объяснить, а не выбирать удобный результат. Сохраните версии и условия наблюдений, сопоставьте их с ожидаемым поведением и оставьте открытые шаги. В практической задаче решение основано на предоставленной матрице, а следующий независимый вариант отделяет неправильные результаты от неизвестных. Такой реестр позволяет проверить исправление без демонстрации эксплуатационных приёмов.",
+            "en": "Suppose an initial version of a fictional service failed an object access requirement. Define acceptance independently of implementation: the owner receives permission, another user receives denial, and unspecified context receives denial. Assign an ID to each expected outcome. In the new version, the first two cases match expectations while the third has not been checked. Full acceptance is premature. Also verify that the fix does not deny legitimate access: denying every case is not a correct defensive outcome. If two reports for the same check record PASS and FAIL, investigate the discrepancy instead of selecting the convenient result. Preserve versions and observation conditions, compare them with expected behavior and record remaining work. The exercise uses a supplied evidence matrix, and the independent variant distinguishes mismatches from unknowns. The resulting register supports remediation verification without demonstrating exploitation techniques."
           }
         },
         {
@@ -1069,6 +1195,108 @@
           "ru": "Приёмка относится к согласованному набору требований.",
           "en": "Acceptance is tied to the agreed requirements."
         }
+      },
+      "exercise": {
+        "id": "appsec-remediation-acceptance-workbench",
+        "title": {
+          "ru": "Проверка полноты приёмочных доказательств",
+          "en": "Check acceptance evidence completeness"
+        },
+        "description": {
+          "ru": "Напишите acceptance(required, reports): required — набор ID обязательных проверок, reports — список пар (id, статус PASS/FAIL/UNKNOWN). Верните (список доказанных, список открытых), оба отсортированы. ID доказан только при хотя бы одном PASS и отсутствии любого FAIL/UNKNOWN для этого же ID. Необязательные записи игнорируйте.",
+          "en": "Implement acceptance(required,reports): required is a set of mandatory check IDs; reports contains (ID, PASS/FAIL/UNKNOWN) records. Return (proven IDs, open IDs), both sorted. An ID is proven only with at least one PASS and no FAIL/UNKNOWN for the same ID. Ignore non-required reports."
+        },
+        "starter": "def acceptance(required, reports):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Для каждого обязательного ID соберите множество его статусов. Ровно {\"PASS\"} означает полное положительное подтверждение.",
+          "en": "Collect the set of observed statuses for each mandatory ID. Exactly {\"PASS\"} means complete positive confirmation."
+        },
+        "explanation": {
+          "ru": "Повторяющиеся или противоречивые проверки нельзя усреднять. Пока происхождение расхождения не объяснено, контроль открыт.",
+          "en": "Repeated or conflicting results must not be averaged. A control remains open until conflicting evidence is resolved."
+        },
+        "solution": "def acceptance(required, reports):\n    proven=sorted(k for k in required if {s for i,s in reports if i==k}=={\"PASS\"})\n    return proven,sorted(required-set(proven))\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Полная приёмка",
+              "en": "Complete evidence"
+            },
+            "expression": "acceptance({'A','B'},[('A','PASS'),('B','PASS')])==(['A','B'],[])"
+          },
+          {
+            "label": {
+              "ru": "Противоречие",
+              "en": "Conflict"
+            },
+            "expression": "acceptance({'A'},[('A','PASS'),('A','FAIL')])==([],['A'])"
+          },
+          {
+            "label": {
+              "ru": "Отсутствие",
+              "en": "Missing evidence"
+            },
+            "expression": "acceptance({'A','B'},[('A','PASS')])==(['A'],['B'])"
+          },
+          {
+            "label": {
+              "ru": "Необязательная запись",
+              "en": "Optional record"
+            },
+            "expression": "acceptance({'A'},[('A','PASS'),('B','FAIL')])==(['A'],[])"
+          }
+        ]
+      },
+      "transfer": {
+        "id": "appsec-remediation-acceptance-independent-variant",
+        "title": {
+          "ru": "Приёмка после обновления профилей",
+          "en": "Profile update acceptance"
+        },
+        "description": {
+          "ru": "Напишите compare(expected,observed). expected — словарь ID→ожидаемый результат ALLOW или DENY; observed — словарь ID→фактический ALLOW, DENY или UNKNOWN. Верните словарь с ключами mismatch, unknown, match и отсортированными списками ID. Отсутствующий факт и UNKNOWN относятся к unknown, лишние наблюдения игнорируйте.",
+          "en": "Implement compare(expected,observed). expected maps IDs to ALLOW or DENY; observed maps IDs to actual ALLOW, DENY or UNKNOWN. Return mismatch, unknown, match keys with sorted lists of IDs. Missing records and UNKNOWN belong to unknown; ignore extra observations."
+        },
+        "starter": "def compare(expected,observed):\n    # TODO\n    return None\n",
+        "hint": {
+          "ru": "Сравнивайте ожидаемое и фактическое решение, а не только количество успешных тестов.",
+          "en": "Compare expected and observed decisions, not just the number of passing tests."
+        },
+        "explanation": {
+          "ru": "Сравнивайте ожидаемое и фактическое решение, а не только количество успешных тестов.",
+          "en": "Compare expected and observed decisions, not just the number of passing tests."
+        },
+        "solution": "def compare(expected,observed):\n    result={\"mismatch\":[],\"unknown\":[],\"match\":[]}\n    for key in sorted(expected):\n        actual=observed.get(key)\n        group=\"unknown\" if actual not in {\"ALLOW\",\"DENY\"} else \"match\" if actual==expected[key] else \"mismatch\"\n        result[group].append(key)\n    return result\n",
+        "checks": [
+          {
+            "label": {
+              "ru": "Смешанные проверки",
+              "en": "Mixed checks"
+            },
+            "expression": "compare({'A':'DENY','B':'ALLOW','C':'DENY'},{'A':'ALLOW','B':'ALLOW'})=={'mismatch':['A'],'unknown':['C'],'match':['B']}"
+          },
+          {
+            "label": {
+              "ru": "Отказ не всегда успех",
+              "en": "Denial is not always success"
+            },
+            "expression": "compare({'A':'ALLOW'},{'A':'DENY'})=={'mismatch':['A'],'unknown':[],'match':[]}"
+          },
+          {
+            "label": {
+              "ru": "Неизвестная проверка",
+              "en": "Unknown outcome"
+            },
+            "expression": "compare({'A':'DENY'},{'A':'UNKNOWN'})=={'mismatch':[],'unknown':['A'],'match':[]}"
+          },
+          {
+            "label": {
+              "ru": "Лишние наблюдения",
+              "en": "Extra observations"
+            },
+            "expression": "compare({}, {'A':'DENY'})=={'mismatch':[],'unknown':[],'match':[]}"
+          }
+        ]
       }
     }
   ],
