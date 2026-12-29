@@ -16,7 +16,7 @@ test("diagnostic recommends a lesson based on the selected goal and answers", as
 test("Python checks a learner solution and records independent skill evidence", async ({ page }) => {
   test.setTimeout(45000);
   await page.goto("/en/courses/linear-regression/measure-the-error");
-  await page.getByRole("textbox", { name: "Python editor" }).fill("def mean_squared_error(actual, predicted):\n    return sum((a - b) ** 2 for a, b in zip(actual, predicted)) / len(actual)\n", { timeout: 4000 });
+  await page.getByRole("textbox", { name: "Python editor", exact: true }).fill("def mean_squared_error(actual, predicted):\n    return sum((a - b) ** 2 for a, b in zip(actual, predicted)) / len(actual)\n", { timeout: 4000 });
   await page.getByRole("button", { name: "Run checks" }).click();
   await expect(page.getByText("3 of 3 checks passed.")).toBeVisible({ timeout: 25000 });
   await page.getByRole("link", { name: /my profile/i }).click();
@@ -58,7 +58,7 @@ test("an account can sync completed lessons to another browser context", async (
 test("browser Python stops a running script on the execution deadline", async ({ page }) => {
   test.setTimeout(45000);
   await page.goto("/en/courses/linear-regression/measure-the-error");
-  const editor = page.getByRole("textbox", { name: "Python editor" });
+  const editor = page.getByRole("textbox", { name: "Python editor", exact: true });
   await editor.fill("while True:\n    pass");
   await page.getByRole("button", { name: "Run code" }).click();
   await expect(page.getByText("Time limit exceeded.")).toBeVisible({ timeout: 25000 });
@@ -71,7 +71,7 @@ test("full solutions and assisted practice are separate from independent evidenc
   test.setTimeout(45000);
   await page.goto("/en/courses/linear-regression/measure-the-error");
   await page.getByText("Full solution", { exact: true }).click();
-  await page.getByRole("textbox", { name: "Python editor" }).fill("def mean_squared_error(actual, predicted):\n    return sum((a - b) ** 2 for a, b in zip(actual, predicted)) / len(actual)");
+  await page.getByRole("textbox", { name: "Python editor", exact: true }).fill("def mean_squared_error(actual, predicted):\n    return sum((a - b) ** 2 for a, b in zip(actual, predicted)) / len(actual)");
   await page.getByRole("button", { name: "Run checks" }).click();
   await expect(page.getByText("3 of 3 checks passed.")).toBeVisible({ timeout: 25000 });
   await page.getByRole("link", { name: /my profile/i }).click();

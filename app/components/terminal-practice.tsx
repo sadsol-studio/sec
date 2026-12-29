@@ -61,10 +61,10 @@ function TerminalExercise({lessonId,locale,onPass,onHint,previouslyAssisted=fals
   const shortPath=(path:string)=>path.startsWith("/home/student")?"~"+path.slice("/home/student".length):path;
   return <section className="terminal-practice plain-panel" aria-label={t("Terminal simulator practice","Практика в симуляторе терминала")}>
     <header className="terminal-practice-head">
-      <div><span className="terminal-label">{t("Browser training simulator","Учебный симулятор в браузере")}</span><h2>{titles[lessonId][locale]}</h2></div>
+      <div><h2>{titles[lessonId][locale]}</h2></div>
       <span className="terminal-pill">{score.passed}/{score.total} {t("objectives","целей")}</span>
     </header>
-    <p>{t("Practice the commands directly below. All files and Git history exist only in this virtual simulator. No command touches your computer, a network, or a server. The supported command subset intentionally differs from a full Bash or Git installation.","Практикуйте команды прямо ниже. Все файлы и история Git существуют только в виртуальном симуляторе. Ни одна команда не обращается к вашему компьютеру, сети или серверу. Набор поддерживаемых команд намеренно отличается от полного Bash или Git.")}</p>
+
     <ol className="terminal-goals">
       {goals.map(goal=>{
         const did=goal.check(state),visible=hints.includes(goal.id);

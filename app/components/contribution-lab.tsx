@@ -1,3 +1,4 @@
+import { QuizPromptCode } from "./quiz-prompt-code";
 import { useEffect, useState } from "react";
 import { courseSchema, type Locale } from "../content/course-schema";
 import {
@@ -133,9 +134,8 @@ function ContributionLabInner({ locale, storageKey }: { locale: Locale; storageK
     draft.status === "checked" ? tr("Checked locally (schema)","Проверено локально (схема)") : tr("Draft","Черновик");
   return <section className="contribution-lab" aria-label={tr("Contribution workspace","Рабочее пространство вклада")}>
     <header className="contribution-intro">
-      <div><p className="contribution-eyebrow">{tr("Community authoring","Соавторство сообщества")}</p>
-      <h2>{tr("Create and review a contribution","Создайте и проверьте вклад")}</h2>
-      <p>{tr("Edit a course or a single lesson here. Drafts and review history stay in this browser, scoped to the current account or guest session; nothing is published or executed. Local storage is not encrypted; do not include private data or credentials.","Редактируйте курс или отдельный урок. Черновики и история ревью хранятся в этом браузере отдельно для текущего аккаунта или гостя; ничего не публикуется и не исполняется. Локальное хранилище не шифруется; не добавляйте личные данные и секреты.")}</p></div>
+      <div>
+      <details className="practice-help"><summary>{tr("Drafts and privacy","Черновики и приватность")}</summary><p>{tr("Drafts are saved in this browser and not published. Do not include private data or credentials.","Черновики сохраняются в браузере и не публикуются. Не добавляйте личные данные или секреты.")}</p></details></div>
       <span className="contribution-status" data-state={draft.status} data-testid="contribution-status">{statusText}</span>
     </header>
     <div className="contribution-tools">
@@ -144,7 +144,7 @@ function ContributionLabInner({ locale, storageKey }: { locale: Locale; storageK
       <label className="contribution-import">{tr("Import JSON","Импорт JSON")}
         <input type="file" accept=".json,application/json" aria-label={tr("Import JSON","Импорт JSON")} disabled={!mounted} onChange={e=>{void importFile(e.target.files?.[0],false);e.target.value="";}}/>
       </label>
-      <span className="contribution-caption">{tr("Up to 1 MB; draft autosaved locally","До 1 МБ; локальное автосохранение")}</span>
+      <span className="contribution-caption">{tr("JSON ≤ 1 MB","JSON ≤ 1 МБ")}</span>
     </div>
     {storageError && <p role="alert">{tr("Local storage is unavailable or full. Export your draft before leaving.","Локальное хранилище недоступно или переполнено. Экспортируйте черновик перед уходом.")}</p>}
     {notice && <p role="alert">{notice}</p>}
@@ -186,7 +186,7 @@ function ContributionLabInner({ locale, storageKey }: { locale: Locale; storageK
             {l.blocks.slice(0,12).map(b=><div key={b.id} className="contribution-block"><small>{b.type}</small><pre>{blockPreview(b,locale).slice(0,1800)}</pre></div>)}
             {l.blocks.length>12&&<p>{tr("Additional blocks omitted in preview.","Остальные блоки опущены в предпросмотре.")}</p>}
             {l.exercise&&<p>{tr("Exercise: ","Задание: ")}{l.exercise.title[locale]} ({l.exercise.checks.length} {tr("checks","проверок")})</p>}
-            <p><strong>{tr("Quiz: ","Вопрос: ")}</strong>{l.quiz.question[locale]}</p><ol>{l.quiz.choices.map((c,i)=><li key={i}>{c[locale]}</li>)}</ol>
+            <p><strong>{tr("Quiz: ","Вопрос: ")}</strong>{l.quiz.question[locale]}</p><QuizPromptCode code={l.quiz.promptCode} locale={locale}/><ol>{l.quiz.choices.map((c,i)=><li key={i}>{c[locale]}</li>)}</ol>
           </article>:null;})()}
         </>}
       </div>
@@ -206,7 +206,6 @@ function ContributionLabInner({ locale, storageKey }: { locale: Locale; storageK
         <button type="button" onClick={()=>resultLesson&&download(resultLesson.id+".json",resultLesson)} disabled={!resultLesson}>{tr("Export validated lesson JSON","Экспорт проверенного JSON урока")}</button>
         <button type="button" onClick={exportProposal} disabled={!valid}>{tr("Export change proposal","Экспорт предложения изменений")}</button>
       </div>
-      <p className="contribution-caption">{tr("Ready for PR is only a local status. Nothing has been uploaded, published or submitted.","«Готово к PR» — только локальный статус. Ничего не загружено, не опубликовано и не отправлено.")}</p>
       <details><summary>{tr("Local review history","Локальная история ревью")} ({draft.history.length})</summary>
         <ol className="contribution-history">{draft.history.slice().reverse().map((entry,i)=><li key={i}><time dateTime={entry.date}>{entry.date.slice(0,19).replace("T"," ")} UTC</time> — {EVENTS[entry.event][locale]}{entry.note&&<p>{entry.note}</p>}</li>)}</ol>
       </details>

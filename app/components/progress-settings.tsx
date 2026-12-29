@@ -90,7 +90,6 @@ export function ProgressSettings({ locale, state }: { locale: Locale; state: Lea
   return (
     <section className="plain-panel settings-block" aria-labelledby="progress-settings-heading">
       <h2 id="progress-settings-heading">{ru ? "Учебные данные" : "Learning data"}</h2>
-      <p>{ru ? "Скачайте прогресс, ответы и заметки одним файлом. Чтобы объединить данные на другом устройстве, откройте этот файл там." : "Keep a copy of your progress, quiz results, and notes. Import it on another device to merge them with your work there."}</p>
       <div className="data-actions">
         <button className="button secondary" type="button" disabled={!state.ready} onClick={() => void exportFile()}>
           <ArrowDown size={17} aria-hidden="true" />{ru ? "Экспорт прогресса" : "Export progress"}

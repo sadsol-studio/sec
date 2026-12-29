@@ -31,7 +31,7 @@ test("bundled challenges provide independent train/test splits and bounded evalu
 test("real browser Python evaluates baseline, improves a trained model and preserves local draft/report",async({page})=>{
   test.setTimeout(90000);
   await page.goto("/en/challenges");
-  await expect(page.getByRole("heading",{name:"From data to your own model"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"ML challenges",exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Evaluate on test"}).click();
   await expect(page.getByTestId("challenge-score-value")).toHaveText(challenges[0].baseline.toFixed(3),{timeout:25000});
   await page.getByRole("textbox",{name:"Challenge editor"}).fill(regression);

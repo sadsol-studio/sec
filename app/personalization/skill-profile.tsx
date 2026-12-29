@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { catalog, catalogLessonPath, courseForLesson } from "../content/catalog";
+import { catalogLessonPath, courseForLesson } from "../content/catalog";
 import { directions } from "../content/directions";
 import { evaluateSkills, type SkillStatus } from "../content/skills";
 import type { Locale } from "../content/course-schema";
@@ -31,7 +31,6 @@ export function SkillProfile({ locale, state }: { locale: Locale; state: Learnin
   return <section className="plain-panel skill-profile">
     <h2>{ru ? "Карта компетенций" : "Skill map"}</h2>
     <p className="skill-count">{ru ? `Проверено навыков: ${count} из ${evaluated.length}` : `Verified skills: ${count} of ${evaluated.length}`}</p>
-    <p>{ru ? "Это подтверждённые навыки опубликованных курсов, а не оценка ваших способностей. Для зачёта нужны верный тест и самостоятельное решение задачи. Просмотр лекций навыки не повышает." : "This describes verified skills in published courses, not your overall ability. Mastery needs a correct quiz and an independent coding result; watching a video does not count."}</p>
     <div className="skill-chart">
       <svg viewBox="0 0 400 330" role="img" aria-label={ru ? "Радар компетенций" : "Skill radar"}>
         {[0.25, 0.5, 0.75, 1].map((fraction) => <polygon key={fraction} points={polygon(axes.map(() => fraction))} fill="none" stroke="var(--line)" strokeWidth="1"/>)}
@@ -51,6 +50,5 @@ export function SkillProfile({ locale, state }: { locale: Locale; state: Learnin
         <small>{labels[skill.status][locale]}</small>
       </li>)}</ul> : <p>{ru ? "Направление запланировано; оценка появится после публикации проверяемых задач." : "This direction is planned; assessment will be available when graded exercises are published."}</p>}
     </details>)}</div>
-    <p className="skill-foot">{ru ? "Результаты предназначены для самопроверки, не для сертификации." : "Results are for self-assessment, not certification."} · {ru ? "Курсов доступно" : "Available courses"}: {catalog.length}</p>
   </section>;
 }

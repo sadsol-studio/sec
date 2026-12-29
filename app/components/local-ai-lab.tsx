@@ -198,12 +198,7 @@ export function LocalAILab({ lang }: { lang: Lang }) {
   }
 
   return (
-    <section aria-labelledby="local-ai-heading" className="local-ai-lab">
-      <h2 id="local-ai-heading">{tr("Локальная AI-лаборатория", "Local AI laboratory")}</h2>
-      <p>{tr(
-        "Экспериментальные инструменты. Модели выполняются на вашем устройстве, без обращения к API генерации. При согласии браузер загрузит публичные веса с Hugging Face; текст и аудио не передаются туда. Веса могут сохраняться в кэше браузера.",
-        "Experimental tools. Models run on your device, without a hosted inference API. With your consent, the browser downloads public weights from Hugging Face; text and audio are not sent there. Weights may be stored in the browser cache."
-      )}</p>
+    <section aria-label={tr("Инструменты AI","AI tools")} className="local-ai-lab">
       <label>
         {tr("Инструмент", "Tool")}
         <select disabled={!mounted} value={task} onChange={e => { reset(); setTask(e.target.value as Task); setFile(null); setText(""); }}>
@@ -221,12 +216,12 @@ export function LocalAILab({ lang }: { lang: Lang }) {
             <option value="webgpu" disabled={!gpu}>WebGPU {tr("(экспериментально)", "(experimental)")}</option>
           </select>
         </label>
-        <p>{tr("При ошибке WebGPU интерфейс предложит WASM; повторная загрузка требует вашего нажатия.", "If WebGPU fails, the selection returns to WASM; loading again requires your click.")}</p>
+
         <p>
           <a href={"https://huggingface.co/" + MODEL_INFO[task].name} target="_blank" rel="noreferrer">{MODEL_INFO[task].name}</a>
           {" · "}{MODEL_INFO[task].size} {tr("(оценка, дополнительно нужны файлы токенизатора и runtime; расход памяти выше)", "(estimate, tokenizer and runtime files are additional; RAM usage is higher)")}
         </p>
-        {(status === "idle" || status === "error") && <button className="button primary" type="button" disabled={!mounted} onClick={load}>{tr("Разрешить загрузку весов и загрузить модель", "Consent to weight download and load model")}</button>}
+        {(status === "idle" || status === "error") && <><p>{tr("Веса загружаются с Hugging Face; текст и аудио туда не отправляются.","Weights are downloaded from Hugging Face; text and audio are not sent there.")}</p><button className="button primary" type="button" disabled={!mounted} onClick={load}>{tr("Разрешить загрузку весов и загрузить модель", "Consent to weight download and load model")}</button></>}
         {status === "loading" && <div role="status">
           {tr("Загрузка модели", "Loading model")}{progress != null && ` ${Math.floor(progress)}%`}
           <progress max={100} value={progress ?? undefined} />

@@ -44,3 +44,12 @@ test("mobile lesson shows the actual 40/60 plan and respects reduced motion",asy
  await page.reload();
  expect(await fill.evaluate(el=>parseFloat(getComputedStyle(el).animationDuration))).toBeGreaterThan(.1);
 });
+
+test("each lesson includes a sourced video, matching bilingual studies and a practice task",()=>{
+ for (const c of catalog)for(const l of c.lessons){
+  const vids=l.blocks.filter(b=>b.type==="youtube-lecture");
+  expect(vids.length,l.id).toBeGreaterThanOrEqual(1);
+  for(const v of vids){expect(v.videoId,l.id).toMatch(/^[A-Za-z0-9_-]{11}$/);expect(v.source,l.id).toMatch(/^https:\/\//);}
+  expect(Boolean(l.exercise&&l.transfer)||Boolean(l.sqlPractice?.length),l.id).toBe(true);
+ }
+});

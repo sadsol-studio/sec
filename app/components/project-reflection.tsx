@@ -12,7 +12,7 @@ export function ProjectReflection({ id, locale, state }: { id: string; locale: L
   const [message,setMessage]=useState("");
   return <section className="reader-section">
     <h2>{ru?"Отчёт о локальном проекте":"Local project reflection"}</h2>
-    <p>{ru?"Объясните, что получилось, какие метрики использовали и что можно улучшить. Сведения остаются в вашем прогрессе; самостоятельная отметка не является автоматическим зачётом. Не вставляйте ключи, пароли или конфиденциальные данные.":"Explain what you built, how you evaluated it and what could be improved. This stays in your progress. A self-report does not confer automatic verification. Do not paste secrets or confidential data."}</p>
+    <p>{ru?"Опишите результат, метрики и возможные улучшения. Не добавляйте секреты или конфиденциальные данные.":"Describe the result, metrics and improvements. Do not paste secrets or confidential data."}</p>
     <form className="study-form" onSubmit={async event=>{event.preventDefault();setBusy(true);setMessage("");try{
       await state.saveProjectSubmission(id,{reflection:reflection.trim(),link:link.trim()||null,completed});
       setMessage(ru?"Отчёт о проекте сохранён":"Project reflection saved");

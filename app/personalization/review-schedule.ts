@@ -5,7 +5,7 @@ import {exerciseProgress,type Progress} from "../progress/data";
 type Localized = {en:string;ru:string};
 export type ReviewQuestion = {
   id:string; lessonId:string; courseId:string; lessonTitle:Localized; courseTitle:Localized;
-  kind:"quiz"|"extra"|"practice"; prompt:Localized; choices?:Localized[]; answer?:number; explanation:Localized;
+  kind:"quiz"|"extra"|"practice"; prompt:Localized; promptCode?:string; choices?:Localized[]; answer?:number; explanation:Localized;
 };
 const l=(en:string,ru:string):Localized=>({en,ru});
 const lessonIndex=new Map(catalog.flatMap(course=>course.lessons.map(lesson=>[lesson.id,{lesson,course}] as const)));
@@ -13,7 +13,7 @@ const questionMap=new Map<string,ReviewQuestion>();
 for(const [id,{lesson,course}] of lessonIndex){
   const base={lessonId:id,courseId:course.id,lessonTitle:lesson.title,courseTitle:course.title};
   const q=lesson.quiz;
-  questionMap.set(`quiz:${id}`,{...base,id:`quiz:${id}`,kind:"quiz",prompt:q.question,choices:q.choices,answer:q.answer,explanation:q.explanation});
+  questionMap.set(`quiz:${id}`,{...base,id:`quiz:${id}`,kind:"quiz",prompt:q.question,promptCode:q.promptCode,choices:q.choices,answer:q.answer,explanation:q.explanation});
   if(lesson.exercise)questionMap.set(`practice:${id}`,{
     ...base,id:`practice:${id}`,kind:"practice",prompt:lesson.exercise.description,explanation:lesson.exercise.explanation,
   });

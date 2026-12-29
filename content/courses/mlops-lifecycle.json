@@ -96,8 +96,8 @@
         "ru": "Отслеживание экспериментов MLflow"
       },
       "summary": {
-        "en": "Experiment tracking with MLflow",
-        "ru": "Отслеживание экспериментов MLflow"
+        "en": "Implement select_best(runs).",
+        "ru": "Записывайте параметры и метрики экспериментов и выбирайте модель по отложенной валидационной выборке."
       },
       "minutes": 75,
       "prerequisites": [],
@@ -139,7 +139,7 @@
           "type": "markdown",
           "text": {
             "en": "### Worked example\nRuns A: val_loss=.30, accuracy=.84, schema OK; B: .20,.89, schema fails; C:.25,.81,schema OK. With accuracy≥.8 and schema required, C wins by minimum val_loss. Record that B failed contract instead of silently ignoring it. Do not select using an independent test score.",
-            "ru": "### Разобранный пример\nЗапуски A: val_loss=.30, accuracy=.84, схема OK; B:.20,.89, схема не проходит; C:.25,.81, схема OK. При accuracy≥.8 и обязательной схеме C выигрывает по min val_loss. Запишите причину отказа B вместо молчаливого игнорирования. Не выбирайте по независимому test."
+            "ru": "### Разобранный пример\nЗапуски A: val_loss=.30, accuracy=.84, схема корректна; B:.20,.89, схема не проходит; C:.25,.81, схема корректна. При accuracy≥.8 и обязательной схеме C выигрывает по минимальной ошибке на валидации (val_loss). Запишите причину отказа B вместо молчаливого игнорирования. Не выбирайте по независимому test."
           }
         },
         {
@@ -177,6 +177,42 @@
           "language": "python",
           "runtime": "local",
           "code": "import tempfile\nfrom pathlib import Path\nimport mlflow\n\nwith tempfile.TemporaryDirectory() as tmp:\n    mlflow.set_tracking_uri(Path(tmp).as_uri())\n    mlflow.set_experiment(\"synthetic-demo\")\n    for learning_rate, loss in [(0.1, 0.4), (0.01, 0.3)]:\n        with mlflow.start_run():\n            mlflow.log_param(\"learning_rate\", learning_rate)\n            mlflow.log_metric(\"validation_loss\", loss)\n    print(mlflow.search_runs()[[\"params.learning_rate\", \"metrics.validation_loss\"]])"
+        },
+        {
+          "id": "mlops-lifecycle-tracking-lecture-iajz-t",
+          "type": "youtube-lecture",
+          "videoId": "iaJz-T7VWec",
+          "title": {
+            "en": "Experiment Tracking",
+            "ru": "Отслеживание экспериментов MLflow"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/02-experiment-tracking/03-experiment-tracking"
+        },
+        {
+          "id": "mlops-lifecycle-tracking-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Identify parameters, metrics and artifacts from individual MLflow runs. In the exercise compare only runs with the same validation dataset and metric.",
+            "ru": "Найдите параметры, метрики и сохранённые результаты отдельных запусков MLflow. В упражнении сравнивайте только запуски с одним набором валидации и одинаковой метрикой."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-tracking-applied-lab-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Compare recorded experiments\nEach candidate uses the same training and validation data. Fit a constant baseline and a line, record the validation error and immutable parameters, then select a candidate without reading test labels. Run the final test once. Repeat with a noisy training target. Export the records to JSON and explain what a registry would need: dataset version, code version, parameters, metric and approval status. The browser demonstration models the workflow; the adjacent MLflow example shows the local tracking tool.",
+            "ru": "### Сравнение зарегистрированных экспериментов\nВсе кандидаты используют одинаковые обучающую и валидационную выборки. Обучите константную модель и прямую, сохраните ошибку на валидации и неизменяемые параметры, а затем выберите кандидата без просмотра тестовых ответов. Проведите итоговый тест один раз. Повторите эксперимент с шумом в обучающей выборке. Экспортируйте записи в JSON и объясните, какие данные потребуются реестру моделей: версия набора данных, версия кода, параметры, метрика и статус согласования. Пример в браузере иллюстрирует процесс; расположенный рядом пример MLflow показывает локальный инструмент учёта."
+          }
+        },
+        {
+          "id": "mlops-lifecycle-tracking-applied-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import json\nfrom hashlib import sha256\ndata = [(x, 3*x+2) for x in range(10)]\ntrain, val, test = data[:6], data[6:8], data[8:]\ndef error(params, rows):\n    w,b = params\n    return sum(abs(w*x+b-y) for x,y in rows)/len(rows)\nmx = sum(x for x,y in train)/len(train)\nmy = sum(y for x,y in train)/len(train)\nw = sum((x-mx)*(y-my) for x,y in train)/sum((x-mx)**2 for x,y in train)\nversion=sha256(json.dumps(train).encode()).hexdigest()[:8]\nruns=[]\nfor name,params in [(\"constant\",(0,my)),(\"linear\",(w,my-w*mx))]:\n    runs.append({\"name\":name,\"params\":params,\"data\":version,\"val_mae\":error(params,val)})\nselected=min(runs,key=lambda r:r[\"val_mae\"])\nprint(\"runs:\",len(runs))\nprint(\"selected:\",selected[\"name\"])\nprint(\"test MAE:\",round(error(selected[\"params\"],test),3))",
+          "expectedOutput": "runs: 2\nselected: linear\ntest MAE: 0.0"
         }
       ],
       "exercise": {
@@ -186,8 +222,8 @@
           "ru": "Практика: Выберите запуск с минимальной валидационной ошибкой."
         },
         "description": {
-          "en": "Select the run with minimum validation loss.\n\nThe supplied pairs contain a run name and its validation loss. Select the name with minimum loss, not the numerical loss. Calculate the value for the three rows manually first.\n\nImplement select_best(runs) and return its result for the supplied rows as best. Empty list returns None; ties choose lexicographically smaller name.",
-          "ru": "Выберите запуск с минимальной валидационной ошибкой.\n\nКаждая пара содержит имя запуска и ошибку на валидации. Найдите имя с минимальной ошибкой, а не её числовое значение. Сначала сравните три строки вручную.\n\nРеализуйте select_best(runs), запишите итог заданных строк в best. Пустой список → None; равенство — меньшее по алфавиту имя."
+          "ru": "Реализуйте select_best(runs). Каждый элемент списка — пара (имя запуска, ошибка на валидационной выборке). Верните имя запуска с минимальной ошибкой. При равенстве выберите лексикографически меньшее имя; пустой список даёт None. Сохраните результат заданных запусков в best. Например, из [(\"a\", 0.5), (\"b\", 0.3)] нужно выбрать \"b\". Все запуски в этой задаче используют одинаковые данные и метрику.",
+          "en": "Implement select_best(runs). Each item is (run name, validation error). Return the name with the smallest error. Break ties by lexicographically smaller name; an empty list gives None. Store the result for the given runs in best. For [(\"a\",0.5),(\"b\",0.3)] choose \"b\". All runs in this exercise share data and metric."
         },
         "starter": "runs=[(\"a\",.5),(\"b\",.3),(\"c\",.4)]\ndef select_best(runs):\n    pass\nbest=select_best(runs)",
         "hint": {
@@ -314,8 +350,8 @@
         "ru": "Версионирование данных DVC"
       },
       "summary": {
-        "en": "Data versioning with DVC",
-        "ru": "Версионирование данных DVC"
+        "en": "Write same_content(a,b) for two bytes objects.",
+        "ru": "Версионируйте данные и проверяйте неизменность содержимого по хешу SHA-256."
       },
       "minutes": 75,
       "prerequisites": [
@@ -366,6 +402,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "mlops-lifecycle-dvc-lecture-klkbcp",
+          "type": "youtube-lecture",
+          "videoId": "kLKBcPonMYw",
+          "title": {
+            "en": "Versioning Data with DVC (Hands-On Tutorial!)",
+            "ru": "Версионирование данных с DVC"
+          },
+          "author": "DVCorg",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=kLKBcPonMYw"
+        },
+        {
+          "id": "mlops-lifecycle-dvc-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Follow how Git tracks a reference to a particular data version with DVC. No cloud setup is required here: compare local hashes and manifests to check version identity.",
+            "ru": "В уроке DVC проследите, как Git хранит указатель на конкретную версию данных. Не настраивайте облако для этой задачи: сравните локальные хэши и манифесты, чтобы проверить совпадение версий."
+          }
         }
       ],
       "exercise": {
@@ -375,8 +431,8 @@
           "ru": "Практика: Сравните хэши версий двух строк байтов."
         },
         "description": {
-          "en": "Compare two byte-string version digests.\n\nCalculate SHA-256 for the same and changed byte strings supplied. Compare digests and return the requested boolean variables. The comparison must be made on actual byte content.\n\nImplement same_content(a,b), compare SHA-256 digests, then calculate same and different for the given bytes.",
-          "ru": "Сравните хэши версий двух строк байтов.\n\nВычислите SHA-256 для одинаковой и изменённой строк байтов. Сравните хеши и заполните запрошенные логические переменные. Сравнение относится к содержимому байтов.\n\nРеализуйте same_content(a,b), сравните SHA-256; затем вычислите same и different для переданных байтов."
+          "ru": "Напишите same_content(a, b). Параметры — два объекта bytes. Вычислите дайджест SHA-256 каждого с помощью hashlib.sha256 и сравните результаты. Возвращайте True при одинаковых дайджестах и False при различии. Вычислите same и different из заготовки. Не изменяйте данные и не записывайте файлы; задача моделирует проверку содержимого версии.",
+          "en": "Write same_content(a,b) for two bytes objects. Compute each SHA-256 digest with hashlib.sha256 and compare. Return True when digests are equal and False otherwise. Populate same and different as in the starter. Do not modify data or write files; this models version-content comparison."
         },
         "starter": "import hashlib\ndef same_content(a,b):\n    pass\nsame=same_content(b\"data\",b\"data\")\ndifferent=not same_content(b\"data\",b\"new\")",
         "hint": {
@@ -503,8 +559,8 @@
         "ru": "Оркестрация и повторные попытки"
       },
       "summary": {
-        "en": "Orchestration and retries",
-        "ru": "Оркестрация и повторные попытки"
+        "en": "Implement ready_after(deps,done).",
+        "ru": "Определяйте готовые стадии ML-конвейера из явных зависимостей."
       },
       "minutes": 75,
       "prerequisites": [
@@ -555,6 +611,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "mlops-lifecycle-orchestration-lecture-uar4bh",
+          "type": "youtube-lecture",
+          "videoId": "uAR4BhVCNbI",
+          "title": {
+            "en": "Introduction to ML Pipelines",
+            "ru": "Введение в ML-конвейеры"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/03-orchestration/01-ml-pipelines"
+        },
+        {
+          "id": "mlops-lifecycle-orchestration-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Identify preparation, training and evaluation stages and their dependencies. In the exercise find the jobs whose predecessors have completed; do not run dependent jobs early.",
+            "ru": "Разберите, зачем выделять стадии подготовки, обучения и оценки и задавать их зависимости. В практике найдите задачи, у которых все предшественники завершены; не запускайте зависимую задачу заранее."
+          }
         }
       ],
       "exercise": {
@@ -564,8 +640,8 @@
           "ru": "Практика: Верните задачи с завершёнными зависимостями."
         },
         "description": {
-          "en": "Return tasks whose dependencies are finished.\n\nUse dependencies and the set of finished tasks. A ready task has no unfinished prerequisite and is not itself finished. Return the required list in deterministic order.\n\nImplement ready_after(deps,done) returning sorted ready names from a dependency dictionary and set of completed jobs. Then calculate ready for the supplied state.",
-          "ru": "Верните задачи с завершёнными зависимостями.\n\nИспользуйте зависимости и множество завершённых задач. Готова задача, у которой все предварительные шаги завершены и сама она ещё не завершена. Верните требуемый список в однозначном порядке.\n\nРеализуйте ready_after(deps,done), возвращающую отсортированные готовые задачи из словаря зависимостей и множества завершённых. Затем получите ready для заданного состояния."
+          "ru": "Реализуйте ready_after(deps, done). deps — словарь, сопоставляющий имя задачи со списком её зависимостей; done — множество завершённых задач. Возвращайте алфавитно отсортированные имена ещё не завершённых задач, все зависимости которых входят в done. Если готовых нет, верните []. Для состояния из заготовки ready должен равняться [\"clean\"]. Не запускайте задачи: требуется только определить следующий шаг.",
+          "en": "Implement ready_after(deps,done). deps maps task names to prerequisite names, and done is a set of completed tasks. Return alphabetically sorted names of unfinished tasks whose prerequisites are all in done. If none are ready, return []. The starter gives ready=[\"clean\"]. Only identify ready tasks; do not execute them."
         },
         "starter": "deps={\"fit\":[\"clean\"],\"clean\":[\"load\"],\"load\":[]}\ndone={\"load\"}\ndef ready_after(deps,done):\n    pass\nready=ready_after(deps,done)",
         "hint": {
@@ -692,8 +768,8 @@
         "ru": "Data drift и concept drift"
       },
       "summary": {
-        "en": "Data and concept drift",
-        "ru": "Data drift и concept drift"
+        "en": "Implement mean_shift(a,b) for two numeric observation lists.",
+        "ru": "Сравните распределения признаков в двух окнах и отделите сигнал сдвига от реального ухудшения модели."
       },
       "minutes": 75,
       "prerequisites": [
@@ -764,6 +840,14 @@
           "author": "The Full Stack",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=nra0Tt3a-Oc"
+        },
+        {
+          "id": "mlops-lifecycle-drift-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Focus on monitoring new data and checking whether performance actually changed. Calculate a mean shift, verify the minimum window size, and distinguish a drift signal from proven degradation.",
+            "ru": "В лекции о непрерывном обучении выделите мониторинг новых данных и проверку реально изменившегося качества. В практике посчитайте изменение среднего, проверьте минимальный размер окна и не приравнивайте сигнал сдвига к доказанному ухудшению модели."
+          }
         }
       ],
       "exercise": {
@@ -773,8 +857,8 @@
           "ru": "Практика: Обнаружьте сдвиг среднего больше 2."
         },
         "description": {
-          "en": "Detect a mean shift above 2.\n\nCompute the difference between the reference and current means using the specified rule. Determine alert from the threshold and inspect both values; do not imply that labels or accuracy were measured.\n\nImplement mean_shift(a,b) returning (absolute mean difference, alert if >2); return None if either list is empty. Evaluate the given windows into shift and alert.",
-          "ru": "Обнаружьте сдвиг среднего больше 2.\n\nВычислите разность базового и текущего средних согласно формулировке, определите сигнал по порогу и проверьте оба значения. Не утверждайте, что измерили истинные метки или качество.\n\nРеализуйте mean_shift(a,b), возвращающую (абсолютную разницу средних, тревогу при >2); пустое окно → None. Вычислите shift и alert для заданных окон."
+          "ru": "Реализуйте mean_shift(a,b) для двух списков числовых наблюдений. Вычислите абсолютное различие средних, затем сигнал, который равен True только при различии строго больше 2. Верните кортеж (разность, сигнал). Для пустого окна верните None; на ровно 2 тревоги нет. Сохраните shift и alert из заданных окон. Срабатывание сигнала не доказывает ухудшение качества модели.",
+          "en": "Implement mean_shift(a,b) for two numeric observation lists. Compute the absolute mean difference and a signal that is True only when the difference is strictly greater than 2. Return (difference, signal); if either window is empty return None. Exactly 2 does not trigger the alert. Populate shift and alert for the supplied windows. An alert does not prove quality degradation."
         },
         "starter": "a,b=[1,2,3],[4,5,6]\ndef mean_shift(a,b):\n    pass\nshift,alert=mean_shift(a,b)",
         "hint": {
@@ -908,8 +992,8 @@
         "ru": "Реестр, согласование и откат"
       },
       "summary": {
-        "en": "Registry, approval and rollback",
-        "ru": "Реестр, согласование и откат"
+        "en": "Implement latest_healthy(runs), where each record is (version number, approved, healthy).",
+        "ru": "Выберите проверенную и согласованную версию для выпуска или отката."
       },
       "minutes": 75,
       "prerequisites": [
@@ -960,6 +1044,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "mlops-lifecycle-release-lecture-tkhu7h",
+          "type": "youtube-lecture",
+          "videoId": "TKHU7HAvGH8",
+          "title": {
+            "en": "Model Registry",
+            "ru": "Реестр моделей"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/02-experiment-tracking/05-model-registry"
+        },
+        {
+          "id": "mlops-lifecycle-release-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Study how the registry distinguishes model versions and states. In the exercise only compatible, tested and approved versions are eligible: select the latest such release or controlled rollback.",
+            "ru": "Изучите, как реестр позволяет различать версии и состояния моделей. В учебной задаче разрешены только совместимые, проверенные и согласованные версии: найдите последнюю такую версию для выпуска или контролируемого отката."
+          }
         }
       ],
       "exercise": {
@@ -969,8 +1073,8 @@
           "ru": "Практика: Выберите последнюю согласованную исправную версию."
         },
         "description": {
-          "en": "Select latest approved healthy version.\n\nFilter the supplied runs by approval and health; choose the most recent version only among eligible runs. Inspect what happens when none qualifies.\n\nImplement latest_healthy(runs), choosing greatest version with approved and healthy literally True, or None. Fill version for current records.",
-          "ru": "Выберите последнюю согласованную исправную версию.\n\nОтфильтруйте запуски по согласованию и здоровью; выберите наиболее новую версию только среди допустимых. Продумайте, что произойдёт при отсутствии кандидатов.\n\nРеализуйте latest_healthy(runs): наибольшая версия с approved и healthy строго True, иначе None. Посчитайте version для заданных записей."
+          "ru": "Реализуйте latest_healthy(runs), где каждая запись — кортеж (номер версии, согласование, работоспособность). Выбирайте наибольший номер среди версий, для которых оба флага строго True. При отсутствии допустимой версии верните None. Сохраните результат в version. Например, версия 3 может быть новее, но при отсутствии согласования она не подходит.",
+          "en": "Implement latest_healthy(runs), where each record is (version number, approved, healthy). Return the largest version number for which both flags are exactly True. Return None when no version qualifies. Store the result in version. A newer version is ineligible if not approved."
         },
         "starter": "runs=[(1,True,True),(2,True,False),(3,False,True)]\ndef latest_healthy(runs):\n    pass\nversion=latest_healthy(runs)",
         "hint": {
@@ -1103,20 +1207,20 @@
     },
     "steps": [
       {
-        "en": "Define a reproducible input and expected behavior.",
-        "ru": "Определите воспроизводимый вход и ожидаемое поведение."
+        "en": "Choose a fixed versioned dataset; train at least two candidates and record inputs and validation results.",
+        "ru": "Выберите фиксированную версию данных; обучите не менее двух кандидатов и сохраните входы и результаты валидации."
       },
       {
-        "en": "Implement the requested functions and verify all checks.",
-        "ru": "Реализуйте функции и пройдите проверки."
+        "en": "Select a release candidate by a recorded validation criterion, not by test results.",
+        "ru": "Выберите кандидата на выпуск по заранее записанному критерию валидации, а не по тестовым результатам."
       },
       {
-        "en": "Vary the inputs and document what the example does not establish.",
-        "ru": "Измените входы и опишите ограничения примера."
+        "en": "Evaluate final test, simulate data drift, define a measurable alert and rollback condition.",
+        "ru": "Проведите итоговый тест, смоделируйте дрейф данных и задайте измеримые условия уведомления и отката."
       },
       {
-        "en": "Acceptance criteria: Deliver a synthetic experiment registry, code/data/model fingerprints, reproducible validation comparison, promotion rule and reason per candidate, drift investigation trigger and last healthy rollback ID. No live system or external credentials.",
-        "ru": "Критерии сдачи: Сдайте синтетический реестр экспериментов, отпечатки кода/данных/модели, воспроизводимое validation-сравнение, правило и причину по кандидатам, триггер исследования drift и ID последней здоровой версии. Без живой системы и внешних секретов."
+        "en": "Deliver experiment records, model artifact, reproduction instructions and a short release decision.",
+        "ru": "Подготовьте журнал экспериментов, артефакт модели, инструкцию воспроизведения и краткое решение о выпуске."
       }
     ],
     "exercise": {
@@ -1161,6 +1265,23 @@
           },
           "expression": "promote([{'id':'a','schema':True,'accuracy':.8,'loss':.4},{'id':'c','schema':True,'accuracy':.87,'loss':.3}])=='c'"
         }
+      ]
+    },
+    "brief": {
+      "data": {
+        "ru": "Возьмите данные из лилираторной учёта экспериментов: 10 строк y=3x+2, 6/2/2. Подготовьте шумную версию с фиксированными изменениями train и отдельную имитацию дрейфа входов.",
+        "en": "Use experiment-tracking lab data: 10 rows y=3x+2, split 6/2/2. Prepare noisy train version and a separate input-drift simulation."
+      },
+      "deliverables": {
+        "ru": "Журнал двух моделей, версии данных/конфигурации, артефакт выбранной модели, таблица validation/test, правило выпуска, уведомления и восстановления предыдущей версии.",
+        "en": "Two-model run registry, data/config versions, chosen model artifact, validation/test table, release/alert/rollback conditions."
+      },
+      "criteria": {
+        "ru": "Победитель определяется только по validation; версия неизменяема; для отсутствующих или непрошедших порог кандидатов выпуск не выбирается.",
+        "en": "Select by validation only; immutable version; no release if required metrics or qualified runs are missing."
+      },
+      "lessons": [
+        "mlops-lifecycle-tracking"
       ]
     }
   }

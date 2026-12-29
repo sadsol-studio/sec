@@ -87,7 +87,7 @@ test("supplementary questions are actually independent and available",()=>{
 test("guest review records a real mistake, persists and does not award mastery",async({page})=>{
   await page.clock.setFixedTime(new Date(start));
   await page.goto("/en/review");
-  await expect(page.getByRole("heading",{name:"Smart review",exact:true}).last()).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Review",exact:true}).last()).toBeVisible();
   await page.getByRole("button",{name:"Choose a lesson"}).click();
   await page.getByRole("combobox",{name:"Course",exact:true}).selectOption("python-foundations");
   await page.getByRole("combobox",{name:"Lesson",exact:true}).selectOption("python-variables");

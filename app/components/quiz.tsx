@@ -1,3 +1,4 @@
+import { QuizPromptCode } from "./quiz-prompt-code";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Locale } from "../content/regression";
 import { course } from "../content/regression";
@@ -30,6 +31,7 @@ export function Quiz({ lesson, locale, passed, onPass, onOutcome, disabled=false
       {passed && <span className="quiz-passed">{ru ? "Зачтено" : "Passed"}</span>}
       <fieldset disabled={disabled || !mounted}>
         <legend>{lesson.quiz.question[locale]}</legend>
+        <QuizPromptCode code={lesson.quiz.promptCode} locale={locale}/>
         {lesson.quiz.choices.map((choice, index) => (
           <label className="answer" key={index}>
             <input type="radio" name={id} checked={answer === index} onChange={() => { setAnswer(index); setResult(null); }} />

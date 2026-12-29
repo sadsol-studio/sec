@@ -86,8 +86,8 @@
         "ru": "Разделение обучения и инференса"
       },
       "summary": {
-        "en": "Separate training and inference",
-        "ru": "Разделение обучения и инференса"
+        "en": "Implement predict(x, w, b), where x is a list of numeric features, w is an equally long list of trained weights, and b is a bias.",
+        "ru": "Разделите обучение модели и предсказание: используйте неизменяемые веса для вычисления прогноза."
       },
       "minutes": 75,
       "prerequisites": [],
@@ -152,6 +152,42 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-software-engineering-architecture-lecture-3-uu0r",
+          "type": "youtube-lecture",
+          "videoId": "3_Uu0rInxWI",
+          "title": {
+            "en": "Turning the Notebook into a Python Script",
+            "ru": "От ноутбука к отдельному скрипту"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/03-orchestration/02-notebook-to-script"
+        },
+        {
+          "id": "ml-software-engineering-architecture-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Follow the extraction of notebook steps into a script with stable inputs and outputs. In this lesson, write the prediction function using provided weights and check that repeated inference does not retrain the model.",
+            "ru": "Посмотрите, как вынести подготовку данных и обучение из ноутбука в сценарий с устойчивыми входами и выходами. В наших задачах отдельно напишите функцию предсказания с переданными весами и проверьте, что повторный инференс не переобучает модель."
+          }
+        },
+        {
+          "id": "ml-software-engineering-architecture-applied-lab-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Reproducible prediction pipeline\nBuild a small regression pipeline with a separate training function, immutable model parameters and prediction function. We use six synthetic observations to fit a line, two to check it, and two to make a final measurement. The holdout is not used by fit(). First run the example. Then replace one training target with an outlier; record how validation error and parameters change. Keep test data unchanged. Write assertions for the number of predictions and the exact prediction of a known input. Finally, explain which part belongs in training and which can run in production.",
+            "ru": "### Воспроизводимый конвейер прогнозирования\nСоберём небольшой конвейер регрессии: отдельная функция обучения, неизменяемые параметры модели и функция прогнозирования. Шесть синтетических наблюдений используются для обучения прямой, два — для проверки, ещё два — для итогового измерения. Функция fit() не получает тестовые данные. Сначала выполните пример. Затем замените один целевой ответ обучающей выборки выбросом и отметьте, как изменились параметры и ошибка на валидации. Тестовые данные оставьте прежними. Напишите проверки числа прогнозов и результата на известном входе. Объясните, какой этап относится к обучению, а какой должен работать в сервисе прогнозирования."
+          }
+        },
+        {
+          "id": "ml-software-engineering-architecture-applied-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "def fit(rows):\n    n = len(rows)\n    mx = sum(x for x, y in rows) / n\n    my = sum(y for x, y in rows) / n\n    slope = sum((x-mx)*(y-my) for x,y in rows) / sum((x-mx)**2 for x,y in rows)\n    return (slope, my-slope*mx)\n\ndef predict(model, xs):\n    w, b = model\n    return [w*x+b for x in xs]\n\ndef mae(model, rows):\n    p = predict(model, [x for x,y in rows])\n    return sum(abs(a-y) for a,(_,y) in zip(p,rows)) / len(rows)\n\ndata = [(x, 2*x+1) for x in range(10)]\ntrain, val, test = data[:6], data[6:8], data[8:]\nartifact = fit(train)\nassert predict(artifact, [0,1]) == [1,3]\nassert len(predict(artifact, [5,6])) == 2\nprint(\"model:\", artifact)\nprint(\"validation MAE:\", round(mae(artifact,val),3))\nprint(\"test MAE:\", round(mae(artifact,test),3))",
+          "expectedOutput": "model: (2.0, 1.0)\nvalidation MAE: 0.0\ntest MAE: 0.0"
         }
       ],
       "exercise": {
@@ -161,8 +197,8 @@
           "ru": "Практика: Напишите функцию прогноза по переданным весам."
         },
         "description": {
-          "en": "Write a prediction function using supplied weights.\n\nThe supplied x is one example, w contains the already learned weights and b is the bias. Compute the dot product plus b. Keep inputs unchanged. Try [2,3] with weights [1,2] and b=1 by hand before running.",
-          "ru": "Напишите функцию прогноза по переданным весам.\n\nx — один пример, w — уже обученные веса, b — свободный член. Вычислите сумму попарных произведений и прибавьте b. Не меняйте входные данные. Перед запуском вручную проверьте [2,3] с весами [1,2] и b=1."
+          "ru": "Реализуйте predict(x, w, b), где x — список числовых признаков, w — список обученных весов такой же длины, b — свободный член. Функция возвращает сумму произведений соответствующих признаков и весов плюс b. Не изменяйте списки. Например, для x=[2, 3], w=[1, 2], b=1 ответ равен 9. В этом задании длины корректны; проверка формы входа будет следующей задачей.",
+          "en": "Implement predict(x, w, b), where x is a list of numeric features, w is an equally long list of trained weights, and b is a bias. Return the sum of pairwise products plus b without modifying the lists. For x=[2,3], w=[1,2], b=1, return 9. Inputs have valid lengths in this exercise; the next task validates shape."
         },
         "starter": "def predict(x,w,b):\n    pass",
         "hint": {
@@ -207,8 +243,8 @@
       },
       "quiz": {
         "question": {
-          "en": "Weights [3,-1], row [2,4]. Valid prediction?",
-          "ru": "Веса [3,-1], строка [2,4]. Корректный прогноз?"
+          "en": "A linear model receives two features x₁ = 2 and x₂ = 4. Its weights are w₁ = 3 and w₂ = −1, with no bias. What is its prediction?",
+          "ru": "Линейная модель получает два признака x₁ = 2 и x₂ = 4. Веса равны w₁ = 3 и w₂ = −1, свободного члена нет. Чему равен прогноз?"
         },
         "choices": [
           {
@@ -228,7 +264,8 @@
         "explanation": {
           "en": "3×2−1×4=2.",
           "ru": "3×2−1×4=2."
-        }
+        },
+        "promptCode": "ŷ = w₁ · x₁ + w₂ · x₂"
       },
       "transfer": {
         "id": "ml-software-engineering-architecture-transfer",
@@ -289,8 +326,8 @@
         "ru": "Типизированные контракты и валидация"
       },
       "summary": {
-        "en": "Typed contracts and validation",
-        "ru": "Типизированные контракты и валидация"
+        "en": "Implement valid(x), returning True only when x is a list of exactly two finite int or float values.",
+        "ru": "Научитесь проверять, соответствует ли вход модели согласованной структуре и типам."
       },
       "minutes": 75,
       "prerequisites": [
@@ -341,6 +378,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-software-engineering-contracts-lecture-d7wfma",
+          "type": "youtube-lecture",
+          "videoId": "D7wfMAdgdF8",
+          "title": {
+            "en": "Web Services: Deploying Models with Flask and Docker",
+            "ru": "Предсказания через веб-сервис Flask и Docker"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/04-deployment/02-flask-docker"
+        },
+        {
+          "id": "ml-software-engineering-contracts-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "In the web-service demonstration, identify the boundary between a request and the model. Match the input types and shape to the response; in the exercise reject invalid numbers and incomplete requests before predicting.",
+            "ru": "В демонстрации веб-сервиса найдите границу между входным запросом и моделью. Сопоставьте типы и форму входа с ответом; прежде чем вызывать модель в упражнении, отклоняйте неверные числа и неполные заявки."
+          }
         }
       ],
       "exercise": {
@@ -350,8 +407,8 @@
           "ru": "Практика: Проверьте ровно два конечных числа."
         },
         "description": {
-          "en": "Validate exactly two finite numeric values.\n\nCheck the supplied value for exactly two finite numbers. Run valid cases and deliberately malformed ones; a boolean should never accidentally count as a numerical feature.",
-          "ru": "Проверьте ровно два конечных числа.\n\nПроверяйте ровно два конечных числа. Запустите примеры с правильными и намеренно некорректными входами; логическое значение не должно случайно стать числовым признаком."
+          "ru": "Реализуйте valid(x), возвращающую True, если x — список из ровно двух конечных чисел типов int или float. Логические значения True/False недопустимы, так же как строки, NaN (не число), бесконечность и списки другой длины. Для остальных входов верните False. Не изменяйте данные. Проверьте [1.5, −3] и [True, 0].",
+          "en": "Implement valid(x), returning True only when x is a list of exactly two finite int or float values. Reject Boolean values, strings, NaN, infinity, and wrong lengths. Return False for other inputs without mutating them. Try [1.5,-3] and [True,0]."
         },
         "starter": "def valid(x):\n    pass",
         "hint": {
@@ -485,8 +542,8 @@
         "ru": "Unit, integration и тесты данных"
       },
       "summary": {
-        "en": "Unit, integration and data tests",
-        "ru": "Unit, integration и тесты данных"
+        "en": "Write mean(x) to return the arithmetic mean of a nonempty numeric list and None for an empty list.",
+        "ru": "Пишите тесты для обычных случаев и крайних значений, а затем исправляйте поведение функции."
       },
       "minutes": 75,
       "prerequisites": [
@@ -572,6 +629,14 @@
           "author": "The Full Stack",
           "language": "en",
           "source": "https://fullstackdeeplearning.com/course/2022/lecture-3-troubleshooting-and-testing/"
+        },
+        {
+          "id": "ml-software-engineering-testing-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Distinguish a function-level defect from an integration failure. Test the safe mean on normal and empty lists, then apply the same principle to normalization.",
+            "ru": "Обратите внимание на разницу между локальной ошибкой функции и ошибкой взаимодействия компонентов. Для безопасного среднего проверьте обычный и пустой список, затем перенесите тот же принцип на нормализацию."
+          }
         }
       ],
       "exercise": {
@@ -581,8 +646,8 @@
           "ru": "Практика: Напишите безопасное среднее для пустых данных."
         },
         "description": {
-          "en": "Write a safe mean function for empty data.\n\nImplement the documented empty-input behavior and calculate an average without changing the list. Write at least one extra test yourself before running the automatic check.",
-          "ru": "Напишите безопасное среднее для пустых данных.\n\nРеализуйте задокументированное поведение при пустом вводе и вычислите среднее, не меняя список. Перед автопроверкой придумайте ещё один тест самостоятельно."
+          "ru": "Напишите mean(x), которая возвращает среднее арифметическое непустого списка чисел и None для пустого списка. Не изменяйте x. Примеры: [2, 4] → 3; [7] → 7; [] → None. Перед проверкой самостоятельно запишите ещё один тест со смешанными положительными и отрицательными значениями.",
+          "en": "Write mean(x) to return the arithmetic mean of a nonempty numeric list and None for an empty list. Do not modify x. Examples: [2,4] → 3; [7] → 7; [] → None. Before checking, add a test with both positive and negative values."
         },
         "starter": "def mean(x):\n    pass",
         "hint": {
@@ -709,8 +774,8 @@
         "ru": "Конфигурация и зависимости"
       },
       "summary": {
-        "en": "Configuration and dependencies",
-        "ru": "Конфигурация и зависимости"
+        "en": "Implement merge_config(defaults, overrides) to return a new dictionary.",
+        "ru": "Отделите настройки приложения от кода и получите воспроизводимую конфигурацию запуска."
       },
       "minutes": 75,
       "prerequisites": [
@@ -761,6 +826,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-software-engineering-configuration-lecture-bpyosd",
+          "type": "youtube-lecture",
+          "videoId": "BPYOsDCZbno",
+          "title": {
+            "en": "Development Infrastructure & Tooling",
+            "ru": "Инфраструктура и инструменты разработки"
+          },
+          "author": "The Full Stack",
+          "language": "en",
+          "source": "https://fullstackdeeplearning.com/course/2022/lecture-2-development-infrastructure-and-tooling/"
+        },
+        {
+          "id": "ml-software-engineering-configuration-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Focus on the software infrastructure and experiment-management sections. List parameters that must be fixed independently of code. Implement configuration merging and explicitly check invalid overrides.",
+            "ru": "В общей лекции сосредоточьтесь на программной инфраструктуре и управлении экспериментами. Запишите, какие параметры должны быть зафиксированы независимо от кода. Реализуйте слияние конфигурации и явно проверьте недопустимые переопределения."
+          }
         }
       ],
       "exercise": {
@@ -770,8 +855,8 @@
           "ru": "Практика: Объедините безопасные параметры и переопределения."
         },
         "description": {
-          "en": "Merge safe training defaults and overrides.\n\nBuild an effective configuration from defaults and the supplied overrides; keep both inputs unchanged. Explain why the merge order matters.\n\nWrite a reusable merge_config(defaults,overrides) that returns a new dictionary with overrides applied last. Then call it for the supplied records. This lesson covers merge order; the next transfer validates allowed keys.",
-          "ru": "Объедините безопасные параметры и переопределения.\n\nСоберите итоговую конфигурацию из умолчаний и переданных новых значений. Не меняйте оба исходных словаря. Объясните, почему порядок объединения важен.\n\nНапишите переиспользуемую merge_config(defaults,overrides), возвращающую новый словарь, в котором новые значения применяются last. Затем вызовите её для заданных словарей. Этот шаг посвящён порядку объединения; следующая задача проверяет допустимые ключи."
+          "ru": "Реализуйте merge_config(defaults, overrides), возвращающую новый словарь. Сначала перенесите все значения по умолчанию; затем примените переданные переопределения. Если ключ есть в обоих словарях, значение из overrides имеет приоритет. Исходные словари не должны измениться. Для заданных данных сохраните результат в config: {\"epochs\": 5, \"lr\": 0.1}. Проверку допустимых ключей реализуете в самостоятельном задании.",
+          "en": "Implement merge_config(defaults, overrides) to return a new dictionary. Start with every default, then apply overrides. If a key appears in both dictionaries, the override wins. Keep both inputs unchanged. Store the result for the given data in config: {\"epochs\":5,\"lr\":0.1}. The independent task validates allowed keys."
         },
         "starter": "defaults={\"epochs\":3,\"lr\":.1}\noverrides={\"epochs\":5}\ndef merge_config(defaults,overrides):\n    pass\nconfig=merge_config(defaults,overrides)",
         "hint": {
@@ -905,8 +990,8 @@
         "ru": "CI и упаковка"
       },
       "summary": {
-        "en": "CI and packaging",
-        "ru": "CI и упаковка"
+        "en": "Write gate(results).",
+        "ru": "Проверьте обязательные результаты тестов перед выпуском учебного пакета."
       },
       "minutes": 75,
       "prerequisites": [
@@ -957,6 +1042,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-software-engineering-ci-lecture-xktwf9",
+          "type": "youtube-lecture",
+          "videoId": "xkTWF9c33mU",
+          "title": {
+            "en": "Continuous Integration",
+            "ru": "Непрерывная интеграция"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/06-best-practices/12-continuous-integration"
+        },
+        {
+          "id": "ml-software-engineering-ci-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Trace the path from a code change to automated CI checks. In practice, model mandatory checks: any missing or failed check must prevent release.",
+            "ru": "Проследите путь от изменения кода до автоматической проверки в CI. В упражнении смоделируйте обязательные проверки: отсутствие любой обязательной проверки или её провал должны мешать выпуску."
+          }
         }
       ],
       "exercise": {
@@ -966,8 +1071,8 @@
           "ru": "Практика: Реализуйте gate для всех обязательных проверок."
         },
         "description": {
-          "en": "Implement a gate requiring all tests pass.\n\nWrite the gate for the documented supplied check results. Manually reason through a mixed pass/fail input. Do not change the provided results to make a test pass.",
-          "ru": "Реализуйте gate для всех обязательных проверок.\n\nНапишите барьер для переданных результатов согласно условию. Вручную разберите смесь успехов и ошибок. Не изменяйте список результатов ради прохождения теста."
+          "ru": "Напишите gate(results). Вход — словарь, где ключи являются именами обязательных проверок, а значения — их результатами. Верните True, если словарь непуст и каждое значение является именно логическим True; False во всех других случаях. Строка \"pass\" не считается успехом. Например, {\"unit\": True, \"schema\": False} → False. Состав обязательных названий задаётся в самостоятельной задаче.",
+          "en": "Write gate(results). The dictionary maps required check names to outcomes. Return True only when the dictionary is nonempty and every value is exactly True; otherwise return False. A string \"pass\" does not count. Example: {\"unit\":True,\"schema\":False} → False. A fixed set of required names is introduced in the independent task."
         },
         "starter": "def gate(results):\n    pass",
         "hint": {
@@ -1100,20 +1205,20 @@
     },
     "steps": [
       {
-        "en": "Define a reproducible input and expected behavior.",
-        "ru": "Определите воспроизводимый вход и ожидаемое поведение."
+        "en": "Create a deterministic dataset and record the train, validation and test split.",
+        "ru": "Создайте воспроизводимый набор данных и зафиксируйте обучающую, валидационную и тестовую выборки."
       },
       {
-        "en": "Implement the requested functions and verify all checks.",
-        "ru": "Реализуйте функции и пройдите проверки."
+        "en": "Separate fit, prediction, configuration and tests; serialize the model parameters locally.",
+        "ru": "Разделите обучение, прогнозирование, конфигурацию и тесты; локально сохраните параметры модели."
       },
       {
-        "en": "Vary the inputs and document what the example does not establish.",
-        "ru": "Измените входы и опишите ограничения примера."
+        "en": "Measure validation and final test MAE; compare with a constant baseline. Include empty and invalid input tests and document the expected behavior.",
+        "ru": "Измерьте MAE на валидации и итоговом тесте; сравните с константной моделью. Добавьте проверки пустого и некорректного входа и опишите ожидаемое поведение."
       },
       {
-        "en": "Acceptance criteria: Provide module boundaries, typed input/output contract including invalid rows, immutable weights + version, unit tests for valid/invalid/nonfinite values and a local CI plan. No server needed.",
-        "ru": "Критерии сдачи: Сдайте границы модулей, типизированный контракт вход/выход с неверными строками, неизменяемые веса и версию, unit-тесты корректных/неверных/неконечных значений и локальный CI-план. Сервер не нужен."
+        "en": "Deliver source, README with reproduction steps and a report with dataset sizes, parameters and errors.",
+        "ru": "Подготовьте исходный код, README с инструкцией запуска и отчёт с размерами выборок, параметрами и ошибками."
       }
     ],
     "exercise": {
@@ -1158,6 +1263,24 @@
           },
           "expression": "predict_rows([],[1])==[] and predict_rows([[1e308]],[2.0])==[None]"
         }
+      ]
+    },
+    "brief": {
+      "data": {
+        "ru": "Используйте лилираторную регрессию: 10 строк x=0…9, y=2x+1; train 6, validation 2, test 2. Добавьте отдельно некорректную строку.",
+        "en": "Use the regression lab: 10 rows x=0…9,y=2x+1; 6 train, 2 validation, 2 test. Add a separate malformed row."
+      },
+      "deliverables": {
+        "ru": "Пакет train/predict с конфигурацией, сериализуемым артефактом, тестами формата, README, метриками и точной командой запуска.",
+        "en": "Separate train/predict package, config, serializable artifact, format tests, README, metrics and exact run command."
+      },
+      "criteria": {
+        "ru": "Повторная загрузка даёт одинаковый прогноз, неверный формат отклоняется, test не участвует в обучении; результаты воспроизводимы другим человеком.",
+        "en": "Reload produces same prediction, malformed input is rejected, test not used for fitting; another person can reproduce."
+      },
+      "lessons": [
+        "ml-software-engineering-testing",
+        "ml-software-engineering-architecture"
       ]
     }
   }

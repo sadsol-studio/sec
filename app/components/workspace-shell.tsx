@@ -41,7 +41,7 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !main.current?.animate) return;
-    const animation = main.current.animate([{opacity:.65,transform:"translateY(6px)"},{opacity:1,transform:"translateY(0)"}],{duration:230,easing:"cubic-bezier(.2,.8,.2,1)"});
+    const animation = main.current.animate([{opacity:.86},{opacity:1}],{duration:180,easing:"ease-out"});
     return () => animation.cancel();
   }, [pathname]);
   useEffect(()=>{
@@ -51,7 +51,7 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
     const observer=new IntersectionObserver(entries=>{
       for(const entry of entries)if(entry.isIntersecting){
         observer.unobserve(entry.target);
-        entry.target.animate?.([{opacity:.72,transform:"translateY(7px)"},{opacity:1,transform:"translateY(0)"}],{duration:270,easing:"cubic-bezier(.2,.8,.2,1)"});
+        entry.target.animate?.([{opacity:.88},{opacity:1}],{duration:180,easing:"ease-out"});
       }
     },{threshold:.06});
     const observe=()=>{
@@ -74,20 +74,20 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
     return (
       <>
         <div className="sidebar-top">
-          <Link viewTransition className="wordmark" to={`${base}/home`} onClick={() => dialog.current?.close()} aria-label="sadsol. ml">
+          <Link className="wordmark" to={`${base}/home`} onClick={() => dialog.current?.close()} aria-label="sadsol. ml">
             <strong>sadsol.</strong><span>ml</span>
           </Link>
         </div>
         <nav className="nav-links" aria-label={ru ? "Учебное пространство" : "Workspace"}>
           {Object.entries(pages).map(([path, [en, russian, Icon]]) => (
-            <NavLink viewTransition key={path} to={path ? `${base}/${path}` : base} end={!path} onClick={() => dialog.current?.close()}>
+            <NavLink key={path} to={path ? `${base}/${path}` : base} end={!path} onClick={() => dialog.current?.close()}>
               <Icon size={19} aria-hidden="true" />
               {ru ? russian : en}
             </NavLink>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <NavLink viewTransition className="identity" to={`${base}/profile`} onClick={() => dialog.current?.close()}>
+          <NavLink className="identity" to={`${base}/profile`} onClick={() => dialog.current?.close()}>
             <UserCircle size={30} weight="thin" aria-hidden="true" />
             <span><strong>{accountName || (ru ? "Гость" : "Guest learner")}</strong><small>{ru ? "Мой профиль" : "My profile"}</small></span>
           </NavLink>
@@ -116,8 +116,8 @@ export function WorkspaceShell({ locale, context, state, accountName, children }
             <span className="breadcrumb-current">{context}</span>
           </div>
           <div className="top-actions">
-            {!accountName&&<Link viewTransition className="header-login" to={`/${locale}/account?from=welcome`} aria-label={ru?"Войти в аккаунт":"Sign in to account"}><UserCircle size={23} weight="regular" aria-hidden="true"/><span>{ru?"Войти":"Sign in"}</span></Link>}
-            <Link viewTransition className="locale-switch" to={localePath} lang={alternateLocale} hrefLang={alternateLocale} aria-label={ru ? "English" : "Русский"}>
+            {!accountName&&<Link className="header-login" to={`/${locale}/account?from=welcome`} aria-label={ru?"Войти в аккаунт":"Sign in to account"}><UserCircle size={23} weight="regular" aria-hidden="true"/><span>{ru?"Войти":"Sign in"}</span></Link>}
+            <Link className="locale-switch" to={localePath} lang={alternateLocale} hrefLang={alternateLocale} aria-label={ru ? "English" : "Русский"}>
               <span aria-hidden="true">{alternateLocale.toUpperCase()}</span>
             </Link>
             <details className="theme-menu" ref={themeDetails} onKeyDown={(event) => {

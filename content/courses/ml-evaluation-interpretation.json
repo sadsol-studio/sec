@@ -175,6 +175,26 @@
           "language": "python",
           "runtime": "browser",
           "code": "sizes=[10,20,40,80,160]\ntrain=[.02,.05,.08,.1,.11]\nvalidation=[.35,.28,.23,.2,.19]\nplot(list(zip(sizes,train)),kind=\"line\",title=\"Illustrative training error\",xlabel=\"Training rows\",ylabel=\"Error\")\nplot(list(zip(sizes,validation)),kind=\"line\",title=\"Illustrative validation error\",xlabel=\"Training rows\",ylabel=\"Error\")"
+        },
+        {
+          "id": "ml-evaluation-interpretation-bias-variance-video-study",
+          "type": "markdown",
+          "text": {
+            "en": "**While watching:** Identify the bias/variance trade-off, then read your own validation and train scores.",
+            "ru": "**При просмотре:** Найдите компромисс смещения и дисперсии, затем прочитайте свои train/validation оценки."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-bias-variance-video-supplement",
+          "type": "youtube-lecture",
+          "videoId": "XhyOAX6oSX4",
+          "title": {
+            "en": "CS229 Lecture 12: Bias, variance and regularization",
+            "ru": "CS229 лекция 12: смещение, дисперсия и регуляризация"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=XhyOAX6oSX4"
         }
       ],
       "exercise": {
@@ -254,7 +274,7 @@
         },
         "description": {
           "en": "Implement select_candidate for (name,train_loss,val_loss), returning selected name and validation gaps. Find best validation and identify gaps above .2.",
-          "ru": "Реализуйте select_candidate из (name,train_loss,val_loss): выбранное имя и gap; отметьте >.2."
+          "ru": "Реализуйте select_candidate из (name,train_loss,val_loss): название выбранной модели и разрыв между ошибками (gap); отметьте >.2."
         },
         "starter": "def select_candidate(runs):\n    pass",
         "solution": "def select_candidate(runs):\n    best=min(runs,key=lambda r:r[2])[0]\n    gaps={n:v-t for n,t,v in runs}\n    return best,gaps,[n for n,g in gaps.items() if g>.2]",
@@ -264,7 +284,7 @@
         },
         "explanation": {
           "en": "The rule selects lowest validation loss, not most complex model; flags are investigation signals.",
-          "ru": "Правило выбирает низкую val loss; флаг — сигнал анализа."
+          "ru": "Правило выбирает низкую ошибка на валидационной выборке (val loss); флаг — сигнал анализа."
         },
         "checks": [
           {
@@ -387,6 +407,41 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-evaluation-interpretation-permutation-video-study",
+          "type": "markdown",
+          "text": {
+            "en": "**Related lecture, not a complete treatment of this topic.** Review diagnostic tests; the written lesson supplies the permutation-specific procedure.",
+            "ru": "**Смежная лекция; не полное изложение темы.** Повторите диагностику моделей; процедура permutation importance дана в тексте отдельно."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-permutation-video-supplement",
+          "type": "youtube-lecture",
+          "videoId": "RLemHNAO5Lw",
+          "title": {
+            "en": "FSDL Lecture 3: Troubleshooting and testing",
+            "ru": "FSDL лекция 3: диагностика и тестирование"
+          },
+          "author": "Full Stack Deep Learning",
+          "language": "en",
+          "source": "https://fullstackdeeplearning.com/course/2022/lecture-3-troubleshooting-and-testing/"
+        },
+        {
+          "id": "ml-evaluation-interpretation-permutation-inspection-workflow-guide",
+          "type": "markdown",
+          "text": {
+            "en": "**Local lab (scikit-learn).** Fit a scaled logistic model on Wine train only. Compute permutation importance on validation using macro-F1 with repeated shuffles; report mean and standard deviation. Define two feature slices using a threshold derived from training before inspection. Report validation accuracy and support; then run one frozen test report. Correlated features may substitute for one another; permutation is predictive sensitivity, not causal attribution.",
+            "ru": "**Локальная лабораторная (scikit-learn).** Обучите логистическую модель с масштабированием только на train Wine. Рассчитайте permutation importance на валидации по macro-F1 с повторными перемешиваниями; отчитайте среднее и стандартное отклонение. Определите два среза по порогу признака, вычисленному на train до анализа. Отчитайте валидационную accuracy и количество наблюдений; затем один раз сформируйте итоговый отчёт по тесту без подбора. Коррелирующие признаки могут компенсировать друг друга; permutation importance показывает чувствительность прогноза, а не причинный вклад."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-permutation-inspection-workflow-code",
+          "type": "code",
+          "runtime": "local",
+          "language": "python",
+          "code": "import numpy as np\nfrom sklearn.datasets import load_wine\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.pipeline import make_pipeline\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.inspection import permutation_importance\nfrom sklearn.metrics import f1_score,accuracy_score,confusion_matrix\ndata=load_wine();X,y=data.data,data.target\nXtr,Xo,ytr,yo=train_test_split(X,y,test_size=.4,stratify=y,random_state=17)\nXv,Xte,yv,yte=train_test_split(Xo,yo,test_size=.5,stratify=yo,random_state=17)\nm=make_pipeline(StandardScaler(),LogisticRegression(max_iter=1000)).fit(Xtr,ytr)\nr=permutation_importance(m,Xv,yv,scoring=\"f1_macro\",n_repeats=8,random_state=3)\nfor i in np.argsort(-r.importances_mean)[:5]:print(data.feature_names[i],r.importances_mean[i],r.importances_std[i])\nthreshold=np.median(Xtr[:,0]);pred=m.predict(Xv)\nfor name,mask in [(\"low\",Xv[:,0]<=threshold),(\"high\",Xv[:,0]>threshold)]:\n    print(name,int(mask.sum()),accuracy_score(yv[mask],pred[mask]) if mask.any() else None)\ntest=m.predict(Xte);print(\"test macro F1\",f1_score(yte,test,average=\"macro\"),\"confusion\",confusion_matrix(yte,test).tolist())\n"
         }
       ],
       "exercise": {
@@ -466,7 +521,7 @@
         },
         "description": {
           "en": "Implement aggregate drop with mean and range, supporting both metrics higher/lower better. Compare two features and negative individual drops.",
-          "ru": "Реализуйте агрегат drop: mean и range для метрик больше/меньше лучше. Сравните признаки и отрицательные drops."
+          "ru": "Реализуйте агрегат drop: mean и range для метрик больше/меньше лучше. Сравните признаки и отрицательные значения падения метрики."
         },
         "starter": "def importance(base,scores,higher=True):\n    pass",
         "solution": "def importance(base,scores,higher=True):\n    drops=[base-v if higher else v-base for v in scores]\n    return sum(drops)/len(drops),max(drops)-min(drops)",
@@ -591,6 +646,26 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-evaluation-interpretation-local-video-study",
+          "type": "markdown",
+          "text": {
+            "en": "**Related lecture, not a complete treatment of this topic.** Review model diagnosis as context; practice local contributions versus global importance in the written lesson.",
+            "ru": "**Смежная лекция; не полное изложение темы.** Повторите диагностику как контекст; локальные вклады и глобальную важность отработайте в тексте."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-local-video-supplement",
+          "type": "youtube-lecture",
+          "videoId": "RLemHNAO5Lw",
+          "title": {
+            "en": "FSDL Lecture 3: Troubleshooting and testing",
+            "ru": "FSDL лекция 3: диагностика и тестирование"
+          },
+          "author": "Full Stack Deep Learning",
+          "language": "en",
+          "source": "https://fullstackdeeplearning.com/course/2022/lecture-3-troubleshooting-and-testing/"
         }
       ],
       "exercise": {
@@ -786,6 +861,26 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-evaluation-interpretation-error-analysis-video-study",
+          "type": "markdown",
+          "text": {
+            "en": "**While watching:** Choose a reproducible failure slice and compare its metric with the aggregate.",
+            "ru": "**При просмотре:** Выберите воспроизводимый срез ошибок и сравните метрику с общей."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-error-analysis-video-supplement",
+          "type": "youtube-lecture",
+          "videoId": "RLemHNAO5Lw",
+          "title": {
+            "en": "FSDL Lecture 3: Troubleshooting and testing",
+            "ru": "FSDL лекция 3: диагностика и тестирование"
+          },
+          "author": "Full Stack Deep Learning",
+          "language": "en",
+          "source": "https://fullstackdeeplearning.com/course/2022/lecture-3-troubleshooting-and-testing/"
         }
       ],
       "exercise": {
@@ -995,6 +1090,14 @@
           "code": "from fairlearn.metrics import MetricFrame, selection_rate\ny_true = [1, 0, 1, 0]\ny_pred = [1, 1, 0, 0]\nframe = MetricFrame(metrics=selection_rate, y_true=y_true, y_pred=y_pred, sensitive_features=[\"A\", \"A\", \"B\", \"B\"])\nprint(frame.by_group)"
         },
         {
+          "id": "ml-evaluation-interpretation-fairness-video-study",
+          "type": "markdown",
+          "text": {
+            "en": "**Viewing task.** Identify the metric denominator per group. Compute TPR gap and leave TPR undefined without positive actual labels.",
+            "ru": "**Задание к лекции.** Определите знаменатель метрики для каждой группы. Вычислите разницу TPR; оставьте TPR неопределённой, если нет положительных фактических меток."
+          }
+        },
+        {
           "id": "ml-evaluation-interpretation-fairness-lecture",
           "type": "youtube-lecture",
           "videoId": "Ts6tB2p97ek",
@@ -1015,7 +1118,7 @@
         },
         "description": {
           "en": "Implement tpr_gap(tp_a,pos_a,tp_b,pos_b) as absolute difference of true positive rates or None if no actual positives. Original fractions8/10,3/5; compare equality and undefined.",
-          "ru": "Реализуйте tpr_gap(tp_a,pos_a,tp_b,pos_b) как разность TPR по модулю или None без actual+. Исходные8/10,3/5, равенство и неопределённое."
+          "ru": "Реализуйте tpr_gap(tp_a,pos_a,tp_b,pos_b) как разность TPR по модулю или None при отсутствии положительных фактических меток. Исходные8/10,3/5, равенство и неопределённое."
         },
         "starter": "def tpr_gap(tp_a,pos_a,tp_b,pos_b):\n    pass\ngap=None",
         "hint": {
@@ -1204,6 +1307,26 @@
             "en": "Further reading: scikit-learn user guide",
             "ru": "Дополнительное чтение: руководство scikit-learn"
           }
+        },
+        {
+          "id": "ml-evaluation-interpretation-shift-video-study",
+          "type": "markdown",
+          "text": {
+            "en": "**While watching:** Look for changing data conditions and feedback; define the monitoring checks in the lesson.",
+            "ru": "**При просмотре:** Найдите изменение условий данных и обратную связь; задайте проверки мониторинга в уроке."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-shift-video-supplement",
+          "type": "youtube-lecture",
+          "videoId": "nra0Tt3a-Oc",
+          "title": {
+            "en": "FSDL Lecture 6: Continual learning",
+            "ru": "FSDL лекция 6: непрерывное обучение"
+          },
+          "author": "Full Stack Deep Learning",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=nra0Tt3a-Oc"
         }
       ],
       "exercise": {
@@ -1422,6 +1545,26 @@
             "en": "**Independent report template.** State the task and dataset citation; sample counts and feature units; split/seed and train-only preprocessing; candidate selection metric and fold mean; chosen model; final test macro-F1 and confusion matrix; weakest class and sample count; known limits. If no test misclassifications occur, say so, but still note small sample and similarity to training data. Never claim reliability on new sources merely from a perfect benchmark.",
             "ru": "**Шаблон самостоятельного отчёта.** Укажите задачу и источник данных; число объектов и единицы; разбиение/seed и предобработку только train; метрику подбора и среднее фолдов; выбранную модель; итоговый macro-F1 и матрицу ошибок; слабейший класс и его объём; известные ограничения. Если на тесте нет ошибок, так и скажите, но отметьте малый размер и сходство с train. Никогда не заявляйте надёжность на новых источниках только по идеальному benchmark."
           }
+        },
+        {
+          "id": "ml-evaluation-interpretation-real-experiment-video-study",
+          "type": "markdown",
+          "text": {
+            "en": "**While watching:** Review the end-to-end classifier workflow; build and evaluate your own Wine experiment, not the video dataset.",
+            "ru": "**При просмотре:** Повторите полный workflow классификатора; обучите и оцените модель Wine, а не датасет из видео."
+          }
+        },
+        {
+          "id": "ml-evaluation-interpretation-real-experiment-video-supplement",
+          "type": "youtube-lecture",
+          "videoId": "7o0SWgY89i8",
+          "title": {
+            "en": "Logistic regression: practice",
+            "ru": "Логистическая регрессия: практика"
+          },
+          "author": "Yury Kashnitsky / mlcourse.ai",
+          "language": "en",
+          "source": "https://mlcourse.ai/book/topic04/videolecture04.html"
         }
       ],
       "exercise": {
@@ -1470,13 +1613,13 @@
       },
       "quiz": {
         "question": {
-          "en": "Which split is used for final reporting?",
-          "ru": "Какая выборка нужна для итогового отчёта?"
+          "en": "A model has been trained and hyperparameters selected on validation data. Which data should be used to measure its final reported performance?",
+          "ru": "Модель уже обучена, а гиперпараметры выбраны на валидации. На каких данных следует измерить качество для итогового отчёта?"
         },
         "choices": [
           {
-            "en": "The best training split",
-            "ru": "Лучший train"
+            "en": "The training set with the best observed result",
+            "ru": "На обучающей выборке с наилучшим результатом"
           },
           {
             "en": "The final untouched test",
@@ -1563,8 +1706,8 @@
         "ru": "Опишите ограничения и условия пересмотра."
       },
       {
-        "en": "Run the browser practice and verify every check; change data to investigate robustness.",
-        "ru": "Выполните браузерное задание, пройдите все проверки, измените данные для анализа устойчивости."
+        "en": "Run real validation-only permutation and slice diagnostics before the final fixed test report.",
+        "ru": "Выполните диагностику важности и срезов только на валидации реальных данных до итогового фиксированного тестового отчёта."
       }
     ],
     "exercise": {
@@ -1609,6 +1752,25 @@
           },
           "expression": "review is True"
         }
+      ]
+    },
+    "brief": {
+      "data": {
+        "ru": "Возьмите модель из предыдущего курса и сформируйте таблицу (группа, факт, прогноз). Выберите две группы по реально существующему признаку; зафиксируйте правило группировки заранее.",
+        "en": "Use the previous model and (group, actual, predicted) rows. Choose two slices from a real feature and freeze the grouping rule first."
+      },
+      "deliverables": {
+        "ru": "Таблица размера групп, accuracy, TPR, долей положительных прогнозов и разрывов, важности признаков на validation, список ошибочных примеров и решение о релизе.",
+        "en": "Table of group sizes, accuracy, TPR, positive rates/gaps, validation feature importance, error cases and release decision."
+      },
+      "criteria": {
+        "ru": "Нулевой знаменатель отмечается как недоступная метрика; маленькие группы не интерпретируются как доказательство несправедливости. Отложенный тест не используется для донастройки.",
+        "en": "Zero denominators are marked unavailable; tiny slices are not evidence of unfairness. Do not retune on test."
+      },
+      "lessons": [
+        "ml-evaluation-interpretation-real-experiment",
+        "ml-evaluation-interpretation-permutation",
+        "ml-evaluation-interpretation-fairness"
       ]
     }
   }

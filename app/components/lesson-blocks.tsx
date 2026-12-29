@@ -33,9 +33,8 @@ function YouTubeLectureBlock({ block, locale }: { block: YouTubeLecture; locale:
   const ru = locale === "ru";
   const language = block.language === "en" ? (ru ? "Английский" : "English") : (ru ? "Русский" : "Russian");
   return <section id={block.id} className="reader-section youtube-lecture">
-    <div className="lecture-attribution"><span>{ru ? "ВНЕШНЯЯ ЛЕКЦИЯ" : "EXTERNAL LECTURE"}</span><span>{language}</span></div>
     <h2>{block.title[locale]}</h2>
-    <p>{block.author}</p>
+    <p className="lecture-credit">{block.author} · {language}</p>
     <div className="youtube-player">
       {loaded ? <iframe title={block.title[locale]} src={`https://www.youtube-nocookie.com/embed/${block.videoId}`} referrerPolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
         : <div className="lecture-placeholder">

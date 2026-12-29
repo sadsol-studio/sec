@@ -50,7 +50,12 @@ const server=http.createServer(async(req,res)=>{
   const immutable=runtime.test(path)||path.startsWith("/assets/");
   const headers={"Content-Type":type[extname(candidate)]||"application/octet-stream","Content-Length":String(details.size),
     "Cache-Control":immutable?"public, max-age=31536000, immutable":"no-cache",...securityHeaders};
-  if(runtime.test(path)){headers["Access-Control-Allow-Origin"]="*";headers["Cross-Origin-Resource-Policy"]="cross-origin";}
+  if(runtime.test(path)){
+    if(process.env.SADSOL_STATIC_TEST_PRIVATE_ASSETS==="1"){
+      if(req.headers.origin==="null")return simple(res,403,"Private runtime asset; same-origin page only");
+      headers["Cross-Origin-Resource-Policy"]="same-origin";
+    }else{headers["Access-Control-Allow-Origin"]="*";headers["Cross-Origin-Resource-Policy"]="cross-origin";}
+  }
   res.writeHead(200,headers);if(req.method==="HEAD")res.end();else createReadStream(candidate).pipe(res);
 });
 server.listen(port,"127.0.0.1",()=>console.log(`Static test server http://127.0.0.1:${port} ${apiPort?"API proxy":"guest-only"}`));

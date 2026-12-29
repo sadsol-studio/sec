@@ -70,7 +70,7 @@ function ChallengesWorkspace({locale,storageKey}:{locale:Locale;storageKey:strin
       }else{
         const output=outcome.output.split("\n").filter(s=>!s.startsWith(CHALLENGE_RESULT_PREFIX)).join("\n").slice(0,8192);
         patch({score:parsed,scoredCode:draft.code,output});
-        setMessage(ru?"Оценка вычислена локально.":"Score computed locally.");
+        setMessage(ru?"Результат получен.":"Score ready.");
       }
     }catch(error){
       setMessage(controller.signal.aborted?(ru?"Выполнение остановлено.":"Execution stopped."):error instanceof Error&&error.message==="limit"?(ru?"Превышен лимит времени Python.":"Python time limit exceeded."):(ru?"Не удалось запустить локальную среду Python.":"Could not start the local Python runtime."));
@@ -78,12 +78,7 @@ function ChallengesWorkspace({locale,storageKey}:{locale:Locale;storageKey:strin
   }
   const output=result?.output.split("\n").filter(s=>!s.startsWith(CHALLENGE_RESULT_PREFIX)).join("\n")??draft.output??"";
   return <section className="challenges-lab" aria-label={ru?"Практика ML":"ML challenges"}>
-    <div className="challenge-intro plain-panel">
-      <p className="challenge-kicker">{ru?"7 уровней · Python на устройстве":"7 levels · On-device Python"}</p>
-      <h2>{ru?"От данных к собственной модели":"From data to your own model"}</h2>
-      <p>{ru?"Это самостоятельные учебные задачи: изучите train, реализуйте алгоритм, сравните с простой моделью, один раз измерьте test и составьте отчёт об ошибках. Все наборы уже в приложении; код исполняется в браузере, без серверного обучения.":"These are independent learning challenges: study train data, implement an algorithm, compare it with a simple baseline, measure test performance once, and write an error report. All datasets are bundled; Python runs in the browser, not on a server."}</p>
-      <p className="challenge-notice">{ru?"Метрики не являются сертификатом: test-метки находятся в клиентском учебном оценщике. Повторные попытки помогают учиться, но после просмотра test это уже не независимая оценка. Черновики и отчёты хранятся в localStorage этого браузера отдельно для гостя и каждого аккаунта; с сервером не синхронизируются.":"Scores are not certification: test labels are bundled in the client-side educational evaluator. Repeat attempts can help you learn, but after inspecting test results the same test is no longer independent. Drafts and reports are stored in this browser’s localStorage, scoped to the guest or each account, and are not synced."}</p>
-    </div>
+    <details className="practice-help"><summary>{ru?"Как оцениваются решения":"How solutions are evaluated"}</summary><p>{ru?"Сравните модель с baseline на отложенной выборке. После просмотра тестовых ответов эта выборка больше не подходит для независимой проверки. Черновики и отчёты сохраняются в текущем браузере.":"Compare against a baseline on the holdout. After viewing test answers, the same set is no longer independent. Drafts and reports are saved in this browser."}</p></details>
     <div className="challenge-layout">
       <nav className="challenge-list plain-panel" aria-label={ru?"Список задач":"Challenge list"}>
         {challenges.map(c=><button type="button" key={c.id} className={"challenge-choice"+(challenge.id===c.id?" selected":"")} aria-pressed={challenge.id===c.id} disabled={busy} onClick={()=>{setSelected(c.id);setMessage("");setLastRun(null);}}>
@@ -94,7 +89,6 @@ function ChallengesWorkspace({locale,storageKey}:{locale:Locale;storageKey:strin
       </nav>
       <div className="challenge-main">
         <article className="plain-panel challenge-panel">
-          <p className="challenge-kicker">{ru?"Уровень":"Level"} {challenge.level} / {challenges.length} · {metricName(challenge.metric)} {challenge.metric==="mae"?"↓":"↑"}</p>
           <h2>{challenge.title[locale]}</h2><p>{challenge.summary[locale]}</p>
           <div className="challenge-metrics">
             <div><small>{ru?"Train / test":"Train / test"}</small><strong>{challenge.train.length} / {challenge.test.length}</strong></div>

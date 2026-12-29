@@ -17,7 +17,6 @@ function Panel({ lang, title, description, children }: Props & { title:S; descri
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   return <section className="learning-viz">
-    <div className="lv-kicker">{t(lang, "INTERACTIVE EXPERIMENT", "ИНТЕРАКТИВНЫЙ ЭКСПЕРИМЕНТ")}</div>
     <h3>{t(lang, ...title)}</h3>
     <p className="lv-description">{t(lang, ...description)}</p>
     <fieldset className="lv-fieldset" disabled={!mounted} aria-label={t(lang, "Experiment controls and results", "Управление экспериментом и результаты")}>

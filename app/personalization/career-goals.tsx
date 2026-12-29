@@ -9,11 +9,12 @@ import { RouteAssessment } from "./route-assessment";
 import type { CareerGoal } from "../progress/data";
 
 type GoalId = CareerGoal["id"];
-import { careerGoals as goals, goalTitle, effectiveDirections, routeCourses } from "./career-route";
+import { careerGoals as goals, goalTitle, effectiveDirections, routeCourses, learningRoute } from "./career-route";
 
 export function CareerGoals({ locale, state }: { locale: Locale; state: LearningState }) {
   const ru = locale === "ru";
   const saved = state.progress.careerGoal;
+  const personalized=Boolean(saved&&state.progress.readiness?.goal===saved.id);
   const [goal, setGoal] = useState<GoalId>(saved?.id ?? "ml-engineer");
   const [title, setTitle] = useState(saved?.id === "custom" ? saved.title : "");
   const [message, setMessage] = useState("");
@@ -21,12 +22,14 @@ export function CareerGoals({ locale, state }: { locale: Locale; state: Learning
   const route: DirectionId[] = saved ? effectiveDirections(saved) : effectiveDirections({id:"ml-engineer"});
   const evaluated = evaluateSkills(state.progress);
   const selectedCourses = routeCourses(saved ?? {id:"ml-engineer"});
-  const next = selectedCourses
+  const nextByProgress = selectedCourses
     .find((course) => course.lessons.some((lesson) => !state.progress.completed.includes(lesson.id) || !state.progress.passed.includes(lesson.id) || (lesson.exercise && evaluated.some((skill) => skill.exerciseId === lesson.exercise?.id && skill.status !== "verified"))));
+
+  const suggested = saved ? learningRoute(saved,state.progress.readiness,state.progress).next?.course : null;
+  const next = suggested ?? nextByProgress;
 
   return <section className="plain-panel career-goals" aria-labelledby="career-heading">
     <h2 id="career-heading">{ru ? "Профессиональная цель" : "Career goal"}</h2>
-    <p>{ru ? "Выберите специализацию. Общий фундамент един, а последующие направления зависят от цели." : "Choose a specialization. The foundation is shared; later courses depend on your goal."}</p>
     <form className="study-form" onSubmit={async (event) => {
       event.preventDefault(); setBusy(true); setMessage("");
       try {
@@ -35,7 +38,7 @@ export function CareerGoals({ locale, state }: { locale: Locale; state: Learning
       } catch { setMessage(ru ? "Не удалось сохранить цель" : "Could not save goal"); }
       finally { setBusy(false); }
     }}>
-      <label htmlFor="career-goal">{ru ? "Профессиональная цель" : "Career goal"}</label>
+      <label className="sr-only" htmlFor="career-goal">{ru ? "Профессиональная цель" : "Career goal"}</label>
       <select id="career-goal" value={goal} disabled={!state.ready || busy} onChange={(event) => {setGoal(event.target.value as GoalId); setMessage("");}}>
         {Object.entries(goals).map(([id, item]) => <option key={id} value={id}>{item.title}</option>)}
         <option value="custom">{ru ? "Собственная цель" : "Custom goal"}</option>
@@ -44,7 +47,7 @@ export function CareerGoals({ locale, state }: { locale: Locale; state: Learning
       <button className="button secondary" disabled={!state.ready || busy || (goal === "custom" && !title.trim())}>{ru ? "Сохранить профессиональную цель" : "Save career goal"}</button>
       <p role="status">{message}</p>
     </form>
-    {saved && <div className="career-route"><h3>{ru ? "Ваш маршрут" : "Your route"} · {goalTitle(saved)}</h3>
+    {saved&&!personalized && <div className="career-route"><h3>{ru ? "Ваш маршрут" : "Your route"} · {goalTitle(saved)}</h3>
       {saved.id === "custom" && <p>{ru ? "Сначала рекомендуем общий фундамент. Индивидуальный подбор специализаций будет расширен." : "Begin with the shared foundations. Further custom recommendations are planned."}</p>}
       <ol>{route.map((id) => {
         const direction = directions.find((item) => item.id === id)!;
@@ -53,6 +56,6 @@ export function CareerGoals({ locale, state }: { locale: Locale; state: Learning
       })}</ol>
       {next && <Link className="button primary" to={`/${locale}${coursePath(next.id)}`}>{ru ? "Следующий доступный курс" : "Next available course"}: {next.title[locale]}</Link>}
     </div>}
-    {saved && <RouteAssessment key={saved.id} goal={saved} route={route} locale={locale} state={state}/>}
+    {saved&&!personalized && <RouteAssessment key={saved.id} goal={saved} locale={locale} state={state}/>}
   </section>;
 }

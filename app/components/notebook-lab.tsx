@@ -166,17 +166,10 @@ function NotebookWorkspace({ locale, accountId }: { locale: Locale; accountId: s
     setSelected(run.cells.find(c=>c.kind==="code")?.id||run.cells[0].id);setMessage(t("Snapshot restored. Run it to create a new experiment.","Снимок восстановлен. Запустите его для нового эксперимента."));
   }
   return <section className="notebook-lab">
-    <header className="notebook-head">
-      <div><span className="notebook-kicker">{t("Interactive workspace","Интерактивное рабочее пространство")}</span>
-        <h2>{t("Python notebook","Ноутбук Python")}</h2>
-        <p>{t("Edit sequential code and notes, change parameters, run experiments and compare results. Python runs only on your device.","Редактируйте последовательные ячейки кода и заметок, меняйте параметры, запускайте эксперименты и сравнивайте результаты. Python работает только на вашем устройстве.")}</p>
-      </div>
-      <span className="notebook-local-tag">{t("Local execution","Локальное выполнение")}</span>
-    </header>
-    <aside className="notebook-info">
-      <strong>{t("Fresh state for every run","Чистое состояние при каждом запуске")}</strong>
+    <details className="notebook-info">
+      <summary>{t("How cells run","Как выполняются ячейки")}</summary>
       <p>{t("Run through a cell replays every preceding code cell in order, including that cell, in one isolated Python scope. Run all replays the whole notebook. Text output and charts are cumulative for the executed prefix, not separate live-kernel outputs. A Python error stops further execution. Imported code never runs automatically.","Запуск до ячейки последовательно выполняет весь предшествующий код, включая выбранную ячейку, в одной изолированной области Python. Запуск всех выполняет весь ноутбук. Вывод и графики суммарные по выполненному префиксу, а не отдельные результаты живого ядра. Ошибка Python останавливает дальнейшее выполнение. Импортированный код не запускается автоматически.")}</p>
-    </aside>
+    </details>
     <div className="notebook-controls">
       <div className="notebook-action-group">
         <button type="button" className="button primary" disabled={disabled||!all.permitted||!all.count} onClick={()=>void execute(cellCount-1)}>{t("Run all cells","Запустить все ячейки")}</button>

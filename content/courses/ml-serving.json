@@ -96,8 +96,8 @@
         "ru": "Пакетный, онлайн и потоковый инференс"
       },
       "summary": {
-        "en": "Batch, online and streaming inference",
-        "ru": "Пакетный, онлайн и потоковый инференс"
+        "en": "Implement make_batches(rows), returning a list of lists of at most three records: the first three, then the next three, and so on.",
+        "ru": "Выберите режим инференса и разделите записи на последовательные партии без потери данных."
       },
       "minutes": 75,
       "prerequisites": [],
@@ -166,6 +166,26 @@
           "author": "The Full Stack",
           "language": "en",
           "source": "https://www.youtube.com/watch?v=W3hKjXg7fXM"
+        },
+        {
+          "id": "ml-serving-modes-lecture-jmge4y",
+          "type": "youtube-lecture",
+          "videoId": "JMGe4yIoBRA",
+          "title": {
+            "en": "Three Ways of Deploying a Model",
+            "ru": "Три режима развёртывания модели"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/04-deployment/01-deployment-modes"
+        },
+        {
+          "id": "ml-serving-modes-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Compare batch, online and streaming deployment according to latency and data volume. Implement batching and preserve record order in the lesson exercises.",
+            "ru": "Различите пакетную, онлайн- и потоковую обработку, сопоставив их с требованиями по времени ответа и объёму данных. В нашей практике реализуйте разбиение на партии и сохранение порядка записей."
+          }
         }
       ],
       "exercise": {
@@ -175,8 +195,8 @@
           "ru": "Практика: Разбейте записи на пакеты по три."
         },
         "description": {
-          "en": "Split records into batches of size 3.\n\nUse slicing or a loop to create consecutive batches of size 3; retain the final partial batch and preserve order.\n\nImplement make_batches(rows), returning consecutive groups of three; call it for supplied rows.",
-          "ru": "Разбейте записи на пакеты по три.\n\nИспользуйте срезы или цикл для последовательных партий по 3; сохраните последнюю неполную партию и порядок.\n\nРеализуйте make_batches(rows), возвращающую последовательные группы по три; вызовите для заданных строк."
+          "ru": "Реализуйте make_batches(rows), возвращающую список списков максимум по три записи: первые три элемента, следующие три и так далее. Последняя партия может быть неполной; порядок исходных записей сохраняется. Пустой список возвращает []. Для заданных восьми записей сохраните batches, равный [[0,1,2],[3,4,5],[6,7]].",
+          "en": "Implement make_batches(rows), returning a list of lists of at most three records: the first three, then the next three, and so on. Keep a final partial batch and preserve order. Empty input returns []. Store batches=[[0,1,2],[3,4,5],[6,7]] for the supplied eight records."
         },
         "starter": "rows=list(range(8))\ndef make_batches(rows):\n    pass\nbatches=make_batches(rows)",
         "hint": {
@@ -303,8 +323,8 @@
         "ru": "Контракты API инференса"
       },
       "summary": {
-        "en": "Inference API contracts",
-        "ru": "Контракты API инференса"
+        "en": "Implement serve(x).",
+        "ru": "Определите формат входа и ошибки сервиса с версионированной моделью."
       },
       "minutes": 75,
       "prerequisites": [
@@ -370,6 +390,42 @@
           "language": "python",
           "runtime": "local",
           "code": "from fastapi import FastAPI\nfrom fastapi.testclient import TestClient\nfrom pydantic import BaseModel\n\nclass Request(BaseModel):\n    value: float\n\napp = FastAPI()\n@app.post(\"/predict\")\ndef predict(req: Request):\n    return {\"prediction\": 2 * req.value, \"version\": \"v1\"}\n\nclient = TestClient(app)\nassert client.post(\"/predict\", json={\"value\": 3}).json()[\"prediction\"] == 6\nassert client.post(\"/predict\", json={\"missing\": 3}).status_code == 422"
+        },
+        {
+          "id": "ml-serving-api-lecture-d7wfma",
+          "type": "youtube-lecture",
+          "videoId": "D7wfMAdgdF8",
+          "title": {
+            "en": "Web Services: Deploying Models with Flask and Docker",
+            "ru": "Предсказания через веб-сервис"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/04-deployment/02-flask-docker"
+        },
+        {
+          "id": "ml-serving-api-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Observe the request-to-model-to-response flow. Implement valid and invalid request handling in the small practice example; deploying Flask is not required for browser checks.",
+            "ru": "Посмотрите, как запрос преобразуется в вход модели и затем в ответ. Напишите обработку правильных и ошибочных запросов на маленьком учебном примере; не требуется разворачивать Flask ради автопроверки."
+          }
+        },
+        {
+          "id": "ml-serving-api-applied-lab-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Test the request contract before a server\nA model predicts y=2x+3. It accepts a bounded batch of real finite numbers and returns predictions with the version of its trained artifact. Run the pure request handler locally in the browser; it does not start a server. Change the model coefficients and verify deterministic predictions. Add three negative cases: empty input, invalid type and a batch over the stated limit. Next apply the same contract to the local FastAPI example and test actual status codes. Record latency only from your own measured runs, not from imagined throughput.",
+            "ru": "### Проверка контракта запроса до запуска сервера\nМодель прогнозирует y=2x+3. Она принимает пакет конечных вещественных чисел ограниченного размера и возвращает прогнозы вместе с версией артефакта. Выполните чистую функцию обработки запроса в браузере; сервер при этом не запускается. Измените коэффициенты и проверьте предсказуемость результатов. Добавьте три отрицательных теста: пустой пакет, неправильный тип и превышение лимита размера. Затем перенесите этот контракт в локальный пример FastAPI и проверьте реальные HTTP-коды. Время ответа указывайте только по собственным измерениям."
+          }
+        },
+        {
+          "id": "ml-serving-api-applied-lab-code",
+          "type": "code",
+          "language": "python",
+          "runtime": "browser",
+          "code": "import math\nMODEL=(2,3,\"v1\")\ndef handle(body):\n    xs=body.get(\"values\") if isinstance(body,dict) else None\n    if not isinstance(xs,list) or not 1<=len(xs)<=32:\n        return 422,{\"error\":\"invalid batch\"}\n    if any(type(x) not in (int,float) or abs(x)>1e100 or not math.isfinite(x) for x in xs):\n        return 422,{\"error\":\"invalid value\"}\n    w,b,version=MODEL\n    return 200,{\"predictions\":[w*x+b for x in xs],\"version\":version}\nassert handle({\"values\":[]})[0]==422\nassert handle({\"values\":[True]})[0]==422\nassert handle({\"values\":[1]*33})[0]==422\nstatus,result=handle({\"values\":[0,1,2]})\nprint(status,result[\"version\"],result[\"predictions\"])",
+          "expectedOutput": "200 v1 [3, 5, 7]"
         }
       ],
       "exercise": {
@@ -379,8 +435,8 @@
           "ru": "Практика: Сформируйте ответ для корректных чисел и неверных значений."
         },
         "description": {
-          "en": "Implement a response for valid numeric inputs and invalid values.\n\nRead the provided response contract in the checks. Return structured results only for valid numeric inputs, and a predictable error for invalid values.\n\nThe model returns 2*x for a finite int/float (not bool), with version v1. Invalid values return exactly {\"status\":400}.",
-          "ru": "Сформируйте ответ для корректных чисел и неверных значений.\n\nПрочитайте контракт ответа в проверках. Возвращайте структурированный результат только для корректных чисел и однозначную ошибку для остальных.\n\nМодель возвращает 2*x для конечного int/float (не bool) с версией v1. Некорректный ввод возвращает ровно {\"status\":400}."
+          "ru": "Реализуйте serve(x). Если x — конечное число int или float (но не bool) и удвоенное число также конечно, верните словарь {\"status\": 200, \"version\": \"v1\", \"prediction\": 2*x}. Для нечисловых значений, бесконечности, NaN, переполнения или логических значений верните ровно {\"status\": 400}. Здесь HTTP-коды лишь моделируются в Python, сервер не запускается. Проверьте x=3 и x=\"3\".",
+          "en": "Implement serve(x). For a finite int or float (not bool) whose doubled value is also finite, return {\"status\":200,\"version\":\"v1\",\"prediction\":2*x}. For strings, NaN, infinity, overflow, and Boolean values return exactly {\"status\":400}. HTTP status codes are simulated in Python, not sent by a server. Try x=3 and x=\"3\"."
         },
         "starter": "import math\ndef serve(x):\n    pass",
         "hint": {
@@ -391,7 +447,7 @@
           "en": "The reference solution follows the definition and checks its result against an independent expected value.",
           "ru": "Эталонное решение следует определению; результат сверяется с независимо рассчитанным значением."
         },
-        "solution": "import math\ndef serve(x):\n    if type(x) not in (int,float) or not math.isfinite(x): return {\"status\":400}\n    return {\"status\":200,\"version\":\"v1\",\"prediction\":2*x}",
+        "solution": "import math\ndef serve(x):\n    if type(x) not in (int,float):\n        return {\"status\":400}\n    try:\n        result=2*x\n        if not math.isfinite(x) or not math.isfinite(result):\n            return {\"status\":400}\n    except OverflowError:\n        return {\"status\":400}\n    return {\"status\":200,\"version\":\"v1\",\"prediction\":result}",
         "checks": [
           {
             "label": {
@@ -427,6 +483,13 @@
               "ru": "Отклонить NaN"
             },
             "expression": "serve(float(\"nan\"))=={\"status\":400}"
+          },
+          {
+            "label": {
+              "ru": "Переполнение не возвращает успешный ответ",
+              "en": "Overflow cannot produce a successful response"
+            },
+            "expression": "serve(1e308)=={\"status\":400} and serve(10**1000)=={\"status\":400}"
           }
         ]
       },
@@ -521,8 +584,8 @@
         "ru": "Задержка, пропускная способность и batching"
       },
       "summary": {
-        "en": "Latency, throughput and batching",
-        "ru": "Задержка, пропускная способность и batching"
+        "en": "Implement summarize(latencies,completed,seconds).",
+        "ru": "Измеряйте пропускную способность и хвост задержек запросов отдельно."
       },
       "minutes": 75,
       "prerequisites": [
@@ -581,6 +644,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-serving-latency-lecture-w3hkjx",
+          "type": "youtube-lecture",
+          "videoId": "W3hKjXg7fXM",
+          "title": {
+            "en": "Deployment",
+            "ru": "Развёртывание моделей"
+          },
+          "author": "The Full Stack",
+          "language": "en",
+          "source": "https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/"
+        },
+        {
+          "id": "ml-serving-latency-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Focus on the tradeoff between single-request latency, throughput and batching on accelerators. Calculate throughput and p95 in practice and compare latency reports.",
+            "ru": "В лекции выделите компромисс между быстротой единственного запроса, пропускной способностью и пакетной обработкой на ускорителях. В задании рассчитайте пропускную способность и p95, затем сравните с отчётом задержек."
+          }
         }
       ],
       "exercise": {
@@ -590,8 +673,8 @@
           "ru": "Практика: Вычислите throughput и p95 методом ближайшего ранга."
         },
         "description": {
-          "en": "Compute throughput and nearest-rank p95.\n\nFrom provided observations compute completed requests per second and nearest-rank p95. State units, and do not use mean in place of tail latency.\n\nImplement summarize(latencies,completed,seconds) returning requests/s and nearest-rank p95. No observations, nonpositive time, negative completed count -> None. Here the 5 recorded latencies are a sample from 100 completed requests during 5 seconds.",
-          "ru": "Вычислите throughput и p95 методом ближайшего ранга.\n\nПо переданным наблюдениям вычислите число завершённых запросов в секунду и p95 методом ближайшего ранга. Укажите единицы; не заменяйте хвост распределения средним.\n\nРеализуйте summarize(latencies,completed,seconds): запросы/с и p95 ближайшего ранга. Нет наблюдений, время <=0 или отрицательное число завершённых → None. Пять переданных задержек — выборка из 100 запросов за 5 секунд."
+          "ru": "Реализуйте summarize(latencies, completed, seconds). latencies — список задержек в миллисекундах; completed — количество завершённых запросов за seconds секунд. Верните (запросы в секунду, p95 в миллисекундах). Для p95 отсортируйте задержки и возьмите элемент с номером ceil(0.95*n), считая с единицы. При пустом списке, времени ≤0 или completed<0 верните None. Получите throughput и p95 из заготовки: 100/5=20 запросов/с, p95=20 мс.",
+          "en": "Implement summarize(latencies,completed,seconds). latencies is a list of observed delays in milliseconds; completed is the number of requests finished during seconds. Return (requests per second,p95 in ms). For p95 sort the delays and take one-based rank ceil(0.95*n). Empty delays, nonpositive elapsed time or negative completed give None. For the starter, throughput=20 requests/s and p95=20 ms."
         },
         "starter": "import math\nt=[1,2,3,4,20]\ndef summarize(latencies,completed,seconds):\n    pass\nthroughput,p95=summarize(t,100,5)",
         "hint": {
@@ -636,8 +719,8 @@
       },
       "quiz": {
         "question": {
-          "en": "For [10,20,30,100], nearest-rank p75?",
-          "ru": "Для [10,20,30,100], чему равен nearest-rank p75?"
+          "en": "Four requests took 10, 20, 30 and 100 ms. What is the 75th percentile (p75) using nearest rank: take the element at position ⌈0.75 × n⌉ in the sorted list, counting from one?",
+          "ru": "Четыре запроса выполнялись 10, 20, 30 и 100 мс. Чему равен 75-й перцентиль (p75) по методу ближайшего ранга: взять элемент под номером ⌈0,75 × n⌉ в отсортированном списке, нумерация с единицы?"
         },
         "choices": [
           {
@@ -718,8 +801,8 @@
         "ru": "Контейнеры и окружения"
       },
       "summary": {
-        "en": "Container images and environments",
-        "ru": "Контейнеры и окружения"
+        "en": "Implement approved(config), where user is a numeric user ID and memory_mb is the memory limit in megabytes.",
+        "ru": "Проверьте учебную политику ограничения ресурсов контейнера перед запуском."
       },
       "minutes": 75,
       "prerequisites": [
@@ -770,6 +853,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-serving-containers-lecture-d7wfma",
+          "type": "youtube-lecture",
+          "videoId": "D7wfMAdgdF8",
+          "title": {
+            "en": "Web Services: Deploying Models with Flask and Docker",
+            "ru": "Развёртывание ML-сервиса в Docker"
+          },
+          "author": "DataTalks.Club · MLOps Zoomcamp",
+          "language": "en",
+          "source": "https://datatalks.club/courses/mlops-zoomcamp/04-deployment/02-flask-docker"
+        },
+        {
+          "id": "ml-serving-containers-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Observe how the model service and dependencies are packaged. In practice validate resource limits and non-root execution; no server deployment is required.",
+            "ru": "Разберите упаковку модельного сервиса и его зависимостей в контейнер. В своих задачах проверьте контракт ресурсов и запуск без root; сам контейнер запускать на сервере не требуется."
+          }
         }
       ],
       "exercise": {
@@ -779,8 +882,8 @@
           "ru": "Практика: Проверьте простую политику ресурсов и non-root."
         },
         "description": {
-          "en": "Check a simple non-root resource policy.\n\nCheck the exact fields defined by the supplied policy. Missing or invalid fields must not allow a container by accident.\n\nRequire positive integer user (non-root) and numeric nonboolean memory_mb >0 and <=1024. Missing/invalid fields are rejected.",
-          "ru": "Проверьте простую политику ресурсов и non-root.\n\nПроверьте точные поля заданной политики. Пропущенное или неверное поле не должно случайно разрешать контейнер.\n\nРазрешайте положительный целый user (не root) и числовую, не логическую memory_mb >0 и <=1024. Пропуски/ошибки отклоняйте."
+          "ru": "Реализуйте approved(config), где config — словарь с параметрами user (числовой идентификатор пользователя) и memory_mb (лимит памяти в мегабайтах). Разрешите только положительный целочисленный user (0 — root, True/False недопустимы) и числовой положительный лимит не больше 1024. При отсутствии или неправильном типе поля верните False. Это проверка учебной конфигурации, а не настройка реального контейнера.",
+          "en": "Implement approved(config), where user is a numeric user ID and memory_mb is the memory limit in megabytes. Allow only a positive integer user (0 is root; Boolean values are invalid) and a numeric positive memory limit no greater than 1024. Return False for missing or invalid fields. This validates a toy configuration rather than running a real container."
         },
         "starter": "def approved(config):\n    pass",
         "hint": {
@@ -914,8 +1017,8 @@
         "ru": "Canary, shadow и откат"
       },
       "summary": {
-        "en": "Canary, shadow and rollback",
-        "ru": "Canary, shadow и откат"
+        "en": "Implement accept(errors,total,p95) to allow a trial rollout only when total>0, 0≤errors≤total, the error rate is at most 1%, and p95 is between 0 and 100 ms inclusive.",
+        "ru": "Сформулируйте проверяемые условия расширения трафика новой версии."
       },
       "minutes": 75,
       "prerequisites": [
@@ -963,7 +1066,7 @@
           "type": "markdown",
           "text": {
             "en": "### Worked example\nBaseline serves 10,000 requests, 100 errors (1%); candidate 500 requests, 15 errors (3%). If the declared guardrail is candidate errors ≤2%, stop candidate exposure and restore the last healthy version. Baseline and candidate should have comparable traffic; do not make final promotion from a tiny unrepresentative sample.",
-            "ru": "### Разобранный пример\nBaseline обслужил 10000 запросов, 100 ошибок (1%); кандидат 500, 15 ошибок (3%). Если guardrail кандидата ≤2%, остановите его экспозицию и верните последнюю здоровую версию. Трафик должен быть сопоставим; не продвигайте релиз по маленькой нерепрезентативной выборке."
+            "ru": "### Разобранный пример\nBaseline обслужил 10000 запросов, 100 ошибок (1%); кандидат 500, 15 ошибок (3%). Если guardrail кандидата ≤2%, остановите его экспозицию и верните последнюю работоспособную версию. Трафик должен быть сопоставим; не продвигайте релиз по маленькой нерепрезентативной выборке."
           }
         },
         {
@@ -974,6 +1077,26 @@
             "en": "Further reading: Python documentation",
             "ru": "Дополнительное чтение: документация Python"
           }
+        },
+        {
+          "id": "ml-serving-canary-lecture-w3hkjx",
+          "type": "youtube-lecture",
+          "videoId": "W3hKjXg7fXM",
+          "title": {
+            "en": "Deployment",
+            "ru": "Развёртывание моделей"
+          },
+          "author": "The Full Stack",
+          "language": "en",
+          "source": "https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/"
+        },
+        {
+          "id": "ml-serving-canary-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "Find the section about splitting traffic between model versions. In the canary exercise, reject expansion when error rates or p95 degrade.",
+            "ru": "Найдите в лекции раздел про разделение трафика между версиями. Сопоставьте сравнение версий с условием canary: в практике не допускайте расширения трафика при ухудшении ошибок или p95."
+          }
         }
       ],
       "exercise": {
@@ -983,8 +1106,8 @@
           "ru": "Практика: Проверьте canary по ошибкам и p95."
         },
         "description": {
-          "en": "Gate a canary by error rate and p95 latency.\n\nCalculate error fraction with the given denominator, then compare each metric to the lesson’s threshold. Any failed criterion blocks the gate.\n\nPolicy: error fraction <=1%, p95 <=100ms; reject total<=0, negative numbers and errors>total.",
-          "ru": "Проверьте canary по ошибкам и p95.\n\nРассчитайте долю ошибок с нужным знаменателем и сравните каждую метрику с порогом урока. Любая непройденная проверка блокирует выпуск.\n\nПолитика: ошибки <=1%, p95 <=100мс; отклоняйте total<=0, отрицательные числа и errors>total."
+          "ru": "Реализуйте accept(errors,total,p95), которая разрешает продолжить пробный выпуск только при total>0, корректных счётчиках 0≤errors≤total, доле ошибок ≤1% и задержке p95 от 0 до 100 мс включительно. Любое нарушение возвращает False. Например, (1,100,80) разрешено, (2,100,80) — нет. Ровно 1% и 100 мс допустимы.",
+          "en": "Implement accept(errors,total,p95) to allow a trial rollout only when total>0, 0≤errors≤total, the error rate is at most 1%, and p95 is between 0 and 100 ms inclusive. Any violation returns False. For example (1,100,80) passes and (2,100,80) fails. Exactly 1% and 100 ms are accepted."
         },
         "starter": "def accept(errors,total,p95):\n    pass",
         "hint": {
@@ -1124,20 +1247,20 @@
     },
     "steps": [
       {
-        "en": "Define a reproducible input and expected behavior.",
-        "ru": "Определите воспроизводимый вход и ожидаемое поведение."
+        "en": "Define a typed, bounded prediction contract with a stable model version.",
+        "ru": "Определите типизированный контракт прогнозирования с ограничением размера пакета и версией модели."
       },
       {
-        "en": "Implement the requested functions and verify all checks.",
-        "ru": "Реализуйте функции и пройдите проверки."
+        "en": "Implement a local handler and tests for ordinary, empty, invalid, nonfinite and oversized requests.",
+        "ru": "Реализуйте локальный обработчик и тесты обычных, пустых, некорректных, неконечных и слишком больших запросов."
       },
       {
-        "en": "Vary the inputs and document what the example does not establish.",
-        "ru": "Измените входы и опишите ограничения примера."
+        "en": "Wrap it in a local HTTP API, measure latency for a fixed workload, and record the measured configuration.",
+        "ru": "Оберните обработчик в локальный HTTP API, измерьте задержку при фиксированной нагрузке и запишите конфигурацию эксперимента."
       },
       {
-        "en": "Acceptance criteria: Deliver batch contract with version, per-row success/error and order preservation, hard batch limit, finite-value validation, and mock latency/error measurements. Write canary and rollback conditions; optional local API only.",
-        "ru": "Критерии сдачи: Сдайте batch-контракт с версией, построчным успехом/ошибкой и сохранением порядка, лимитом батча, проверкой конечности и учебными измерениями задержек/ошибок. Запишите условия canary и отката; локальный API необязателен."
+        "en": "Deliver code, tests, model version, reproduction steps and a rollback criterion.",
+        "ru": "Подготовьте код, тесты, версию модели, инструкцию запуска и критерий отката."
       }
     ],
     "exercise": {
@@ -1182,6 +1305,23 @@
           },
           "expression": "batch([])=={'status':200,'model':'v1','results':[]}"
         }
+      ]
+    },
+    "brief": {
+      "data": {
+        "ru": "Используйте модель y=2x+3 версии v1. Проверьте запрос [0,1,2], пустой, неполный, строковый, неконечный и пакет больше 32 значений.",
+        "en": "Model y=2x+3 version v1. Test [0,1,2], empty, missing, string, nonfinite and batches over 32."
+      },
+      "deliverables": {
+        "ru": "Чистая функция обрилитки запроса, локальный FastAPI сервис, тесты TestClient, описание JSON-контракта и реальные замеры задержки на выбранном нилире запросов.",
+        "en": "Pure request handler, local FastAPI service, TestClient tests, JSON contract and measured timings on a fixed request set."
+      },
+      "criteria": {
+        "ru": "Корректный ответ — 200, predictions [3,5,7], версия v1; неверный вход даёт ошибку 4xx без прогноза; порядок сохранён.",
+        "en": "Valid response 200, predictions [3,5,7], v1; invalid input gives 4xx without predictions; order preserved."
+      },
+      "lessons": [
+        "ml-serving-api"
       ]
     }
   }

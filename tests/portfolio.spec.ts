@@ -8,7 +8,7 @@ test("self-reported local project is saved but not marked verified", async ({ pa
   await page.getByRole("button", {name:"Save project reflection"}).click();
   await expect(page.getByText("Project reflection saved")).toBeVisible();
   await page.getByRole("link", {name:"My profile"}).click();
-  await expect(page.getByText("Verified projects: 0", {exact:true})).toBeVisible();
+  await expect(page.getByText("Project checkpoints passed: 0", {exact:true})).toBeVisible();
   await expect(page.getByText("Self-reported projects: 1", {exact:true})).toBeVisible();
   await page.getByRole("link", {name:"Processing report",exact:true}).click();
   await expect(page.getByLabel("Project notes")).toHaveValue("I checked the sample data locally.");

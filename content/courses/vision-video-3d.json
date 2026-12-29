@@ -133,6 +133,14 @@
           }
         },
         {
+          "id": "vision-video-3d-frames-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: временная ось видео; вычисли частоту и число кадров в задаче. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: video temporal axis; compute frame rate and number of frames. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
           "id": "vision-video-3d-frames-lecture",
           "type": "youtube-lecture",
           "videoId": "wElqklprhPE",
@@ -156,12 +164,12 @@
       "exercise": {
         "id": "vision-video-3d-frames-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Кадры и временная дискретизация",
+          "en": "Practice: Frames and temporal sampling"
         },
         "description": {
-          "en": "Return uniformly spaced frame indices beginning at zero.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Верните равномерные индексы кадров, начиная с нуля.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Return uniformly spaced frame indices beginning at zero.",
+          "ru": "Верните равномерные индексы кадров, начиная с нуля."
         },
         "starter": "def sample_indices(n,step):\n    raise NotImplementedError",
         "hint": {
@@ -225,8 +233,8 @@
       "transfer": {
         "id": "vision-video-3d-frames-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Кадры и временная дискретизация",
+          "en": "Independent task: Frames and temporal sampling"
         },
         "description": {
           "en": "From nominal constant fps video frame count, return timestamps of every stride-th frame, starting at zero.",
@@ -269,7 +277,7 @@
     },
     {
       "id": "vision-video-3d-motion",
-      "minutes": 50,
+      "minutes": 75,
       "title": {
         "en": "Motion vectors and optical flow",
         "ru": "Движение и оптический поток"
@@ -320,6 +328,26 @@
           }
         },
         {
+          "id": "vision-video-3d-motion-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: связь изменений яркости и движения; проверь вектор сдвига синтетических кадров. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: brightness change and motion; check the displacement of synthetic frames. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
+          "id": "vision-video-3d-motion-guided-video",
+          "type": "youtube-lecture",
+          "videoId": "DoGMD2rVXko",
+          "title": {
+            "en": "Optical flow",
+            "ru": "Оптический поток"
+          },
+          "author": "NPTEL-NOC IITM",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=DoGMD2rVXko"
+        },
+        {
           "id": "vision-video-3d-motion-demo",
           "type": "code",
           "language": "python",
@@ -340,17 +368,32 @@
             "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Points [(0,4),(9,1)] move to [(3,4),(7,4)]; expect [(3,0),(−2,3)]. 2. Implement displacements. 3. Transfer: swapping before/after negates vectors. 4. Use OpenCV Farneback on textured synthetic squares translated x=3,y=−2; inspect central median and endpoint error vs known shift.",
             "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [(0,4),(9,1)]→[(3,4),(7,4)], [(3,0),(−2,3)]. 2. Реализуйте displacements. 3. Перенос: перестановка кадров меняет знак. 4. Farneback OpenCV на текстурных синтетических квадратах x=3,y=−2; медиана и endpoint error относительно эталона."
           }
+        },
+        {
+          "id": "vision-video-3d-motion-optical-flow-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import cv2\nimport numpy as np\n# Toy planar translation, no people or external data.\na=np.zeros((96,96),np.uint8)\nfor x,y in [(20,20),(55,20),(20,55),(55,55)]:\n    a[y:y+10,x:x+10]=255\ndx,dy=3,2\nb=cv2.warpAffine(a,np.float32([[1,0,dx],[0,1,dy]]),(96,96))\np=cv2.goodFeaturesToTrack(a,maxCorners=20,qualityLevel=.01,minDistance=5)\nq,ok,err=cv2.calcOpticalFlowPyrLK(a,b,p,None)\nvalid=ok.ravel()==1\nshift=(q-p).reshape(-1,2)[valid]\nassert valid.any()\nendpoint_error=np.linalg.norm(shift-[dx,dy],axis=1)\nprint('valid corners:',valid.sum(),'mean EPE in pixels:',endpoint_error.mean())\nprint('reference displacement:',dx,dy,'estimated median:',np.median(shift,axis=0))\n"
+        },
+        {
+          "id": "vision-video-3d-motion-optical-flow-protocol",
+          "type": "markdown",
+          "text": {
+            "ru": "### Лаборатория: реальный optical flow\nЛокально установите numpy и opencv-python. Синтетические квадраты сдвинуты на (3,2) пикселя. Найдите углы и оцените их перемещение Lucas–Kanade; EPE — среднее евклидово расстояние между оценённым и эталонным вектором (пиксели). Измените сдвиг на (7,0), затем уменьшите контраст. Сохраните число валидных точек и EPE; не рассчитывайте ошибку на исчезнувших точках, но отдельно сообщите долю потерь.",
+            "en": "### Lab: actual optical flow\nInstall NumPy and opencv-python locally. Synthetic squares move (3,2) pixels. Detect corners and estimate their displacement with Lucas–Kanade; EPE is the mean Euclidean distance between estimated and true motion in pixels. Change motion to (7,0), then reduce contrast. Record valid-point count and EPE; report missing points separately instead of silently excluding them."
+          }
         }
       ],
       "exercise": {
         "id": "vision-video-3d-motion-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Движение и оптический поток",
+          "en": "Practice: Motion vectors and optical flow"
         },
         "description": {
-          "en": "Compute displacement vectors for already matched synthetic keypoints.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Вычислите векторы смещения уже сопоставленных синтетических точек.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Compute displacement vectors for already matched synthetic keypoints.",
+          "ru": "Вычислите векторы смещения уже сопоставленных синтетических точек."
         },
         "starter": "def displacements(before,after):\n    raise NotImplementedError",
         "hint": {
@@ -414,8 +457,8 @@
       "transfer": {
         "id": "vision-video-3d-motion-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Движение и оптический поток",
+          "en": "Independent task: Motion vectors and optical flow"
         },
         "description": {
           "en": "For matched 2D coordinates with time interval dt>0 return pixel-plane velocity components per second, not physical speed.",
@@ -509,6 +552,26 @@
           }
         },
         {
+          "id": "vision-video-3d-tracking-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: временная согласованность; собственное упражнение отдельно реализует сопоставление синтетических объектов, не конкретный алгоритм лекции. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: temporal consistency; the independent exercise implements synthetic-object association, not the lecture’s specific algorithm. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
+          "id": "vision-video-3d-tracking-guided-video",
+          "type": "youtube-lecture",
+          "videoId": "wElqklprhPE",
+          "title": {
+            "en": "CS231n: Video understanding",
+            "ru": "CS231n: Анализ видео"
+          },
+          "author": "Stanford CS231n",
+          "language": "en",
+          "source": "https://cs231n.stanford.edu/2025/schedule.html"
+        },
+        {
           "id": "vision-video-3d-tracking-demo",
           "type": "code",
           "language": "python",
@@ -549,12 +612,12 @@
       "exercise": {
         "id": "vision-video-3d-tracking-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Трекинг с ограниченным сопоставлением",
+          "en": "Practice: Tracking with gated association"
         },
         "description": {
-          "en": "Return nearest observed point index within a Euclidean gate, or -1.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Верните индекс ближайшей точки в евклидовом пороге или -1.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Return nearest observed point index within a Euclidean gate, or -1.",
+          "ru": "Верните индекс ближайшей точки в евклидовом пороге или -1."
         },
         "starter": "def nearest(predicted,observed,gate):\n    raise NotImplementedError",
         "hint": {
@@ -625,8 +688,8 @@
       "transfer": {
         "id": "vision-video-3d-tracking-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Трекинг с ограниченным сопоставлением",
+          "en": "Independent task: Tracking with gated association"
         },
         "description": {
           "en": "Predict next position of a synthetic object by constant-velocity extrapolation from last two 2D positions. For one observation return unchanged position; for none return None.",
@@ -734,6 +797,14 @@
           }
         },
         {
+          "id": "vision-video-3d-projection-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: перспективная геометрия камеры; вычисли проекцию точки на плоскость. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: perspective camera geometry; project a point onto the image plane. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
           "id": "vision-video-3d-projection-lecture",
           "type": "youtube-lecture",
           "videoId": "7lxrKDKtykM",
@@ -757,12 +828,12 @@
       "exercise": {
         "id": "vision-video-3d-projection-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Камера-обскура и проекция",
+          "en": "Practice: Pinhole camera projection"
         },
         "description": {
-          "en": "Project a point in camera coordinates; reject non-positive depth.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Спроецируйте точку в координатах камеры; отклоните неположительную глубину.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Project a point in camera coordinates; reject non-positive depth.",
+          "ru": "Спроецируйте точку в координатах камеры; отклоните неположительную глубину."
         },
         "starter": "def project(point,fx,fy,cx,cy):\n    raise NotImplementedError",
         "hint": {
@@ -826,8 +897,8 @@
       "transfer": {
         "id": "vision-video-3d-projection-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Камера-обскура и проекция",
+          "en": "Independent task: Pinhole camera projection"
         },
         "description": {
           "en": "Given pixel coordinate (u,v), known positive depth z, intrinsics fx,fy,cx,cy, back-project to camera coordinate (X,Y,Z).",
@@ -921,6 +992,26 @@
           }
         },
         {
+          "id": "vision-video-3d-depth-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: пара камер, базис и disparity; оцени глубину и чувствительность к ошибке. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: camera pair, baseline and disparity; estimate depth and sensitivity to error. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
+          "id": "vision-video-3d-depth-guided-video",
+          "type": "youtube-lecture",
+          "videoId": "S-IPz71VxGo",
+          "title": {
+            "en": "Stereo vision and calibration",
+            "ru": "Стереозрение и калибровка"
+          },
+          "author": "NPTEL",
+          "language": "en",
+          "source": "https://www.nptel.ac.in/courses/117105079/lesson/106697"
+        },
+        {
           "id": "vision-video-3d-depth-demo",
           "type": "code",
           "language": "python",
@@ -953,12 +1044,12 @@
       "exercise": {
         "id": "vision-video-3d-depth-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Стереоглубина и ошибка",
+          "en": "Practice: Stereo depth and error"
         },
         "description": {
-          "en": "Compute depths for positive disparities and None otherwise.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Вычислите глубины положительных disparity, иначе None.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Compute depths for positive disparities and None otherwise.",
+          "ru": "Вычислите глубины положительных disparity, иначе None."
         },
         "starter": "def depths(disparities,f,b):\n    raise NotImplementedError",
         "hint": {
@@ -1022,8 +1113,8 @@
       "transfer": {
         "id": "vision-video-3d-depth-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Стереоглубина и ошибка",
+          "en": "Independent task: Stereo depth and error"
         },
         "description": {
           "en": "Given aligned estimated depths with None for invalid and reference depths, return (valid count, MAE on valid estimates), None MAE if no valid values.",
@@ -1073,7 +1164,7 @@
     },
     "summary": {
       "en": "Build a reproducible scene with known object trajectories and depths. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
-      "ru": "Создайте воспроизводимую сцену с эталонными траекториями и глубинами. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+      "ru": "Создайте воспроизводимую сцену с эталонными траекториями и глубинами."
     },
     "steps": [
       {
@@ -1087,10 +1178,6 @@
       {
         "en": "Plot errors against occlusion, sampling rate and disparity.",
         "ru": "Постройте ошибки относительно перекрытий, FPS и disparity."
-      },
-      {
-        "en": "Deliver: synthetic trajectory and stereo scripts; known positions/timestamps, predicted paths, invalid disparity count and scatter plot of true vs recovered depth. Compare exact synthetic matches to reference geometry before introducing noise or occlusion.",
-        "ru": "Сдача: скрипты синтетической траектории и стерео, эталонные положения/timestamps, прогноз траекторий, число недопустимых disparity, scatter истинной/восстановленной глубины. Сначала точные соответствия, затем шум и перекрытие."
       }
     ],
     "exercise": {
@@ -1135,6 +1222,25 @@
           },
           "expression": "stereo_points([(2,2,1),(2,3,1)],100,1,0,0)==[None,None]"
         }
+      ]
+    },
+    "brief": {
+      "data": {
+        "ru": "Сгенерируйте 20 коротких последовательностей движущейся точки или фигуры с известной траекторией, двумя синтетическими камерами и фиксированными f, baseline, cx,cy.",
+        "en": "Generate 20 short synthetic motion sequences with ground-truth trajectories, two cameras and fixed f, baseline,cx,cy."
+      },
+      "deliverables": {
+        "ru": "Код симуляции, optical flow или tracker, disparity/глубина, график траектории, таблица EPE и ошибки восстановления глубины для разных шумов.",
+        "en": "Simulator, optical flow or tracker, disparity/depth, trajectory plot, EPE and depth-error table across noise."
+      },
+      "criteria": {
+        "ru": "Нулевой disparity обрабатывается отдельно, единицы согласованы, оцениваются только валидные пары и кадры, эталонные координаты не попадают в tracker.",
+        "en": "Handle zero disparity separately; consistent units; evaluate valid pairs/frames only; no gold coordinates in tracker."
+      },
+      "lessons": [
+        "vision-video-3d-tracking",
+        "vision-video-3d-motion",
+        "vision-video-3d-depth"
       ]
     }
   }

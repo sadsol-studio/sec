@@ -64,16 +64,15 @@ export function StudyStatistics({ locale, state }: { locale: Locale; state: Lear
   return <section className="plain-panel study-stats">
     <h2>{ru ? "Статистика обучения" : "Learning statistics"}</h2>
     <div className="stat-grid">
-      <div><strong>{Math.floor(totalSeconds/60)}</strong><span>{ru ? "Минут обучения (оценка)" : "Study minutes (estimated)"}</span></div>
+      <div><strong>{Math.floor(totalSeconds/60)}</strong><span>{ru ? "Минут обучения" : "Study minutes"}</span></div>
       <div><strong>{passed}</strong><span>{ru ? "Тестов зачтено" : "Quizzes passed"}</span></div>
       <div><strong>{exercises.length}</strong><span>{ru ? "Самостоятельных задач" : "Independent exercises"}</span></div>
-      <div><strong>{projects.length}</strong><span>{ru ? "Проверенных проектов" : "Verified projects"}</span></div>
+      <div><strong>{projects.length}</strong><span>{ru ? "Проверенных этапов проектов" : "Project checkpoints passed"}</span></div>
     </div>
     <h3>{ru ? "Календарь активности" : "Activity calendar"}</h3>
     <div className="study-calendar" role="img" aria-label={ru ? "Время обучения за последние 91 день" : "Study time for the last 91 days"}>
       {days.map(day => {const seconds = studyDays[day] ?? 0; return <span key={day} title={`${day}: ${Math.floor(seconds/60)} ${ru ? "мин" : "min"}`} style={{opacity: seconds ? Math.min(1, .22 + seconds / 3600) : 1, background: seconds ? "var(--text)" : "var(--soft)"}}/>;})}
     </div>
-    <p>{ru ? "Время учитывается приблизительно в открытом учебном пространстве; фоновая вкладка и длительное бездействие не засчитываются." : "Time is estimated in the open learning workspace. Background tabs and prolonged inactivity do not count."}</p>
     <h3>{ru ? "Цель на неделю" : "Weekly study goal"}</h3>
     <form className="study-form" onSubmit={async(event) => {event.preventDefault(); try {await state.saveWeeklyMinutes(minutes === "" ? null : Number(minutes));setMessage(ru ? "Цель на неделю сохранена" : "Weekly goal saved");} catch {setMessage(ru ? "Проверьте значение" : "Check the value");}}}>
       <label htmlFor="weekly-minutes">{ru ? "Цель на неделю (минуты)" : "Weekly goal (minutes)"}</label>
@@ -84,7 +83,7 @@ export function StudyStatistics({ locale, state }: { locale: Locale; state: Lear
     {state.progress.weeklyMinutes && <p>{ru ? "На этой неделе" : "This week"}: {Math.floor(week/60)} / {state.progress.weeklyMinutes} {ru ? "мин" : "min"}</p>}
     <h3>{ru ? "Достижения" : "Achievements"}</h3>
     <ul className="achievement-list">
-      {[[exercises.length > 0, ru ? "Первое самостоятельное решение" : "First independent solution"],[mastered > 0, ru ? "Первый подтверждённый навык" : "First verified skill"],[projects.length > 0, ru ? "Первый проверенный проект" : "First verified project"]].map(([earned,title]) => <li key={String(title)}><span aria-label={earned ? (ru ? "Получено" : "Earned") : (ru ? "Пока не получено" : "Not earned")}>{earned ? "✓" : "○"}</span> {title}</li>)}
+      {[[exercises.length > 0, ru ? "Первое самостоятельное решение" : "First independent solution"],[mastered > 0, ru ? "Первый подтверждённый навык" : "First verified skill"],[projects.length > 0, ru ? "Первый проверочный этап проекта" : "First project checkpoint passed"]].map(([earned,title]) => <li key={String(title)}><span aria-label={earned ? (ru ? "Получено" : "Earned") : (ru ? "Пока не получено" : "Not earned")}>{earned ? "✓" : "○"}</span> {title}</li>)}
     </ul>
     <h3>{ru ? "История" : "Learning history"}</h3>
     {history.length ? <ol className="history-list">{[...history].reverse().slice(0,20).map(event => {const item=eventInfo(event.target); return <li key={event.id}><time dateTime={event.at}>{new Date(event.at).toLocaleDateString(locale)}</time> {item ? <Link to={`/${locale}${item.path}`}>{kind[event.kind]}: {item.title}</Link> : <span>{kind[event.kind]}</span>}</li>;})}</ol> : <p>{ru ? "История появится после первой учебной активности." : "Your history starts with the first learning activity."}</p>}

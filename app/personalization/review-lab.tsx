@@ -1,3 +1,4 @@
+import { QuizPromptCode } from "../components/quiz-prompt-code";
 import {useEffect,useId,useRef,useState} from "react";
 import {Link} from "react-router";
 import {catalog,catalogLessonPath} from "../content/catalog";
@@ -158,13 +159,7 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
     if(r.origin==="chosen")return t("Added manually","Добавлено вручную");
     return t("Consolidation","Закрепление");
   };
-  return <section className="review-lab" aria-labelledby={`${formId}-title`}>
-    <header className="review-header">
-      <div className="review-overline">{t("LOCAL · SPACED REPETITION","ЛОКАЛЬНО · ИНТЕРВАЛЬНОЕ ПОВТОРЕНИЕ")}</div>
-      <h2 id={`${formId}-title`}>{t("Smart review","Умное повторение")}</h2>
-      <p>{t("Recall what you learned, then answer a quiz or an independent follow-up. Mistakes require a review after 1 day; correct due answers move through 3, 7 and 14 days. The review schedule does not award mastery.","Вспоминайте изученное, затем отвечайте на квиз или новый вопрос. После ошибки повторение через 1 день; верные ответы в срок продвигают интервал через 3, 7 и 14 дней. Повторение не засчитывает компетенции.")}</p>
-      <div className="review-local-note">{t("Saved only in this browser, separately for each account and guest. Review uses 24-hour days; it sends no notifications and never synchronizes results to the server.","Хранится только в этом браузере отдельно для каждого аккаунта и гостя. Дни отсчитываются по 24 часа; уведомлений и синхронизации результатов с сервером нет.")}</div>
-    </header>
+  return <section className="review-lab" aria-label={t("Review exercises","Задания для повторения")}>
     {!ready?<p role="status">{t("Loading local review…","Загрузка локальных повторений…")}</p>:<>
       {activeSnapshot?.storage==="memory"&&<p className="review-warning" role="alert">{t("Local storage cannot be read or written. This session can continue in memory; export a copy before leaving.","Не удаётся читать или сохранять локальное хранилище. Можно продолжить в памяти этой сессии; экспортируйте копию перед выходом.")}</p>}
       <dl className="review-stats">
@@ -179,7 +174,7 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
         <button type="button" className="button primary" disabled={!dueCards.length||!!question&&!feedback} onClick={()=>chooseCard(dueCards[0].id)}>{t("Start due review","Начать повторение")}</button>
         <button type="button" className="button secondary" aria-expanded={manualOpen} onClick={()=>setManualOpen(!manualOpen)}>{t("Choose a lesson","Выбрать урок")}</button>
       </div>
-      {!schedule.records.length&&<p className="review-empty">{t("No eligible activity yet. Finish a lesson or choose a question manually to begin. Diagnostic gaps and assisted work are candidates for review, not proven errors.","Пока нет подходящей активности. Завершите урок или выберите вопрос вручную. Пробелы диагностики и практика с помощью — поводы для повторения, а не доказанные ошибки.")}</p>}
+      {!schedule.records.length&&<p className="review-empty">{t("Finish a lesson or choose a question manually.","Завершите урок или выберите вопрос вручную.")}</p>}
       {manualOpen&&<fieldset className="review-chooser">
         <legend>{t("Add or review a specific question","Добавить или повторить вопрос")}</legend>
         <label>{t("Course","Курс")}<select value={courseId} onChange={event=>selectCourse(event.currentTarget.value)}>{catalog.map(c=><option key={c.id} value={c.id}>{c.title[locale]}</option>)}</select></label>
@@ -190,8 +185,9 @@ export function ReviewLab({locale,state}:{locale:Locale,state:LearningState}){
       {current&&question&&<section className="review-question" aria-labelledby={`${formId}-question`}>
         <div className="review-meta">{question.courseTitle[locale]} · {question.lessonTitle[locale]} · {kindLabel(current.id)}</div>
         <h3 id={`${formId}-question`}>{question.prompt[locale]}</h3>
+        <QuizPromptCode code={question.promptCode} locale={locale}/>
         {question.kind==="practice"?<>
-          <p>{t("Try reconstructing the solution yourself, on paper or in a local editor, before looking at the explanation. This is a self-rating, not a code test.","Попробуйте самостоятельно восстановить решение на бумаге или в локальном редакторе перед просмотром объяснения. Это самооценка, а не проверка кода.")}</p>
+          <p>{t("Try reconstructing the solution yourself.","Попробуйте восстановить решение самостоятельно.")}</p>
           {!revealed&&!feedback?<button className="button secondary" type="button" onClick={()=>setRevealed(true)}>{t("Show explanation","Показать объяснение")}</button>:<><p className="review-explanation">{question.explanation[locale]}</p>
             {!feedback&&<div className="review-actions">
               <button type="button" className="button primary" onClick={()=>answer("recalled")}>{t("I recalled before checking","Вспомнил до проверки")}</button><button type="button" className="button secondary" onClick={()=>answer("difficult")}>{t("I need more practice","Нужно потренироваться")}</button>

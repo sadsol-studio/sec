@@ -2,8 +2,8 @@ import {expect,test} from "@playwright/test";
 test("Python returns real line, bar and histogram data to the browser", async({page})=>{
   test.setTimeout(45000);
   await page.goto("/en/courses/python-foundations/python-variables");
-  await page.getByRole("textbox",{name:"Python editor"}).fill('plot([(0, 9), (1, 4), (2, 1)], kind="line", title="Loss curve", xlabel="Step", ylabel="Loss")\nplot([(1, 3), (2, 5)], kind="bar", title="Counts")\nhistogram([0, 0.4, 1.8, 2], bins=2, title="Distribution")');
-  await page.getByRole("button",{name:"Run code",exact:true}).click();
+  await page.getByRole("textbox",{name:"Python editor", exact: true}).fill('plot([(0, 9), (1, 4), (2, 1)], kind="line", title="Loss curve", xlabel="Step", ylabel="Loss")\nplot([(1, 3), (2, 5)], kind="bar", title="Counts")\nhistogram([0, 0.4, 1.8, 2], bins=2, title="Distribution")');
+  await page.locator("[aria-labelledby=python-exercise-heading]").getByRole("button",{name:"Run code",exact:true}).click();
   await expect(page.getByRole("img",{name:"Loss curve"})).toBeVisible({timeout:25000});
   await expect(page.getByRole("img",{name:"Counts"})).toBeVisible();
   await expect(page.getByRole("img",{name:"Distribution"})).toBeVisible();

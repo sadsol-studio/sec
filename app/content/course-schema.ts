@@ -69,7 +69,7 @@ const lessonSchema = z.strictObject({
   transfer: exerciseSchema.optional(),
   sqlPractice: z.array(sqlPracticeSchema).min(2).max(4).optional(),
   quiz: z.strictObject({
-    question: enRu, choices: z.array(enRu).min(2), answer: z.number().int().nonnegative(), explanation: enRu,
+    question: enRu, promptCode: z.string().min(1).max(2000).optional(), choices: z.array(enRu).min(2), answer: z.number().int().nonnegative(), explanation: enRu,
   }).refine((quiz) => quiz.answer < quiz.choices.length, "The answer must match one of the choices"),
 });
 
@@ -90,6 +90,7 @@ export const courseSchema = z.strictObject({
   lessons: z.array(lessonSchema).min(1),
   project: z.strictObject({
     id, title: enRu, summary: enRu, steps: z.array(enRu).min(1).max(20),
+    brief: z.strictObject({data:enRu, deliverables:enRu, criteria:enRu, lessons:z.array(id).min(1).max(4)}).optional(),
     dataset: z.string().regex(/^\/datasets\/[a-z0-9_-]+\.csv$/).optional(),
     exercise: exerciseSchema.optional(),
   }).optional(),
@@ -101,6 +102,7 @@ export const courseSchema = z.strictObject({
       ctx.addIssue({ code: "custom", path: ["modules"], message: "Modules must have unique IDs and reference every lesson exactly once in curriculum order" });
     }
   }
+  if(course.project?.brief&&(new Set(course.project.brief.lessons).size!==course.project.brief.lessons.length||course.project.brief.lessons.some(id=>!course.lessons.some(lesson=>lesson.id===id))))ctx.addIssue({code:"custom",path:["project","brief","lessons"],message:"Project references must be unique lessons within the course"});
   const earlier = new Set<string>();
   course.lessons.forEach((lesson, index) => {
     if (earlier.has(lesson.id) || lesson.prerequisites.some((prerequisite) => !earlier.has(prerequisite))) {

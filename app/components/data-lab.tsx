@@ -41,8 +41,7 @@ export function DataLab({locale}:{locale:Locale}) {
     finally {job.current=null;setBusy(false)}
   }
   return <section className="plain-panel data-lab">
-    <h2>{ru?"Свободное исследование":"Free exploration"}</h2>
-    <p>{ru?"Изменяйте код, передавайте небольшой CSV и изучайте численные результаты. Данные и код остаются на вашем устройстве, не сохраняются как часть прогресса и не отправляются на сервер.":"Change the code, supply a small CSV and explore numerical results. Code and data stay on your device, are not saved in learning progress and are not sent to a server."}</p>
+    <details className="practice-help"><summary>{ru?"Хранение данных":"Data storage"}</summary><p>{ru?"CSV и код не сохраняются в прогрессе. Скачайте блокнот перед закрытием страницы.":"CSV and code are not saved with progress. Download the notebook before leaving the page."}</p></details>
     <label>{ru?"Шаблон эксперимента":"Experiment template"}<select aria-label={ru?"Шаблон эксперимента":"Experiment template"} value={template} disabled={!ready||busy} onChange={e=>{const key=e.target.value as Template;setTemplate(key);setSource(EXAMPLES[key]);setResult(null);}}>
       <option value="scatter">{ru?"Диаграмма рассеяния":"Scatter plot"}</option><option value="distribution">{ru?"Распределение и статистика":"Distribution and statistics"}</option><option value="training">{ru?"Градиентный спуск":"Gradient descent"}</option>
     </select></label>

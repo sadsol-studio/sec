@@ -163,6 +163,14 @@
           }
         },
         {
+          "id": "audio-speech-recognition-pipeline-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: этапы распознавания и признаки; сопоставь аудио, токены и текст в задаче. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: recognition stages and features; map audio, tokens and text in the exercise. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
           "id": "audio-speech-recognition-pipeline-lecture",
           "type": "youtube-lecture",
           "videoId": "gNe3eQ1FyQk",
@@ -186,12 +194,12 @@
       "exercise": {
         "id": "audio-speech-recognition-pipeline-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Речевые данные и токенизация",
+          "en": "Practice: Speech data and tokenization"
         },
         "description": {
-          "en": "Apply an explicitly limited evaluation normalization: case-folding and whitespace splitting only.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Примените ограниченную нормализацию для оценки: casefold и разбиение по пробелам.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Apply an explicitly limited evaluation normalization: case-folding and whitespace splitting only.",
+          "ru": "Примените ограниченную нормализацию для оценки: casefold и разбиение по пробелам."
         },
         "starter": "def normalize_words(s):\n    raise NotImplementedError",
         "hint": {
@@ -255,8 +263,8 @@
       "transfer": {
         "id": "audio-speech-recognition-pipeline-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Речевые данные и токенизация",
+          "en": "Independent task: Speech data and tokenization"
         },
         "description": {
           "en": "Given normalized split words, map tokens to IDs using a supplied vocabulary and explicit unknown ID. Preserve order and punctuation in tokens.",
@@ -299,7 +307,7 @@
     },
     {
       "id": "audio-speech-recognition-ctc",
-      "minutes": 50,
+      "minutes": 75,
       "title": {
         "en": "CTC alignment and blank tokens",
         "ru": "CTC: выравнивание и blank"
@@ -350,6 +358,26 @@
           }
         },
         {
+          "id": "audio-speech-recognition-ctc-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: blank, повтор и допустимое выравнивание; проверь свёртку CTC-последовательности. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: blank, repeats and alignment; check collapsed CTC sequence. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-ctc-guided-video",
+          "type": "youtube-lecture",
+          "videoId": "X2Jjx1icXsE",
+          "title": {
+            "en": "Connectionist Temporal Classification",
+            "ru": "CTC"
+          },
+          "author": "CMU WAVLab / Shinji Watanabe",
+          "language": "en",
+          "source": "https://www.wavlab.org/activities/2022/11751-2022f/"
+        },
+        {
           "id": "audio-speech-recognition-ctc-demo",
           "type": "code",
           "language": "python",
@@ -370,17 +398,32 @@
             "en": "### Deliberate practice (30 min; theory 20 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Collapse ['_','a','a','_','a','b','b','_']→['a','a','b']. 2. Implement ctc_collapse preserving blank as previous token. 3. Transfer a different blank symbol 0 and integer token IDs. 4. In torch CTCLoss toy logits with T,N,C, construct valid target [1,1] requiring blank separation and verify finite loss; decode by hand and compare greedy output.",
             "ru": "### Осознанная практика (30 мин; теория 20 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. ['_','a','a','_','a','b','b','_']→['a','a','b']. 2. Реализуйте collapse, previous blank сохраняется. 3. Перенос: blank=0, integer token IDs. 4. В torch CTCLoss игрушечные logits T,N,C и target [1,1], blank нужен, проверьте finite loss; вручную сравните greedy."
           }
+        },
+        {
+          "id": "audio-speech-recognition-ctc-ctc-framework-local",
+          "type": "code",
+          "language": "python",
+          "runtime": "local",
+          "code": "import torch\nfrom torch import nn\n# T=4 frames, N=1 sequence, C=3: blank=0,A=1,B=2.\nlogits=torch.tensor([[[0.,4.,0.]],[[4.,0.,0.]],[[0.,4.,0.]],[[0.,0.,4.]]],requires_grad=True)\nctc=nn.CTCLoss(blank=0,reduction='none',zero_infinity=False)\ntarget=torch.tensor([1,1,2],dtype=torch.long)\nloss=ctc(logits.log_softmax(-1),target,torch.tensor([4]),torch.tensor([3]))\nassert torch.isfinite(loss).all()\nloss.mean().backward()\nprint('AA B loss',float(loss[0]),'finite gradient',bool(torch.isfinite(logits.grad).all()))\n# Without the intervening blank, duplicate collapse no longer encodes AA.\nwrong=logits.detach().clone()\nwrong[1,0]=torch.tensor([0.,4.,0.])\nwrong_loss=ctc(wrong.log_softmax(-1),target,torch.tensor([4]),torch.tensor([3]))\nprint('no blank favored loss',float(wrong_loss[0]))\nassert wrong_loss[0]>loss[0]\n"
+        },
+        {
+          "id": "audio-speech-recognition-ctc-ctc-framework-protocol",
+          "type": "markdown",
+          "text": {
+            "ru": "### Лаборатория: CTC с градиентами\nУстановите PyTorch локально. Используйте logits T×N×C (временные шаги, батч, токены). Повтор A требует разделяющего blank. Запустите пример, затем задайте цель [1,2] и сравните потери; не трактуйте CTC loss как WER. Если цель длиннее допустимого числа шагов, loss может стать бесконечным; zero_infinity маскирует такую ситуацию, а не исправляет данные. Сдайте две потери и объяснение пустого токена.",
+            "en": "### Lab: CTC gradients\nInstall PyTorch locally. Use T×N×C logits (time, batch, tokens). A repeated A requires a separating blank. Run the example, then change the target to [1,2] and compare losses; CTC loss is not WER. Infeasible alignment can produce infinite loss; zero_infinity masks it rather than fixing the data. Submit both losses and an explanation of blank."
+          }
         }
       ],
       "exercise": {
         "id": "audio-speech-recognition-ctc-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: CTC: выравнивание и blank",
+          "en": "Practice: CTC alignment and blank tokens"
         },
         "description": {
-          "en": "Collapse a CTC token path into output labels.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Сверните путь токенов CTC в итоговые метки.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Collapse a CTC token path into output labels.",
+          "ru": "Сверните путь токенов CTC в итоговые метки."
         },
         "starter": "def ctc_collapse(path,blank='_'):\n    raise NotImplementedError",
         "hint": {
@@ -451,8 +494,8 @@
       "transfer": {
         "id": "audio-speech-recognition-ctc-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: CTC: выравнивание и blank",
+          "en": "Independent task: CTC alignment and blank tokens"
         },
         "description": {
           "en": "Compute minimum CTC frame count for a target token list: one per token plus one for every adjacent identical pair (blank separator).",
@@ -546,6 +589,26 @@
           }
         },
         {
+          "id": "audio-speech-recognition-decoder-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: attention и пошаговое декодирование; проследи выбор токена на игрушечном примере. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: attention and autoregressive decoding; trace token selection on a toy example. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-decoder-guided-video",
+          "type": "youtube-lecture",
+          "videoId": "6955aj5hlwk",
+          "title": {
+            "en": "Attention-based end-to-end ASR",
+            "ru": "Распознавание речи с attention"
+          },
+          "author": "CMU WAVLab / Shinji Watanabe",
+          "language": "en",
+          "source": "https://www.wavlab.org/activities/2022/11751-2022f/"
+        },
+        {
           "id": "audio-speech-recognition-decoder-demo",
           "type": "code",
           "language": "python",
@@ -590,7 +653,7 @@
           "type": "code",
           "runtime": "local",
           "language": "python",
-          "code": "# LOCAL: only a verified official checkpoint already on disk.\nfrom pathlib import Path\nimport csv,time\nimport whisper\ncheckpoint=Path('models/tiny.pt')\nassert checkpoint.is_file(), 'Supply an authentic local checkpoint first'\nmodel=whisper.load_model(str(checkpoint.resolve()),device='cpu')\nwith open('clips.csv',encoding='utf-8',newline='') as inp, open('transcripts.csv','w',encoding='utf-8',newline='') as out:\n    writer=csv.DictWriter(out,fieldnames=['reference','hypothesis','condition','compute_seconds'])\n    writer.writeheader()\n    for row in csv.DictReader(inp):\n        # Fill the manifest only with recordings you are authorized to process.\n        source=Path(row['filename'])\n        assert source.is_file()\n        start=time.perf_counter()\n        prediction=model.transcribe(str(source),fp16=False)\n        writer.writerow(dict(reference=row['reference'],hypothesis=prediction['text'],\n                             condition=row['condition'],compute_seconds=time.perf_counter()-start))\nprint('Wrote local transcripts.csv. Review privately; run the separate WER/CER evaluation.')"
+          "code": "# LOCAL: only a verified official checkpoint already on disk.\nfrom pathlib import Path\nimport csv,time,wave\nimport whisper\ncheckpoint=Path('models/tiny.pt')\nassert checkpoint.is_file(), 'Supply an authentic local checkpoint first'\nmodel=whisper.load_model(str(checkpoint.resolve()),device='cpu')\nwith open('clips.csv',encoding='utf-8',newline='') as inp, open('transcripts.csv','w',encoding='utf-8',newline='') as out:\n    writer=csv.DictWriter(out,fieldnames=['reference','hypothesis','condition','compute_seconds','audio_seconds','real_time_factor'])\n    writer.writeheader()\n    for row in csv.DictReader(inp):\n        # Fill the manifest only with recordings you are authorized to process.\n        source=Path(row['filename'])\n        assert source.is_file()\n        with wave.open(str(source),'rb') as audio:\n            duration=audio.getnframes()/audio.getframerate()\n        assert duration>0\n        start=time.perf_counter()\n        prediction=model.transcribe(str(source),fp16=False)\n        elapsed=time.perf_counter()-start\n        writer.writerow(dict(reference=row['reference'],hypothesis=prediction['text'],\n                             condition=row['condition'],compute_seconds=elapsed,\n                             audio_seconds=duration,real_time_factor=elapsed/duration))\nprint('Wrote local transcripts.csv. Review privately; run the separate WER/CER evaluation.')"
         },
         {
           "id": "audio-speech-recognition-decoder-deliberate-practice",
@@ -599,17 +662,25 @@
             "en": "### Deliberate practice (45 min; theory 30 min, video separately)\nDo the prediction manually before looking at the reference solution. Work through and record the following steps.\n\n1. Compare paths [.9,.1] and [.5,.5], joint .09 and .25; second larger log sum. 2. Implement path_logprob with declared epsilon. 3. Transfer: append probability 1, unchanged score. 4. Run offline authorized Whisper lab with local official checkpoint only, own consented clips and silence, write transcripts.csv; compare raw hypothesis and reference; note hallucinations and compute duration.",
             "ru": "### Осознанная практика (45 мин; теория 30 мин, видео отдельно)\nПредскажите вручную до просмотра эталонного решения. Выполните и запишите следующие шаги.\n\n1. [.9,.1] и [.5,.5] имеют joint .09 и .25, второй log выше. 2. Реализуйте path_logprob с epsilon. 3. Перенос: вероятность 1 не меняет score. 4. Offline Whisper с официальным локальным checkpoint, собственными разрешёнными клипами и тишиной, transcripts.csv; сравните raw/reference, галлюцинации и время."
           }
+        },
+        {
+          "id": "audio-speech-recognition-decoder-asr-dataset-contract",
+          "type": "markdown",
+          "text": {
+            "ru": "### Формат входа и показателей\nУстановите openai-whisper и FFmpeg из официальных источников; подайте проверенный локальный checkpoint и собственные разрешённые PCM WAV. CSV: filename,reference,condition (путь к WAV, эталон, категория условия); UTF-8, поля с запятыми в кавычках. RTF = время вычисления/длительность речи, меньше 1 означает обработку быстрее длительности записи, но не доказывает потоковую задержку. Сравнивайте WER по заранее определённым группам; не публикуйте частные записи и транскрипты.",
+            "en": "### Input and measurement contract\nInstall openai-whisper and FFmpeg from official sources; supply an authentic local checkpoint and authorized PCM WAV files. CSV columns: filename,reference,condition, UTF-8 with quoted commas. RTF = compute time/audio duration; below 1 is faster than the recording but does not prove streaming latency. Compare WER across preset groups; keep private recordings and transcripts private."
+          }
         }
       ],
       "exercise": {
         "id": "audio-speech-recognition-decoder-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Encoder-decoder ASR",
+          "en": "Practice: Encoder-decoder ASR"
         },
         "description": {
-          "en": "Sum natural log probabilities of tokens; clip zero at 1e-12.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Сложите натуральные логарифмы вероятностей токенов; ограничьте ноль 1e-12.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Sum natural log probabilities of tokens; clip zero at 1e-12.",
+          "ru": "Сложите натуральные логарифмы вероятностей токенов; ограничьте ноль 1e-12."
         },
         "starter": "def path_logprob(probs):\n    raise NotImplementedError",
         "hint": {
@@ -647,8 +718,8 @@
       },
       "quiz": {
         "question": {
-          "en": "What risk remains even with a highly capable language-conditioned ASR?",
-          "ru": "Какой риск остаётся даже у сильной языковой ASR?"
+          "en": "A speech-recognition system uses a strong language model to select plausible text. What error is still possible when the audio is unclear?",
+          "ru": "Система распознавания речи использует сильную языковую модель, чтобы выбирать правдоподобный текст. Какая ошибка всё равно возможна, если звук неразборчив?"
         },
         "choices": [
           {
@@ -673,8 +744,8 @@
       "transfer": {
         "id": "audio-speech-recognition-decoder-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Encoder-decoder ASR",
+          "en": "Independent task: Encoder-decoder ASR"
         },
         "description": {
           "en": "Pick the maximum summed log-probability path from a nonempty list of probability lists (positive probabilities); ties choose smallest index.",
@@ -768,6 +839,26 @@
           }
         },
         {
+          "id": "audio-speech-recognition-wer-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: ошибки распознавания; вычисли замены, вставки и удаления в эталонном тексте. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: recognition errors; calculate substitutions, insertions and deletions. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-wer-guided-video",
+          "type": "youtube-lecture",
+          "videoId": "HCNqxmOwEH4",
+          "title": {
+            "en": "Speech recognition introduction and evaluation",
+            "ru": "Введение и оценка ASR"
+          },
+          "author": "CMU WAVLab / Shinji Watanabe",
+          "language": "en",
+          "source": "https://www.wavlab.org/activities/2022/11751-2022f/"
+        },
+        {
           "id": "audio-speech-recognition-wer-demo",
           "type": "code",
           "language": "python",
@@ -800,12 +891,12 @@
       "exercise": {
         "id": "audio-speech-recognition-wer-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: WER и CER",
+          "en": "Practice: Word and character error rates"
         },
         "description": {
-          "en": "Compute unit-cost Levenshtein distance between two token sequences.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Вычислите расстояние Левенштейна единичной стоимости двух последовательностей токенов.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Compute unit-cost Levenshtein distance between two token sequences.",
+          "ru": "Вычислите расстояние Левенштейна единичной стоимости двух последовательностей токенов."
         },
         "starter": "def edit_distance(a,b):\n    raise NotImplementedError",
         "hint": {
@@ -876,8 +967,8 @@
       "transfer": {
         "id": "audio-speech-recognition-wer-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: WER и CER",
+          "en": "Independent task: Word and character error rates"
         },
         "description": {
           "en": "Given reference word counts and edit counts per nonempty reference clip, calculate corpus WER (sum edits / sum words). Return None if no words.",
@@ -971,6 +1062,26 @@
           }
         },
         {
+          "id": "audio-speech-recognition-streaming-video-study-guide",
+          "type": "markdown",
+          "text": {
+            "ru": "### Как работать с видеолекцией\nСмотри с конкретной целью: потоковое распознавание и задержка; проверь границы чанков и бюджет времени. Запиши один вывод до выполнения задачи и проверь его на собственных данных упражнения. Видеоматериал дополняет теорию, не заменяет самостоятельную практику.",
+            "en": "### Guided video study\nWatch with a specific goal: streaming recognition and latency; check chunk boundaries and timing budget. Write one prediction before attempting the task, then test it against the exercise data. The video supplements theory and does not replace independent practice."
+          }
+        },
+        {
+          "id": "audio-speech-recognition-streaming-guided-video",
+          "type": "youtube-lecture",
+          "videoId": "S2rSm11lX80",
+          "title": {
+            "en": "Advanced ASR topics",
+            "ru": "Продвинутые темы ASR"
+          },
+          "author": "CMU WAVLab / Shinji Watanabe",
+          "language": "en",
+          "source": "https://www.wavlab.org/activities/2022/11751-2022f/"
+        },
+        {
           "id": "audio-speech-recognition-streaming-demo",
           "type": "code",
           "language": "python",
@@ -996,12 +1107,12 @@
       "exercise": {
         "id": "audio-speech-recognition-streaming-exercise",
         "title": {
-          "en": "Implement the operation",
-          "ru": "Реализуйте операцию"
+          "ru": "Практика: Chunking, endpointing и задержка",
+          "en": "Practice: Chunking, endpointing and latency"
         },
         "description": {
-          "en": "Merge token lists by the longest exact suffix-prefix overlap. This is a simple heuristic, not a general streaming decoder.\n\nComplete the independent transfer case from deliberate practice after your implementation passes the core examples.",
-          "ru": "Объедините списки токенов по самому длинному точному совпадению суффикса и префикса. Это эвристика, а не полноценный streaming-декодер.\n\nПосле базовых примеров самостоятельно выполните задачу переноса из осознанной практики."
+          "en": "Merge token lists by the longest exact suffix-prefix overlap. This is a simple heuristic, not a general streaming decoder.",
+          "ru": "Объедините списки токенов по самому длинному точному совпадению суффикса и префикса. Это эвристика, а не полноценный streaming-декодер."
         },
         "starter": "def merge_overlap(left,right):\n    raise NotImplementedError",
         "hint": {
@@ -1072,8 +1183,8 @@
       "transfer": {
         "id": "audio-speech-recognition-streaming-independent-transfer",
         "title": {
-          "en": "Independent application",
-          "ru": "Самостоятельный перенос"
+          "ru": "Самостоятельная задача: Chunking, endpointing и задержка",
+          "en": "Independent task: Chunking, endpointing and latency"
         },
         "description": {
           "en": "Return (total audio time, total compute time, real-time factor) from aligned chunk durations and processing times, None factor if zero audio. This is compute-only, not endpoint latency.",
@@ -1123,7 +1234,7 @@
     },
     "summary": {
       "en": "Compare ASR conditions on your own speech without external uploads. Complete the full project locally or in Colab; the browser exercise checks only its small algorithmic core, not a trained model or complete experiment.",
-      "ru": "Сравните условия ASR на собственной речи без внешней загрузки. Полный проект выполняется локально или в Colab; браузерное задание проверяет лишь небольшое алгоритмическое ядро, а не обученную модель или весь эксперимент."
+      "ru": "Сравните условия ASR на собственной речи без внешней загрузки."
     },
     "steps": [
       {
@@ -1137,10 +1248,6 @@
       {
         "en": "Report WER, CER, hallucinations, latency, privacy assumptions and failure cases.",
         "ru": "Сообщите WER, CER, галлюцинации, задержку, приватность и ошибки."
-      },
-      {
-        "en": "Deliver: consented local recording/transcript manifest, exact normalization, condition-specific edit sums and WER/CER with sample counts, silence errors and latency. Explicitly mark anything you did not test. Do not commit private audio or publish transcripts without authorization.",
-        "ru": "Сдача: разрешённый локальный manifest записи/текста, правила нормализации, суммы правок и WER/CER по условиям с числом образцов, ошибки тишины и задержки. Явно отметьте непроверенное. Не коммитьте приватное аудио или тексты без разрешения."
       }
     ],
     "exercise": {
@@ -1185,6 +1292,25 @@
           },
           "expression": "transcript_errors('кот дом','')==(1.0,1.0)"
         }
+      ]
+    },
+    "brief": {
+      "data": {
+        "ru": "Запишите или используйте 12 собственных разрешённых коротких нейтральных фраз, по три фразы на четыре акустических условия. Сделайте точные эталоны вручную.",
+        "en": "Record or use 12 consented own neutral short phrases, three per acoustic condition; create exact reference transcripts manually."
+      },
+      "deliverables": {
+        "ru": "Manifest аудио/текста, локальный ASR, нормализация, WER/CER, время обрилитки, RTF и 5 разобранных ошибок распознавания.",
+        "en": "Audio/text manifest, local ASR, normalization, WER/CER, processing duration, RTF and five analyzed errors."
+      },
+      "criteria": {
+        "ru": "Нормализация одинакова для всех; суммируйте расстояния и длины, а не среднее по фразам. Данные остаются разрешёнными, условия записаны.",
+        "en": "Identical normalization, aggregate edit counts/lengths rather than mean phrase scores, consented data and recorded conditions."
+      },
+      "lessons": [
+        "audio-speech-recognition-wer",
+        "audio-speech-recognition-decoder",
+        "audio-speech-recognition-ctc"
       ]
     }
   }

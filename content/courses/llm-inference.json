@@ -94,8 +94,8 @@
             "ru": "Механика, термины и назначение"
           },
           "text": {
-            "en": "Inference runs learned weights without updating them. Prefill processes the input sequence; decode generates one next token repeatedly. KV cache stores projected keys and values for past positions to avoid recomputing them. Memory factors: B=batch, T=cached length, L=layers, H_kv=KV heads, d_h=head width, s=bytes per scalar; two matrices means factor 2. GQA (grouped query attention) shares keys/values across groups of query heads, reducing cache heads. Actual memory also includes weights, temporary activations and allocator overhead.",
-            "ru": "Инференс использует веса без обновлений. Prefill обрабатывает ввод, decode по одному генерирует токены. KV-cache сохраняет проекции ключей/значений прошлого, избегая пересчёта. Факторы памяти: B=batch, T=длина, L=слои, H_kv=KV-головы, d_h=ширина головы, s=байт на число; две матрицы дают фактор 2. GQA (grouped query attention) делит K/V между группами голов запроса, уменьшая число голов кэша. Реальная память включает веса, активации, аллокатор."
+            "en": "Inference runs learned weights without updating them. Prefill processes the input sequence; decode generates one next token repeatedly. KV cache stores projected keys and values for past positions to avoid recomputing them. Memory factors: B=batch, T=cached length, L=layers, H_kv=KV heads, d_h=head width, s=bytes per scalar; two matrices means factor 2. GQA (grouped query attention) shares keys/values across groups of query heads, reducing cache heads. Actual memory also includes weights, temporary activations and allocator overhead.\n\nThis is the logical size of K and V arrays for a dense cache, not an estimate of peak allocator use. For example, 4-bit weights do not imply 4-bit cache: cache datatype may remain FP16. Use H_kv, not total query heads, for grouped-query attention.",
+            "ru": "Применение обученной модели (инференс) использует веса без обновлений. Prefill обрабатывает ввод, decode по одному генерирует токены. KV-cache сохраняет проекции ключей/значений прошлого, избегая пересчёта. Факторы памяти: B=batch, T=длина, L=слои, H_kv=KV-головы, d_h=ширина головы, s=байт на число; две матрицы дают фактор 2. GQA (grouped query attention) делит K/V между группами голов запроса, уменьшая число голов кэша. Реальная память включает веса, активации, аллокатор.\n\nЭто логический объём массивов K и V, а не оценка пика потребления памяти. Например, четырёхбитные веса не означают четырёхбитный кэш: его тип может остаться FP16. При grouped-query attention (внимании с группами запросов) учитывайте число голов K/V, а не всех голов запросов."
           }
         },
         {
@@ -103,7 +103,7 @@
           "type": "markdown",
           "text": {
             "en": "### Follow the data step by step\nB=1,T=128,L=2,H_kv=2,d_h=16,s=2. Cache=2×1×128×2×2×16×2=32768 bytes=32 KiB. Doubling T or B doubles cache. Reducing KV heads to 1 halves it. For memory budget reserve weights and temporary overhead first.",
-            "ru": "### Проследите данные шаг за шагом\nB=1,T=128,L=2,H_kv=2,d_h=16,s=2. Кэш=2×1×128×2×2×16×2=32768 байт=32 KiB. Удвоение T/B удваивает, одна KV-голова уменьшает вдвое. Сначала резервируйте веса и временную память."
+            "ru": "### Разбор примера по шагам\nB=1,T=128,L=2,H_kv=2,d_h=16,s=2. Кэш=2×1×128×2×2×16×2=32768 байт=32 KiB. Удвоение T/B удваивает, одна KV-голова уменьшает вдвое. Сначала резервируйте веса и временную память."
           }
         },
         {
@@ -149,6 +149,14 @@
           }
         },
         {
+          "id": "llm-inference-cache-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Video study and practice\nSelect prefill, sequential decode and KV cache. Compute payload bytes by layer/head/token dimensions and verify kv_bytes()/cache_delta(); do not confuse cache estimate with peak memory.\n\nThe linked lecture is supplementary; use its relevant section, not necessarily the entire recording. Complete our exercises with the supplied data and no paid API.",
+            "ru": "### Видеолекция и практика\nВыделите prefill, последовательный decode и KV-cache. Вычислите байты по слоям/головам/токенам, проверьте kv_bytes()/cache_delta(); оценка кэша не равна пику памяти.\n\nДостаточно посмотреть раздел лекции, относящийся к теме занятия. Выполните наши задания на предоставленных данных без платных API."
+          }
+        },
+        {
           "id": "llm-inference-cache-video-fcgpyo3otv0",
           "type": "youtube-lecture",
           "videoId": "fcgPYo3OtV0",
@@ -165,7 +173,7 @@
           "type": "markdown",
           "text": {
             "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
-            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Время просмотра дополнительных видеолекций не учитывается."
           }
         }
       ],
@@ -202,7 +210,7 @@
         },
         "description": {
           "en": "Implement kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per) counting both keys and values, ignoring metadata.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `kv_bytes(1,4,2,2,8,2)==512`\n- `kv_bytes(1,0,2,2,8,2)==0`",
-          "ru": "Реализуйте kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per), считая ключи и значения без метаданных.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `kv_bytes(1,4,2,2,8,2)==512`\n- `kv_bytes(1,0,2,2,8,2)==0`"
+          "ru": "Реализуйте kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per), считая ключи и значения без метаданных.\n\n**Как выполнить задание:** Изучите сигнатуру (имя функции, её аргументы и тип результата). Вручную проследите небольшие примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `kv_bytes(1,4,2,2,8,2)==512`\n- `kv_bytes(1,0,2,2,8,2)==0`"
         },
         "starter": "def kv_bytes(batch,tokens,layers,kv_heads,head_dim,bytes_per):\n    return 0\n",
         "hint": {
@@ -232,7 +240,7 @@
           {
             "label": {
               "en": "Additional boundary or independent case",
-              "ru": "Дополнительная граница или независимый случай"
+              "ru": "Дополнительная граничный или независимый случай"
             },
             "expression": "kv_bytes(2,4,2,2,8,2)==2*kv_bytes(1,4,2,2,8,2)"
           }
@@ -255,7 +263,7 @@
         },
         "explanation": {
           "en": "Use token difference with sign instead of total tokens in KV memory formula. The three checks cover different inputs; manual trace and check results should agree.",
-          "ru": "Подставьте знаковую разницу токенов, не общую длину, в формулу KV. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+          "ru": "Подставьте знаковую разницу токенов, не общую длину, в формулу KV. Три проверки используют разные входные данные; ручной расчёт и результаты должны совпадать."
         },
         "solution": "def cache_delta(old_tokens,new_tokens,batch,layers,heads,dim,scalar_bytes):\n    return 2*(new_tokens-old_tokens)*batch*layers*heads*dim*scalar_bytes\n",
         "checks": [
@@ -276,7 +284,7 @@
           {
             "label": {
               "en": "Boundary or error case",
-              "ru": "Граница или ошибочный случай"
+              "ru": "Граничный случай или проверка ошибки"
             },
             "expression": "cache_delta(5,5,2,3,4,5,2)==0"
           }
@@ -318,8 +326,8 @@
             "ru": "Механика, термины и назначение"
           },
           "text": {
-            "en": "FP16 and FP32 use 16/32 bits per floating scalar. INT8/INT4 store quantized integer codes plus scales (and often zero points). Uniform quantization approximates x≈scale×(q−zero_point), clipping code into integer range. Group-wise formats store multiple scales. GGUF is a file container, not a quantization method by itself. QLoRA quantizes frozen base during adapter training; post-training quantization changes inference representation. Measure actual memory and quality, not nominal bit count only.",
-            "ru": "FP16/FP32 используют 16/32 бита на число. INT8/INT4 хранят integer-коды со scale, иногда zero point. Равномерное квантование x≈scale×(q−zero_point), q ограничен диапазоном. Group-wise хранит несколько scale. GGUF — контейнер файла, не метод квантования. QLoRA квантует базу при обучении адаптера, post-training quantization меняет представление вывода. Измеряйте фактическую память и качество, не только биты."
+            "en": "FP16 and FP32 use 16/32 bits per floating scalar. INT8/INT4 store quantized integer codes plus scales (and often zero points). Uniform quantization approximates x≈scale×(q−zero_point), clipping code into integer range. Group-wise formats store multiple scales. GGUF is a file container, not a quantization method by itself. QLoRA quantizes frozen base during adapter training; post-training quantization changes inference representation. Measure actual memory and quality, not nominal bit count only.\n\nFor symmetric uniform quantization with integer range [−Q,Q], choose scale=max|x|/Q for nonzero tensors, then q=clip(round(x/scale),−Q,Q). If max|x|=0, use scale=1 and all zeros. Actual quantized formats may pack asymmetric groups and include metadata; compute reconstruction error before evaluating model-level quality.",
+            "ru": "FP16/FP32 используют 16/32 бита на число. INT8/INT4 хранят целочисленные коды со scale, иногда zero point. Равномерное квантование x≈scale×(q−zero_point), q ограничен диапазоном. Group-wise хранит несколько scale. GGUF — контейнер файла, не метод квантования. QLoRA квантует базу при обучении адаптера, post-training quantization меняет представление вывода. Измеряйте фактическую память и качество, не только биты.\n\nДля симметричного равномерного квантования с диапазоном [−Q,Q] выбирают scale=max|x|/Q, если тензор ненулевой, затем q=clip(round(x/scale),−Q,Q). Для нулевого тензора задайте scale=1 и все коды нулевыми. Реальные форматы могут хранить асимметричные группы и служебные данные. Сначала вычислите ошибку восстановления чисел, затем измеряйте качество модели."
           }
         },
         {
@@ -327,7 +335,7 @@
           "type": "markdown",
           "text": {
             "en": "### Follow the data step by step\nWith scale=.25, zero=0, signed range −2..1, input [.3,−.4,1.2] rounds to [1,−2,5] then clamps [1,−2,1]. Reconstructed [.25,−.5,.25], large third clipping error. Smaller scale increases precision in range but reduces range.",
-            "ru": "### Проследите данные шаг за шагом\nПри scale=.25, zero=0, знаковом диапазоне −2..1, вход [.3,−.4,1.2] округляется в [1,−2,5] и ограничивается [1,−2,1]. Восстановление [.25,−.5,.25], большой третий clipping. Малый scale повышает точность в диапазоне, но сужает его."
+            "ru": "### Разбор примера по шагам\nПри scale=.25, zero=0, знаковом диапазоне −2..1, вход [.3,−.4,1.2] округляется в [1,−2,5] и ограничивается [1,−2,1]. Восстановление [.25,−.5,.25], большой третий отсечение значений. Малый scale повышает точность в диапазоне, но сужает его."
           }
         },
         {
@@ -339,7 +347,7 @@
           },
           "text": {
             "en": "Beware scales, metadata and cache overhead; four-bit weights do not guarantee 4× total savings. Check clipping frequency and hold-out quality. Use consistent rounding rule for tests.",
-            "ru": "Учитывайте scale, метаданные и cache; четыре бита не дают гарантии 4× экономии всей памяти. Проверяйте долю clipping и test-качество. Используйте согласованное округление."
+            "ru": "Учитывайте scale, метаданные и cache; четыре бита не дают гарантии 4× экономии всей памяти. Проверяйте долю отсечение значений и test-качество. Используйте согласованное округление."
           }
         },
         {
@@ -377,8 +385,28 @@
           "type": "markdown",
           "text": {
             "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
-            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Время просмотра дополнительных видеолекций не учитывается."
           }
+        },
+        {
+          "id": "llm-inference-quantization-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Video study and practice\nIn the 2026 inference lecture focus on quantization and model pruning, not the entire serving discussion. Compute ideal weight bytes and clipping errors via ideal_bytes()/fake_quant(); real runtime metadata remains outside the toy calculation.\n\nThe linked lecture is supplementary; use its relevant section, not necessarily the entire recording. Complete our exercises with the supplied data and no paid API.",
+            "ru": "### Видеолекция и практика\nВ лекции инференса 2026 выделите quantization и pruning, не весь serving. Вычислите идеальный размер и отсечение значений через ideal_bytes()/fake_quant(); реальные метаданные вне учебной оценки.\n\nДостаточно посмотреть раздел лекции, относящийся к теме занятия. Выполните наши задания на предоставленных данных без платных API."
+          }
+        },
+        {
+          "id": "llm-inference-quantization-topic-video",
+          "type": "youtube-lecture",
+          "videoId": "EfM546A79aM",
+          "title": {
+            "en": "CS336 (2026): Inference",
+            "ru": "CS336 (2026): Инференс"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://cs336.stanford.edu/"
         }
       ],
       "quiz": {
@@ -414,7 +442,7 @@
         },
         "description": {
           "en": "Implement ideal_bytes(params,bits), rounding up fractional bytes. Actual model memory is larger.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `ideal_bytes(3,4)==2`\n- `ideal_bytes(10,8)==10`",
-          "ru": "Реализуйте ideal_bytes(params,bits) с округлением вверх до целого байта. Реальная память модели больше.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `ideal_bytes(3,4)==2`\n- `ideal_bytes(10,8)==10`"
+          "ru": "Реализуйте ideal_bytes(params,bits) с округлением вверх до целого байта. Реальная память модели больше.\n\n**Как выполнить задание:** Изучите сигнатуру (имя функции, её аргументы и тип результата). Вручную проследите небольшие примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `ideal_bytes(3,4)==2`\n- `ideal_bytes(10,8)==10`"
         },
         "starter": "def ideal_bytes(params,bits):\n    return 0\n",
         "hint": {
@@ -444,7 +472,7 @@
           {
             "label": {
               "en": "Additional boundary or independent case",
-              "ru": "Дополнительная граница или независимый случай"
+              "ru": "Дополнительная граничный или независимый случай"
             },
             "expression": "ideal_bytes(1,4)==1"
           }
@@ -467,7 +495,7 @@
         },
         "explanation": {
           "en": "Round x/scale, clamp the integer code, multiply back by scale. The three checks cover different inputs; manual trace and check results should agree.",
-          "ru": "Округлите x/scale, ограничьте integer-код, умножьте обратно на scale. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+          "ru": "Округлите x/scale, ограничьте integer-код, умножьте обратно на scale. Три проверки используют разные входные данные; ручной расчёт и результаты должны совпадать."
         },
         "solution": "def fake_quant(xs,scale,lo,hi):\n    return [min(hi,max(lo,round(x/scale)))*scale for x in xs]\n",
         "checks": [
@@ -488,7 +516,7 @@
           {
             "label": {
               "en": "Boundary or error case",
-              "ru": "Граница или ошибочный случай"
+              "ru": "Граничный случай или проверка ошибки"
             },
             "expression": "fake_quant([],1,-8,7)==[]"
           }
@@ -531,7 +559,7 @@
           },
           "text": {
             "en": "Dense attention scores every query-key pair, T×T per head. FlashAttention reorganizes computations into tiles and online softmax to reduce memory traffic between high-bandwidth memory and fast on-chip storage. It can compute equivalent dense attention without writing the full score matrix to main memory. Arithmetic still scales quadratically with T. Distinguish IO (memory transfers), activation storage, and computation; kernel-specific speedups depend on hardware and shape.",
-            "ru": "Плотное attention считает каждую пару Q/K, T×T на голову. FlashAttention организует вычисления тайлами и online softmax для уменьшения обмена между основной быстрым HBM и локальной памятью чипа. Эквивалентное плотное attention вычисляется без записи всей матрицы баллов в основную память. Арифметика остаётся квадратичной по T. Отличайте IO, хранение активаций и вычисления; ускорение зависит от устройства и формы."
+            "ru": "Плотное attention считает каждую пару Q/K, T×T на голову. FlashAttention организует вычисления тайлами и online softmax для уменьшения обмена между быстрой памятью HBM и локальной памятью чипа. Эквивалентное плотное attention вычисляется без записи всей матрицы баллов в основную память. Арифметика остаётся квадратичной по T. Отличайте IO, хранение активаций и вычисления; ускорение зависит от устройства и формы."
           }
         },
         {
@@ -539,7 +567,7 @@
           "type": "markdown",
           "text": {
             "en": "### Follow the data step by step\nT=1024,H=8,s=2 gives score tensor 8×1024²×2=16 MiB for one batch. T=2048 gives 64 MiB: 4×. A tile of 128×128 per head uses 32768 bytes for scores, though overall operation visits many tiles.",
-            "ru": "### Проследите данные шаг за шагом\nT=1024,H=8,s=2 даёт 8×1024²×2=16 MiB тензора баллов на батч. T=2048 даёт 64 MiB: вчетверо. Тайл 128×128 на голову — 32768 байт score, хотя операция посещает много тайлов."
+            "ru": "### Разбор примера по шагам\nT=1024,H=8,s=2 даёт 8×1024²×2=16 MiB тензора баллов на батч. T=2048 даёт 64 MiB: вчетверо. Тайл 128×128 на голову — 32768 байт score, хотя операция посещает много тайлов."
           }
         },
         {
@@ -581,8 +609,28 @@
           "type": "markdown",
           "text": {
             "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
-            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Время просмотра дополнительных видеолекций не учитывается."
           }
+        },
+        {
+          "id": "llm-inference-attention-io-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Video study and practice\nSelect the Flash Attention portion of the LLM systems lecture. Compare memory traffic with dense score materialization, then compute score_bytes()/attention_pairs() for doubled sequence length. The rest of the systems lecture is used in later lessons.\n\nThe linked lecture is supplementary; use its relevant section, not necessarily the entire recording. Complete our exercises with the supplied data and no paid API.",
+            "ru": "### Видеолекция и практика\nВыделите часть Flash Attention лекции LLM systems. Сравните обмен памятью с материализацией score, посчитайте score_bytes()/attention_pairs() при удвоенной длине. Остальные темы системы используются далее.\n\nДостаточно посмотреть раздел лекции, относящийся к теме занятия. Выполните наши задания на предоставленных данных без платных API."
+          }
+        },
+        {
+          "id": "llm-inference-attention-io-topic-video",
+          "type": "youtube-lecture",
+          "videoId": "25KIyaeI_Fg",
+          "title": {
+            "en": "Stanford CME295 (2026): LLM Systems",
+            "ru": "Stanford CME295 (2026): Системы LLM"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://cme295.stanford.edu/syllabus/"
         }
       ],
       "quiz": {
@@ -618,7 +666,7 @@
         },
         "description": {
           "en": "Implement score_bytes(n,heads,bytes_per) for one fully materialized attention score tensor. Compare n=1024 and 2048.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `score_bytes(4,2,2)==64`\n- `score_bytes(8,2,2)==4*score_bytes(4,2,2)`",
-          "ru": "Реализуйте score_bytes(n,heads,bytes_per) для одного полностью материализованного тензора баллов. Сравните n=1024 и 2048.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `score_bytes(4,2,2)==64`\n- `score_bytes(8,2,2)==4*score_bytes(4,2,2)`"
+          "ru": "Реализуйте score_bytes(n,heads,bytes_per) для одного полностью материализованного тензора баллов. Сравните n=1024 и 2048.\n\n**Как выполнить задание:** Изучите сигнатуру (имя функции, её аргументы и тип результата). Вручную проследите небольшие примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `score_bytes(4,2,2)==64`\n- `score_bytes(8,2,2)==4*score_bytes(4,2,2)`"
         },
         "starter": "def score_bytes(n,heads,bytes_per):\n    return 0\n",
         "hint": {
@@ -648,7 +696,7 @@
           {
             "label": {
               "en": "Additional boundary or independent case",
-              "ru": "Дополнительная граница или независимый случай"
+              "ru": "Дополнительная граничный или независимый случай"
             },
             "expression": "score_bytes(0,4,2)==0"
           }
@@ -671,7 +719,7 @@
         },
         "explanation": {
           "en": "Dense T*T per head; causal T*(T+1)//2. Multiply batch and heads. The three checks cover different inputs; manual trace and check results should agree.",
-          "ru": "Dense T*T на голову; causal T*(T+1)//2. Умножьте batch и heads. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+          "ru": "Dense T*T на голову; causal T*(T+1)//2. Умножьте batch и heads. Три проверки используют разные входные данные; ручной расчёт и результаты должны совпадать."
         },
         "solution": "def attention_pairs(batch,heads,tokens,causal=False):\n    n=tokens*(tokens+1)//2 if causal else tokens*tokens\n    return batch*heads*n\n",
         "checks": [
@@ -692,7 +740,7 @@
           {
             "label": {
               "en": "Boundary or error case",
-              "ru": "Граница или ошибочный случай"
+              "ru": "Граничный случай или проверка ошибки"
             },
             "expression": "attention_pairs(2,3,0,True)==0"
           }
@@ -743,7 +791,7 @@
           "type": "markdown",
           "text": {
             "en": "### Follow the data step by step\nN=10,B=4, grid ceil(10/4)=3. Instance0 indices0..3 all active, instance1 4..7, instance2 8..11 with 8,9 only. Valid memory writes exactly 10. A contiguous stride 1 typically coalesces better than stride 16, depending on hardware.",
-            "ru": "### Проследите данные шаг за шагом\nN=10,B=4, grid ceil(10/4)=3. Экземпляр0 индекс0..3 активен, 1:4..7, 2:8..11 с 8,9 активными. Валидных записей 10. Соседний stride1 обычно лучше coalescing, чем stride16, в зависимости от устройства."
+            "ru": "### Разбор примера по шагам\nN=10,B=4, grid ceil(10/4)=3. Экземпляр0 индекс0..3 активен, 1:4..7, 2:8..11 с 8,9 активными. Валидных записей 10. Соседний stride1 обычно лучше coalescing, чем stride16, в зависимости от устройства."
           }
         },
         {
@@ -792,8 +840,28 @@
           "type": "markdown",
           "text": {
             "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 40 minutes; then spend 60 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.\n\n**Extended local/Colab experiment:** On supported local GPU/Colab with manually installed compatible PyTorch and Triton, run doubling kernel example, test three block sizes on 1003 and 4096 elements. Compare allclose, warm-up and p50 latency with torch reference; disclose hardware and no result if GPU unavailable.",
-            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены.\n\n**Расширенный локальный/Colab эксперимент:** На поддерживаемом локальном GPU/Colab с вручную установленными PyTorch/Triton запустите ядро удвоения, три размера блока на 1003 и 4096 элементах. Сравните allclose, прогрев и p50 с torch-эталоном; укажите устройство и отсутствие результата без GPU."
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Время просмотра дополнительных видеолекций не учитывается.\n\n**Расширенный локальный/Colab эксперимент:** На поддерживаемом локальном GPU/Colab с вручную установленными PyTorch/Triton запустите ядро удвоения, три размера блока на 1003 и 4096 элементах. Сравните allclose, прогрев и p50 с torch-эталоном; укажите устройство и отсутствие результата без GPU."
           }
+        },
+        {
+          "id": "llm-inference-triton-kernels-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Video study and practice\nFocus on GPU kernels, tiling and Triton. Trace a partial final block and verify tile_plan()/tile_mask(); if hardware exists, run our local checked doubling kernel before benchmarking.\n\nThe linked lecture is supplementary; use its relevant section, not necessarily the entire recording. Complete our exercises with the supplied data and no paid API.",
+            "ru": "### Видеолекция и практика\nСосредоточьтесь на GPU-ядрах, тайлинге и Triton. Проследите частичный последний блок, проверьте tile_plan()/tile_mask(); при доступном GPU выполните наше локальное проверяемое ядро до замеров.\n\nДостаточно посмотреть раздел лекции, относящийся к теме занятия. Выполните наши задания на предоставленных данных без платных API."
+          }
+        },
+        {
+          "id": "llm-inference-triton-kernels-topic-video",
+          "type": "youtube-lecture",
+          "videoId": "xnDHaNUvHBg",
+          "title": {
+            "en": "CS336 (2026): Kernels, Triton, XLA",
+            "ru": "CS336 (2026): Ядра, Triton, XLA"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://cs336.stanford.edu/"
         }
       ],
       "exercise": {
@@ -804,7 +872,7 @@
         },
         "description": {
           "en": "Implement tile_plan(n,block) returning (program_count,active_lanes_per_program), for n≥0 and block>0.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `tile_plan(10,4)==(3,[4,4,2])`\n- `tile_plan(8,4)==(2,[4,4])`\n- `tile_plan(0,4)==(0,[])`",
-          "ru": "Реализуйте tile_plan(n,block), возвращающую (число программ,активные lane каждой программы), n≥0, block>0.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `tile_plan(10,4)==(3,[4,4,2])`\n- `tile_plan(8,4)==(2,[4,4])`\n- `tile_plan(0,4)==(0,[])`"
+          "ru": "Реализуйте tile_plan(n,block), возвращающую (число программ,активные lane каждой программы), n≥0, block>0.\n\n**Как выполнить задание:** Изучите сигнатуру (имя функции, её аргументы и тип результата). Вручную проследите небольшие примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `tile_plan(10,4)==(3,[4,4,2])`\n- `tile_plan(8,4)==(2,[4,4])`\n- `tile_plan(0,4)==(0,[])`"
         },
         "starter": "def tile_plan(n,block):\n    return 0,[]\n",
         "hint": {
@@ -882,7 +950,7 @@
         },
         "explanation": {
           "en": "Start offset is pid*block; compare each offset with n. The three checks cover different inputs; manual trace and check results should agree.",
-          "ru": "Начальное смещение pid*block; сравните каждое с n. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+          "ru": "Начальное смещение pid*block; сравните каждое с n. Три проверки используют разные входные данные; ручной расчёт и результаты должны совпадать."
         },
         "solution": "def tile_mask(n,block,pid):\n    return [pid*block+j<n for j in range(block)]\n",
         "checks": [
@@ -903,7 +971,7 @@
           {
             "label": {
               "en": "Boundary or error case",
-              "ru": "Граница или ошибочный случай"
+              "ru": "Граничный случай или проверка ошибки"
             },
             "expression": "tile_mask(0,4,0)==[False]*4"
           }
@@ -954,7 +1022,7 @@
           "type": "markdown",
           "text": {
             "en": "### Follow the data step by step\nTwo requests produce 40 and 60 tokens in overlapping interval 2 s; aggregate=100/2=50 t/s. If first request duration 1.5s, individual≈26.7 t/s. Report TTFT separately. An optimization reducing total time but worsening p95 may not meet service requirements.",
-            "ru": "### Проследите данные шаг за шагом\nДва запроса дают 40 и 60 токенов за общий перекрывающийся интервал 2 с; суммарно 100/2=50 t/s. Если первый длится 1.5 с, индивидуально≈26.7 t/s. TTFT отдельно. Оптимизация общего времени при плохом p95 может нарушать требования."
+            "ru": "### Разбор примера по шагам\nДва запроса дают 40 и 60 токенов за общий перекрывающийся интервал 2 с; суммарно 100/2=50 t/s. Если первый длится 1.5 с, индивидуально≈26.7 t/s. TTFT отдельно. Оптимизация общего времени при плохом p95 может нарушать требования."
           }
         },
         {
@@ -991,8 +1059,28 @@
           "type": "markdown",
           "text": {
             "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 30 minutes; then spend 45 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.",
-            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены."
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 30 минут; затем 45 минут на первое задание, самостоятельное применение и разбор ошибок. Время просмотра дополнительных видеолекций не учитывается."
           }
+        },
+        {
+          "id": "llm-inference-serving-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Video study and practice\nReturn to the inference lecture for speculative decoding and continuous batching. Separate per-request latency, aggregate throughput and queue effects; verify tokens_per_second()/throughput() on matched synthetic requests.\n\nThe linked lecture is supplementary; use its relevant section, not necessarily the entire recording. Complete our exercises with the supplied data and no paid API.",
+            "ru": "### Видеолекция и практика\nВернитесь к лекции инференса за speculative decoding и continuous batching. Различите latency запроса, общий throughput и очередь; проверьте tokens_per_second()/throughput() на сопоставимых запросах.\n\nДостаточно посмотреть раздел лекции, относящийся к теме занятия. Выполните наши задания на предоставленных данных без платных API."
+          }
+        },
+        {
+          "id": "llm-inference-serving-topic-video",
+          "type": "youtube-lecture",
+          "videoId": "EfM546A79aM",
+          "title": {
+            "en": "CS336 (2026): Inference",
+            "ru": "CS336 (2026): Инференс"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://cs336.stanford.edu/"
         }
       ],
       "quiz": {
@@ -1028,7 +1116,7 @@
         },
         "description": {
           "en": "Implement tokens_per_second(tokens,seconds) for positive seconds. In a local vLLM or llama.cpp experiment, record aggregate and individual rates separately.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `tokens_per_second(120,3)==40`\n- `tokens_per_second(0,1)==0`",
-          "ru": "Реализуйте tokens_per_second(tokens,seconds) при положительных секундах. Локально в vLLM или llama.cpp отдельно записывайте суммарную и индивидуальную скорости.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `tokens_per_second(120,3)==40`\n- `tokens_per_second(0,1)==0`"
+          "ru": "Реализуйте tokens_per_second(tokens,seconds) при положительных секундах. Локально в vLLM или llama.cpp отдельно записывайте суммарную и индивидуальную скорости.\n\n**Как выполнить задание:** Изучите сигнатуру (имя функции, её аргументы и тип результата). Вручную проследите небольшие примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `tokens_per_second(120,3)==40`\n- `tokens_per_second(0,1)==0`"
         },
         "starter": "def tokens_per_second(tokens,seconds):\n    return 0\n",
         "hint": {
@@ -1058,7 +1146,7 @@
           {
             "label": {
               "en": "Additional boundary or independent case",
-              "ru": "Дополнительная граница или независимый случай"
+              "ru": "Дополнительная граничный или независимый случай"
             },
             "expression": "tokens_per_second(1,.5)==2"
           }
@@ -1081,7 +1169,7 @@
         },
         "explanation": {
           "en": "Sum output token counts; divide by shared wall duration. The three checks cover different inputs; manual trace and check results should agree.",
-          "ru": "Суммируйте число выходных токенов; делите на общую wall-длительность. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+          "ru": "Суммируйте число выходных токенов; делите на общую wall-длительность. Три проверки используют разные входные данные; ручной расчёт и результаты должны совпадать."
         },
         "solution": "def throughput(counts,elapsed):\n    return sum(counts)/elapsed\n",
         "checks": [
@@ -1102,7 +1190,7 @@
           {
             "label": {
               "en": "Boundary or error case",
-              "ru": "Граница или ошибочный случай"
+              "ru": "Граничный случай или проверка ошибки"
             },
             "expression": "throughput([],1)==0"
           }
@@ -1153,7 +1241,7 @@
           "type": "markdown",
           "text": {
             "en": "### Follow the data step by step\nLatency samples [10,11,12,14,50] ms. Nearest-rank p50 index ceil(.5×5)−1=2 gives 12. p95 index ceil(.95×5)−1=4 gives 50. Warm-up exclusion must be declared before evaluation. With 5 trials, p95 is simply max and unstable.",
-            "ru": "### Проследите данные шаг за шагом\nЗадержки [10,11,12,14,50] мс. Nearest-rank p50: ceil(.5×5)−1=2 даёт 12. p95: ceil(.95×5)−1=4 даёт 50. Исключение прогрева объявляйте заранее. При пяти измерениях p95 — максимум и нестабилен."
+            "ru": "### Разбор примера по шагам\nЗадержки [10,11,12,14,50] мс. Nearest-rank p50: ceil(.5×5)−1=2 даёт 12. p95: ceil(.95×5)−1=4 даёт 50. Исключение прогрева объявляйте заранее. При пяти измерениях p95 — максимум и нестабилен."
           }
         },
         {
@@ -1190,7 +1278,7 @@
           "type": "markdown",
           "text": {
             "en": "### Study and practice schedule (40/60)\nStudy the theory and worked calculations for 40 minutes; then spend 60 minutes implementing the first exercise, the independent application, and reviewing mistakes. Video lectures are supplementary and not counted.\n\n**Extended local/Colab experiment:** Benchmark a licensed local tiny model using available llama.cpp/Ollama or Transformers offline. Fixed 5 invented prompts, same output length cap, 2 warmups + 10 measured repeats; report TTFT, tokens/s, p50/p95 and peak memory for two configurations plus answer-quality check. Do not expose an API or download during experiment; if no model, explicitly label estimate-only.",
-            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Видеолекции дополнительные и не включены.\n\n**Расширенный локальный/Colab эксперимент:** Измерьте лицензированную маленькую локальную модель через доступный llama.cpp/Ollama или Transformers офлайн. 5 вымышленных промптов, одинаковый лимит вывода, 2 прогрева + 10 замеров; отчитайте TTFT, токены/с, p50/p95, пик памяти двух конфигураций и качество ответа. Не открывайте API/загрузку; без модели — явно только оценка."
+            "ru": "### План обучения и практики (40/60)\nИзучите теорию и разобранные расчёты 40 минут; затем 60 минут на первое задание, самостоятельное применение и разбор ошибок. Время просмотра дополнительных видеолекций не учитывается.\n\n**Расширенный локальный/Colab эксперимент:** Измерьте лицензированную маленькую локальную модель через доступный llama.cpp/Ollama или Transformers офлайн. 5 вымышленных промптов, одинаковый лимит вывода, 2 прогрева + 10 замеров; укажите в отчёте TTFT, токены/с, p50/p95, пик памяти двух конфигураций и качество ответа. Не открывайте API/загрузку; без модели — явно только оценка."
           }
         },
         {
@@ -1199,6 +1287,26 @@
           "language": "python",
           "runtime": "local",
           "code": "# Local only: an approved licensed causal model directory. No downloads or server.\nimport torch,time,math,statistics\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\ndevice=\"cuda\" if torch.cuda.is_available() else \"cpu\"\npath=\"./local-causal-model\"\ntok=AutoTokenizer.from_pretrained(path,local_files_only=True,trust_remote_code=False)\nmodel=AutoModelForCausalLM.from_pretrained(path,local_files_only=True,trust_remote_code=False).to(device).eval()\nprompts=[\"The blue boat\",\"A small plant\",\"A short note\",\"Water flows\",\"A simple example\"]\ndef sync():\n    if device==\"cuda\":torch.cuda.synchronize()\ndef trial(prompt,use_cache):\n    ids=tok(prompt,return_tensors=\"pt\").input_ids.to(device)\n    current=ids; cache=None; output=[]\n    sync();start=time.perf_counter(); first=0.0\n    with torch.inference_mode():\n        for step in range(8):\n            inp=current if not use_cache or cache is None else current[:,-1:]\n            out=model(input_ids=inp,past_key_values=cache,use_cache=use_cache)\n            nxt=out.logits[:,-1].argmax(-1,keepdim=True)\n            current=torch.cat([current,nxt],dim=1)\n            if use_cache:cache=out.past_key_values\n            output.append(int(nxt.item()))\n            if step==0:sync();first=time.perf_counter()-start\n    sync()\n    return first,time.perf_counter()-start,output\nfor flag in [False,True]:\n    for p in prompts[:2]:trial(p,flag)\n    if device==\"cuda\":torch.cuda.reset_peak_memory_stats()\n    data=[trial(p,flag) for p in prompts for _ in range(2)]\n    first=[x[0] for x in data]; total=[x[1] for x in data]\n    p95=sorted(total)[math.ceil(.95*len(total))-1]\n    print(\"cache\",flag,\"TTFT p50\",statistics.median(first),\"total p95\",p95,\n          \"decode tokens/s\",sum(7 for _ in data)/sum(max(1e-9,t-f) for f,t,_ in data))\n    print(\"peak GPU allocated\",torch.cuda.max_memory_allocated() if device==\"cuda\" else \"not measured on CPU\")\n    print(\"sample IDs\",data[0][2])\n# Compare output IDs across configurations separately; cache APIs vary by architecture.\n"
+        },
+        {
+          "id": "llm-inference-deployment-video-guide",
+          "type": "markdown",
+          "text": {
+            "en": "### Video study and practice\nFocus on inference runtime choices and latency/throughput tradeoffs. Compute p50/p95 with percentile_nearest()/latency_report(), then run the optional offline local-model benchmark; do not deploy a service or use external API.\n\nThe linked lecture is supplementary; use its relevant section, not necessarily the entire recording. Complete our exercises with the supplied data and no paid API.",
+            "ru": "### Видеолекция и практика\nВыделите выбор runtime и компромисс latency/throughput. Посчитайте p50/p95 через percentile_nearest()/latency_report(), затем необязательный локальный benchmark; не разворачивайте сервис и не используйте API.\n\nДостаточно посмотреть раздел лекции, относящийся к теме занятия. Выполните наши задания на предоставленных данных без платных API."
+          }
+        },
+        {
+          "id": "llm-inference-deployment-topic-video",
+          "type": "youtube-lecture",
+          "videoId": "EfM546A79aM",
+          "title": {
+            "en": "CS336 (2026): Inference",
+            "ru": "CS336 (2026): Инференс"
+          },
+          "author": "Stanford Online",
+          "language": "en",
+          "source": "https://cs336.stanford.edu/"
         }
       ],
       "quiz": {
@@ -1234,7 +1342,7 @@
         },
         "description": {
           "en": "Implement percentile_nearest(values,p) with sorted nearest-rank index ceil(p*n)-1, nonempty values and 0<p≤1. Local lab: measure p50/p95 latency from repeated benign prompts.\n\n**Practice protocol:** Read the function signature. Trace the small examples below by hand, implement the operation using Python standard library, then run the automated checks. Preserve the specified return type and input order unless the task explicitly sorts. Record one failing case and your correction.\n\nExamples (Python expressions that must be True):\n- `percentile_nearest([1,4,2,3],.95)==4`\n- `percentile_nearest([5],.5)==5`",
-          "ru": "Реализуйте percentile_nearest(values,p): сортировка и индекс ceil(p*n)-1, непустые значения и 0<p≤1. Локально измерьте p50/p95 задержки повторных безопасных промптов.\n\n**Порядок практики:** Изучите сигнатуру. Вручную проследите малые примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `percentile_nearest([1,4,2,3],.95)==4`\n- `percentile_nearest([5],.5)==5`"
+          "ru": "Реализуйте percentile_nearest(values,p): сортировка и индекс ceil(p*n)-1, непустые значения и 0<p≤1. Локально измерьте p50/p95 задержки повторных безопасных промптов.\n\n**Как выполнить задание:** Изучите сигнатуру (имя функции, её аргументы и тип результата). Вручную проследите небольшие примеры ниже, реализуйте операцию на стандартной библиотеке Python, затем запустите автопроверки. Сохраняйте указанный тип результата и порядок входа, если не требуется сортировка. Запишите один ошибочный случай и исправление.\n\nПримеры (выражения Python должны дать True):\n- `percentile_nearest([1,4,2,3],.95)==4`\n- `percentile_nearest([5],.5)==5`"
         },
         "starter": "def percentile_nearest(values,p):\n    return 0\n",
         "hint": {
@@ -1264,7 +1372,7 @@
           {
             "label": {
               "en": "Additional boundary or independent case",
-              "ru": "Дополнительная граница или независимый случай"
+              "ru": "Дополнительная граничный или независимый случай"
             },
             "expression": "percentile_nearest([50,10,11,12,14],.5)==12"
           }
@@ -1287,7 +1395,7 @@
         },
         "explanation": {
           "en": "Sort once, choose ceil(p*n)-1 for each percentile. The three checks cover different inputs; manual trace and check results should agree.",
-          "ru": "Отсортируйте один раз, выберите ceil(p*n)-1 для каждой метрики. Три проверки используют разные входы; ручная трассировка и результаты должны совпадать."
+          "ru": "Отсортируйте один раз, выберите ceil(p*n)-1 для каждой метрики. Три проверки используют разные входные данные; ручной расчёт и результаты должны совпадать."
         },
         "solution": "import math\ndef latency_report(values):\n    v=sorted(values);return tuple(v[math.ceil(p*len(v))-1] for p in (.5,.95))\n",
         "checks": [
@@ -1308,7 +1416,7 @@
           {
             "label": {
               "en": "Boundary or error case",
-              "ru": "Граница или ошибочный случай"
+              "ru": "Граничный случай или проверка ошибки"
             },
             "expression": "latency_report([1,2,3,4])==(2,4)"
           }
@@ -1328,10 +1436,6 @@
     },
     "steps": [
       {
-        "en": "Complete the browser-checked mini-project below first. The remaining steps form a larger local experiment and do not run inside the browser.",
-        "ru": "Сначала выполните мини-проект с автопроверкой ниже. Остальные шаги образуют расширенный локальный эксперимент и не выполняются внутри браузера."
-      },
-      {
         "en": "Record hardware memory, prompt length and quantization format.",
         "ru": "Запишите память устройства, длину промпта и формат квантования."
       },
@@ -1342,10 +1446,6 @@
       {
         "en": "Compare answer quality and memory before choosing a configuration.",
         "ru": "Сравните качество ответов и память перед выбором конфигурации."
-      },
-      {
-        "en": "Acceptance criteria: Deliver model-independent memory-budget calculations at two contexts and batch sizes, then optionally measure local latency under identical input settings: first token, decode tokens/s, peak memory, output-quality check. Clearly label theoretical versus measured quantities.",
-        "ru": "Критерии сдачи: Сдайте расчёты памяти для двух длин контекста и батчей, затем необязательно измерьте локальную задержку при одинаковых входах: первый токен, decode tokens/s, пик памяти, проверка качества. Явно разделяйте теоретические и измеренные величины."
       }
     ],
     "exercise": {
@@ -1390,6 +1490,24 @@
           },
           "expression": "max_context(1000,100,8,2,1,5,2,2,100)==10"
         }
+      ]
+    },
+    "brief": {
+      "data": {
+        "ru": "Возьмите одну небольшую модель с подходящей лицензией и фиксированный список 10 вымышленных промптов, 2 длины контекста, 2 batch size; одинаковая длина генерируемых токенов.",
+        "en": "Use one small appropriately licensed model, 10 fictional prompts, two context lengths and two batch sizes; fixed number of generated tokens."
+      },
+      "deliverables": {
+        "ru": "Расчёт памяти весов/KV-cache, таблица измеренных времени первого токена и tokens/s, конфигурация устройства и сравнение точности/выхода после оптимизации.",
+        "en": "Weights/KV-memory estimates, measured time-to-first-token/tokens/s table, device config and output/quality comparison after optimization."
+      },
+      "criteria": {
+        "ru": "Память расчётная и наблюдаемая указаны отдельно; одинаковые условия и прогрев. Если квантизация недоступна, не подменяйте результат вымышленными числами.",
+        "en": "Separate estimated/measured memory, matched conditions and warmup; do not fabricate quantization data if unavailable."
+      },
+      "lessons": [
+        "llm-inference-deployment",
+        "llm-inference-triton-kernels"
       ]
     }
   },
