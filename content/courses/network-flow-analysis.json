@@ -1,0 +1,1078 @@
+{
+  "id": "network-flow-analysis",
+  "direction": "network",
+  "requires": [
+    "network-routing",
+    "network-transport",
+    "soc-telemetry"
+  ],
+  "module": "network-flow-analysis-module",
+  "modules": [
+    {
+      "id": "network-flow-analysis-module",
+      "title": {
+        "ru": "Сетевые потоки и границы сегментов",
+        "en": "Network flows and segment boundaries"
+      },
+      "lessons": [
+        "network-flow-fields",
+        "network-flow-volume",
+        "network-segment-evidence",
+        "network-flow-brief"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Сетевые потоки и границы сегментов",
+    "en": "Network flows and segment boundaries"
+  },
+  "track": {
+    "ru": "Сетевые потоки и границы сегментов",
+    "en": "Network flows and segment boundaries"
+  },
+  "summary": {
+    "ru": "Учебные записи сетевых потоков, объёмы, наблюдаемость и проверка межсегментной политики.",
+    "en": "Training flow records, volumes, visibility, and segmentation policy checks."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "MIT 6.02 — Packet Switching",
+        "en": "MIT 6.02 — Packet Switching"
+      },
+      "author": "MIT OpenCourseWare",
+      "href": "https://www.youtube.com/watch?v=9HCUnJB9ovk",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "NIST SP 800-86 — Guide to Integrating Forensic Techniques into Incident Response",
+        "en": "NIST SP 800-86 — Guide to Integrating Forensic Techniques into Incident Response"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/86/final",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "network-flow-fields",
+      "title": {
+        "ru": "Поля записи потока и окна наблюдения",
+        "en": "Flow fields and observation windows"
+      },
+      "summary": {
+        "ru": "Проследите путь пакетов в лекции о коммутации, затем разберите, что можно узнать по уже собранным сводным записям.",
+        "en": "Follow packet travel in the lecture on switching, then examine what already collected flow records can establish."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "9HCUnJB9ovk",
+          "title": {
+            "ru": "MIT 6.02 — Packet Switching",
+            "en": "MIT 6.02 — Packet Switching"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=9HCUnJB9ovk"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Проследите путь пакетов в лекции о коммутации, затем разберите, что можно узнать по уже собранным сводным записям.",
+            "en": "Follow packet travel in the lecture on switching, then examine what already collected flow records can establish."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Пакеты, соединения и потоки",
+            "en": "Packets, connections and flows"
+          },
+          "text": {
+            "ru": "Пакет — единица передачи по сети с заголовками и полезной нагрузкой. Запись потока — не обязательно отдельный пакет; она может объединять несколько пакетов по общим признакам и временному окну. В зависимости от системы запись может содержать источник, назначение, протокол, начало и конец, количество байтов, пакетов, вердикт фильтра и источник наблюдения. Сначала прочитайте описание схемы, чтобы отличить физический трафик от строк отчёта.",
+            "en": "A packet is a unit of network transmission with headers and payload. A flow record need not be a packet; it may aggregate multiple packets by shared fields and a time window. Depending on the system, a record may contain origin, destination, protocol, start and end, bytes, packets, filtering verdict, and observing sensor. Read the schema before interpreting record counts as physical traffic."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Окно времени",
+            "en": "Time window"
+          },
+          "text": {
+            "ru": "Для аналитики удобно использовать полуоткрытые интервалы: [0, 10) включает 0 и исключает 10. Если интервалы [0,10) и [10,20) смежные, строка с минутой 10 учитывается единожды. При анализе настоящих журналов важно различать время начала потока и время окончания. В этой задаче поле minute — фиксированная метка записи в учебной шкале. Оно не означает длительность соединения; исходные единицы и определения должны сохраняться в отчёте.",
+            "en": "Half-open windows are useful for analysis: [0,10) includes 0 and excludes 10. Adjacent windows [0,10) and [10,20) count a row at minute 10 only once. In real logs distinguish flow start from end. In this exercise minute is a fixed record timestamp on a fictional scale. It does not represent connection duration; retain original units and definitions in reporting."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Откуда получены данные?",
+            "en": "Where did the records come from?"
+          },
+          "text": {
+            "ru": "Точки наблюдения видят разные участки пути. Пограничный источник может регистрировать внешний обмен, а источник внутри сети — обмен сервисов. Отсутствие строки на одном датчике не исключает её наличия на другом. Поле verdict описывает зарегистрированный результат правила в конкретной точке, а не успех работы приложения в конце пути. Разрешение на границе может быть следствием допустимой политики, однако ещё не подтверждает обработку запроса. Для полного вывода нужны сведения с соответствующих участков.",
+            "en": "Sensors see different parts of the path. A boundary sensor may observe external traffic while an internal one observes service-to-service traffic. Absence from one sensor does not rule out a record at another. Verdict describes a recorded policy decision at a specific point, not successful application behavior at the end of the path. A boundary allow may be appropriate under policy but does not establish request processing. Full conclusions need evidence from the relevant parts."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Пройдите три задания лаборатории потоков. После этого самостоятельно составьте две выборки: все internal за [5,21) и все edge за [5,17). Для каждой выпишите IDs, число записей по вердиктам и границы окна. Критерии: первая включает F3,F4,F6, вторая только F2; неизвестный вердикт нельзя считать отказом.",
+            "en": "Complete the three flow lab tasks. Then independently make two selections: all internal records in [5,21), and all edge records in [5,17). List IDs, verdict counts and window boundaries for each. Criteria: first includes F3,F4,F6; second contains only F2; an unknown verdict is not a denial."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-flow-fields-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Потоки",
+              "en": "Flows"
+            },
+            "content": {
+              "ru": "F1 minute=2 edge allowed; F2 minute=5 edge denied; F3 minute=11 internal denied; F4 minute=15 internal unknown; F5 minute=17 edge allowed; F6 minute=20 internal allowed.",
+              "en": "F1 minute=2 edge allowed; F2 minute=5 edge denied; F3 minute=11 internal denied; F4 minute=15 internal unknown; F5 minute=17 edge allowed; F6 minute=20 internal allowed."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Запрос аналитика",
+              "en": "Analyst question"
+            },
+            "content": {
+              "ru": "Найти отказные записи edge в окне [0,20).",
+              "en": "Find denied records at edge during [0,20)."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какая запись соответствует всем условиям?",
+              "en": "Which record matches every condition?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "F3",
+                  "en": "F3"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "F2",
+                  "en": "F2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "F4",
+                  "en": "F4"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "F3 идёт от internal, F4 имеет неизвестный вердикт.",
+              "en": "F3 is internal and F4 has an unknown verdict."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Включается ли F6 в окно [0,20)?",
+              "en": "Is F6 included in [0,20)?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет",
+                  "en": "No"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Верхняя граница исключена.",
+              "en": "The upper boundary is exclusive."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Сколько разрешённых записей edge в окне [0,20)?",
+              "en": "How many allowed edge records in [0,20)?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "3",
+                  "en": "3"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "2",
+                  "en": "2"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "1",
+                  "en": "1"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "F1 и F5 соответствуют источнику и вердикту.",
+              "en": "F1 and F5 match source and verdict."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Одна запись потока всегда равна одному пакету?",
+          "en": "Does one flow record always mean one packet?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, запись может агрегировать данные",
+            "en": "No, a record can aggregate evidence"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Схема источника определяет смысл записи.",
+          "en": "The source schema defines record semantics."
+        }
+      },
+      "interactive": "network-flow"
+    },
+    {
+      "id": "network-flow-volume",
+      "title": {
+        "ru": "Объём трафика и неизвестные значения",
+        "en": "Traffic volumes and unknown values"
+      },
+      "summary": {
+        "ru": "Используйте знания о пакетах и передаче, чтобы правильно агрегировать заранее собранные записи и не делать лишних выводов.",
+        "en": "Apply packet and transmission concepts to aggregate supplied records without unsupported conclusions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-flow-fields"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "9HCUnJB9ovk",
+          "title": {
+            "ru": "MIT 6.02 — Packet Switching",
+            "en": "MIT 6.02 — Packet Switching"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=9HCUnJB9ovk"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Используйте знания о пакетах и передаче, чтобы правильно агрегировать заранее собранные записи и не делать лишних выводов.",
+            "en": "Apply packet and transmission concepts to aggregate supplied records without unsupported conclusions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Счётчик объёма",
+            "en": "Volume counter"
+          },
+          "text": {
+            "ru": "Поле bytes показывает количественную характеристику записи, но его смысл зависит от источника: это могут быть переданные, принятые или суммарные байты. Не смешивайте счётчики разных определений. Сумма значений в одной однородной выборке даёт известный объём записей. Она не равна обязательно полезной нагрузке, размеру файла или количеству раскрытых сведений. Для перевода 1 KiB используйте 1024 байта, а 1 kB — 1000, если источник использует десятичные единицы.",
+            "en": "Bytes describe a quantitative property of a record, but the meaning depends on the source: sent, received or combined bytes. Avoid mixing counters with different definitions. A sum within a homogeneous selection gives the known volume of records. It need not be payload size, file size or amount of disclosed data. For conversion use 1024 bytes per KiB and 1000 per kB when decimal units apply."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Ноль и неизвестно различны",
+            "en": "Zero differs from unknown"
+          },
+          "text": {
+            "ru": "Если отказ содержит bytes=0, источник зафиксировал нулевое значение этого счётчика по определению схемы. NULL означает, что объём неизвестен или не предоставлен. Подмена NULL нулём при суммировании без пояснения занижает картину. В отчёте представьте сумму известных значений и число строк с отсутствующими значениями. Если требуется оценить полный объём, сначала подтвердите охват и заполненность данных.",
+            "en": "When a denial reports bytes=0, the source recorded zero under its counter definition. NULL means volume is unknown or unavailable. Replacing NULL with zero silently understates the picture. Report the sum of known values along with the number of records with missing values. If estimating total volume is required, first verify coverage and completeness."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение периодов",
+            "en": "Comparing periods"
+          },
+          "text": {
+            "ru": "Сравнение абсолютных объёмов имеет смысл при сопоставимых временных окнах и нагрузке. Если число пользователей удвоилось, рост объёма сам по себе ожидаем. Для нормализации можно рассчитывать объём на минуту или на допустимую операцию, используя корректный знаменатель, но ни один показатель отдельно не устанавливает причину изменения. Сопоставьте статистику с бизнес-событиями, вердиктами и полнотой журналов.",
+            "en": "Comparing absolute volumes makes sense with comparable time windows and workload. If the number of users doubled, volume growth may be expected. Normalize as bytes per minute or per legitimate operation using an appropriate denominator, but no single metric establishes why it changed. Compare with business activity, verdicts and log completeness."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Для выборки из 6 строк (900, 0, 600, NULL, 0, 1500) вычислите сумму, число известных и неизвестных значений, средний известный объём на известную строку. Если окно 15 минут, укажите известные байты в минуту. Критерии: сумма 3000, известных 5, неизвестна 1, среднее 600 B/known record, темп 200 B/min; нельзя утверждать точный полный объём.",
+            "en": "For a selection of six rows (900, 0, 600, NULL, 0, 1500), compute sum, known/unknown counts and mean volume per known row. If the window is 15 min, state known bytes per minute. Criteria: sum 3000, five known, one unknown, mean 600 B/known record, rate 200 B/min; no claim of exact total volume."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-flow-volume-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Счётчики",
+              "en": "Counters"
+            },
+            "content": {
+              "ru": "A=1000, B=0, C=NULL, D=1200, E=1500 байт.",
+              "en": "A=1000, B=0, C=NULL, D=1200, E=1500 bytes."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Периоды",
+              "en": "Periods"
+            },
+            "content": {
+              "ru": "P1: 3700 известных байт за 10 мин; P2: 7400 за 20 мин.",
+              "en": "P1: 3700 known bytes in 10 min; P2: 7400 in 20 min."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Сумма известных значений?",
+              "en": "Sum of known values?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "0 B",
+                  "en": "0 B"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "3700 B",
+                  "en": "3700 B"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "5200 B",
+                  "en": "5200 B"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "1000+0+1200+1500=3700. C остаётся неизвестным.",
+              "en": "1000+0+1200+1500=3700. C remains unknown."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Полный объём точно равен 3700?",
+              "en": "Is full volume exactly 3700?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, одна запись неполная",
+                  "en": "No; one record lacks data"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, NULL равен нулю",
+                  "en": "Yes; NULL is zero"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Отсутствующий объём не равен измеренному нулю.",
+              "en": "Missing volume is not a measured zero."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Как сравнить средний темп P1 и P2?",
+              "en": "Compare mean rates for P1 and P2?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "P2 вдвое выше",
+                  "en": "P2 is twice as high"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "P1 вдвое выше",
+                  "en": "P1 is twice as high"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Одинаково, 370 B/min для известных объёмов",
+                  "en": "Equal at 370 B/min for known volume"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Окна различаются по длительности вдвое.",
+              "en": "The windows differ in duration by a factor of two."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему NULL нельзя молча учитывать как 0?",
+          "en": "Why not silently treat NULL as zero?"
+        },
+        "choices": [
+          {
+            "ru": "Это отсутствие измерения, а не измеренный ноль",
+            "en": "It is missing measurement, not measured zero"
+          },
+          {
+            "ru": "Потому что нуль всегда означает отказ",
+            "en": "Because zero always means denial"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Нужно показать пробел данных.",
+          "en": "The evidence gap should be visible."
+        }
+      }
+    },
+    {
+      "id": "network-segment-evidence",
+      "title": {
+        "ru": "Проверка межсегментной политики",
+        "en": "Reviewing segmentation policy"
+      },
+      "summary": {
+        "ru": "Примените знания маршрутизации и точек наблюдения к контролю разрешённых взаимодействий сервисов.",
+        "en": "Apply routing and observation-point knowledge to control intended service interactions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-flow-volume"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "9HCUnJB9ovk",
+          "title": {
+            "ru": "MIT 6.02 — Packet Switching",
+            "en": "MIT 6.02 — Packet Switching"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=9HCUnJB9ovk"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Примените знания маршрутизации и точек наблюдения к контролю разрешённых взаимодействий сервисов.",
+            "en": "Apply routing and observation-point knowledge to control intended service interactions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Разделение по назначению",
+            "en": "Separation by purpose"
+          },
+          "text": {
+            "ru": "Сегмент — часть сети, предназначенная для определённого класса систем или пользователей. Цель сегментации — ограничить количество доступных путей и уменьшить последствия ошибочного доступа. В учебной архитектуре портал принимает посетителей, приложение запрашивает данные в службе записей, архив используется только службой резервирования. Представьте эти отношения как матрицу разрешений, где каждая строка описывает источник, назначение, назначение взаимодействия и требуемое решение.",
+            "en": "A segment is a network part intended for a class of systems or users. Segmentation limits available paths and reduces the impact of unintended access. In a training architecture the portal serves visitors, the application reads records, and the archive serves backups only. Represent these relationships in an allow matrix, with each row identifying source, destination, business purpose and required decision."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Факт о политике",
+            "en": "Evidence of policy"
+          },
+          "text": {
+            "ru": "Наблюдаемый отказ показывает, что конкретный поток был остановлен в точке записи, но не подтверждает все возможные взаимодействия. Наблюдаемое разрешение для предусмотренного потока не значит, что весь функционал работает. Сравните каждую строку из предоставленного тестового отчёта с требованием, укажите, где получено доказательство, и отметьте, если оно не проверяет весь путь. Важны и допустимые, и запрещённые взаимодействия.",
+            "en": "An observed denial shows a particular flow was stopped at the recording point but does not establish every possible interaction. An observed allow for an intended flow does not show all application functionality works. Compare each supplied test report line with its requirement, identify its evidence source, and flag coverage gaps across the path. Both intended and prohibited interactions matter."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Отчёт о расхождении",
+            "en": "Reporting mismatch"
+          },
+          "text": {
+            "ru": "Для неожиданного разрешения укажите несоответствие политике и возможный бизнес-эффект, не выдавая разрешение в журнале за подтверждённую утечку. Для неожиданного отказа укажите риск доступности нужной функции. Если результат неизвестен, запросите контрольный отчёт у владельца сети; не отмечайте строку зелёным. После согласованного изменения сравните обе группы требований на зафиксированных учебных данных.",
+            "en": "For an unexpected allow, document policy mismatch and potential business impact without presenting the log allow as proof of disclosure. For an unexpected denial, identify the risk to intended availability. If a verdict is unknown, request a control report from the network owner rather than marking it successful. After an approved change, compare both sets of requirements using recorded training data."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте четырёхстрочную ведомость: взаимодействие, цель, требование, наблюдение, статус, возможный эффект, необходимое доказательство. Затем придумайте новый согласованный контекст с отдельной службой backup, разрешённой только к archive, и обновите матрицу на пять строк. Критерии: backup имеет один необходимый доступ; для остальных запрещённых взаимодействий ничего не открывается; добавлены позитивный и негативный контроль.",
+            "en": "Create a four-row register: interaction, purpose, requirement, observation, status, impact, needed evidence. Add a fictional approved backup service with access only to archive and update the matrix to five rows. Criteria: one required backup access; other denied interactions remain denied; include positive and negative checks."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-segment-evidence-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "visitor→portal allowed; visitor→archive denied; app→records allowed; app→archive denied.",
+              "en": "visitor→portal allowed; visitor→archive denied; app→records allowed; app→archive denied."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Отчёт",
+              "en": "Report"
+            },
+            "content": {
+              "ru": "visitor→portal allowed; visitor→archive denied; app→records denied; app→archive unknown.",
+              "en": "visitor→portal allowed; visitor→archive denied; app→records denied; app→archive unknown."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как классифицировать app→records?",
+              "en": "How to classify app→records?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Несоответствие, риск недоступности функции",
+                  "en": "Mismatch, intended availability risk"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Подтверждённая утечка",
+                  "en": "Confirmed leak"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Соответствие",
+                  "en": "Conforms"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Требование разрешает этот поток, но тест фиксирует отказ.",
+              "en": "Requirement allows this flow, test records denial."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что означает app→archive unknown?",
+              "en": "What does app→archive unknown mean?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Разрешение подтверждено",
+                  "en": "Allow confirmed"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Требование ещё не проверено",
+                  "en": "Requirement is unverified"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отказ подтверждён",
+                  "en": "Denial confirmed"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Unknown не доказывает ни одного исхода.",
+              "en": "Unknown proves neither outcome."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какая проверка понадобится после изменения?",
+              "en": "What verification is needed after change?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Все четыре требования, обе группы",
+                  "en": "All four requirements, both groups"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только один ранее отказавший поток",
+                  "en": "Only one previously denied flow"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только количество строк отчёта",
+                  "en": "Record count only"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Изменение может повлиять на остальные связи.",
+              "en": "A change can affect other relationships."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Разрешение потока в журнале доказывает передачу конкретного файла?",
+          "en": "Does an allow verdict prove a specific file was transferred?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Вердикт фильтра и содержимое операции — разные доказательства.",
+          "en": "Filter verdict and operation content are distinct evidence."
+        }
+      }
+    },
+    {
+      "id": "network-flow-brief",
+      "title": {
+        "ru": "Краткий отчёт по сетевым данным",
+        "en": "Network evidence brief"
+      },
+      "summary": {
+        "ru": "Сведите наблюдаемую статистику, требования и ограничения источников без непроверенных предположений.",
+        "en": "Combine observed statistics, requirements and sensor limitations without unsupported assumptions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "network-segment-evidence"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "9HCUnJB9ovk",
+          "title": {
+            "ru": "MIT 6.02 — Packet Switching",
+            "en": "MIT 6.02 — Packet Switching"
+          },
+          "author": "MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=9HCUnJB9ovk"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сведите наблюдаемую статистику, требования и ограничения источников без непроверенных предположений.",
+            "en": "Combine observed statistics, requirements and sensor limitations without unsupported assumptions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что сравнивать",
+            "en": "What to compare"
+          },
+          "text": {
+            "ru": "Начните с вопроса расследования: соответствует ли зарегистрированный обмен политике или почему выросло время ответа? Для первого укажите точную матрицу требуемых взаимодействий и набор проверенных записей. Для второго нужны измерения длительности, которых одной таблицы вердиктов недостаточно. Если исходные данные не отвечают на вопрос, сформулируйте недостающие поля, а не заменяйте анализ догадкой.",
+            "en": "Start with the investigation question: does recorded traffic conform to policy, or why did response time grow? The first requires an exact interaction matrix and a set of reviewed records. The second requires duration measurements, which a verdict-only table lacks. If evidence cannot answer the question, identify missing fields rather than substituting a guess."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Учитывайте область журнала",
+            "en": "Respect log scope"
+          },
+          "text": {
+            "ru": "При отчёте укажите источник, время и число просмотренных строк, фильтры и число неизвестных полей. Это позволяет другому аналитику повторить вашу ручную выборку по тому же набору. Если источник edge и internal используют разные схемы, разделите показатели или предварительно согласуйте правила объединения. Повторная строка на двух точках наблюдения может относиться к одной операции; без ключа корреляции не считайте строки уникальными соединениями.",
+            "en": "The report should name sources, period, rows reviewed, filters and missing-field counts. Another analyst can then repeat your manual selection using the same dataset. If edge and internal use different schemas, separate metrics or agree on normalization first. A row from each sensor may refer to the same operation; without a correlation key do not count rows as unique connections."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Сформулируйте следующий шаг",
+            "en": "State the next action"
+          },
+          "text": {
+            "ru": "Вывод должен отделять доказанное расхождение от гипотезы. Например, один разрешённый по политике сценарий был отклонён; нужно подтвердить его доступность после согласованного исправления. Вторая строка — неизвестный результат, требующий дополнительного предоставленного отчёта. Укажите владельца и измеримый критерий закрытия. Не утверждайте, что защищена вся сеть: укажите, какие конкретно потоки и окно были проверены.",
+            "en": "A conclusion should distinguish supported mismatch from hypothesis. For example, an intended interaction was denied; confirm availability after approved remediation. A second row has an unknown result and needs additional supplied evidence. Identify the owner and measurable closure criteria. Do not assert that the entire network is protected; state exactly which interactions and observation window were reviewed."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте краткую записку (до 120 слов): окно, источники, число строк, объём, число неизвестных, выводы по F3/F4/F6 и следующий требуемый артефакт. Приложите маленькую таблицу фильтров, чтобы другой аналитик смог повторить выборку. Критерии: единицы и границы точны; пробелы явно отмечены; не утверждается число уникальных соединений, данные описаны без гипотез о содержимом.",
+            "en": "Write a brief of up to 120 words: interval, sources, record count, volume, unknown count, conclusions about F3/F4/F6 and next evidence needed. Include a small filter table so another analyst can repeat the selection. Criteria: accurate units and interval; gaps explicit; no unique connection count claim or speculation about contents."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "network-flow-brief-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Выборка",
+              "en": "Selection"
+            },
+            "content": {
+              "ru": "[0,21): edge 3 записи, internal 3 записи; 1 unknown; 3700 известных байт.",
+              "en": "[0,21): edge 3 records, internal 3 records; 1 unknown; 3700 known bytes."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Требование и результат",
+              "en": "Requirement and result"
+            },
+            "content": {
+              "ru": "app→records должно быть allowed, F6=allowed; app→archive должно быть denied, F3=denied, F4=unknown.",
+              "en": "app→records expected allowed, F6=allowed; app→archive expected denied, F3=denied, F4=unknown."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какая фраза корректна?",
+              "en": "Which statement is accurate?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "В выборке 6 записей; одна с неизвестным вердиктом",
+                  "en": "Selection has six records; one unknown verdict"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Наблюдалось 6 уникальных соединений",
+                  "en": "Six unique connections observed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Все взаимодействия проверены полностью",
+                  "en": "Every interaction is fully verified"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Записи могут агрегироваться или дублироваться.",
+              "en": "Records may aggregate or duplicate."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Как описать F4?",
+              "en": "How to describe F4?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Неизвестный результат; нужен дополнительный отчёт",
+                  "en": "Unknown result; additional evidence needed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Гарантированный отказ",
+                  "en": "Guaranteed denial"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Доказанная утечка",
+                  "en": "Proven disclosure"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Вердикт отсутствует.",
+              "en": "The verdict is unavailable."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Можно ли подтвердить 100% соответствие?",
+              "en": "Can 100% conformance be confirmed?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, результат F4 не установлен",
+                  "en": "No; F4 remains unresolved"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, остальные соответствуют",
+                  "en": "Yes; others conform"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Неизвестный результат не засчитывается как успех.",
+              "en": "An unknown result is not a pass."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что нужно для повторяемости анализа?",
+          "en": "What makes analysis reproducible?"
+        },
+        "choices": [
+          {
+            "ru": "Источник, окно и точные фильтры",
+            "en": "Source, window and explicit filters"
+          },
+          {
+            "ru": "Только итоговая цифра",
+            "en": "Final number only"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Параметры выборки связывают вывод с исходными данными.",
+          "en": "Selection parameters link conclusions to evidence."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "network-flow-analysis-project",
+    "title": {
+      "ru": "Проверка политик по учебным сетевым журналам",
+      "en": "Review policies using fictional flow logs"
+    },
+    "summary": {
+      "ru": "Подготовьте ведомость наблюдений и рекомендации владельцу сети.",
+      "en": "Produce an evidence register and recommendations for the network owner."
+    },
+    "steps": [
+      {
+        "ru": "Сформулировать окно и три выборки.",
+        "en": "Define interval and three selections."
+      },
+      {
+        "ru": "Сверить результаты с матрицей, отдельно отметить неизвестные значения.",
+        "en": "Compare results with matrix and flag unknowns."
+      },
+      {
+        "ru": "Описать влияние, ограничения и критерии повторного контроля.",
+        "en": "Describe impact, limitations and retest criteria."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "M1 minute=1 edge visitor→portal allowed bytes=500; M2 minute=4 edge visitor→archive denied bytes=0; M3 minute=7 internal app→records denied bytes=0; M4 minute=9 internal backup→archive unknown bytes=NULL; M5 minute=12 internal app→records allowed bytes=600.",
+        "en": "M1 minute=1 edge visitor→portal allowed bytes=500; M2 minute=4 edge visitor→archive denied bytes=0; M3 minute=7 internal app→records denied bytes=0; M4 minute=9 internal backup→archive unknown bytes=NULL; M5 minute=12 internal app→records allowed bytes=600."
+      },
+      "deliverables": {
+        "ru": "Таблица разрешённых и запрещённых требований, выборки [0,10) и [10,13), сводка известных объёмов с неизвестными, статус M3/M4/M5 и план проверки.",
+        "en": "Allow/deny requirement table, selections [0,10) and [10,13), known-volume summary with missing values, M3/M4/M5 status and verification plan."
+      },
+      "criteria": {
+        "ru": "В первом окне 4 строки, 500 известных байт и один неизвестный объём; во втором 1 строка, 600 байт. M3 — отклонение от разрешённой политики, M4 — не проверено, M5 — наблюдаемое разрешение, не доказательство полного исправления.",
+        "en": "First window has four records, 500 known bytes and one unknown volume; second has one record and 600 bytes. M3 mismatches allow policy, M4 is unknown, M5 is observed allow rather than proof of full remediation."
+      },
+      "lessons": [
+        "network-flow-fields",
+        "network-flow-volume",
+        "network-segment-evidence",
+        "network-flow-brief"
+      ]
+    }
+  }
+}

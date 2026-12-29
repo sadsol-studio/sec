@@ -1,0 +1,1150 @@
+{
+  "id": "dfir-timeline",
+  "direction": "dfir",
+  "requires": [
+    "dfir-evidence",
+    "soc-sql"
+  ],
+  "module": "dfir-timeline-module",
+  "modules": [
+    {
+      "id": "dfir-timeline-module",
+      "title": {
+        "ru": "Хронология и корреляция доказательств",
+        "en": "Timelines and evidence correlation"
+      },
+      "lessons": [
+        "dfir-clock-correction",
+        "dfir-correlation",
+        "dfir-gaps",
+        "dfir-timeline-report"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Хронология и корреляция доказательств",
+    "en": "Timelines and evidence correlation"
+  },
+  "track": {
+    "ru": "Хронология и корреляция доказательств",
+    "en": "Timelines and evidence correlation"
+  },
+  "summary": {
+    "ru": "Нормализация времени, связь источников, пробелы в данных и итоговый отчёт.",
+    "en": "Time normalization, linking sources, evidence gaps and reporting."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "Microsoft Security — Incident investigation",
+        "en": "Microsoft Security — Incident investigation"
+      },
+      "author": "Microsoft Security",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "NIST SP 800-86 — Guide to Integrating Forensic Techniques into Incident Response",
+        "en": "NIST SP 800-86 — Guide to Integrating Forensic Techniques into Incident Response"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/86/final",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "dfir-clock-correction",
+      "title": {
+        "ru": "Часы источников и общая шкала",
+        "en": "Source clocks and a common timeline"
+      },
+      "summary": {
+        "ru": "Во время просмотра выделите, зачем расследованию сопоставление данных из нескольких источников. Примените этот принцип к временным меткам.",
+        "en": "While viewing, identify why an investigation compares multiple sources. Apply the principle to timestamps."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Во время просмотра выделите, зачем расследованию сопоставление данных из нескольких источников. Примените этот принцип к временным меткам.",
+            "en": "While viewing, identify why an investigation compares multiple sources. Apply the principle to timestamps."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что означает метка времени?",
+            "en": "What does a timestamp mean?"
+          },
+          "text": {
+            "ru": "Метка времени в журнале не обязательно отражает момент действия. Событие может быть записано в момент обработки запроса, при записи результата или при приёме пакета журналов коллектором. Храните эти времена в отдельных полях: время события, время поступления, время обработки. Если приложение работает в UTC, а оператор записывает локальное время, необходимо учитывать часовой пояс. Смещение часов устройства — другая проблема: даже после перевода часового пояса его часы могут идти быстрее действительного времени.",
+            "en": "A log timestamp need not represent the instant of an action. It may reflect when a request was handled, a result written, or a collector ingested a batch. Keep these distinct fields: event, ingestion, and processing time. If the application uses UTC while an operator records local time, account for the timezone. A device clock offset is a different problem: even after timezone conversion its clock can run ahead of actual time."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Приведение часов",
+            "en": "Clock correction"
+          },
+          "text": {
+            "ru": "Предположим, локальная метка уже приведена к UTC, но источник спешит на 3 минуты. Запись 09:08 приблизительно соответствует 09:05 UTC: смещение нужно вычесть. Если источник отстаёт на 2 минуты, из записанного времени вычитают −2, то есть прибавляют 2. Не заменяйте исходную метку вычисленной: добавьте отдельное поле и основание поправки. Источник поправки может быть отчётом о синхронизации часов с известной погрешностью.",
+            "en": "Assume a local timestamp has been converted to UTC but its clock is three minutes fast. A recorded 09:08 corresponds approximately to 09:05 UTC: subtract the offset. If a clock is two minutes slow, subtract −2, i.e. add two. Do not replace the original timestamp with your calculated estimate; add a field and document the correction basis, such as a clock synchronization report with known uncertainty."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Интервал, а не точка",
+            "en": "Interval rather than a point"
+          },
+          "text": {
+            "ru": "При погрешности ±2 минуты оценка 09:05 описывает возможный интервал от 09:03 до 09:07. Чтобы уверенно сказать, что событие A произошло раньше B, верхняя граница A должна быть меньше нижней границы B. При пересечении интервалов порядок не установлен. Даже точные равные метки могут скрывать порядок из-за округления или особенностей сбора. Запишите, насколько надёжно известно время; при отсутствии сведений об источнике не задавайте ему нулевую погрешность по умолчанию.",
+            "en": "With uncertainty of ±2 minutes, the estimate 09:05 denotes a possible interval from 09:03 through 09:07. To conclude that A was earlier than B, A’s upper bound must be less than B’s lower bound. Overlapping intervals leave order unresolved. Even equal exact-looking timestamps may conceal order because of rounding or collection semantics. Document how well time is known; do not assign zero uncertainty to an unknown source."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Выполните лабораторию хронологии. Затем самостоятельно вычислите таблицу для трёх дополнительных записей: A 11:14 со смещением +4 и ±1 мин; B 11:08 со смещением −2 и ±2 мин; C 11:15 со смещением 0 и ±1 мин. Покажите исходное время, оценку и границы. Для каждой пары напишите «раньше», «позже» или «порядок неизвестен». Критерии: интервалы A 09–11, B 08–12, C 14–16 минут от 11:00; нельзя установить порядок A/B, обе раньше C.",
+            "en": "Complete the timeline laboratory. Then calculate a table for three extra records: A 11:14 with +4 offset and ±1 min; B 11:08 with −2 offset and ±2 min; C 11:15 with zero offset and ±1 min. Show the original time, estimate and bounds. For each pair give before, after, or unresolved. Criteria: bounds A 09–11, B 08–12, C 14–16 minutes from 11:00; A/B order unresolved, both before C."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dfir-clock-correction-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "E1: журнал api",
+              "en": "E1: API log"
+            },
+            "content": {
+              "ru": "09:08 UTC; смещение +3 мин; погрешность ±2 мин.",
+              "en": "09:08 UTC; offset +3 min; uncertainty ±2 min."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "E2: хранилище",
+              "en": "E2: Storage"
+            },
+            "content": {
+              "ru": "09:07 UTC; смещение 0; погрешность ±1 мин.",
+              "en": "09:07 UTC; offset 0; uncertainty ±1 min."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "E3: сеть",
+              "en": "E3: Network"
+            },
+            "content": {
+              "ru": "09:12 UTC; смещение +1 мин; погрешность ±1 мин.",
+              "en": "09:12 UTC; offset +1 min; uncertainty ±1 min."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какова центральная оценка времени E1?",
+              "en": "What is the point estimate for E1?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "09:05",
+                  "en": "09:05"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "09:11",
+                  "en": "09:11"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "09:08",
+                  "en": "09:08"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Из 09:08 вычитаем положительное смещение.",
+              "en": "Subtract the positive offset from 09:08."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно ли доказать порядок E1 и E2?",
+              "en": "Can we prove the order of E1 and E2?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, интервалы пересекаются",
+                  "en": "No; intervals overlap"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "E1 точно раньше",
+                  "en": "E1 is definitely earlier"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "E2 точно раньше",
+                  "en": "E2 is definitely earlier"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Интервалы 03–07 и 06–08 пересекаются.",
+              "en": "Intervals 03–07 and 06–08 overlap."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какой вывод про E3 корректен?",
+              "en": "What can we conclude about E3?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "E3 раньше E2",
+                  "en": "E3 precedes E2"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "E3 вызван E1",
+                  "en": "E3 was caused by E1"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "E3 позже E1 и E2 в пределах заданной модели",
+                  "en": "E3 is later than both under the stated model"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "E3 имеет интервал 10–12, не пересекающийся с обоими. Причина не установлена.",
+              "en": "E3 spans 10–12, disjoint from both. Causation has not been established."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что нужно сохранить в отчёте?",
+          "en": "What must the report preserve?"
+        },
+        "choices": [
+          {
+            "ru": "Исходные метки и основание поправок",
+            "en": "Original timestamps and correction basis"
+          },
+          {
+            "ru": "Только нормализованное время",
+            "en": "Normalized time only"
+          },
+          {
+            "ru": "Только порядок строк",
+            "en": "Row order only"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Исходные данные делают преобразование проверяемым.",
+          "en": "Original data makes the transformation auditable."
+        }
+      },
+      "interactive": "dfir-timeline"
+    },
+    {
+      "id": "dfir-correlation",
+      "title": {
+        "ru": "Связь событий по идентификаторам",
+        "en": "Linking events by identifiers"
+      },
+      "summary": {
+        "ru": "Обратите внимание на связь предупреждений и сущностей при расследовании; отличайте совпадение от подтверждённой связи.",
+        "en": "Note how alerts and entities are connected in an investigation; distinguish a coincidence from a supported link."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "dfir-clock-correction"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на связь предупреждений и сущностей при расследовании; отличайте совпадение от подтверждённой связи.",
+            "en": "Note how alerts and entities are connected in an investigation; distinguish a coincidence from a supported link."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Событие и сущность",
+            "en": "Event and entity"
+          },
+          "text": {
+            "ru": "Событие — одна зафиксированная операция или изменение состояния. Сущность — объект, о котором событие сообщает: документ, пользователь, устройство или заявка. Несколько событий могут относиться к одной сущности, а одно событие — к нескольким. Чтобы объединить данные, указывайте идентификатор объекта и область его уникальности. Например, локальный номер 42 может совпасть в разных сервисах; совместно с идентификатором сервиса он описывает более конкретный объект.",
+            "en": "An event is a recorded operation or state change. An entity is an object reported by that event, such as a document, user, device, or request. Many events may refer to an entity, and one event can reference multiple entities. To link records, specify object identity and its uniqueness scope. Local number 42 may repeat across services; paired with a service identifier it describes a more specific object."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Ключ корреляции",
+            "en": "Correlation key"
+          },
+          "text": {
+            "ru": "Сквозной идентификатор запроса может связывать записи шлюза, приложения и очереди. Он подтверждает отношение записей к одной операции, но не всегда описывает точный порядок внутренних действий. Идентификатор сессии, наоборот, связывает несколько запросов одного сеанса. Не используйте одинаковый идентификатор пользователя как доказательство общего запроса: у человека могли быть параллельные действия. Сначала определите, что именно означает идентификатор по схеме источника.",
+            "en": "A request correlation ID can link gateway, application and queue records. It supports attribution to one operation, but may not describe the exact order of its internal actions. A session ID instead connects multiple requests in a session. Do not treat a shared user ID as proof of the same request; a person can have concurrent actions. Establish the identifier’s meaning from the source schema first."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверяемая связь",
+            "en": "Evidenced links"
+          },
+          "text": {
+            "ru": "В реестре связей храните исходные IDs, правило сопоставления и статус: подтверждено, предположено, не установлено. Если кроме совпадающего пользователя и близких времён сведений нет, связь остаётся гипотезой. Для сильного вывода нужны независимые признаки, например одинаковый идентификатор операции в двух журналах и совместимые времена. Различайте связанные записи и причину инцидента: совпавший request ID не доказывает, что действие было неразрешённым.",
+            "en": "In a link register, retain source IDs, matching rule and status: supported, hypothesized, or unresolved. If the only shared features are a user and nearby times, the link remains a hypothesis. A strong conclusion needs independent indicators, such as the same operation identifier across two records with compatible times. Distinguish related records from incident cause: a matching request ID does not prove an action was unauthorized."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте таблицу связей G1, G2, A1, A2, S1, S2: IDs, ключ, подтверждённость и открытый вопрос. Добавьте независимый пример: L1 user=u4 session=s9 request=r2; L2 user=u4 session=s9 request=r3; L3 request=r2 object=x; L4 user=u4 object=x, идентификатор запроса неизвестен. Сгруппируйте записи по запросам и сессиям, не объединяя r2 и r3. Критерий: указать неоднозначность L4 и то, что принадлежность L3 сессии выводится через r2; неизвестное не выдавать за факт.",
+            "en": "Create a link table for G1, G2, A1, A2, S1 and S2: IDs, key, confidence and open question. Add an independent example: L1 user=u4 session=s9 request=r2; L2 user=u4 session=s9 request=r3; L3 request=r2 object=x; L4 user=u4 object=x, request unknown. Group by request and session without merging r2 and r3. Criterion: note L4 ambiguity, and that L3’s session association follows through r2; do not turn unknowns into facts."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dfir-correlation-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Шлюз",
+              "en": "Gateway"
+            },
+            "content": {
+              "ru": "G1 09:03 actor=u7 request=q3; G2 09:03 actor=u7 request=q4.",
+              "en": "G1 09:03 actor=u7 request=q3; G2 09:03 actor=u7 request=q4."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Приложение",
+              "en": "Application"
+            },
+            "content": {
+              "ru": "A1 09:03 request=q3 document=d2; A2 09:04 request=q4 document=d9.",
+              "en": "A1 09:03 request=q3 document=d2; A2 09:04 request=q4 document=d9."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Хранилище",
+              "en": "Storage"
+            },
+            "content": {
+              "ru": "S1 09:04 document=d2 request=q3; S2 09:03 actor=u7 document=d8; request=unknown.",
+              "en": "S1 09:04 document=d2 request=q3; S2 09:03 actor=u7 document=d8; request=unknown."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какие записи имеют общий request ID с G1?",
+              "en": "Which records share G1’s request ID?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Все четыре",
+                  "en": "All four"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "A1 и S1",
+                  "en": "A1 and S1"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "A2 и S1",
+                  "en": "A2 and S1"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "q3 присутствует в G1, A1 и S1.",
+              "en": "q3 occurs in G1, A1 and S1."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно ли присоединить S2 к q3 как подтверждённый факт?",
+              "en": "Can S2 be joined to q3 as a confirmed fact?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, actor совпал",
+                  "en": "Yes, actor matches"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, время совпало",
+                  "en": "Yes, time matches"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет",
+                  "en": "No"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "У S2 нет request ID и указан другой документ; нужна дополнительная запись.",
+              "en": "S2 lacks a request ID and names a different document; more evidence is needed."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что показывает группа q4?",
+              "en": "What does the q4 group show?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "G2 и A2 относятся к одной операции",
+                  "en": "G2 and A2 belong to one operation"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "q4 обязательно привёл к инциденту",
+                  "en": "q4 necessarily caused the incident"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Это точно тот же документ, что и q3",
+                  "en": "It is definitely the same document as q3"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "В схеме q4 отдельный идентификатор, связанный с d9.",
+              "en": "In the schema q4 is a separate identifier associated with d9."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Чем ключ запроса отличается от ключа сессии?",
+          "en": "How does a request key differ from a session key?"
+        },
+        "choices": [
+          {
+            "ru": "Они всегда одинаковы",
+            "en": "They are always identical"
+          },
+          {
+            "ru": "Сессия может объединять несколько запросов",
+            "en": "A session can contain multiple requests"
+          },
+          {
+            "ru": "Ключ сессии доказывает причинность",
+            "en": "A session key proves causation"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Уровни идентификации различны.",
+          "en": "They describe different identity scopes."
+        }
+      }
+    },
+    {
+      "id": "dfir-gaps",
+      "title": {
+        "ru": "Неполные журналы и конкурирующие гипотезы",
+        "en": "Incomplete logs and competing hypotheses"
+      },
+      "summary": {
+        "ru": "Свяжите наблюдаемые события с возможными объяснениями и определите, какие записи нужны дальше.",
+        "en": "Connect observed events to possible explanations and identify the records needed next."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "dfir-correlation"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Свяжите наблюдаемые события с возможными объяснениями и определите, какие записи нужны дальше.",
+            "en": "Connect observed events to possible explanations and identify the records needed next."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что значит отсутствие записи",
+            "en": "What absence means"
+          },
+          "text": {
+            "ru": "Отсутствие строки не всегда означает, что действие не произошло. Можно не записывать часть операций, потерять данные при передаче или отфильтровать их настройкой вывода. До отрицательного вывода проверьте охват источника по типам событий, период хранения, интервал сбора и признаки полноты. Если журнал успешно покрывает требуемые действия и время, отсутствие релевантной записи становится более сильным, но всё равно ограниченным данным.",
+            "en": "A missing line does not always mean an action never took place. Some operations may not be logged, data may be lost in transit, or a filter may omit it. Before drawing a negative conclusion, review event type coverage, retention, collection intervals and completeness signals. If a log reliably covers the required actions and time, absence becomes stronger but still bounded evidence."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Гипотезы и альтернативы",
+            "en": "Hypotheses and alternatives"
+          },
+          "text": {
+            "ru": "Формулируйте гипотезу как объяснение наблюдений, которое можно сравнить с другим. Например, увеличение ошибок после обновления могло быть связано с новой конфигурацией или с задержкой внешней зависимости. Для каждой гипотезы выпишите ожидаемые подтверждающие и опровергающие признаки. Это помогает выбрать следующую проверку и избежать предвзятости. Одна и та же улика может соответствовать нескольким гипотезам.",
+            "en": "Express a hypothesis as an explanation of observations that can be compared with another. For example, an increase in errors after an update might reflect a new configuration or a slower dependency. For each hypothesis, list evidence expected to support and contradict it. This helps select the next check and reduces confirmation bias. One observation may fit several explanations."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Достоверность и пределы",
+            "en": "Confidence and boundaries"
+          },
+          "text": {
+            "ru": "Факт: в журнале зафиксировано три отказа. Интерпретация: отказ связан с новой политикой. Гипотеза: политика вызвала все отказы в этот период. Укажите, какие дополнительные сведения отделяют гипотезу от вывода: отчёт об изменении, контрольный запрос и данные другого источника. Если часть наблюдений не доступна, опишите неизвестность как отдельный результат работы, а не как причину завершить расследование без оговорок.",
+            "en": "Fact: a log records three denials. Interpretation: a denial relates to a new policy. Hypothesis: the policy caused all denials in the interval. State what extra evidence would turn the hypothesis into a conclusion: change record, control request and data from another source. If observations are unavailable, document the gap as a result instead of ending the investigation without qualification."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте две гипотезы (лимит релиза / проблема зависимости) и матрицу из четырёх строк: ожидаемое подтверждение, ожидаемое опровержение, имеющийся факт, отсутствующая запись. Напишите двухфразовый статус для дежурного и следующий безопасный шаг: запросить сведения у владельца источника. Критерии: обе гипотезы проверяемы и различимы; интервал пробела сохранён; нет вывода о причине без подтверждения.",
+            "en": "Prepare two hypotheses (release limit / dependency issue) and a four-row matrix: expected support, expected contradiction, known fact, missing record. Write a two-sentence status for the operator and a safe next action: request evidence from the source owner. Criteria: both hypotheses distinguishable and testable; gap interval retained; no unsupported causal claim."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dfir-gaps-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Ошибка",
+              "en": "Error rates"
+            },
+            "content": {
+              "ru": "09:20–09:30: 20/100 ошибок; обычное значение 1/100.",
+              "en": "09:20–09:30: 20/100 errors; normal 1/100."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Релиз",
+              "en": "Release"
+            },
+            "content": {
+              "ru": "09:18: версия 8; изменён лимит запросов.",
+              "en": "09:18: version 8; request limit changed."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Сбор",
+              "en": "Collection"
+            },
+            "content": {
+              "ru": "09:23–09:28: журнал зависимости отсутствует; причина не установлена.",
+              "en": "09:23–09:28: dependency log missing; cause unknown."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что известно точно?",
+              "en": "What is known?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Зависимость точно работала нормально",
+                  "en": "The dependency definitely worked normally"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Лимит точно виноват во всех ошибках",
+                  "en": "The limit caused all errors"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Ошибки выросли после релиза, а сведения о зависимости неполные",
+                  "en": "Errors increased after release and dependency evidence is incomplete"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Временная последовательность не доказывает единственную причину.",
+              "en": "Temporal sequence does not establish a sole cause."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что сопоставить следующим шагом?",
+              "en": "What should be compared next?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Коды отказов и утверждённую конфигурацию, время ответа зависимости",
+                  "en": "Failure codes, approved configuration and dependency response times"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только имя сотрудника",
+                  "en": "Employee name only"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только дату релиза",
+                  "en": "Release date only"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Разные типы данных позволяют различить объяснения.",
+              "en": "Different records may discriminate the explanations."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Как описать отсутствующий журнал?",
+              "en": "How should the missing log be described?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Пробел покрытия 09:23–09:28; причина не установлена",
+                  "en": "Coverage gap 09:23–09:28; cause unknown"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Журнал намеренно удалён",
+                  "en": "Logs were intentionally deleted"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Отказов не было",
+                  "en": "No failures occurred"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Ни одно из последних утверждений не доказано.",
+              "en": "Neither of the latter claims is established."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Совпадение по времени равно причинности?",
+          "en": "Does temporal coincidence establish causation?"
+        },
+        "choices": [
+          {
+            "ru": "Да, всегда",
+            "en": "Yes, always"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Нужны согласованные независимые признаки.",
+          "en": "Consistent independent evidence is needed."
+        }
+      }
+    },
+    {
+      "id": "dfir-timeline-report",
+      "title": {
+        "ru": "От хронологии к отчёту",
+        "en": "From timeline to report"
+      },
+      "summary": {
+        "ru": "Проследите, как результаты расследования становятся решением; соберите доказательства в короткий отчёт.",
+        "en": "Follow how investigative findings inform decisions; assemble evidence into a concise report."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "dfir-gaps"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Проследите, как результаты расследования становятся решением; соберите доказательства в короткий отчёт.",
+            "en": "Follow how investigative findings inform decisions; assemble evidence into a concise report."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Два слоя отчёта",
+            "en": "Two report layers"
+          },
+          "text": {
+            "ru": "Руководителю нужна картинка: затронутый сервис, время, подтверждённый эффект, текущее состояние и решения. Техническому специалисту нужны исходные ссылки на доказательства, правила нормализации, подробные события и контрольные результаты. Не заставляйте читателя изучать десятки строк ради ответа; вынесите проверяемые детали в приложения, а основные выводы свяжите с идентификаторами доказательств.",
+            "en": "A manager needs the affected service, time, confirmed impact, current status and decisions. An engineer needs evidence references, normalization rules, detailed events and verification results. Do not require readers to study dozens of rows to find the answer; move auditable detail into appendices and link major conclusions to evidence identifiers."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Воздействие и неизвестное",
+            "en": "Impact and uncertainty"
+          },
+          "text": {
+            "ru": "Размер наблюдаемого воздействия указывайте с единицами и знаменателем: 20 ошибок из 100 наблюдавшихся запросов, а не «все клиенты пострадали». Отдельно перечислите неподтверждённые последствия и пробелы сбора. Если сервис восстановился, это не значит, что причина найдена или риск закрыт. Укажите, кто принимает решение о завершении расследования и по каким критериям.",
+            "en": "Quantify observed impact with units and denominator: 20 errors out of 100 observed requests, not “all customers were impacted.” List unconfirmed consequences and collection gaps separately. Recovery does not establish cause or close all risk. Identify who decides to close the investigation and the closure criteria."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка и передача",
+            "en": "Verification and handoff"
+          },
+          "text": {
+            "ru": "Хорошая рекомендация содержит владельца, срок, проверяемое требование и доказательство выполнения. Например, владелец журналирования должен восстановить сбор из зависимости и подтвердить, что контрольные события за оговорённое окно видны, а тестовое оповещение об остановке сбора поступает. Не записывайте «проверено», если вы лишь получили обещание выполнить работу. Храните старый вывод, новый результат и дату проверки, чтобы было видно, что изменилось.",
+            "en": "A useful recommendation identifies an owner, deadline, testable requirement and completion evidence. For example, the telemetry owner should restore collection from the dependency and confirm that control events for an agreed interval are visible and that a test alert for collection loss arrives. Do not record verified when someone has only promised work. Keep the old finding, new result and verification date to show what changed."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Напишите резюме не более 100 слов и техническое приложение на 6–8 строк: факты E10/E11, гипотеза с ограничением E12, два действия с владельцем и проверяемым критерием. В приложении таблица наблюдение / ID / вывод / степень уверенности. Критерии: числа и интервалы точны, неизвестное отмечено, ни одно действие не закрыто без теста.",
+            "en": "Write an executive summary of up to 100 words and a 6–8 row technical appendix: E10/E11 facts, hypothesis bounded by E12, two actions with owner and testable criteria. Include observation / ID / conclusion / confidence. Criteria: figures and periods accurate, unknowns noted, no action closed without verification."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "dfir-timeline-report-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Данные",
+              "en": "Data"
+            },
+            "content": {
+              "ru": "E10: 20/100 ошибок в 09:20–09:30. E11: 1/100 в 10:00–10:10.",
+              "en": "E10: 20/100 errors in 09:20–09:30. E11: 1/100 in 10:00–10:10."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Пробел",
+              "en": "Gap"
+            },
+            "content": {
+              "ru": "E12: данные источника отсутствуют 09:23–09:28.",
+              "en": "E12: source records missing 09:23–09:28."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Заявка",
+              "en": "Work item"
+            },
+            "content": {
+              "ru": "R1: владелец обещал восстановить сбор завтра. Теста пока нет.",
+              "en": "R1: owner promised to restore collection tomorrow. No test yet."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как описать текущее состояние?",
+              "en": "How to describe current status?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Причина установлена",
+                  "en": "Cause established"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Наблюдаемый показатель вернулся к обычному уровню",
+                  "en": "Observed metric returned to baseline"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Риск полностью устранён",
+                  "en": "Risk completely eliminated"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "E11 подтверждает только наблюдаемую метрику.",
+              "en": "E11 supports only the observed metric."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что указать рядом с выводом?",
+              "en": "What should accompany the conclusion?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только впечатление аналитика",
+                  "en": "Analyst’s impression only"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только скриншот без даты",
+                  "en": "Undated screenshot only"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "E10, E11, интервал и доли",
+                  "en": "E10, E11, interval and proportions"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Ссылки и измерения повышают проверяемость.",
+              "en": "References and measurements make conclusions auditable."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Каков статус R1?",
+              "en": "What is R1’s status?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Открыто, требуется результат проверки",
+                  "en": "Open; verification result needed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Закрыто, так как обещано",
+                  "en": "Closed because promised"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Подтверждённый инцидент",
+                  "en": "Confirmed incident"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Обещание не доказывает выполнение.",
+              "en": "A promise is not completion evidence."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что делает рекомендацию проверяемой?",
+          "en": "What makes a recommendation verifiable?"
+        },
+        "choices": [
+          {
+            "ru": "Измеримый критерий и доказательство выполнения",
+            "en": "Measurable criterion and completion evidence"
+          },
+          {
+            "ru": "Пожелание «улучшить всё»",
+            "en": "A wish to improve everything"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Критерий позволяет сравнить состояние до и после.",
+          "en": "A criterion allows before/after comparison."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "dfir-timeline-project",
+    "title": {
+      "ru": "Расследование сбоя учебного сервиса",
+      "en": "Investigate a fictional service outage"
+    },
+    "summary": {
+      "ru": "Восстановите границы события и составьте проверяемый отчёт без неподтверждённых выводов.",
+      "en": "Reconstruct event boundaries and prepare an auditable report without unsupported conclusions."
+    },
+    "steps": [
+      {
+        "ru": "Сохранить оригинальные записи и вычислить интервалы UTC.",
+        "en": "Preserve raw records and calculate UTC intervals."
+      },
+      {
+        "ru": "Сопоставить операции и отметить неопределённые связи.",
+        "en": "Link operations and flag uncertain associations."
+      },
+      {
+        "ru": "Сравнить две гипотезы и подготовить рекомендации.",
+        "en": "Compare two hypotheses and prepare recommendations."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "09:18 релиз A; источник P: 09:24 request=t1, offset +3±1; источник Q: 09:22 request=t1, offset 0±1; источник Q: 09:40 request=t2, offset 0; журнал D отсутствует 09:20–09:30; монитор: 5/20 ошибок, позднее 0/20.",
+        "en": "09:18 release A; source P: 09:24 request=t1, offset +3±1; source Q: 09:22 request=t1, offset 0±1; source Q: 09:40 request=t2, zero offset; D logs unavailable 09:20–09:30; monitor: 5/20 errors, later 0/20."
+      },
+      "deliverables": {
+        "ru": "Таблица времён, карта связей, две гипотезы, статус и три проверяемых действия.",
+        "en": "Timing table, link map, two hypotheses, status and three verifiable actions."
+      },
+      "criteria": {
+        "ru": "Точная арифметика и неопределённость P/Q, не смешаны t1/t2, подтверждён только наблюдаемый эффект; ровно отмечен пробел D; действия имеют владельца и критерии.",
+        "en": "Accurate arithmetic and P/Q uncertainty, t1/t2 not merged, only observed impact confirmed; D gap recorded precisely; actions have owners and criteria."
+      },
+      "lessons": [
+        "dfir-clock-correction",
+        "dfir-correlation",
+        "dfir-gaps",
+        "dfir-timeline-report"
+      ]
+    }
+  }
+}

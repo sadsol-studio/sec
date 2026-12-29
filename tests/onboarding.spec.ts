@@ -134,3 +134,10 @@ test("a fully prepared learner starts advanced work without receiving unearned m
  expect(assessed.courses.some(c=>c.id===assessed.next?.course.id)).toBe(true);
  expect(emptyProgress.completed).toHaveLength(0);
 });
+test("advanced GRC and cloud learners start in their intended specialization",()=>{
+ for(const [id,direction] of [["grc-analyst","grc"],["cloud-security","cloud"]] as const){
+  const goal={id};const candidates=assessmentCandidates(goal);
+  const result=assessmentFor(goal,Object.fromEntries(candidates.map(({lesson})=>[lesson.id,lesson.quiz.answer])));
+  expect(learningRoute(goal,result,emptyProgress).next?.course.direction).toBe(direction);
+ }
+});

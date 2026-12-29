@@ -77,7 +77,7 @@ export function learningRoute(goal:CareerGoal, readiness:ReadinessAssessment|nul
   // Assessment informs a starting point but keeps the prerequisite-ordered route visible.
   // A fully answered diagnostic should not send an advanced learner back to variables.
   // Recommend a capstone-level lesson in the chosen specialization without marking prerequisites complete.
-  const focus:Partial<Record<CareerGoal["id"],DirectionId>>={"pentest-auditor": "security-audit", "red-team": "red-team", "soc-analyst": "soc", "blue-team": "soc", "purple-team": "purple-team", "devsecops-engineer": "devsecops", "appsec-engineer": "appsec", "network-security": "network", "dfir-analyst": "dfir", "cloud-security": "devsecops", "grc-analyst": "security-audit", "security-engineer": "security-engineering", "ai-security": "ai-security"};
+  const focus:Partial<Record<CareerGoal["id"],DirectionId>>={"pentest-auditor": "security-audit", "red-team": "red-team", "soc-analyst": "soc", "blue-team": "soc", "purple-team": "purple-team", "devsecops-engineer": "devsecops", "appsec-engineer": "appsec", "network-security": "network", "dfir-analyst": "dfir", "cloud-security": "cloud", "grc-analyst": "grc", "security-engineer": "security-engineering", "ai-security": "ai-security"};
   const advanced=valid&&groups.every(group=>group.quick)
     ? ([...candidates].reverse().find(q=>q.direction===(focus[goal.id]??"foundations")&&q.level==="advanced")??[...candidates].reverse().find(q=>q.level==="advanced"))
     : undefined;

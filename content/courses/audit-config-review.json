@@ -1,0 +1,1133 @@
+{
+  "id": "audit-config-review",
+  "direction": "security-audit",
+  "requires": [
+    "audit-methodology",
+    "linux-foundations",
+    "devsecops-fundamentals"
+  ],
+  "module": "audit-config-review-module",
+  "modules": [
+    {
+      "id": "audit-config-review-module",
+      "title": {
+        "ru": "Аудит конфигураций и проверка исправлений",
+        "en": "Configuration audit and remediation verification"
+      },
+      "lessons": [
+        "audit-config-baseline",
+        "audit-config-exceptions",
+        "audit-config-remediation-plan",
+        "audit-config-final-report"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Аудит конфигураций и проверка исправлений",
+    "en": "Configuration audit and remediation verification"
+  },
+  "track": {
+    "ru": "Аудит конфигураций и проверка исправлений",
+    "en": "Configuration audit and remediation verification"
+  },
+  "summary": {
+    "ru": "Базовые требования, расхождения, исключения, проверка защитных свойств и отчёт.",
+    "en": "Baselines, deviations, exceptions, defensive verification and reporting."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "MIT 6.858 — Security architecture",
+        "en": "MIT 6.858 — Security architecture"
+      },
+      "author": "MIT 6.858",
+      "href": "https://www.youtube.com/watch?v=NOY01nuR5Tg",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "NIST SP 800-128 — Security-Focused Configuration Management",
+        "en": "NIST SP 800-128 — Security-Focused Configuration Management"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/128/upd1/final",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "audit-config-baseline",
+      "title": {
+        "ru": "Эталон и фактическая конфигурация",
+        "en": "Baseline and observed configuration"
+      },
+      "summary": {
+        "ru": "Обратите внимание, как архитектура формулирует свойства защиты: преобразуйте свойства в проверяемые требования конфигурации.",
+        "en": "Notice how architecture expresses security properties; translate them into testable configuration requirements."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание, как архитектура формулирует свойства защиты: преобразуйте свойства в проверяемые требования конфигурации.",
+            "en": "Notice how architecture expresses security properties; translate them into testable configuration requirements."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "От цели к наблюдаемому требованию",
+            "en": "From goal to observable control"
+          },
+          "text": {
+            "ru": "Фраза «защитить данные» задаёт цель, но не позволяет однозначно проверить настройку. Переведите цель в требование: например, доступ к отчётам только у определённой группы, изменение доступа регистрируется, восстановление резервной копии проверяется раз в месяц. Для каждого требования укажите владельца, актив и способ доказательства. Защитная конфигурация — не универсальный шаблон: настройка должна учитывать назначение системы. Режим работы тестового сервиса не обязательно подходит для сервиса с персональными данными.",
+            "en": "“Protect data” describes a goal but is not an unambiguous configuration check. Translate it into a requirement: for example, reports are accessible to a defined group only, access changes are logged, and backups are restored in a test each month. For each requirement specify owner, asset and evidence method. A secure configuration is not a universal template: settings must fit the purpose. A test service configuration may not suit a service holding personal information."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Эталон и источник фактов",
+            "en": "Baseline and evidence"
+          },
+          "text": {
+            "ru": "Эталон — согласованный набор правил и значений, относительно которого оценивают текущее состояние. Ему необходимы версия и область применимости: одна политика может действовать для всех production-сервисов, а другая — для учебных стендов. Фактические значения берут из согласованных артефактов: выгрузка настроек, журналы, подписанные результаты контрольной проверки. Файл конфигурации описывает намерение; его наличие само по себе не подтверждает, что работающий сервис применил параметры.",
+            "en": "A baseline is an approved set of rules and values against which current state is assessed. It needs a version and scope: a policy may apply to production services while a different one applies to training systems. Observed values come from agreed artifacts, such as configuration exports, logs, and signed control-check results. A configuration file expresses an intention; its presence alone does not prove that a running service adopted the settings."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Четыре состояния",
+            "en": "Four review states"
+          },
+          "text": {
+            "ru": "Проверку можно завершить статусом «соответствует», «отклонение», «действующее исключение» или «не проверено». Неизвестное состояние не означает нарушение, но и не подтверждает защиту. Разрешённое исключение отличается от обычного соответствия: оно имеет обоснование, условия, согласование и срок. Если срок истёк или настройка не входит в исключение, расхождение остаётся отклонением. Такой подход позволяет видеть недостающие доказательства и не подменять риск бинарной оценкой.",
+            "en": "A check can end with conforms, drift, valid exception, or unknown. Unknown does not prove a violation, but it does not establish protection either. A valid exception differs from ordinary conformance: it has a rationale, conditions, approval and expiry. If it expires or the actual setting falls outside it, the discrepancy remains drift. This lets reviewers identify missing evidence rather than reducing risk to a binary label."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Выполните лабораторию проверки настроек. Затем составьте свою ведомость из пяти вымышленных контролей: владелец, ожидаемое значение, артефакт, фактическое значение, статус. Включите один неизвестный результат и одно согласованное исключение с датой. Каждому присвойте статус и объясните его одним предложением. Критерии: у всех есть область применения; факты отделены от требований; неизвестное и исключение обработаны отдельно.",
+            "en": "Complete the configuration review lab. Then create a five-row register of fictional controls: owner, expected value, artifact, observed value and status. Include one unknown result and one approved dated exception. Classify and justify each in one sentence. Criteria: all controls have scope; observations distinct from requirements; unknowns and exceptions handled separately."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "audit-config-baseline-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "B4: утверждённая политика",
+              "en": "B4: Approved policy"
+            },
+            "content": {
+              "ru": "G1 журналирование on; G2 MFA on; G3 тест восстановления passed.",
+              "en": "G1 logging on; G2 MFA on; G3 restore test passed."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "D6: выгрузка",
+              "en": "D6: Export"
+            },
+            "content": {
+              "ru": "G1=on, G2=off; сведений о тесте G3 нет.",
+              "en": "G1=on, G2=off; no G3 restoration evidence."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как классифицировать G1?",
+              "en": "How to classify G1?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Не проверено",
+                  "en": "Unknown"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Отклонение",
+                  "en": "Drift"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Соответствует по этой выгрузке",
+                  "en": "Conforms according to this export"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Фактическое и ожидаемое значения совпадают.",
+              "en": "Observed and expected values agree."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Как классифицировать G2?",
+              "en": "How to classify G2?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Соответствует",
+                  "en": "Conforms"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отклонение",
+                  "en": "Drift"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Исключение без указания",
+                  "en": "Exception without evidence"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Ожидается on, фактически off, исключение не предоставлено.",
+              "en": "Expected on, observed off, no exception supplied."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что с G3?",
+              "en": "What about G3?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Не проверено, запросить результат теста",
+                  "en": "Unknown; request test result"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Соответствие подтверждено",
+                  "en": "Confirmed compliance"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Нарушение точно есть",
+                  "en": "Confirmed failure"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Отсутствует доказательство фактического результата.",
+              "en": "Evidence of the actual result is unavailable."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что означает файл базовых настроек?",
+          "en": "What does a baseline file establish?"
+        },
+        "choices": [
+          {
+            "ru": "Фактическое состояние всех сервисов",
+            "en": "Actual state of every service"
+          },
+          {
+            "ru": "Ожидаемую конфигурацию, но не обязательно фактическую",
+            "en": "Desired configuration, not necessarily actual"
+          },
+          {
+            "ru": "Гарантию отсутствия рисков",
+            "en": "Guarantee of no risks"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Необходимо отдельное доказательство применения параметров.",
+          "en": "Separate evidence of effective settings is required."
+        }
+      },
+      "interactive": "config-review"
+    },
+    {
+      "id": "audit-config-exceptions",
+      "title": {
+        "ru": "Отклонения, исключения и сроки",
+        "en": "Deviations, exceptions and expiry"
+      },
+      "summary": {
+        "ru": "Рассмотрите, как границы доверия и требования влияют на допустимость временных исключений.",
+        "en": "Consider how trust boundaries and requirements affect temporary exceptions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "audit-config-baseline"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Рассмотрите, как границы доверия и требования влияют на допустимость временных исключений.",
+            "en": "Consider how trust boundaries and requirements affect temporary exceptions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Почему возникают отклонения",
+            "en": "Why deviations arise"
+          },
+          "text": {
+            "ru": "Отклонение появляется, когда фактическое состояние расходится с согласованным эталоном. Причиной может быть человеческая ошибка, старый шаблон, неверное изменение или вынужденное временное решение. Не нужно сразу объявлять это инцидентом: сначала определите факт, историю изменения и возможное воздействие. Если настройка защищает чувствительные данные, а контроль выключен, последствия могут быть серьёзнее, чем у такого же отклонения на стенде с общедоступными данными.",
+            "en": "A deviation occurs when actual state differs from the approved baseline. Causes can include human error, an obsolete template, an incorrect change or a necessary temporary decision. Do not immediately declare it an incident: identify the fact, change history and potential impact first. A disabled control on a sensitive data service may have more serious consequences than a similar deviation on a training system with public data."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Что такое исключение",
+            "en": "What an exception is"
+          },
+          "text": {
+            "ru": "Иногда сразу привести систему к эталону нельзя без нарушения работы. Временное исключение должно назвать конкретный актив, правило, допустимое значение, причину, владельца, согласующего, компенсирующую меру и дату окончания. Исключение не распространяется автоматически на соседние активы. Например, разрешение уменьшить срок хранения тестовых логов до 14 дней нельзя применить к журналам production или к сроку в 1 день.",
+            "en": "Sometimes an immediate change to baseline would disrupt operations. A temporary exception should identify the exact asset, rule, permitted value, reason, owner, approver, compensating control and expiry. It does not automatically extend to neighboring assets. Permission to reduce test log retention to 14 days does not apply to production logs or a one-day retention."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Закрытие и последующий контроль",
+            "en": "Closure and follow-up"
+          },
+          "text": {
+            "ru": "Когда срок заканчивается, исключение не продлевается молча. Владелец либо восстанавливает требуемое состояние и предъявляет доказательство, либо подаёт новый запрос с оценкой остаточного риска. В реестре сохраняется история предыдущего решения. Контроль должен обнаруживать изменение без одобрения и напоминать ответственному до окончания срока, но окончательное решение принимается в рамках процесса управления изменениями.",
+            "en": "At expiry, do not silently renew an exception. The owner either restores the required state and provides evidence or submits a new request with residual risk assessment. Preserve the previous decision in the register. Monitoring should detect unapproved changes and remind the owner before expiry; the final decision belongs in the change-management process."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте заявку на вымышленное исключение для тестовой системы на 7 дней, затем план его отмены. Поля: актив, требование, причина, риск, компенсирующая мера, владелец, согласование, окончание, доказательство закрытия. Добавьте вторую строку для production и объясните, почему она не покрывается. Проверка: срок однозначен, фактический режим не шире заявленного, компенсация проверяема, возврат к эталону подтверждается новой записью.",
+            "en": "Draft a fictional seven-day exception for a test system and a revocation plan. Fields: asset, requirement, reason, risk, compensating control, owner, approval, expiry and closure evidence. Add a production row and explain why it is not covered. Check: expiry unambiguous, actual setting no broader than requested, compensation testable, and return to baseline evidenced."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "audit-config-exceptions-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Правило",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "P7: журнал тестовой среды хранится 30 суток.",
+              "en": "P7: test logs retained 30 days."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Исключение",
+              "en": "Exception"
+            },
+            "content": {
+              "ru": "X1: разрешено 14 суток только учебной среде, до начала дня 15; согласовано.",
+              "en": "X1: 14 days allowed for training only, until start of day 15; approved."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Факты",
+              "en": "Facts"
+            },
+            "content": {
+              "ru": "День 12: учебная 14, рабочая 14; день 15: учебная 14.",
+              "en": "Day 12: training 14, production 14; day 15: training 14."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Учебная среда в день 12?",
+              "en": "Training on day 12?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Отклонение без исключения",
+                  "en": "Unexcepted drift"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Действующее исключение",
+                  "en": "Valid exception"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Соответствие без исключений",
+                  "en": "Unconditional conformance"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Условия X1 подходят.",
+              "en": "X1 conditions apply."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно ли применить X1 к рабочей среде?",
+              "en": "Can X1 apply to production?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, значения равны",
+                  "en": "Yes, values match"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, область исключения другая",
+                  "en": "No; exception has different scope"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, исключение бессрочно",
+                  "en": "Yes, exception is indefinite"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Совпадение значения не заменяет согласованную область.",
+              "en": "Matching values do not replace approved scope."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Учебная среда в день 15?",
+              "en": "Training on day 15?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Исключение действует",
+                  "en": "Exception still valid"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Соответствует правилу 30",
+                  "en": "Conforms to 30"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Отклонение, срок истёк",
+                  "en": "Drift; exception expired"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "В начале дня 15 исключение перестаёт действовать.",
+              "en": "Exception ends at the beginning of day 15."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Можно ли одобрить исключение самим фактом отклонения?",
+          "en": "Does deviation itself approve an exception?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, нужно отдельное согласование",
+            "en": "No; separate approval is required"
+          },
+          {
+            "ru": "Да, если отклонение давно существует",
+            "en": "Yes, if old"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Существование отклонения не доказывает принятие риска.",
+          "en": "A deviation’s existence does not establish risk acceptance."
+        }
+      }
+    },
+    {
+      "id": "audit-config-remediation-plan",
+      "title": {
+        "ru": "План исправлений и критерии приёмки",
+        "en": "Remediation plan and acceptance criteria"
+      },
+      "summary": {
+        "ru": "Примените принцип архитектурной защиты к изменению настроек: сохраните нужную функциональность и проверьте требования.",
+        "en": "Apply defensive architecture principles to configuration changes: preserve intended functionality and verify requirements."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "audit-config-exceptions"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Примените принцип архитектурной защиты к изменению настроек: сохраните нужную функциональность и проверьте требования.",
+            "en": "Apply defensive architecture principles to configuration changes: preserve intended functionality and verify requirements."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Снижение риска без лишних изменений",
+            "en": "Reducing risk without unnecessary change"
+          },
+          "text": {
+            "ru": "Исправление — не просто новое значение в файле. Оно должно восстанавливать нужное защитное свойство, не нарушая допустимую работу. Начните с определения причины расхождения. Если настройку изменил устаревший шаблон развёртывания, ручной возврат значения может быть временным; нужно исправить и источник конфигурации. Изменение оценивают вместе с владельцем: какой риск уменьшается, какие процессы могут пострадать и как будет выполняться откат.",
+            "en": "Remediation is more than writing a value to a file. It must restore the required security property without breaking legitimate service behavior. Start by identifying why the deviation occurred. If an obsolete deployment template set the value, a manual correction may be temporary; correct the source configuration as well. Review with the owner: what risk is reduced, what processes could be affected and how rollback would work."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Две стороны регрессии",
+            "en": "Two sides of regression"
+          },
+          "text": {
+            "ru": "При проверке контроль доступа должен сохранять разделение ролей: уполномоченный сотрудник выполняет допустимое действие, а пользователь без соответствующей роли получает отказ. Проверка только отказа не выявит чрезмерно жёсткую политику, которая запретила работу всем. Аналогично обязательный журнал должен содержать нужное событие, но не записывать ненужные конфиденциальные данные. Для каждой проверки задайте исходный сценарий на учебных данных и ожидаемое состояние.",
+            "en": "In verification, access control should preserve role separation: an authorized user can perform an allowed action and a user lacking the role receives a denial. Testing denial only misses an overly restrictive policy that denies everyone. A required log should contain the intended event without unnecessary confidential data. For each check define a control scenario using training data and expected state."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Доказательства приёмки",
+            "en": "Acceptance evidence"
+          },
+          "text": {
+            "ru": "Критерий приёмки формулируется до изменения и привязывается к согласованной версии. После изменения сравните результаты со старым состоянием, проверьте, что улучшение вызвано нужной настройкой, и зафиксируйте дату, версию и исполнителя проверки. Если один обязательный тест не выполнен или неизвестен, этап не закрывается полностью. Разрешённый откат должен возвращать совместимую версию и сохранять необходимые данные; восстановление дополнительно проверяют на копии учебного сервиса.",
+            "en": "Define acceptance criteria before changing the system and tie them to an approved version. Afterwards compare results with prior state, check that improvement is related to the intended setting, and record date, version and verifier. If a required test is unrun or unknown, the stage is not fully closed. An approved rollback should restore a compatible version and preserve necessary data; verify recovery against a training copy."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Разработайте план исправления для вымышленного сервиса, который не регистрирует смену роли. Укажите причину, предполагаемое воздействие, ответственного, изменение эталонного шаблона, порядок проверки и условие отката. Тесты: разрешённое изменение роли с одной записью аудита; отказ неподходящей роли; отсутствие секретных полей в журнале. Добавьте критерий восстановления и формат доказательств. Не утверждайте результаты до получения вымышленной таблицы тестов.",
+            "en": "Develop a remediation plan for a fictional service that does not log role changes. Specify cause, potential impact, owner, managed baseline change, verification order and rollback condition. Tests: permitted role change with one audit entry; denial for inappropriate role; absence of secret fields in logs. Add recovery criteria and evidence format. Do not claim outcomes before receiving the fictional test table."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "audit-config-remediation-plan-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "P1: роль «Редактор» меняет запись; «Читатель» просматривает, но не меняет.",
+              "en": "P1: Editor modifies records; Reader views but does not modify."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Проверка A",
+              "en": "Check A"
+            },
+            "content": {
+              "ru": "Reader: change denied. Editor: change denied.",
+              "en": "Reader: change denied. Editor: change denied."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Проверка B",
+              "en": "Check B"
+            },
+            "content": {
+              "ru": "Reader: view allowed, change denied. Editor: view and change allowed.",
+              "en": "Reader: view allowed, change denied. Editor: view and change allowed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Достаточно ли проверки A?",
+              "en": "Is check A sufficient?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Не имеет отношения",
+                  "en": "Unrelated"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, все изменения запрещены",
+                  "en": "Yes; all changes denied"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, нарушена работа Editor",
+                  "en": "No; Editor behavior is broken"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Безопасность должна сохранять согласованную функциональность.",
+              "en": "Security must preserve approved functionality."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что доказывает B?",
+              "en": "What does B demonstrate?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Проверенные операции двух ролей соответствуют P1",
+                  "en": "Tested operations conform to P1"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Все будущие изменения безопасны",
+                  "en": "All future changes safe"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "В системе нет других рисков",
+                  "en": "System has no other risks"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Вывод ограничен проверенными операциями и конфигурацией.",
+              "en": "Conclusion is bounded by tested operations and configuration."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Как избежать повторения расхождения?",
+              "en": "How to prevent recurrence?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Скрыть факт прежнего отклонения",
+                  "en": "Hide prior drift"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Поменять только отчёт",
+                  "en": "Change report only"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Исправить управляемый шаблон и добавить регрессионные проверки",
+                  "en": "Fix managed template and add regression checks"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Источник расхождения и контроль результата должны быть исправлены.",
+              "en": "Correct the source of drift and verify the result."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Когда защитное изменение можно принять?",
+          "en": "When can a defensive change be accepted?"
+        },
+        "choices": [
+          {
+            "ru": "После изменения одного значения",
+            "en": "After editing one value"
+          },
+          {
+            "ru": "Когда обязательные негативные и позитивные проверки выполнены",
+            "en": "When required negative and positive checks pass"
+          },
+          {
+            "ru": "По отсутствию жалоб",
+            "en": "Based on lack of complaints"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Необходимы доказательства защитного свойства и доступности разрешённой функции.",
+          "en": "Protection and legitimate functionality require evidence."
+        }
+      }
+    },
+    {
+      "id": "audit-config-final-report",
+      "title": {
+        "ru": "От ведомости к отчёту аудита",
+        "en": "From review register to audit report"
+      },
+      "summary": {
+        "ru": "Объясните обнаруженное расхождение языком последствий, конкретных мер и результатов проверки.",
+        "en": "Explain discovered drift in terms of impact, concrete measures, and verification results."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "audit-config-remediation-plan"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Объясните обнаруженное расхождение языком последствий, конкретных мер и результатов проверки.",
+            "en": "Explain discovered drift in terms of impact, concrete measures, and verification results."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Факт и потенциальный ущерб",
+            "en": "Finding and potential impact"
+          },
+          "text": {
+            "ru": "Описание начинается с нейтрального факта: на согласованном активе в выгрузке D7 обнаружено значение off, при том что правило B4 требует on. Далее укажите наблюдаемый результат контрольного сценария и возможный ущерб, например отсутствие доказательств изменения доступа. Не нужно предполагать, что ущерб уже произошёл, если нет подтверждающих артефактов. Риск зависит от данных, доступности системы, свойств контрольной меры и существующей компенсации.",
+            "en": "Start with a neutral fact: for the agreed asset, export D7 reports off while B4 requires on. Then add the observed control scenario result and potential impact, such as lack of evidence of an access change. Do not assert that harm already occurred without artifacts establishing it. Risk depends on data, exposure, control properties and compensation."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Содержательная рекомендация",
+            "en": "Actionable recommendation"
+          },
+          "text": {
+            "ru": "Рекомендация должна отвечать на вопрос, как восстановить свойство: исправить эталонное значение в управляемой конфигурации, проверить соответствующие события и включить контроль отклонения. Приоритизируйте по воздействию и объёму затронутых активов, а не по простому количеству обнаружений. Назовите владельца действия и контрольные критерии, но не назначайте срок от чужого имени без согласования.",
+            "en": "A recommendation should explain how to restore the property: correct the baseline value in managed configuration, verify relevant events and monitor drift. Prioritize by impact and affected assets rather than sheer finding count. Identify the action owner and verification criteria, but do not impose a deadline on someone else without agreement."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Повторная проверка",
+            "en": "Retest record"
+          },
+          "text": {
+            "ru": "Новая выгрузка после исправления — полезное доказательство, но она не заменяет обязательные функциональные проверки. Если два теста прошли, третий не проведён, скажите именно это: исправление конфигурации подтверждено, проверка свойства неполна. Закрытие finding должно включать связь с исходным доказательством, конкретный статус каждого критерия и документированное остаточное ограничение. Так отчёт сохраняет полезную историю и не создаёт ложного чувства безопасности.",
+            "en": "A new export after remediation is useful evidence but does not replace required behavioral tests. If two tests passed and a third was not run, say precisely that: the configuration change is confirmed, property verification incomplete. Closing a finding should link to original evidence, each criterion status and any residual limitation. The report then preserves useful history rather than creating false assurance."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Напишите карточку F2: область, правило, доказательства D1/D2, риск, приоритет с обоснованием, решение, таблица T1–T3 и статус. Добавьте два предложения для руководителя без технических деталей. Критерии: не утверждать утечку; точно указать 2/3 выполненных проверок; закрытие только после T3; сохранить ссылку на исходное требование и доказательство.",
+            "en": "Write finding F2: scope, policy, evidence D1/D2, risk, justified priority, remediation, T1–T3 table and status. Add two nontechnical sentences for a manager. Criteria: no unsupported leak claim; exactly 2/3 completed checks; closure only after T3; retain original policy and evidence references."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "audit-config-final-report-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "F2: исходная запись",
+              "en": "F2: Original record"
+            },
+            "content": {
+              "ru": "P1 audit=on; D1 audit=off; три учебных изменения не записаны.",
+              "en": "P1 audit=on; D1 audit=off; three training changes not recorded."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "F2: повторная выгрузка",
+              "en": "F2: Repeat export"
+            },
+            "content": {
+              "ru": "D2 audit=on; контроль T1 (запись изменения) PASS, T2 (отказ) PASS, T3 (нет секретов в log) NOT RUN.",
+              "en": "D2 audit=on; T1 (change record) PASS, T2 (denial) PASS, T3 (no secrets in log) NOT RUN."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как описать исходное воздействие?",
+              "en": "How to describe original impact?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Секреты точно утекли",
+                  "en": "Secrets definitely leaked"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Все реальные действия скрыты",
+                  "en": "All real actions are concealed"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Три учебных действия не зарегистрированы; возможна недостаточная прослеживаемость",
+                  "en": "Three training actions were not logged; traceability may be insufficient"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Доказательства ограничены предоставленным сценарием.",
+              "en": "Evidence is bounded to the supplied scenario."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Каков результат повторной проверки?",
+              "en": "What is the retest result?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Полностью закрыто",
+                  "en": "Fully closed"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Частично подтверждено, T3 не проверен",
+                  "en": "Partially verified; T3 not run"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Все тесты неудачны",
+                  "en": "All tests failed"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Два теста успешны и один отсутствует.",
+              "en": "Two tests succeeded and one is outstanding."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какой следующий шаг?",
+              "en": "What is the next action?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Забыть T3",
+                  "en": "Ignore T3"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Объявить все активы безопасными",
+                  "en": "Declare all assets secure"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Выполнить согласованный T3 на учебных данных и записать результат",
+                  "en": "Run approved T3 on training data and record it"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Обязательный критерий остаётся открытым.",
+              "en": "A required criterion remains open."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какова роль неизвестного теста в отчёте?",
+          "en": "How should an unknown test appear?"
+        },
+        "choices": [
+          {
+            "ru": "Его считают успешным",
+            "en": "Count it as passed"
+          },
+          {
+            "ru": "Его удаляют",
+            "en": "Remove it"
+          },
+          {
+            "ru": "Открытый критерий, а не успешный результат",
+            "en": "Open criterion, not a pass"
+          }
+        ],
+        "answer": 2,
+        "explanation": {
+          "ru": "Это сохраняет проверяемость и точную оценку.",
+          "en": "This preserves auditability and accurate assessment."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "audit-config-review-project",
+    "title": {
+      "ru": "Аудит конфигурации учебного продукта",
+      "en": "Audit a fictional product configuration"
+    },
+    "summary": {
+      "ru": "Подготовьте комплект отчёта с классификацией контролей, планом исправлений и повторной приёмкой.",
+      "en": "Produce a report package with control status, remediation, and retest."
+    },
+    "steps": [
+      {
+        "ru": "Определить требования и сопоставить выгрузки.",
+        "en": "Determine requirements and compare exports."
+      },
+      {
+        "ru": "Выделить отклонения, неизвестное и исключения; назначить владельцев.",
+        "en": "Separate drift, unknown and exceptions; identify owners."
+      },
+      {
+        "ru": "Составить критерии исправления, оценить повторные результаты и дать резюме.",
+        "en": "Define remediation criteria, assess retest results and write a summary."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "День 12: C1 logging должен on, факт off, без исключения; C2 retention должен 30, факт 14, согласовано до дня 15; C3 restore должен PASS, факта нет; после изменения C1 on, контроль события PASS, контроль конфиденциальности UNKNOWN.",
+        "en": "Day 12: C1 logging expected on, observed off, no exception; C2 retention expected 30, observed 14, approved until day 15; C3 restore expected PASS, no observation; after C1 change on, event check PASS, confidentiality check UNKNOWN."
+      },
+      "deliverables": {
+        "ru": "Ведомость из трёх контролей, карточка C1, план C2 к дню 15, запрос доказательства C3, статус повторной проверки и резюме.",
+        "en": "Three-control register, C1 finding, C2 plan by day 15, C3 evidence request, retest status and summary."
+      },
+      "criteria": {
+        "ru": "C1 отклонение и затем частичная проверка; C2 временное исключение; C3 неизвестно; критерии проверяемы, активы и сроки не смешаны.",
+        "en": "C1 drift followed by partial verification; C2 temporary exception; C3 unknown; testable criteria and distinct assets/expiry."
+      },
+      "lessons": [
+        "audit-config-baseline",
+        "audit-config-exceptions",
+        "audit-config-remediation-plan",
+        "audit-config-final-report"
+      ]
+    }
+  }
+}

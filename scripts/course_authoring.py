@@ -2,6 +2,7 @@
 Supply original lesson content and verified sources; validate generated manifests with npm run content:check.
 """
 import json
+import random
 from pathlib import Path
 def L(ru,en): return {'ru':ru,'en':en}
 def pair(s): return L(*s.split(' | ',1))
@@ -19,6 +20,9 @@ def make(id,direction,title,summary,requires,lessons,video,guide,project):
             case['steps'].append({'id':f'step-{j+1}','question':pair(q),'choices':[{'id':f'choice-{k}','label':pair(c)} for k,c in enumerate(ch)],'correct':f'choice-{correct}','explanation':pair(exp)})
         q,ch,correct,exp=x['quiz']
         record={'id':x['id'],'title':x['title'],'summary':x['summary'],'minutes':65,'prerequisites':[ls[-1]['id']] if ls else [],'blocks':blocks,'casePractice':case,'quiz':{'question':pair(q),'choices':[pair(c) for c in ch],'answer':correct,'explanation':pair(exp)}}
+        rng=random.Random('sec-course-v1:'+x['id'])
+        for step in case['steps']: rng.shuffle(step['choices'])
+        qrec=record['quiz']; correct=qrec['choices'][qrec['answer']];rng.shuffle(qrec['choices']);qrec['answer']=qrec['choices'].index(correct)
         if x['interactive']:record['interactive']=x['interactive']
         ls.append(record)
     pt,ps,st,data,deliver,criteria=project

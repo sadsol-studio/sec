@@ -232,3 +232,43 @@ test('container policy editor checks every container, flags JSON errors and pres
  const corrected=JSON.stringify(original,null,2);await editor.fill(corrected);await lab.getByRole('button',{name:'Проверить конфигурацию'}).click();await expect(lab.getByRole('status')).toContainText('10 / 10');
  await page.reload();await expect(lab.getByRole('textbox',{name:'Конфигурация Pod (JSON)'})).toHaveValue(corrected,{timeout:15000});
 });
+test('DFIR timeline compares uncertainties and saves the corrected timeline across languages',async({page})=>{
+ await page.goto('/ru/courses/dfir-timeline/dfir-clock-correction');
+ const lab=page.locator('.dfir-timeline');await expect(lab).toBeVisible();
+ for(const [id,t] of [['E1','2'],['E2','5'],['E3','7'],['E4','8'],['E5','15']])await lab.getByLabel(id+' UTC',{exact:true}).fill(t);
+ for(const [pair,relation] of [['E1 / E2','before'],['E2 / E3','before'],['E4 / E5','before']])await lab.getByLabel(pair,{exact:true}).selectOption(relation);
+ await lab.getByRole('button',{name:'Проверить хронологию'}).click();await expect(lab.getByRole('status')).toContainText('7 / 8');
+ await lab.getByLabel('E2 / E3',{exact:true}).selectOption('uncertain');
+ await lab.getByRole('button',{name:'Проверить хронологию'}).click();await expect(lab.getByRole('status')).toContainText('8 / 8');
+ await page.goto('/en/courses/dfir-timeline/dfir-clock-correction');
+ await expect(page.locator('.dfir-timeline').getByRole('status')).toContainText('8 / 8');
+});
+test('configuration review distinguishes expired, unknown and approved exceptions',async({page})=>{
+ await page.goto('/ru/courses/audit-config-review/audit-config-baseline');
+ const lab=page.locator('.config-review');await expect(lab).toBeVisible();
+ for(const [id,status] of [['C1','match'],['C2','drift'],['C3','match'],['C4','exception'],['C5','exception'],['C6','drift']])await lab.getByLabel(id+' Оценка',{exact:true}).selectOption(status);
+ await lab.getByRole('button',{name:'Проверить контроль'}).click();await expect(lab.getByRole('status')).toContainText('4 / 6');
+ await lab.getByLabel('C3 Оценка',{exact:true}).selectOption('unknown');
+ await lab.getByLabel('C5 Оценка',{exact:true}).selectOption('drift');
+ await lab.getByRole('button',{name:'Проверить контроль'}).click();await expect(lab.getByRole('status')).toContainText('6 / 6');
+ await page.reload();await expect(lab.getByRole('status')).toContainText('6 / 6');
+});
+test('terminal practice without a Python exercise has a direct catalog link',async({page})=>{
+ await page.goto('/ru/practice?course=linux-foundations&type=code');
+ await expect(page.getByRole('link',{name:/Практика в терминале/})).toHaveCount(2);
+ await page.getByRole('link',{name:/Практика в терминале:.*журнал/i}).click();
+ await expect(page.locator('#terminal-practice')).toBeVisible();
+});
+test('flow lab grades exact filter scope, counts unknown records, and restores completed tasks',async({page})=>{
+ await page.goto('/ru/courses/network-flow-analysis/network-flow-fields');
+ const lab=page.locator('.network-flow');await expect(lab).toBeVisible();
+ await lab.getByLabel('Конец (искл.)').fill('20');
+ await lab.getByLabel('Вердикт',{exact:true}).selectOption('denied');
+ await lab.getByLabel('Ваш ответ').fill('1');await lab.getByRole('button',{name:'Проверить выборку'}).click();await expect(lab.getByRole('status')).toContainText('Сверьте окно');
+ await lab.getByLabel('Источник',{exact:true}).selectOption('edge');
+ await lab.getByRole('button',{name:'Проверить выборку'}).click();await expect(lab.getByRole('status')).toContainText('Выборка и ответ верны');
+ await lab.getByRole('button',{name:'Задача 2',exact:true}).click();await lab.getByLabel('Ваш ответ').fill('3700');await lab.getByRole('button',{name:'Проверить выборку'}).click();await expect(lab.getByRole('status')).toContainText('Выборка и ответ верны');
+ await lab.getByRole('button',{name:'Задача 3',exact:true}).click();await lab.getByLabel('Вердикт',{exact:true}).selectOption('unknown');await expect(lab).toContainText('Неизвестных объёмов: 1');
+ await lab.getByLabel('Ваш ответ').fill('1');await lab.getByRole('button',{name:'Проверить выборку'}).click();await expect(lab.getByRole('status')).toContainText('Выборка и ответ верны');
+ await page.goto('/en/courses/network-flow-analysis/network-flow-fields');await expect(page.locator('.network-flow').getByRole('status')).toContainText('Selection and answer correct');
+});

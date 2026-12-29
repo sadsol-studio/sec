@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import { catalog, catalogLessonPath, projectPath } from "../content/catalog";
 import type { Locale } from "../content/course-schema";
+import { hasTerminalPractice } from "../practice/terminal-model";
 import { exerciseProgress } from "../progress/data";
 import { evaluateSkills } from "../content/skills";
 import type { LearningState } from "../learning-state";
@@ -52,7 +53,9 @@ export function StudyStatistics({ locale, state }: { locale: Locale; state: Lear
   const projects = catalog.filter((course) => course.project?.exercise && exerciseProgress(state.progress, course.project.exercise.id).independent);
   function exerciseIds(lesson:typeof catalog[number]["lessons"][number]){
     const ids=[lesson.exercise?.id,lesson.transfer?.id,lesson.casePractice?.id,...(lesson.sqlPractice??[]).map(task=>task.id)].filter((id):id is string=>Boolean(id));
-    if(lesson.interactive==="supply-review"||lesson.interactive==="risk-register"||lesson.interactive==="container-policy")ids.push(lesson.id+"-lab");
+    if(lesson.interactive==="supply-review"||lesson.interactive==="risk-register"||lesson.interactive==="container-policy"||lesson.interactive==="dfir-timeline"||lesson.interactive==="config-review")ids.push(lesson.id+"-lab");
+    if(hasTerminalPractice(lesson.id)&&!lesson.exercise)ids.push(lesson.id+"-terminal");
+    if(lesson.interactive==="network-flow")ids.push(lesson.id+"-flow-1",lesson.id+"-flow-2",lesson.id+"-flow-3");
     if(lesson.interactive==="dns-cache")ids.push(lesson.id+"-cache-1",lesson.id+"-cache-2");
     return ids;
   }
