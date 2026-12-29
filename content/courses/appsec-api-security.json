@@ -85,6 +85,16 @@
       "author": "Microsoft Azure",
       "href": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices",
       "usage": "reference"
+    },
+    {
+      "id": "lecture-api-schema-ru",
+      "title": {
+        "ru": "HTTP API",
+        "en": "HTTP API"
+      },
+      "author": "Андрей Созыкин",
+      "href": "https://asozykin.ru/courses/networks_online",
+      "usage": "reference"
     }
   ],
   "lessons": [
@@ -102,7 +112,7 @@
       "prerequisites": [],
       "blocks": [
         {
-          "id": "video",
+          "id": "video-en",
           "type": "youtube-lecture",
           "videoId": "GqmQg-cszw4",
           "title": {
@@ -111,14 +121,28 @@
           },
           "author": "Nickolai Zeldovich, MIT OpenCourseWare",
           "language": "en",
-          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html",
+          "variantGroup": "main-lecture"
+        },
+        {
+          "id": "video-ru",
+          "type": "youtube-lecture",
+          "videoId": "oOf3brYvzSk",
+          "title": {
+            "ru": "HTTP API",
+            "en": "HTTP API"
+          },
+          "author": "Андрей Созыкин",
+          "language": "ru",
+          "source": "https://asozykin.ru/courses/networks_online",
+          "variantGroup": "main-lecture"
         },
         {
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Разберите идею границы доверия; затем сформулируйте контракт изменяющей операции.",
-            "en": "Review the trust boundary concept, then specify a state-changing operation contract."
+            "ru": "Русская запись даёт основу HTTP API, английская MIT вводит модель угроз. После просмотра составьте контракт одной законной операции: входные поля, типы, роль, ожидаемые разрешение и отказ.",
+            "en": "The Russian recording introduces HTTP APIs while MIT covers threat models. Define a contract for one legitimate operation: input fields, types, role, expected permission and denial."
           }
         },
         {
@@ -155,6 +179,30 @@
           "text": {
             "ru": "Пользователю нужна ясная причина исправимой ошибки, например требование выбрать поддерживаемый канал. Не возвращайте внутренние значения, пути и конфигурацию. В журнале фиксируйте идентификатор события, категорию и исход, исключая лишние персональные данные. Проверяйте пустой запрос, корректный запрос и значения на границах с ожидаемым результатом и неизменностью данных при отказе.",
             "en": "A user needs a clear reason for a correctable error, such as choosing a supported channel. Do not expose internal values, file paths or configuration. Log event identity, category and outcome, minimizing personal data. Test empty input, valid input and boundary values, specifying the expected result and unchanged storage after rejection."
+          }
+        },
+        {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "Контракт запроса, ответа и ошибок",
+            "en": "Request, response and error contract"
+          },
+          "text": {
+            "ru": "API — согласованный интерфейс между компонентами. Контракт описывает поля запроса, их типы и допустимые значения, результат операции, ошибочные исходы и требования к полномочиям. Проверка формата не равноценна проверке бизнес-правила: корректно записанный идентификатор может ссылаться на чужой объект. На стороне сервера важно определить, какие поля допустимы, какие значения вычисляются системой и какие права необходимы для операции. Ошибка должна быть предсказуемой и не раскрывать ненужное внутреннее состояние. Схема версии контракта и тесты легитимных операций помогают безопасно изменять интерфейс.",
+            "en": "An API is an agreed interface between components. Contracts specify request fields, types and valid values, outcomes, error behavior and authority requirements. Format validation does not establish business authorization: a well-formed ID may identify another user’s record. Servers define allowed fields, values computed internally and permissions needed for the operation. Errors should be predictable without exposing unnecessary internal state. Versioned contracts and tests of legitimate operations support safe interface changes."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Контракт формы заявки",
+            "en": "Request form contract"
+          },
+          "text": {
+            "ru": "Учебный API создаёт заявку: тема — текст от 1 до 100 символов, описание — до 1000, сотрудник определяется сессией, состояние создаётся сервером как new. Поле сотрудника не нужно принимать от клиента как доказательство личности. Матрица включает нормальное создание, отсутствие темы, превышение длины и запись в неподходящем контексте полномочий. Для каждой строки задайте ожидаемое состояние, статус и отсутствие побочных изменений при отказе. Если новый релиз требует ещё одно поле, проверьте совместимость старых законных запросов или ясно определите изменение версии.",
+            "en": "A fictional API creates a request: title text of 1–100 characters, description up to 1000, employee identity established by session, and state initialized by the server to new. Client employee input is not proof of identity. The matrix tests normal creation, missing title, excessive length and operations in an unauthorized context. Define expected state, status and absence of unintended changes on rejection. If a new release requires an additional field, verify compatibility with existing legitimate requests or explicitly introduce a version change."
           }
         },
         {
@@ -410,6 +458,30 @@
           }
         },
         {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "Требования к приёму и хранению файлов",
+            "en": "Upload and storage requirements"
+          },
+          "text": {
+            "ru": "Файл представляет данные, которые приложение принимает, проверяет и сохраняет согласно назначению. Разные контроли отвечают за размер, заявленный формат, проверку структуры, принадлежность объекта, место хранения и разрешённые операции. Имя файла не является доверенным путём хранения, а заявленный тип не заменяет результат проверки содержимого доверенным компонентом. Требования к обработке ошибок включают сохранение допустимой функции и отказ от недостоверного результата. Для защиты конфиденциальности учитываются доступ к сохранённому файлу, журналирование без лишнего содержимого и жизненный цикл удаления.",
+            "en": "A file is data accepted, checked and stored under the application’s intended purpose. Different controls cover size, declared type, structural validation, object ownership, storage location and permitted operations. A filename is not a trusted storage path, and a declared type does not substitute for verification by a trusted component. Error-handling requirements preserve legitimate functionality and avoid false success. Confidentiality also requires storage access, logging without excess content and deletion lifecycle review."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Матрица файлового сервиса",
+            "en": "File service acceptance matrix"
+          },
+          "text": {
+            "ru": "В учебном сервисе принимаются документы не больше 1000 байт, структура должна быть PASS, а право записи подтверждено. F1 имеет 999 байт и все положительные признаки, F2 — 1001 байт, F3 — неизвестную структуру, F4 — неподтверждённую принадлежность. Только F1 соответствует всей матрице. После исправления проверяются ожидаемое сохранение F1, ожидаемые отказы F2–F4 и законное чтение сохранённого объекта. Если отказ произошёл из-за неизвестного значения проверки, укажите конкретный незакрытый контроль, а не объявляйте документ вредоносным. Сохраните версии метаданных и результат каждой строки.",
+            "en": "A fictional service accepts documents up to 1000 bytes, requires structural PASS and verified write authority. F1 has 999 bytes and all positive properties, F2 has 1001 bytes, F3 has unknown structure and F4 lacks confirmed ownership. Only F1 meets the entire matrix. After remediation, verify its expected save, expected rejection of F2–F4 and legitimate access to the saved object. If rejection is due to an unknown verification result, state the open check rather than calling the document malicious. Preserve metadata versions and each row’s result."
+          }
+        },
+        {
           "id": "independent-practice",
           "type": "theory",
           "heading": {
@@ -662,6 +734,30 @@
           }
         },
         {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "Изменения прав во время жизненного цикла",
+            "en": "Authority changes across a session lifecycle"
+          },
+          "text": {
+            "ru": "Создание сессии устанавливает начальный контекст, но право выполнения последующих операций зависит от текущей политики. Если роль отозвана, учётная запись отключена или сессия истекла, приложение должно обработать это согласно утверждённому правилу. Поведение нужно различать для законного обновления сессии, выхода, смены роли, восстановления аккаунта и ошибок зависимости. Каждая операция имеет ожидаемый результат в определённом состоянии. Проверка только успешного входа не измеряет отзыв полномочий, а успешный отзыв не должен нарушать работу отдельной законной учётной записи.",
+            "en": "Session creation establishes an initial context, but later operations depend on current policy. If a role is revoked, account disabled or session expires, the application must follow its agreed rules. Distinguish behaviors for valid renewal, logout, role changes, account recovery and dependency failures. Each operation has an expected outcome in a particular state. Testing successful sign-in alone does not establish revocation behavior, and successful revocation must not disrupt a separate legitimate account."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Модель состояний для двух пользователей",
+            "en": "Two-user state machine"
+          },
+          "text": {
+            "ru": "Условный U1 вошёл с ролью редактора, U2 — с ролью читателя. До отзыва U1 разрешено изменить своё согласованное содержимое; U2 доступно только чтение. После согласованного отзыва роли U1 изменение должно быть отказано, а чтение — обработано согласно новой политике. U2 сохраняет законную функцию. В тестовой ведомости запишите последовательность состояний, переход, объект, ожидаемый исход и фактический результат. Если отказ подтвердился только после повторного запуска сервиса, уточните допустимый срок прекращения полномочий: это отдельное требование, а не автоматически выполненная работа.",
+            "en": "Fictional U1 signs in as an editor while U2 signs in as a reader. Before revocation U1 may modify approved content; U2 may only read. After authorized U1 role revocation, modification should be denied and reading evaluated under new policy. U2 retains legitimate functionality. In the test register record state sequence, transition, object, expected outcome and observed result. If denial is confirmed only after a service restart, clarify the allowed revocation delay: it is a separate requirement rather than automatically completed work."
+          }
+        },
+        {
           "id": "independent-practice",
           "type": "theory",
           "heading": {
@@ -911,6 +1007,30 @@
           "text": {
             "ru": "После изменения переносите проверяемое свойство в набор регрессий, который запускается при последующих изменениях. Свяжите проверку с требованием, версией и объяснением ожидаемого результата. Если ещё существует неподтверждённая важная проверка, состояние должно оставаться открытым. В отчёте не обещайте отсутствие других рисков: перечислите охваченные требования и оставшиеся работы.",
             "en": "After a change, preserve the verified property in a regression suite that runs on future changes. Link the check to the requirement, version and expected result. If an important check remains unverified, leave the issue open. Avoid implying absence of other risks: list the covered requirements and remaining work."
+          }
+        },
+        {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "Доказательство исправления и сохранение функции",
+            "en": "Remediation and functionality evidence"
+          },
+          "text": {
+            "ru": "Ревью защитных требований объединяет формулировку правила, исходное наблюдение, установленную причину, исправление и повторные контрольные случаи. Цель не просто убрать один нежелательный результат, а восстановить все заявленные свойства без регрессии разрешённых операций. Для каждой записи определите версию до и после, ожидаемое поведение, источник доказательства и состояние проверки. Если случай не прошёл или данных недостаточно, сохраняйте незакрытый пункт с ответственной ролью и следующим действием. Не заменяйте эти поля общим утверждением «исправлено»: оно не позволяет воспроизвести приёмку.",
+            "en": "Protective review combines a stated requirement, original observation, established cause, correction and independent revalidation cases. The objective is not simply eliminating one unwanted result but restoring declared properties without regressing legitimate operations. Record before-and-after versions, expected behavior, evidence source and check state for each item. If a case fails or evidence is insufficient, retain the open control with an owner and next step. “Fixed” alone does not support reproducible acceptance."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Приёмочный пакет после обновления",
+            "en": "Post-update acceptance package"
+          },
+          "text": {
+            "ru": "Вымышленный релиз V2 вводит исправление проверки чтения защищённых документов. Матрица V1 фиксирует один неверный результат, а V2 содержит ожидаемое чтение собственника PASS, ожидаемый отказ чужому пользователю PASS и проверку истёкшей сессии UNKNOWN. Установлена успешность двух случаев, но третий не доказан. Составьте отчёт без преувеличения, отметьте версию, владельца проверки сессии и срок. После его выполнения сопоставьте требования ко всем трём строкам. Если защита сработала, но законному пользователю недоступен документ по предусмотренному сценарию, приёмка также остаётся открытой.",
+            "en": "Fictional release V2 corrects a protected-document read check. V1 records an incorrect outcome, and V2 records expected owner read PASS, expected denial to another user PASS and expired-session behavior UNKNOWN. Two outcomes are verified; the third is not. Report that scope without overstatement, with version, session-check owner and deadline. Reassess all three requirements once evidence arrives. If protection works but a legitimate user cannot access the intended document, acceptance also remains open."
           }
         },
         {

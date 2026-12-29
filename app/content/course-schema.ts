@@ -25,7 +25,7 @@ export const blockSchema = z.discriminatedUnion("type", [
     id, type: z.literal("youtube-lecture"),
     videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
     title: enRu, author: z.string().min(1).max(200),
-    language: z.enum(["en", "ru"]), source: httpsUrl, startSeconds: z.number().int().nonnegative().max(14400).optional(),
+    language: z.enum(["en", "ru"]), source: httpsUrl, variantGroup: id.optional(), startSeconds: z.number().int().nonnegative().max(14400).optional(),
   }),
   z.strictObject({
     id, type: z.literal("video"), src: media, caption: enRu,
@@ -120,6 +120,13 @@ export const courseSchema = z.strictObject({
     earlier.add(lesson.id);
     if(lesson.sqlPractice && new Set(lesson.sqlPractice.map(task=>task.id)).size!==lesson.sqlPractice.length){ctx.addIssue({code:"custom",path:["lessons",index,"sqlPractice"],message:"SQL practice IDs must be unique"});}
     if (lesson.transfer && !lesson.exercise) ctx.addIssue({code:"custom",path:["lessons",index,"transfer"],message:"An alternative task requires a primary exercise"});
+    const lectureGroups = new Map<string, Set<string>>();
+    for (const block of lesson.blocks) if(block.type==="youtube-lecture"&&block.variantGroup){
+      const languages=lectureGroups.get(block.variantGroup)??new Set<string>();
+      if(languages.has(block.language))ctx.addIssue({code:"custom",path:["lessons",index,"blocks"],message:"Lecture variants must have distinct languages"});
+      languages.add(block.language);lectureGroups.set(block.variantGroup,languages);
+    }
+    for(const languages of lectureGroups.values()) if(languages.size!==2)ctx.addIssue({code:"custom",path:["lessons",index,"blocks"],message:"Lecture variant groups require Russian and English alternatives"});
     if (new Set(lesson.blocks.map((block) => block.id)).size !== lesson.blocks.length) {
       ctx.addIssue({ code: "custom", path: ["lessons", index, "blocks"], message: "Block IDs must be unique within a lesson" });
     }

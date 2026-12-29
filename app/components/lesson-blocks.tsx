@@ -54,8 +54,19 @@ function YouTubeLectureBlock({ block, locale }: { block: YouTubeLecture; locale:
   </section>;
 }
 
+function LectureLanguageVariants({ variants, locale }: { variants: YouTubeLecture[]; locale: Locale }) {
+  const [selection,setSelection]=useState<Locale>(locale);
+  const selected=variants.find(variant=>variant.language===selection)??variants[0];
+  return <div className="lecture-language-variants">
+    <div className="data-actions" role="group" aria-label={locale==="ru"?"Язык видеолекции":"Lecture language"}>
+      {variants.map(variant=><button key={variant.language} type="button" aria-pressed={selected.language===variant.language} className={selected.language===variant.language?"button primary":"button secondary"} onClick={()=>setSelection(variant.language)}>{variant.language==="ru"?"Русский":"English"}</button>)}
+    </div>
+    <YouTubeLectureBlock key={selected.videoId} block={selected} locale={locale}/>
+  </div>;
+}
+
 export function LessonBlocks({ blocks, locale }: { blocks: LessonBlock[]; locale: Locale }) {
-  return <>{blocks.map((block) => {
+  return <>{blocks.map((block,index) => {
     switch (block.type) {
       case "theory":
         return <section id={block.id} key={block.id} className="reader-section"><h2>{block.heading[locale]}</h2><p>{block.text[locale]}</p></section>;
@@ -80,6 +91,11 @@ export function LessonBlocks({ blocks, locale }: { blocks: LessonBlock[]; locale
       case "link":
         return <p id={block.id} key={block.id} className="source"><a href={block.href}>{block.title[locale]}</a></p>;
       case "youtube-lecture":
+        if(block.variantGroup){
+          if(blocks.slice(0,index).some(v=>v.type==="youtube-lecture"&&v.variantGroup===block.variantGroup))return null;
+          const variants=blocks.filter((v):v is YouTubeLecture=>v.type==="youtube-lecture"&&v.variantGroup===block.variantGroup);
+          return <LectureLanguageVariants variants={variants} locale={locale} key={block.variantGroup+":"+locale}/>;
+        }
         return <YouTubeLectureBlock block={block} locale={locale} key={block.id} />;
       case "video":
         return <VideoBlock block={block} locale={locale} key={block.id} />;

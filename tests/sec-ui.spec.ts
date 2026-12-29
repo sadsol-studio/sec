@@ -446,3 +446,24 @@ test('advanced DFIR project downloads a dataset and grades a portfolio checkpoin
  await part.getByRole('button',{name:'Run checks'}).click();
  await expect(part.locator('.feedback[role=status]')).toHaveText('7 of 7 checks passed.',{timeout:30000});
 });
+
+test('bilingual network lectures select locale and switch between one embed at a time',async({page})=>{
+ await page.route('https://www.youtube-nocookie.com/embed/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<p>Controlled video fixture</p>'}));
+ await page.goto('/ru/courses/network-addressing/network-ipv4');
+ const group=page.getByRole('group',{name:'Язык видеолекции'});
+ await expect(group.getByRole('button',{name:'Русский',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.youtube-lecture')).toHaveCount(1);
+ await expect(page.locator('.youtube-lecture h2')).toHaveText('IP-адреса, часть 1');
+ await page.getByRole('button',{name:'Загрузить видео YouTube'}).click();
+ await expect(page.locator('.youtube-lecture iframe')).toHaveAttribute('src',/Uj1XQgRXYOc/);
+ await expect(page.locator('.youtube-lecture iframe')).toHaveAttribute('referrerpolicy','strict-origin-when-cross-origin');
+ await group.getByRole('button',{name:'English',exact:true}).click();
+ await expect(page.locator('.youtube-lecture iframe')).toHaveCount(0);
+ await expect(page.locator('.youtube-lecture h2')).toContainText('IP Network Layer');
+ await page.getByRole('button',{name:'Загрузить видео YouTube'}).click();
+ await expect(page.locator('.youtube-lecture iframe')).toHaveAttribute('src',/qBxDA1Uy7P8/);
+ await page.goto('/en/courses/network-addressing/network-ipv4');
+ await expect(page.getByRole('group',{name:'Lecture language'}).getByRole('button',{name:'English',exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.youtube-lecture h2')).toContainText('IP Network Layer');
+ await expect(page.getByRole('heading',{name:'Compare two IPv4 addresses'})).toBeVisible();
+});

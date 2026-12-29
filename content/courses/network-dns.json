@@ -54,6 +54,46 @@
       "author": "IETF / IAB",
       "href": "https://www.rfc-editor.org/rfc/rfc1034",
       "usage": "reference"
+    },
+    {
+      "id": "lecture-dns-resolver-en",
+      "title": {
+        "ru": "2.4 The Domain Name System (DNS)",
+        "en": "2.4 The Domain Name System (DNS)"
+      },
+      "author": "James Kurose and Keith Ross",
+      "href": "https://gaia.cs.umass.edu/kurose_ross/videos/2/",
+      "usage": "reference"
+    },
+    {
+      "id": "lecture-dns-resolver-ru",
+      "title": {
+        "ru": "Система доменных имен DNS",
+        "en": "Domain Name System"
+      },
+      "author": "Андрей Созыкин",
+      "href": "https://asozykin.ru/courses/networks_online",
+      "usage": "reference"
+    },
+    {
+      "id": "lecture-dns-status-ru",
+      "title": {
+        "ru": "Протокол DNS",
+        "en": "DNS protocol"
+      },
+      "author": "Андрей Созыкин",
+      "href": "https://asozykin.ru/courses/networks_online",
+      "usage": "reference"
+    },
+    {
+      "id": "lecture-dns-observability-ru",
+      "title": {
+        "ru": "Протокол DNSSEC",
+        "en": "DNSSEC protocol"
+      },
+      "author": "Андрей Созыкин",
+      "href": "https://asozykin.ru/courses/networks_online",
+      "usage": "reference"
     }
   ],
   "lessons": [
@@ -71,23 +111,37 @@
       "prerequisites": [],
       "blocks": [
         {
-          "id": "video",
+          "id": "video-en",
           "type": "youtube-lecture",
-          "videoId": "1y7_WuGOLLM",
+          "videoId": "6lRcMh5Yphg",
           "title": {
-            "ru": "DNS Name Resolution — Data Communication / Computer Networks",
-            "en": "DNS Name Resolution — Data Communication / Computer Networks"
+            "ru": "2.4 The Domain Name System (DNS)",
+            "en": "2.4 The Domain Name System (DNS)"
           },
-          "author": "Rolf Winter, Augsburg University of Applied Sciences",
+          "author": "James Kurose and Keith Ross",
           "language": "en",
-          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM"
+          "source": "https://gaia.cs.umass.edu/kurose_ross/videos/2/",
+          "variantGroup": "main-lecture"
+        },
+        {
+          "id": "video-ru",
+          "type": "youtube-lecture",
+          "videoId": "I4QWeWH-D8o",
+          "title": {
+            "ru": "Система доменных имен DNS",
+            "en": "Domain Name System"
+          },
+          "author": "Андрей Созыкин",
+          "language": "ru",
+          "source": "https://asozykin.ru/courses/networks_online",
+          "variantGroup": "main-lecture"
         },
         {
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Проследите, как имя учебного сервиса превращается в адрес.",
-            "en": "Trace how a fictional service name resolves to an address."
+            "ru": "Выпишите роль рекурсивного резолвера и авторитетного сервера. Объясните, зачем клиенту может вернуться несколько записей одного имени.",
+            "en": "Identify the role of a recursive resolver and an authoritative server. Explain why one name can have several records."
           }
         },
         {
@@ -124,6 +178,30 @@
           "text": {
             "ru": "Учебная запись A содержит IPv4-адрес, AAAA — IPv6, CNAME указывает другое доменное имя. Записи MX используются для маршрутизации почты, а не как адрес веб-приложения. При разборе результата сначала проверьте имя и тип записи. Затем отдельно установите, есть ли нужный сервис по полученному адресу и подтверждает ли TLS его идентичность.",
             "en": "An A record contains an IPv4 address, AAAA an IPv6 address and CNAME a different domain name. MX records specify mail routing rather than a web application address. When reviewing results, first check the queried name and record type. Separately establish whether the intended service is available at that address and whether TLS confirms its identity."
+          }
+        },
+        {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "Рекурсивная и авторитетная роли",
+            "en": "Recursive and authoritative roles"
+          },
+          "text": {
+            "ru": "DNS распределяет сведения о доменных именах. Рекурсивный резолвер получает запрос клиента и при необходимости обращается к другим серверам, чтобы найти нужную запись. Авторитетный сервер отвечает за конкретную зону и публикует её актуальное состояние. Корневые и домены верхнего уровня помогают найти следующую ступень разрешения. Приложению не нужно хранить всё дерево в памяти: оно пользуется резолвером и локальным кешем. Ответ может содержать несколько адресов или ссылку на другое имя. Этот механизм предоставляет данные об именах, но не является доказательством личности пользователя или корректной авторизации приложения.",
+            "en": "DNS distributes information about domain names. A recursive resolver receives client queries and may reach other servers to locate the record. An authoritative server manages a particular zone and publishes its configured state. Root and top-level domains help locate the next stage of resolution. Applications do not need the entire tree locally; they use a resolver and caches. An answer may include multiple addresses or an alias referring to another name. The mechanism supplies naming data, not proof of user identity or application authorization."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Два уровня доказательства DNS",
+            "en": "Two DNS evidence levels"
+          },
+          "text": {
+            "ru": "Учебное имя portal.example имеет запись A со значением 192.0.2.15 и AAAA со значением 2001:db8::15. Клиент может выбрать доступное семейство адресов, поэтому ответы следует различать. Если в журнале резолвера зафиксирована старая запись A, а в журнале авторитетной зоны — новая, это не всегда ошибка: резолвер мог ещё использовать корректно сохранённую копию. Для анализа сравните тип записи, источник ответа, время получения и срок хранения. Отдельно проверяйте доступность самого приложения по его согласованному сценарию.",
+            "en": "Fictional portal.example has an A record of 192.0.2.15 and an AAAA record of 2001:db8::15. A client may choose an available address family, so distinguish those record types. An older A result in a resolver log and a newer authoritative record are not necessarily inconsistent; the resolver may retain a valid cached answer. Compare record type, answer source, acquisition time and caching duration. Evaluate application availability separately under its agreed scenario."
           }
         },
         {
@@ -379,6 +457,30 @@
           }
         },
         {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "TTL и согласованные изменения",
+            "en": "TTL and coordinated changes"
+          },
+          "text": {
+            "ru": "TTL означает максимальное время, на которое запись разрешено кешировать в заданной модели. Вместе с моментом получения он позволяет определить срок актуальности копии. При изменении авторитетного значения уже существующая копия не обязана обновиться немедленно: она может сохраняться до истечения собственного TTL. Снижение TTL непосредственно перед изменением не сокращает время хранения ранее полученных записей. Разные резолверы могли запросить исходное значение в разные моменты, поэтому после изменения возможны временно различные ответы. Это нужно учитывать при планировании миграции и диагностике доступности сервиса.",
+            "en": "TTL represents the maximum period a record may remain cached under the stated model. Together with acquisition time, it determines the validity window of a cached copy. Changing the authoritative value does not require every existing cache to update immediately; cached copies may survive until their own expiry. Lowering TTL immediately before a change does not shorten previously cached records. Different resolvers may have fetched the old value at different times, producing temporarily different answers. Consider this when planning changes and diagnosing service availability."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Временная шкала кеша",
+            "en": "Cache timeline"
+          },
+          "text": {
+            "ru": "Пусть R1 получил запись в 10:00 с TTL 600 секунд, а R2 — в 10:04 с тем же TTL. Авторитетный ответ меняется в 10:05. В упрощённой модели R1 хранит прежнее значение до 10:10, R2 — до 10:14. В 10:12 ответы могут различаться, хотя оба резолвера соблюдают свои сроки. Если владельцу необходимо прекратить использование старого адреса строго к определённому времени, уменьшение TTL планируют заранее с учётом предыдущего значения. В отчёте фиксируйте фактическое время ответа; «DNS уже обновлён везде» не выводится из одной проверки.",
+            "en": "Suppose R1 retrieves a record at 10:00 with TTL 600 seconds and R2 retrieves it at 10:04 with the same TTL. The authoritative answer changes at 10:05. In the simplified model, R1 retains the old value until 10:10 and R2 until 10:14. At 10:12 their answers may differ while both honor their cache lifetimes. If the owner must stop use of an old address by a specific time, TTL changes should be planned in advance accounting for previous values. Report observation time; a single check cannot establish worldwide DNS updates."
+          }
+        },
+        {
           "id": "independent-practice",
           "type": "theory",
           "heading": {
@@ -576,7 +678,7 @@
       ],
       "blocks": [
         {
-          "id": "video",
+          "id": "video-en",
           "type": "youtube-lecture",
           "videoId": "1y7_WuGOLLM",
           "title": {
@@ -585,14 +687,28 @@
           },
           "author": "Rolf Winter, Augsburg University of Applied Sciences",
           "language": "en",
-          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM"
+          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM",
+          "variantGroup": "main-lecture"
+        },
+        {
+          "id": "video-ru",
+          "type": "youtube-lecture",
+          "videoId": "m4IydNQd7BY",
+          "title": {
+            "ru": "Протокол DNS",
+            "en": "DNS protocol"
+          },
+          "author": "Андрей Созыкин",
+          "language": "ru",
+          "source": "https://asozykin.ru/courses/networks_online",
+          "variantGroup": "main-lecture"
         },
         {
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Разберите подготовленные DNS-записи и отделите отсутствие имени от ошибки разрешения.",
-            "en": "Distinguish missing names from resolution failure in prepared records."
+            "ru": "Ознакомьтесь с обменом DNS; точные различия NOERROR, NXDOMAIN, SERVFAIL и отсутствия ответа разберите по теории и таблице урока.",
+            "en": "Review DNS exchange; use the theory and lesson register to distinguish NOERROR, NXDOMAIN, SERVFAIL and a missing answer."
           }
         },
         {
@@ -629,6 +745,30 @@
           "text": {
             "ru": "Один SERVFAIL показывает конкретный неудачный результат, а не обязательно инцидент или причину. Сравните другие зафиксированные результаты и сведения о плановых изменениях. При повторяющихся ошибках назначьте ответственного за проверку службы разрешения и запросите доступное подтверждение состояния. Сохраните идентификаторы и время; вывод о причинах формулируйте после появления доказательств.",
             "en": "One SERVFAIL establishes an unsuccessful result, not necessarily an incident or its root cause. Compare other recorded outcomes and scheduled changes. If failures repeat, assign a resolution-service owner and request available status evidence. Retain identifiers and timestamps; establish causes only when support exists."
+          }
+        },
+        {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "Ответ, отсутствие имени и ошибка службы",
+            "en": "Answer, nonexistent name and service failure"
+          },
+          "text": {
+            "ru": "DNS-результат имеет собственный смысл, отличный от HTTP-кода. NOERROR означает, что запрос успешно обработан протоколом, но конкретный запрошенный тип записи может отсутствовать. NXDOMAIN означает отсутствие имени в соответствующем контексте ответа. SERVFAIL означает, что сервер не смог завершить обработку, например из-за проблемы зависимого разрешения. Отсутствие ответа отличается от любого из этих статусов: неизвестно, что произошло на другой стороне. Для диагностики сохраняйте имя, тип записи, резолвер, код результата и время. Не превращайте все неуспешные ответы в одно утверждение о недоступном сайте.",
+            "en": "A DNS outcome differs from an HTTP status. NOERROR means protocol processing succeeded, but the requested record type may still be absent. NXDOMAIN denotes a nonexistent name in the response context. SERVFAIL indicates the server failed to complete processing, for example because a dependency could not resolve. No response differs from those statuses: the remote outcome is unknown. Preserve name, record type, resolver, response code and time. Do not convert every unsuccessful resolution into one assertion that a website is unavailable."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравнение четырёх строк",
+            "en": "Compare four records"
+          },
+          "text": {
+            "ru": "Для portal.example запрос A даёт NOERROR с адресом, а запрос AAAA — NOERROR без адреса. Это допускает рабочее IPv4-направление и отсутствие IPv6-записи; оно не является NXDOMAIN. Если другой запрос возвращает SERVFAIL, это отдельный сбой обработки. Четвёртый запрос завершился без наблюдаемого ответа: сохраняйте неизвестный результат. Сравните записи с утверждённым списком ожидаемых типов и адресов. Если сервис должен поддерживать IPv6, отсутствие AAAA становится предметом проверки именно этого требования, а не доказательством нарушения всей сети.",
+            "en": "For portal.example, an A query returns NOERROR with an address and AAAA returns NOERROR without an address. This permits a working IPv4 path while an IPv6 record is absent; it is not NXDOMAIN. A separate SERVFAIL result indicates a processing failure, and a fourth query with no observed response remains unknown. Compare these records against approved expected types and addresses. If the service is supposed to support IPv6, missing AAAA becomes a finding about that requirement rather than proof that the entire network is broken."
           }
         },
         {
@@ -824,7 +964,7 @@
       ],
       "blocks": [
         {
-          "id": "video",
+          "id": "video-en",
           "type": "youtube-lecture",
           "videoId": "1y7_WuGOLLM",
           "title": {
@@ -833,14 +973,28 @@
           },
           "author": "Rolf Winter, Augsburg University of Applied Sciences",
           "language": "en",
-          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM"
+          "source": "https://www.youtube.com/watch?v=1y7_WuGOLLM",
+          "variantGroup": "main-lecture"
+        },
+        {
+          "id": "video-ru",
+          "type": "youtube-lecture",
+          "videoId": "W3xblhBZYpY",
+          "title": {
+            "ru": "Протокол DNSSEC",
+            "en": "DNSSEC protocol"
+          },
+          "author": "Андрей Созыкин",
+          "language": "ru",
+          "source": "https://asozykin.ru/courses/networks_online",
+          "variantGroup": "main-lecture"
         },
         {
           "id": "video-focus",
           "type": "markdown",
           "text": {
-            "ru": "Сопоставьте источники записи, разрешения и показатели доступности.",
-            "en": "Reconcile record sources, authorization and availability indicators."
+            "ru": "Русская лекция описывает DNSSEC, английская — разрешение DNS в целом. Объясните, что проверка достоверности записей не скрывает запросы; составьте отдельную ведомость ожидаемых записей и наблюдений.",
+            "en": "The Russian lecture covers DNSSEC and the English video covers DNS resolution generally. Explain why answer authenticity does not conceal queries, then build a separate expected-record and observation register."
           }
         },
         {
@@ -877,6 +1031,30 @@
           "text": {
             "ru": "При несовпадении ожидаемой записи и наблюдаемой сначала проверьте время, версию, актуальность кеша и подтверждение изменения владельцем. Зафиксируйте факты для дальнейшего расследования. В штатном процессе отслеживайте долю неудачных разрешений, длительность и незапланированные изменения, разделяя по имени и источнику. Эталон следует обновлять только при согласованной смене конфигурации.",
             "en": "When a record differs from the approved baseline, first review time, version, cache validity and owner approval. Retain facts for investigation. During normal operations track unsuccessful resolution rate, latency and unplanned changes, grouped by name and source. Update the baseline only following authorized configuration changes."
+          }
+        },
+        {
+          "id": "deep-dive-concept",
+          "type": "theory",
+          "heading": {
+            "ru": "Контроль изменений именования",
+            "en": "Name service change controls"
+          },
+          "text": {
+            "ru": "Владение доменной зоной и право изменять её записи — разные вопросы: даже авторизованный сотрудник должен соблюдать согласованный процесс изменений. Защитный контроль определяет, кто может вносить записи, как версия проверяется, кто подтверждает допустимые адреса и какие журналы хранятся. DNSSEC при наличии соответствующей цепочки и проверки помогает установить подлинность подписанных DNS-данных; он не скрывает запросы и не заменяет TLS. Шифрованные DNS-транспорты могут защищать участок запроса между клиентом и выбранным резолвером, но также не заменяют управление доверенными зонами.",
+            "en": "Zone ownership and authority to change its records are distinct: even an authorized operator follows an agreed change process. A protective control defines who may edit records, how versions are reviewed, which addresses are approved and which audit logs are retained. DNSSEC with appropriate validation and trust chain can help establish authenticity of signed DNS data; it does not conceal queries or replace TLS. Encrypted DNS transports can protect a query path between a client and a selected resolver but do not substitute for managing trusted zones."
+          }
+        },
+        {
+          "id": "deep-dive-example",
+          "type": "theory",
+          "heading": {
+            "ru": "Приёмка согласованной записи",
+            "en": "Acceptance of a planned record"
+          },
+          "text": {
+            "ru": "У владельца есть утверждённые данные: portal.example → 192.0.2.15, версия Z7; переход на 192.0.2.25 согласован в Z8 с определённым временем. Журнал авторитетной зоны показывает Z8, а кешированный ответ клиента ещё содержит .15. Прежде чем классифицировать расхождение, сопоставьте TTL, время наблюдения и версию записи. Если позднее нет совпадения с ожидаемым Z8, сформулируйте конкретное отклонение и ответственного за проверку. Не объявляйте недобросовестное изменение доказанным только из-за различающихся ответов: корректный кеш — возможное объяснение.",
+            "en": "The owner’s approved record is portal.example → 192.0.2.15 at Z7, with a scheduled change to .25 at Z8. The authoritative zone log shows Z8 while a cached client result still contains .15. Compare TTL, observation time and record version before classifying the difference. If later evidence does not match expected Z8, document the precise discrepancy and responsible reviewer. Different responses alone do not prove unauthorized modification; ordinary caching may explain them."
           }
         },
         {
