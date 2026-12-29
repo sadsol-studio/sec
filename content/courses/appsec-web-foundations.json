@@ -1,0 +1,1277 @@
+{
+  "id": "appsec-web-foundations",
+  "direction": "appsec",
+  "module": "appsec-web-foundations-module",
+  "requires": [
+    "security-foundations",
+    "network-addressing",
+    "sql-data"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "AppSec: безопасность веб-приложений",
+    "en": "AppSec: web application security"
+  },
+  "track": {
+    "ru": "AppSec",
+    "en": "AppSec"
+  },
+  "summary": {
+    "ru": "Границы доверия, SQLi, XSS, контроль объектов, сессии и CSRF-защита.",
+    "en": "Trust boundaries, SQL injection, XSS, object authorization, sessions and CSRF defense."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "appsec-web-foundations-module",
+      "title": {
+        "ru": "AppSec: безопасность веб-приложений",
+        "en": "AppSec: web application security"
+      },
+      "lessons": [
+        "appsec-boundaries",
+        "appsec-query-data",
+        "appsec-rendering",
+        "appsec-object-access",
+        "appsec-sessions"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-threat",
+      "title": {
+        "ru": "MIT 6.858 — Introduction and Threat Models",
+        "en": "MIT 6.858 — Introduction and Threat Models"
+      },
+      "author": "Nickolai Zeldovich, MIT OpenCourseWare",
+      "href": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html",
+      "usage": "reference"
+    },
+    {
+      "id": "source-devops",
+      "title": {
+        "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+        "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+      },
+      "author": "Microsoft Azure",
+      "href": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices",
+      "usage": "reference"
+    },
+    {
+      "id": "source-accounts",
+      "title": {
+        "ru": "CS50 Cybersecurity — Securing Accounts",
+        "en": "CS50 Cybersecurity — Securing Accounts"
+      },
+      "author": "Harvard CS50",
+      "href": "https://cs50.harvard.edu/cybersecurity/weeks/0/",
+      "usage": "reference"
+    },
+    {
+      "id": "owasp-guide",
+      "title": {
+        "ru": "OWASP Developer Guide",
+        "en": "OWASP Developer Guide"
+      },
+      "author": "OWASP",
+      "href": "https://devguide.owasp.org/",
+      "usage": "reference"
+    },
+    {
+      "id": "nist-ssdf",
+      "title": {
+        "ru": "Secure Software Development Framework 1.1",
+        "en": "Secure Software Development Framework 1.1"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "appsec-boundaries",
+      "title": {
+        "ru": "Границы доверия веб-приложения",
+        "en": "Web application trust boundaries"
+      },
+      "summary": {
+        "ru": "Строим карту данных и отделяем защитные требования от интерфейсных ограничений.",
+        "en": "Map data flows and distinguish security requirements from interface constraints."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "GqmQg-cszw4",
+          "title": {
+            "ru": "MIT 6.858 — Introduction and Threat Models",
+            "en": "MIT 6.858 — Introduction and Threat Models"
+          },
+          "author": "Nickolai Zeldovich, MIT OpenCourseWare",
+          "language": "en",
+          "source": "https://ocw.mit.edu/courses/6-858-computer-systems-security-fall-2014/resources/lecture-1-introduction-threat-models/index.html"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите, как автор связывает security policy и модель угроз. Примените к переходу браузер → API → хранилище.",
+            "en": "Find how the lecture connects security policy and threat model. Apply it to browser → API → storage."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Веб-приложение и данные",
+            "en": "Web applications and data"
+          },
+          "text": {
+            "ru": "Браузер отвечает за интерфейс: ввод, отображение и взаимодействие. API принимает запросы, проверяет входные данные, устанавливает личность и применяет правила на доверенной стороне. База хранит записи, а службы мониторинга фиксируют значимые результаты. Данные, поступившие из браузера, внешнего API или ранее сохранённого пользовательского поля, следует считать недоверенными до применения контекстных контролей. Даже собственный интерфейс не является надёжной границей.",
+            "en": "A browser handles interface input, display and interaction. An API receives requests, validates data, determines identity and enforces rules on the trusted side. A database stores records and monitoring captures relevant outcomes. Data from browsers, external APIs or stored user fields remains untrusted until contextual controls are applied. Even a first-party UI is not a reliable security boundary."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Безопасное свойство",
+            "en": "Security property"
+          },
+          "text": {
+            "ru": "Формулируйте требования языком наблюдаемого результата. Например, «только владелец записи и явно назначенный оператор могут читать её», «текстовое поле не меняет структуру команды», «ошибки не раскрывают секреты». Затем определите, где решение принимается, какая логика отвечает за проверку и как оценивается положительный и отрицательный случай. Наличие ограничений в клиенте полезно для удобства, но проверка безопасности должна выполняться независимо.",
+            "en": "State requirements as observable behavior: only record owners and explicitly assigned operators may read them, text fields must not change command structure, errors must not disclose secrets. Define where the decision happens, what logic enforces it and how positive and negative cases are verified. Client restrictions aid usability but security enforcement must be independent."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Условия исправления",
+            "en": "Remediation conditions"
+          },
+          "text": {
+            "ru": "Если защитная проверка не подтверждает требование, определите причину: отсутствует механизм, неправильный контекст данных, неверный набор прав или несогласованное состояние. Исправляйте причину и добавляйте регрессионный тест; проверяйте сохранение законной функциональности. В этом курсе используются собственные небольшие примеры безопасных реализаций и результаты заранее заданных проверок. Не нужно обращаться к реальным сервисам.",
+            "en": "If verification fails, identify the root issue: missing enforcement, incorrect data context, excessive rights or inconsistent state. Remediate the cause and add a regression test; verify legitimate behavior remains. This course uses original small secure implementations and prerecorded defensive checks. No live external services are needed."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-boundaries-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Схема",
+              "en": "Diagram"
+            },
+            "content": {
+              "ru": "Browser → API → DB; API → access log",
+              "en": "Browser → API → DB; API → access log"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "Ученик может читать свой результат. Роль и owner_id устанавливаются на доверенной стороне.",
+              "en": "Learner may read own result. Role and owner_id are established on the trusted side."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Проверка",
+              "en": "Verification"
+            },
+            "content": {
+              "ru": "UI скрывает чужой результат. Результат серверного контроля не предоставлен.",
+              "en": "UI hides unrelated result. Server-side enforcement result not supplied."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "boundary",
+            "question": {
+              "ru": "Где должна выполняться проверка прав?",
+              "en": "Where must authorization be enforced?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "На сервере, при обращении к объекту",
+                  "en": "On the server for each object access"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только при показе кнопки",
+                  "en": "Only when showing a button"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Клиентское отображение не подтверждает контроль на сервере.",
+              "en": "Client display does not establish server enforcement."
+            }
+          },
+          {
+            "id": "unknown",
+            "question": {
+              "ru": "Как оценить серверный контроль по имеющимся данным?",
+              "en": "How assess server enforcement based on supplied evidence?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Не проверено",
+                  "en": "Not reviewed"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Абсолютно безопасно",
+                  "en": "Absolutely safe"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Нужны защитные результаты на границе API.",
+              "en": "Evidence is needed at the API boundary."
+            }
+          },
+          {
+            "id": "tests",
+            "question": {
+              "ru": "Какие случаи стоит проверить?",
+              "en": "Which cases should be verified?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Разрешённое собственное и запрещённое чужое чтение",
+                  "en": "Allowed own and denied unrelated reads"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только цвет кнопки",
+                  "en": "Only button color"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Проверяем функциональность и ограничения.",
+              "en": "Verify legitimate behavior and constraints."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему интерфейс не должен быть единственным механизмом авторизации?",
+          "en": "Why must the UI not be the only authorization mechanism?"
+        },
+        "choices": [
+          {
+            "ru": "Решение должно выполняться на доверенной стороне для каждого действия",
+            "en": "Decision must be enforced on trusted side for each action"
+          },
+          {
+            "ru": "Интерфейс никогда не использует данные",
+            "en": "UI never handles data"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "UI не устанавливает права доступа к серверному объекту.",
+          "en": "UI does not establish permission to server objects."
+        }
+      }
+    },
+    {
+      "id": "appsec-query-data",
+      "title": {
+        "ru": "SQLi: сохранение границы данных и команды",
+        "en": "SQL injection: preserving the data-command boundary"
+      },
+      "summary": {
+        "ru": "Разбираем причину SQLi, потенциальные последствия, параметризацию и безопасные проверки.",
+        "en": "Understand SQL injection’s cause, effects, parameterization and defensive verification."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "appsec-boundaries"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "6r1JofClmSg",
+          "title": {
+            "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+            "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+          },
+          "author": "Microsoft Azure",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите раздел о проверках кода в жизненном цикле, затем сопоставьте контроль безопасного доступа к данным с требованиями и тестами этого урока.",
+            "en": "Watch the code security portion of the secure-development lifecycle, then map data-access controls to the lesson’s requirements and tests."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Причина класса слабостей",
+            "en": "Root cause of the weakness class"
+          },
+          "text": {
+            "ru": "SQL-запрос содержит структуру команды и значения. В обычном поиске структура фиксирована, а имя, число или дата изменяются. Если программа создаёт структуру запроса из недоверенного текста, база может интерпретировать часть входа как элементы команды. Это нарушает предусмотренную семантику и в зависимости от условий способно влиять на конфиденциальность, целостность или доступность. Конкретные последствия определяются правами соединения, архитектурой, проверками и возможностями базы. Одно обнаружение опасной практики кода не доказывает реальную утечку.",
+            "en": "A SQL query contains command structure and values. In a normal search the structure is fixed while a name, number or date varies. If a program creates query structure from untrusted text, the database may interpret input as command elements. This violates intended semantics and may affect confidentiality, integrity or availability depending on connection privileges, architecture, validation and database behavior. Unsafe coding practice does not establish actual disclosure."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Параметризация и ограничения",
+            "en": "Parameterization and constraints"
+          },
+          "text": {
+            "ru": "Подготовленный запрос передаёт структуру отдельно от значений. Для SQLite безопасная форма состоит из фиксированного текста `SELECT id, name FROM people WHERE name = ?` и отдельного параметра имени. Это сохраняет значение данными, в том числе если содержит обычный апостроф или знак пунктуации. Названия таблиц и столбцов — структура, а не обычные параметры: если они меняются, выбирайте из заранее разрешённых вариантов, не принимайте произвольную строку. Проверяйте тип и разумную длину значения для бизнес-логики.",
+            "en": "A prepared statement keeps structure separate from values. For SQLite use fixed text `SELECT id, name FROM people WHERE name = ?` and a separately bound name parameter. The value remains data, including ordinary apostrophes and punctuation. Table and column names are structure rather than ordinary bound values; if variable, choose from predefined allowed names instead of accepting arbitrary strings. Check type and reasonable length for business logic."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Многоуровневая защита и проверки",
+            "en": "Defense in depth and verification"
+          },
+          "text": {
+            "ru": "Даже корректный запрос выполняется с минимальными правами, а результат проверяется по полномочиям текущего пользователя. Ошибки не должны раскрывать структуру базы или секреты. Защитные тесты используют обычные значения, пробелы, апостроф и неизвестные имена, проверяя, что результат соответствует точному условию, а состав таблицы не меняется. В лаборатории выполните поиск по безопасному фиксированному запросу и убедитесь, что значение связывается отдельно.",
+            "en": "Even correct queries run with least privilege; results must respect current user authorization. Errors should not disclose database internals or secrets. Defensive tests use ordinary values, whitespace, apostrophes and unknown names, checking exact lookup semantics and unchanged table inventory. In the lab, run the safe fixed query and confirm the value is separately bound."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-query-data-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "Поиск по точному имени; состав таблицы после чтения неизменен.",
+              "en": "Exact name lookup; rows unchanged after reading."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Исправление",
+              "en": "Correction"
+            },
+            "content": {
+              "ru": "SELECT id, name FROM people WHERE name = ?\nОтдельный аргумент имени передан драйверу.",
+              "en": "SELECT id, name FROM people WHERE name = ?\nName argument passed separately to driver."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Контрольные данные",
+              "en": "Control data"
+            },
+            "content": {
+              "ru": "Alice; O’Connor; неизвестное имя.",
+              "en": "Alice; O’Connor; unknown name."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "root",
+            "question": {
+              "ru": "В чём причина класса SQLi?",
+              "en": "What is the root cause of SQL injection?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Смешение недоверенного значения со структурой команды",
+                  "en": "Mixing untrusted value with command structure"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Существование таблицы",
+                  "en": "Existence of a table"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Граница данных и команды нарушена.",
+              "en": "The data-command boundary is broken."
+            }
+          },
+          {
+            "id": "defense",
+            "question": {
+              "ru": "Как сохраняется структура запроса?",
+              "en": "How is query structure preserved?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Фиксированным SQL и отдельным связыванием значения",
+                  "en": "Fixed SQL plus separately bound value"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только сменой текста ошибки",
+                  "en": "Only changing error text"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Драйвер связывает значение независимо от команды.",
+              "en": "Driver binds the value independently of query text."
+            }
+          },
+          {
+            "id": "verify",
+            "question": {
+              "ru": "Какой результат ожидается для неизвестного имени?",
+              "en": "What is expected for an unknown name?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Ноль совпадений, состав таблицы не изменён",
+                  "en": "Zero matches, table inventory unchanged"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Все строки независимо от значения",
+                  "en": "Every row regardless of value"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Точное условие поиска должно сохраняться.",
+              "en": "Exact lookup semantics must remain intact."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Достаточно ли параметризации для контроля доступа к данным?",
+          "en": "Is query parameterization alone sufficient for access control?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, отдельная авторизация также обязательна",
+            "en": "No, separate authorization is required"
+          },
+          {
+            "ru": "Да, она сама проверяет владельца",
+            "en": "Yes, it verifies ownership automatically"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Параметризация отделяет данные от структуры, не решает права пользователя.",
+          "en": "Parameterization separates data from structure; it does not decide permissions."
+        }
+      },
+      "interactive": "secure-input"
+    },
+    {
+      "id": "appsec-rendering",
+      "title": {
+        "ru": "XSS: контексты безопасного вывода",
+        "en": "XSS: safe output contexts"
+      },
+      "summary": {
+        "ru": "Изучаем границу текста и разметки, безопасные API и проверку результата.",
+        "en": "Study the text-markup boundary, safe APIs, and rendering verification."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "appsec-query-data"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "6r1JofClmSg",
+          "title": {
+            "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+            "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+          },
+          "author": "Microsoft Azure",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Свяжите подход ранних защитных проверок из видео с требованием безопасного вывода. После видео сформулируйте, что должен проверить regression test.",
+            "en": "Connect early defensive verification from the video to safe output requirements. Formulate a regression test objective."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Почему важен контекст",
+            "en": "Context matters"
+          },
+          "text": {
+            "ru": "Браузер обрабатывает HTML-разметку, текст, атрибуты, URL и код по разным правилам. XSS относится к случаям, когда недоверенные данные оказываются в выполняемом или интерпретируемом контексте, хотя назначение приложения состоит в отображении данных. Возможные последствия зависят от прав страницы и существующих ограничений: изменение интерфейса, нарушение конфиденциальности представляемой информации или неправомерные действия в пределах доступных пользователю функций. Это не означает, что любая угловая скобка в тексте — нарушение.",
+            "en": "Browsers process HTML markup, text, attributes, URLs and code under different rules. XSS arises when untrusted data reaches an executable or interpretable context despite an application’s intent to display data. Potential consequences depend on page authority and controls: UI modification, confidentiality impact or unauthorized actions within available functionality. An angle bracket in ordinary text is not itself a vulnerability."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Безопасный вывод",
+            "en": "Safe rendering"
+          },
+          "text": {
+            "ru": "Если приложение поддерживает обычные заметки, создавайте текстовый узел. DOM API `element.textContent = note` предназначен именно для текста; React по умолчанию рендерит строковое выражение как текст. Не преобразуйте содержимое заметок в произвольную разметку. Когда продукт действительно поддерживает ограниченное форматирование, используйте проверенную библиотеку очистки по разрешённому набору возможностей, проверяйте выходной контекст и обновляйте зависимость. Для URL применяются отдельные ограничения на допустимые схемы; экранирование HTML не решает автоматически все контексты.",
+            "en": "For plain notes, render a text node. DOM `element.textContent = note` is intended for text; React renders string expressions as text by default. Do not reinterpret notes as arbitrary markup. When genuine limited formatting is required, use a reviewed sanitization library with permitted features, verify output context and maintain the dependency. URLs need separate scheme constraints; HTML escaping does not solve every context."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Защитные проверки",
+            "en": "Protection verification"
+          },
+          "text": {
+            "ru": "Для требования «покажи текст буквально» проверьте обычные символы, `hello <world>` и `A & B`: они должны остаться ровно введённым содержимым, а структура DOM не должна получить новые элементы из значения. Политика безопасности содержимого (CSP) — дополнительный уровень, а не замена корректному выводу. В лаборатории ниже исходное значение отображается как текст и оценивается структура. Проверка не выполняет активные фрагменты.",
+            "en": "For a literal-text requirement, try ordinary characters, `hello <world>` and `A & B`: they should remain exact text without new elements created from the value. Content Security Policy is an additional layer, not a replacement for correct rendering. The lab displays the supplied value as text and checks the structure. It does not execute active fragments."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-rendering-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Требование",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "Заметки поддерживают только обычный текст; угловые скобки сохраняются буквально.",
+              "en": "Notes support plain text; angle brackets are preserved literally."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Исправление",
+              "en": "Correction"
+            },
+            "content": {
+              "ru": "const output = document.createElement(\"p\");\noutput.textContent = note;\ncontainer.append(output);",
+              "en": "const output = document.createElement(\"p\");\noutput.textContent = note;\ncontainer.append(output);"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Контрольные значения",
+              "en": "Control values"
+            },
+            "content": {
+              "ru": "hello <world>; A & B; \"quoted\"",
+              "en": "hello <world>; A & B; \"quoted\""
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "context",
+            "question": {
+              "ru": "Что должна делать строка заметки?",
+              "en": "What should a note string do?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Оставаться текстом",
+                  "en": "Remain text"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Самостоятельно менять структуру DOM",
+                  "en": "Change DOM structure on its own"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Требование продукта — обычный текст.",
+              "en": "Product requirement is plain text."
+            }
+          },
+          {
+            "id": "property",
+            "question": {
+              "ru": "Какое свойство textContent соответствует задаче?",
+              "en": "Which textContent property fits the requirement?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Создание/замена текстового содержимого",
+                  "en": "Creates/replaces text content"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Назначение полномочий пользователя",
+                  "en": "Assigns user permissions"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Значение обрабатывается как текст.",
+              "en": "The value is handled as text."
+            }
+          },
+          {
+            "id": "check",
+            "question": {
+              "ru": "Как подтвердить исправление помимо внешнего вида?",
+              "en": "How to verify beyond appearance?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Сравнить textContent со входом и число созданных дочерних элементов",
+                  "en": "Compare textContent to input and count element children"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только сравнить цвета",
+                  "en": "Only compare colors"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Структурный тест подтверждает границу текста.",
+              "en": "A structural check verifies the text boundary."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Заменяет ли CSP безопасный вывод данных?",
+          "en": "Does CSP replace safe data rendering?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, это дополнительный уровень",
+            "en": "No, it is an additional layer"
+          },
+          {
+            "ru": "Да, при любой политике",
+            "en": "Yes, under any policy"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Контекстная защита остаётся первичной.",
+          "en": "Context-safe rendering remains primary."
+        }
+      },
+      "interactive": "secure-input"
+    },
+    {
+      "id": "appsec-object-access",
+      "title": {
+        "ru": "Объектный контроль доступа",
+        "en": "Object-level access control"
+      },
+      "summary": {
+        "ru": "Формулируем серверную проверку разрешения для конкретного объекта и защитные тесты.",
+        "en": "Define server-side permission for an object and defensive verification."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "appsec-rendering"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сфокусируйтесь на различии аутентификации и авторизации. Примените к конкретному объекту после успешного входа.",
+            "en": "Focus on authentication versus authorization. Apply it to a specific object after login."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Идентичность не равна полномочию",
+            "en": "Identity is not permission"
+          },
+          "text": {
+            "ru": "После входа система знает проверенную личность, но это не значит, что любой объект находится в области прав. Контроль доступа применяется к действию, ресурсу, роли и назначению пользователя. В многопользовательском приложении отдельная запись должна проверяться независимо от способа открытия интерфейса. Для организации важно определить администратора, владельца и явно назначенную роль, а не делать общедоступными все ресурсы одного типа.",
+            "en": "After login a system knows verified identity, but not every object is within its rights. Authorization applies to action, resource, role and user assignment. Each record in a multi-user application must be verified independently of how the interface was opened. Define administrator, owner and explicit assignments instead of granting every resource of a type."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Серверное принятие решения",
+            "en": "Server-side decision"
+          },
+          "text": {
+            "ru": "Пример требования: только владелец или назначенный преподаватель может читать результат. Сервер извлекает доверенную идентичность и подтверждённые связи из своего источника данных; далее проверяет право на конкретную запись. Не доверяйте клиентскому утверждению, что пользователь администратор. Повторно используйте согласованную защитную функцию и проверяйте каждую точку доступа к данным. Выберите запрет по умолчанию.",
+            "en": "Example requirement: only an owner or assigned teacher may read a result. The server obtains trusted identity and verified assignments from its data source, then checks permission for the specific record. Do not trust a client assertion of administrator role. Reuse consistent authorization enforcement across every access path. Deny by default."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Тестовая матрица",
+            "en": "Test matrix"
+          },
+          "text": {
+            "ru": "Составьте тесты по ролям и объектам: владелец, чужой ученик, назначенный учитель, неназначенный учитель, неаутентифицированный посетитель. В каждом случае опишите ожидаемый allow/deny, независимо от отображения интерфейса. Корректный запрет не должен раскрывать закрытые данные в ответе или журнале. После исправления убедитесь, что законный доступ сохранился и новые маршруты наследуют правила.",
+            "en": "Construct tests over roles and objects: owner, unrelated learner, assigned teacher, unassigned teacher and unauthenticated visitor. State expected allow/deny independently of UI display. Denials should not disclose restricted data in response or logs. After remediation verify legitimate access remains and new routes inherit policy."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-object-access-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "Owner may read own record. Teacher may read assigned classroom records. Others denied.",
+              "en": "Owner may read own record. Teacher may read assigned classroom records. Others denied."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Фикстура",
+              "en": "Fixture"
+            },
+            "content": {
+              "ru": "record r17 owner=student-01 class=17. teacher-03 assigned class 17; teacher-09 assigned class 18.",
+              "en": "record r17 owner=student-01 class=17. teacher-03 assigned class 17; teacher-09 assigned class 18."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Результаты",
+              "en": "Results"
+            },
+            "content": {
+              "ru": "student-01 allow; student-04 deny; teacher-03 allow; teacher-09 pending",
+              "en": "student-01 allow; student-04 deny; teacher-03 allow; teacher-09 pending"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "teacher",
+            "question": {
+              "ru": "Каков ожидаемый результат для teacher-09?",
+              "en": "What is the expected outcome for teacher-09?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Allow",
+                  "en": "Allow"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Deny",
+                  "en": "Deny"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Этому учителю назначена другая группа.",
+              "en": "The teacher is assigned a different classroom."
+            }
+          },
+          {
+            "id": "pending",
+            "question": {
+              "ru": "Как оценить пока не проверенный случай teacher-09?",
+              "en": "How assess the pending teacher-09 test?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Не проверено",
+                  "en": "Unverified"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Пройдено",
+                  "en": "Passed"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Ожидание результата не является доказательством.",
+              "en": "Expected result is not evidence."
+            }
+          },
+          {
+            "id": "trust",
+            "question": {
+              "ru": "Откуда сервер должен получить назначение группы?",
+              "en": "Where should the server obtain classroom assignment?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Из доверенной серверной записи",
+                  "en": "From a trusted server-side record"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Из неподтверждённого клиентского утверждения",
+                  "en": "From an unverified client assertion"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Полномочия проверяются по доверенному источнику.",
+              "en": "Permissions are checked against trusted evidence."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какой принцип применяется к отсутствующему явному разрешению?",
+          "en": "Which principle applies if explicit permission is absent?"
+        },
+        "choices": [
+          {
+            "ru": "Запрет по умолчанию",
+            "en": "Deny by default"
+          },
+          {
+            "ru": "Автоматическое разрешение",
+            "en": "Allow automatically"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Неописанный доступ не должен становиться разрешённым.",
+          "en": "Undocumented access must not become allowed."
+        }
+      }
+    },
+    {
+      "id": "appsec-sessions",
+      "title": {
+        "ru": "Сессии, cookies и CSRF-защита",
+        "en": "Sessions, cookies and CSRF protection"
+      },
+      "summary": {
+        "ru": "Различаем защиту сессии, авторизацию и контроль происхождения изменяющих запросов.",
+        "en": "Distinguish session protection, authorization and request-origin controls."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "appsec-object-access"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "fJYdAN4Vh5c",
+          "title": {
+            "ru": "CS50 Cybersecurity — Securing Accounts",
+            "en": "CS50 Cybersecurity — Securing Accounts"
+          },
+          "author": "Harvard CS50",
+          "language": "en",
+          "source": "https://cs50.harvard.edu/cybersecurity/weeks/0/"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Найдите объяснение сессий и факторов аутентификации. Отдельно выпишите требования к прекращению сессии и защите чувствительных операций.",
+            "en": "Find the explanation of accounts, sessions and authentication factors. Note requirements for session termination and sensitive operations."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Сессия и cookie",
+            "en": "Session and cookie"
+          },
+          "text": {
+            "ru": "После аутентификации сервер может создать сессию с ограниченным временем жизни. Браузер хранит связанный идентификатор, например в cookie. Cookie `Secure` ограничивает отправку защищённым транспортом, `HttpOnly` запрещает типичный доступ из клиентского JavaScript, `SameSite` ограничивает некоторые межсайтовые отправки. Эти свойства дополняют друг друга, но не заменяют TLS, серверные проверки прав, управление сроком жизни и отзывом.",
+            "en": "After authentication, a server may create a session with a bounded lifecycle. The browser stores an associated identifier, such as a cookie. Secure limits transmission to protected transport; HttpOnly blocks typical client JavaScript access; SameSite restricts some cross-site sends. The attributes complement each other but do not replace TLS, server authorization, lifetime and revocation handling."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "CSRF и целостность намерения",
+            "en": "CSRF and request intent"
+          },
+          "text": {
+            "ru": "Когда браузер автоматически прикладывает учётные данные к запросу, приложению нужно отличить законное намерение пользователя от нежелательного межсайтового инициирования изменяющего действия. CSRF-защита сочетает корректные методы, серверную проверку подходящего защитного подтверждения/происхождения и ограничения cookies согласно архитектуре. Чтение данных и изменение состояния имеют разные свойства. Не используйте GET для изменяющей операции; авторизация всё равно проверяется на сервере.",
+            "en": "When the browser automatically attaches credentials, applications must distinguish legitimate user intent from undesired cross-site initiation of state-changing actions. CSRF protection combines appropriate methods, server validation of a suitable proof/origin, and cookie restrictions for the architecture. Reading and changing state have different semantics. Avoid GET for state changes; authorization still belongs on the server."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка жизненного цикла",
+            "en": "Lifecycle verification"
+          },
+          "text": {
+            "ru": "Контрольные свойства: после выхода прежняя сессия больше не авторизует чувствительные операции; срок истечения проверяется; смена полномочий применяется к следующим запросам; изменяющий запрос без требуемого защитного подтверждения отклоняется; законный запрос с нужными правами выполняется. Не включайте реальные cookies в тестовые отчёты. Используйте синтетические статусы и проверяйте ожидаемые решения.",
+            "en": "Verify that after logout old session authority ends; expiry is enforced; role changes affect subsequent decisions; state-changing requests without required proof are denied; legitimate authorized requests succeed. Never put real cookies in training reports. Use synthetic status records and verify expected decisions."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "appsec-sessions-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "Смена email: POST, valid session, object permission, CSRF proof required.",
+              "en": "Change email: POST, valid session, object permission, CSRF proof required."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Проверка A",
+              "en": "Test A"
+            },
+            "content": {
+              "ru": "valid session=yes; permission=yes; proof=missing; expected=deny",
+              "en": "valid session=yes; permission=yes; proof=missing; expected=deny"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Проверка B",
+              "en": "Test B"
+            },
+            "content": {
+              "ru": "valid session=yes; permission=yes; proof=valid; expected=allow",
+              "en": "valid session=yes; permission=yes; proof=valid; expected=allow"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "proof",
+            "question": {
+              "ru": "Какое решение требуется при A?",
+              "en": "Which decision is required for A?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Deny",
+                  "en": "Deny"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Allow",
+                  "en": "Allow"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Обязательное защитное подтверждение отсутствует.",
+              "en": "The required defensive proof is absent."
+            }
+          },
+          {
+            "id": "allow",
+            "question": {
+              "ru": "Какое решение требуется при B?",
+              "en": "Which decision is required for B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Deny всегда",
+                  "en": "Always deny"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Allow по заданной политике",
+                  "en": "Allow under stated policy"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Законное действие должно продолжать работать.",
+              "en": "Legitimate behavior must remain functional."
+            }
+          },
+          {
+            "id": "logout",
+            "question": {
+              "ru": "Что проверить для прежней сессии после выхода?",
+              "en": "What should be checked for an old session after logout?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Её больше нельзя использовать для чувствительного действия",
+                  "en": "It no longer authorizes sensitive actions"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Она всегда остаётся активной",
+                  "en": "It remains active forever"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Выход завершает соответствующее полномочие сессии.",
+              "en": "Logout ends the corresponding session authority."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Гарантирует ли HttpOnly авторизацию пользователя?",
+          "en": "Does HttpOnly guarantee user authorization?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, это свойство доступа к cookie, не контроль объекта",
+            "en": "No, it is a cookie access attribute, not object authorization"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Защита сессии и управление правами различаются.",
+          "en": "Session protection and permission enforcement are distinct."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "appsec-web-foundations-project",
+    "title": {
+      "ru": "Защитные требования веб-портала",
+      "en": "Web portal security requirements"
+    },
+    "summary": {
+      "ru": "Составьте пакет безопасной реализации и защитных тестов для учебного сервиса.",
+      "en": "Build a secure implementation and defensive test package for a fictional service."
+    },
+    "steps": [
+      {
+        "ru": "Нарисуйте браузер → API → данные, отметьте границы доверия.",
+        "en": "Draw browser → API → data and mark trust boundaries."
+      },
+      {
+        "ru": "Выполните локальный параметризованный поиск с обычными граничными значениями.",
+        "en": "Run local parameterized lookup with benign boundary values."
+      },
+      {
+        "ru": "Проверьте буквальный вывод текста и структуру DOM.",
+        "en": "Verify literal rendering and DOM structure."
+      },
+      {
+        "ru": "Составьте матрицу доступов к объектам, включая запрещённые случаи.",
+        "en": "Build object access matrix including denials."
+      },
+      {
+        "ru": "Определите тесты срока сессии, выхода и изменяющих операций.",
+        "en": "Define session expiry, logout and state-change checks."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Вымышленные таблицы и заметки, карточки ролей и сессий. Реальные аккаунты не нужны.",
+        "en": "Synthetic tables and notes, role/session cards. No live accounts required."
+      },
+      "deliverables": {
+        "ru": "Карта доверия, результаты двух интерактивных лабораторий, матрица авторизации и набор защитных тестов.",
+        "en": "Trust diagram, two interactive lab outcomes, authorization matrix, and defensive test plan."
+      },
+      "criteria": {
+        "ru": "Значения остаются данными, вывод текста не создаёт элементы, запреты проверены вместе с разрешениями; сессии и изменяющие операции обоснованы.",
+        "en": "Values remain data, literal rendering creates no element children, denials and allows tested, session and state-change requirements justified."
+      },
+      "lessons": [
+        "appsec-query-data",
+        "appsec-rendering",
+        "appsec-object-access",
+        "appsec-sessions"
+      ]
+    }
+  }
+}

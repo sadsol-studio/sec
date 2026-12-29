@@ -1,0 +1,7 @@
+export type CheckStatus='pass'|'fail'|'unknown';
+export type ReleaseConfig={user:'root'|'service'|'unknown';publicStorage:boolean|null;reviewRequired:boolean|null;artifactMatches:boolean|null;unit:CheckStatus;access:CheckStatus;dependencies:CheckStatus};
+export const defaultReleaseConfig:ReleaseConfig={user:'root',publicStorage:true,reviewRequired:false,artifactMatches:false,unit:'pass',access:'pass',dependencies:'pass'};
+const flag=(value:boolean|null,expected:boolean):CheckStatus=>typeof value!=='boolean'?'unknown':value===expected?'pass':'fail';
+const checkStatus=(value:unknown):CheckStatus=>value==='pass'||value==='fail'?value:'unknown';
+export function assessRelease(config:ReleaseConfig){const results:{id:string;status:CheckStatus}[]=[{id:'unit',status:checkStatus(config.unit)},{id:'access',status:checkStatus(config.access)},{id:'dependencies',status:checkStatus(config.dependencies)},{id:'privileges',status:config.user==='service'?'pass':config.user==='root'?'fail':'unknown'},{id:'storage',status:flag(config.publicStorage,false)},{id:'review',status:flag(config.reviewRequired,true)},{id:'provenance',status:flag(config.artifactMatches,true)}];return {results,allowed:results.every(x=>x.status==='pass')};}
+export function gradeReleaseReview(config:ReleaseConfig,decision:'allow'|'block'|null){const result=assessRelease(config);return {...result,passed:decision===(result.allowed?'allow':'block'),remediated:result.allowed&&decision==='allow'};}

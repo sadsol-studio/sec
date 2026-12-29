@@ -1,0 +1,1273 @@
+{
+  "id": "devsecops-fundamentals",
+  "direction": "devsecops",
+  "module": "devsecops-fundamentals-module",
+  "requires": [
+    "security-foundations",
+    "developer-tools",
+    "network-addressing"
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "DevSecOps: безопасный конвейер",
+    "en": "DevSecOps: secure delivery pipeline"
+  },
+  "track": {
+    "ru": "DevSecOps",
+    "en": "DevSecOps"
+  },
+  "summary": {
+    "ru": "Защитные требования, CI/CD, release gate, зависимости, секреты и политики.",
+    "en": "Security requirements, CI/CD, release gates, dependencies, secrets and policies."
+  },
+  "observations": [],
+  "modules": [
+    {
+      "id": "devsecops-fundamentals-module",
+      "title": {
+        "ru": "DevSecOps: безопасный конвейер",
+        "en": "DevSecOps: secure delivery pipeline"
+      },
+      "lessons": [
+        "devsecops-life-cycle",
+        "devsecops-pipeline",
+        "devsecops-artifact",
+        "devsecops-secrets",
+        "devsecops-policies"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "source-devops",
+      "title": {
+        "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+        "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+      },
+      "author": "Microsoft Azure",
+      "href": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices",
+      "usage": "reference"
+    },
+    {
+      "id": "source-devops-scale",
+      "title": {
+        "ru": "Ask the Expert — Scaling DevSecOps with GitHub and Azure",
+        "en": "Ask the Expert — Scaling DevSecOps with GitHub and Azure"
+      },
+      "author": "Microsoft Developer",
+      "href": "https://www.youtube.com/watch?v=oq5iQ0CkIsQ",
+      "usage": "reference"
+    },
+    {
+      "id": "nist-ssdf",
+      "title": {
+        "ru": "NIST SSDF 1.1",
+        "en": "NIST SSDF 1.1"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "usage": "reference"
+    },
+    {
+      "id": "ms-sec-devops",
+      "title": {
+        "ru": "Введение в безопасный DevOps",
+        "en": "Introduction to Secure DevOps"
+      },
+      "author": "Microsoft Learn",
+      "href": "https://learn.microsoft.com/en-us/training/modules/introduction-to-secure-devops/",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "devsecops-life-cycle",
+      "title": {
+        "ru": "Безопасность на жизненном цикле разработки",
+        "en": "Security throughout the development lifecycle"
+      },
+      "summary": {
+        "ru": "Устанавливаем защитные требования до разработки и отслеживаем их до выпуска.",
+        "en": "Establish security requirements before development and track them through release."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "6r1JofClmSg",
+          "title": {
+            "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+            "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+          },
+          "author": "Microsoft Azure",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите вступление и фрагменты о среде разработчика и проверках кода. Выпишите, какие проверки выполняются до развёртывания.",
+            "en": "Watch the introduction and sections on development environments and code checks. List checks that happen before deployment."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "DevOps и DevSecOps",
+            "en": "DevOps and DevSecOps"
+          },
+          "text": {
+            "ru": "DevOps объединяет разработку и эксплуатацию вокруг повторяемого выпуска, обратной связи и надёжности. DevSecOps добавляет защитные требования и проверку на протяжении всего жизненного цикла. Это не отдельная кнопка сканирования в конце проекта. На этапе проектирования определяются активы и границы; при разработке проверяются безопасные свойства; при сборке и тестировании фиксируется артефакт; перед развёртыванием выполняются обязательные контроли, а после — мониторинг и готовность к восстановлению.",
+            "en": "DevOps integrates development and operations around repeatable delivery, feedback and reliability. DevSecOps includes security requirements and verification throughout the lifecycle, not a scan button at the end. Design identifies assets and boundaries; implementation checks secure properties; builds and tests identify artifacts; release verifies mandatory controls; operation monitors and prepares for recovery."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Shift left и shift right",
+            "en": "Shift left and shift right"
+          },
+          "text": {
+            "ru": "Рано обнаруженная проектная ошибка обычно дешевле в исправлении. На этапе постановки задачи уточните, кому разрешено действие, какие данные хранить, от чего зависит защита и как проверяется отказ. Проверки до выпуска важны, но не исключают наблюдение после выпуска: конфигурации изменяются, появляются зависимости и меняется нагрузка. Инциденты и результаты эксплуатации должны возвращаться в требования и тесты.",
+            "en": "Early design errors are typically cheaper to correct. At requirement time establish who may act, data retention, security dependencies and how denial is verified. Pre-release checks complement monitoring after release: configuration, dependencies and load change. Operational findings and incidents should feed into requirements and tests."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Роли и измеримые контроли",
+            "en": "Roles and measurable controls"
+          },
+          "text": {
+            "ru": "У команды разработки, безопасности, выпуска и эксплуатации могут быть разные полномочия. Одна сторона формулирует требования, разработчик реализует, проверяющий подтверждает, ответственный принимает решение о выпуске. Контроль должен быть воспроизводимым: определите вход, ожидаемый результат, доказательство и критерий остановки. Документируйте исключения и срок их устранения; произвольное отключение проверки скрывает состояние, а не исправляет его.",
+            "en": "Development, security, release and operations teams may have different authority. One party defines requirements, implementation builds them, a reviewer verifies and the release owner approves. A control should be reproducible: define input, expected outcome, evidence and stop condition. Document exceptions and expiry; arbitrarily disabling a check hides status without fixing it."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "devsecops-life-cycle-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Задача",
+              "en": "Requirement"
+            },
+            "content": {
+              "ru": "Приглашённый ученик видит свой результат, но не результаты других.",
+              "en": "Invited learner may view own result, not others."
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Стадии",
+              "en": "Stages"
+            },
+            "content": {
+              "ru": "Design → implementation → CI → release → operation",
+              "en": "Design → implementation → CI → release → operation"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Наблюдение",
+              "en": "Observation"
+            },
+            "content": {
+              "ru": "После выпуска появился новый вариант API; защитные тесты необходимо расширить.",
+              "en": "A new API variation appeared after release; security tests need extension."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "early",
+            "question": {
+              "ru": "Когда формулировать требование доступа?",
+              "en": "When should the access requirement be specified?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "На этапе проектирования",
+                  "en": "At design time"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "После первого инцидента",
+                  "en": "After the first incident"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Раннее требование помогает не заложить ошибку в архитектуру.",
+              "en": "Early requirements prevent security design defects."
+            }
+          },
+          {
+            "id": "verify",
+            "question": {
+              "ru": "Какая проверка подтверждает требование?",
+              "en": "Which verification supports the requirement?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только успех доступа к своему результату",
+                  "en": "Only a successful own-result read"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Разрешение своего результата и ожидаемый запрет чужого",
+                  "en": "Positive own-result and negative unrelated-result tests"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Обе стороны требования необходимы.",
+              "en": "Both sides of the requirement are needed."
+            }
+          },
+          {
+            "id": "operate",
+            "question": {
+              "ru": "Что делать с новым вариантом API?",
+              "en": "How should a new API variation be handled?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Расширить защитные тесты и выполнить ревью",
+                  "en": "Extend security tests and review"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Удалить старые проверки",
+                  "en": "Remove previous checks"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Защитные требования сохраняются при изменении функций.",
+              "en": "Protection requirements persist across functionality changes."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "К чему относится мониторинг после выпуска?",
+          "en": "What purpose does post-release monitoring serve?"
+        },
+        "choices": [
+          {
+            "ru": "Обнаружение изменений и обратная связь для улучшений",
+            "en": "Detect changes and feed improvements"
+          },
+          {
+            "ru": "Замена всех предварительных тестов",
+            "en": "Replace every pre-release check"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Защита охватывает весь цикл.",
+          "en": "Security spans the lifecycle."
+        }
+      }
+    },
+    {
+      "id": "devsecops-pipeline",
+      "title": {
+        "ru": "Конвейер CI/CD и release gate",
+        "en": "CI/CD pipeline and release gate"
+      },
+      "summary": {
+        "ru": "Понимаем обязательные проверки, статус артефакта и решение о выпуске.",
+        "en": "Understand mandatory checks, artifact status and release decisions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "devsecops-life-cycle"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "6r1JofClmSg",
+          "title": {
+            "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+            "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+          },
+          "author": "Microsoft Azure",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на секцию проверок кода и окружений. Запишите, какие проверки дают независимые свидетельства качества и безопасности.",
+            "en": "Observe the code security and environment workflow sections. List checks that provide independent evidence."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Повторяемый конвейер",
+            "en": "Repeatable pipeline"
+          },
+          "text": {
+            "ru": "CI — непрерывная интеграция: при изменении исходного кода собирается проект и выполняются проверки. CD — доставка или автоматическое развёртывание готовой версии согласно принятым правилам. В конвейере фиксируются изменения, результаты тестов, артефакт и окружение. Важна неизменяемая связь результата проверки с той версией, которую собираются выпускать: проверка старого артефакта не подтверждает новую сборку.",
+            "en": "Continuous integration builds and checks a project as source changes. Continuous delivery/deployment moves an approved version according to policy. Pipelines record changes, test results, artifacts and environment. A verification result must be tied to the version being released: checking an old artifact does not validate a new build."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Обязательные проверки",
+            "en": "Mandatory gates"
+          },
+          "text": {
+            "ru": "Release gate — решение о готовности версии на основании заранее заданных требований. Примеры: модульные тесты, тесты контроля доступа, проверка состава зависимостей, соблюдение политики конфигурации, подтверждённое происхождение артефакта. Не все проверки одинаковы по критичности; обязательные нельзя заменять голосованием большинства. Если проверка не выполнилась из-за ошибки инфраструктуры, её статус неизвестен или не пройден, но не «успех». Определите ответственного за исключения и их срок.",
+            "en": "A release gate determines readiness against predefined requirements, e.g. unit tests, access-control tests, dependency review, configuration policy and artifact provenance. Checks have different significance; mandatory gates cannot be replaced by a majority of passes. An infrastructure failure means unknown or failed status, not success. Define owners and expiry for exceptions."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Повторная проверка и откат",
+            "en": "Retest and rollback"
+          },
+          "text": {
+            "ru": "Если обязательная проверка выявила нарушение, исправьте причину, соберите новую версию, повторите соответствующие проверки и сохраните доказательства. Выпуск не должен подменять проверенный артефакт. Подготовьте процедуру отката и критерии её запуска: например, нарушение доступности, отказ законных операций или выявленная ошибка конфигурации. Откат базы данных требует отдельной проработки совместимости; одной команды переключения версии недостаточно.",
+            "en": "If a mandatory check detects a violation, remediate the cause, build a new version, rerun applicable checks and preserve evidence. Release must not substitute a different artifact. Plan rollback and its criteria: availability loss, legitimate actions failing or a discovered configuration error. Database rollback needs explicit compatibility planning; changing a version pointer alone may not suffice."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "devsecops-pipeline-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Артефакт",
+              "en": "Artifact"
+            },
+            "content": {
+              "ru": "v2.4.1, digest=demo-617, all recorded checks refer to demo-617",
+              "en": "v2.4.1, digest=demo-617, all recorded checks refer to demo-617"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Требования выпуска",
+              "en": "Release requirements"
+            },
+            "content": {
+              "ru": "unit=required, access=required, dependency=required, policy=required, provenance=required",
+              "en": "unit=required, access=required, dependency=required, policy=required, provenance=required"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Результат проверки",
+              "en": "Check results"
+            },
+            "content": {
+              "ru": "unit=pass; access=pass; dependency=pass; policy=fail; provenance=pass",
+              "en": "unit=pass; access=pass; dependency=pass; policy=fail; provenance=pass"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "gate",
+            "question": {
+              "ru": "Можно ли выпустить текущую сборку в обычном порядке?",
+              "en": "Can this build be released through the ordinary process?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Да, четыре из пяти прошли",
+                  "en": "Yes, four out of five passed"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Нет, обязательное требование не выполнено",
+                  "en": "No, a mandatory requirement failed"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Обязательный gate не усредняется.",
+              "en": "Mandatory gates are not averaged."
+            }
+          },
+          {
+            "id": "change",
+            "question": {
+              "ru": "Какой результат нужен после исправления?",
+              "en": "What result is needed after remediation?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Новый артефакт с повторными проверками",
+                  "en": "New artifact with rerun checks"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Прежняя проверка другой версии",
+                  "en": "Previous verification of another version"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Результаты должны соответствовать именно выпускаемой сборке.",
+              "en": "Results must match the exact released build."
+            }
+          },
+          {
+            "id": "unknown",
+            "question": {
+              "ru": "Как трактовать проверку, которая не запустилась?",
+              "en": "How to classify a check that did not run?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Как неподтверждённую, не считать успешной",
+                  "en": "As unverified; do not count it as success"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Как успешную автоматически",
+                  "en": "Automatically successful"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Нет доказательства прохождения проверки.",
+              "en": "Absence of verification is not success."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что является необходимым свойством доказательства выпуска?",
+          "en": "What property is essential for release evidence?"
+        },
+        "choices": [
+          {
+            "ru": "Связь с точной версией или дайджестом артефакта",
+            "en": "Link to exact artifact version or digest"
+          },
+          {
+            "ru": "Только имя проекта",
+            "en": "Project name only"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Иначе невозможно подтвердить проверку именно этой версии.",
+          "en": "Otherwise verification of the exact version cannot be confirmed."
+        }
+      },
+      "interactive": "release-gate"
+    },
+    {
+      "id": "devsecops-artifact",
+      "title": {
+        "ru": "Артефакты, зависимости и происхождение",
+        "en": "Artifacts, dependencies and provenance"
+      },
+      "summary": {
+        "ru": "Понимаем назначение фиксированных зависимостей, SBOM и проверки происхождения.",
+        "en": "Understand pinned dependencies, SBOM and provenance checks."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "devsecops-pipeline"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "oq5iQ0CkIsQ",
+          "title": {
+            "ru": "Ask the Expert — Scaling DevSecOps with GitHub and Azure",
+            "en": "Ask the Expert — Scaling DevSecOps with GitHub and Azure"
+          },
+          "author": "Microsoft Developer",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=oq5iQ0CkIsQ"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Выберите фрагменты 23:12–25:30 по вопросу обновления зависимостей. Запишите, почему изменения зависимостей требуют проверки перед выпуском.",
+            "en": "Use the section around 23:12–25:30 on dependency updates. Note why changes need verification before release."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Состав поставки",
+            "en": "Artifact composition"
+          },
+          "text": {
+            "ru": "Приложение состоит из собственного кода, прямых и транзитивных зависимостей, конфигурации и сборочных компонентов. Инвентарь версий помогает определить, какие изменения затронули поставку. Lockfile фиксирует разрешённые версии зависимостей, SBOM (Software Bill of Materials) описывает состав. Это разные инструменты: перечень компонентов не доказывает их целостность, не гарантирует безопасность и не заменяет проверку конкретной сборки.",
+            "en": "An application includes first-party code, direct and transitive dependencies, configuration and build components. Version inventory clarifies what changed. A lockfile pins resolved versions; an SBOM describes composition. They are different tools: inventory does not prove integrity, guarantee security or replace verification of the specific artifact."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Источники и происхождение",
+            "en": "Sources and provenance"
+          },
+          "text": {
+            "ru": "Укажите, откуда получен компонент и как проверена его связь с ожидаемой версией. Дайджест артефакта позволяет сравнивать байты, а происхождение сборки связывает артефакт с исходниками, способом сборки и соответствующими доказательствами. Подпись может подтверждать происхождение при доверенном ключе и корректной проверке. Не используйте название пакета или репозитория как единственное доказательство доверия.",
+            "en": "Record component origin and how it was linked to the expected version. An artifact digest compares bytes; build provenance relates an artifact to source, build process and supporting evidence. A signature may establish provenance with a trusted key and proper verification. A package or repository name alone is not adequate proof of trust."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Обновления и проверяемые решения",
+            "en": "Updates and verifiable decisions"
+          },
+          "text": {
+            "ru": "При обновлении зависимости оцените конкретную затронутую версию, функции, условия использования, безопасность и совместимость. Затем измените фиксированную версию, проверьте тесты и состав сборки. Если риск остаётся, задайте срок, ответственное лицо и ограничение области использования. Не объявляйте все версии безопасными после одного успешного теста. Публикуйте только проверенные сведения, не передавайте секреты сборки в отчёте.",
+            "en": "When updating a dependency, evaluate the affected version, functionality, usage, security and compatibility. Change the pinned version, test behavior and inspect build composition. For residual risk set an owner, deadline and usage limits. A successful test does not establish safety of every version. Share only verified findings; do not include build secrets in reports."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "devsecops-artifact-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Состав",
+              "en": "Inventory"
+            },
+            "content": {
+              "ru": "A 1.4.2 pinned; B 2.0.0 transitive; C 3.1.1 pinned",
+              "en": "A 1.4.2 pinned; B 2.0.0 transitive; C 3.1.1 pinned"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Сборка",
+              "en": "Build"
+            },
+            "content": {
+              "ru": "Artifact X digest demo-123; review evidence also identifies demo-123.",
+              "en": "Artifact X digest demo-123; review evidence also identifies demo-123."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Изменение",
+              "en": "Change"
+            },
+            "content": {
+              "ru": "Предложено B 2.0.1; совместимость не проверена.",
+              "en": "B 2.0.1 proposed; compatibility unverified."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "inventory",
+            "question": {
+              "ru": "Что даёт SBOM?",
+              "en": "What does an SBOM provide?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Список состава и версий компонентов",
+                  "en": "Component and version inventory"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Абсолютную гарантию отсутствия слабостей",
+                  "en": "Absolute guarantee of no weaknesses"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Состав помогает оценивать риск, но сам по себе не гарантирует защиту.",
+              "en": "Inventory supports risk evaluation but is not a guarantee."
+            }
+          },
+          {
+            "id": "identity",
+            "question": {
+              "ru": "Какая запись связывает проверку с артефактом X?",
+              "en": "Which record ties the review to artifact X?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Совпадающий demo-123",
+                  "en": "Matching demo-123"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Название B",
+                  "en": "Name B"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Совпадение заявленного дайджеста поддерживает привязку доказательства.",
+              "en": "Matching recorded digest supports artifact identity."
+            }
+          },
+          {
+            "id": "update",
+            "question": {
+              "ru": "Что нужно сделать перед выпуском новой B?",
+              "en": "What must happen before releasing new B?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Проверить новую версию, совместимость, сборку и обновить состав",
+                  "en": "Review version, compatibility and build; update inventory"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Только изменить описание",
+                  "en": "Edit description only"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Изменение зависимости требует подтверждения поведения новой сборки.",
+              "en": "A dependency change needs verification of the new build."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Заменяет ли SBOM проверку происхождения артефакта?",
+          "en": "Does an SBOM replace provenance verification?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да, всегда",
+            "en": "Yes, always"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Инвентарь и доказательство происхождения дополняют друг друга.",
+          "en": "Inventory and provenance complement each other."
+        }
+      }
+    },
+    {
+      "id": "devsecops-secrets",
+      "title": {
+        "ru": "Секреты в CI и минимальные полномочия",
+        "en": "Secrets in CI and least privilege"
+      },
+      "summary": {
+        "ru": "Проектируем доступ сборки к секретам и обработку подозрительного раскрытия.",
+        "en": "Design build secret access and respond to possible exposure."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "devsecops-artifact"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "oq5iQ0CkIsQ",
+          "title": {
+            "ru": "Ask the Expert — Scaling DevSecOps with GitHub and Azure",
+            "en": "Ask the Expert — Scaling DevSecOps with GitHub and Azure"
+          },
+          "author": "Microsoft Developer",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=oq5iQ0CkIsQ"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите фрагмент около 26:39 о доступе к секретам. Выпишите отличия хранения, выдачи и ротации.",
+            "en": "Watch the section around 26:39 on secrets access. Note the distinction between storage, issuance and rotation."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что считается секретом",
+            "en": "What is a secret"
+          },
+          "text": {
+            "ru": "Пароли, токены, приватные ключи и временные учётные данные позволяют выполнять чувствительные действия. Исходный код и журналы сборки обычно доступны большему числу людей и систем, поэтому секреты хранят отдельно в согласованном хранилище. Конвейер получает разрешённое значение только на необходимый срок и для конкретной стадии. В логах показывайте статус операции, а не значение секрета.",
+            "en": "Passwords, tokens, private keys and temporary credentials permit sensitive actions. Source code and build logs are usually visible to more people and systems, so keep secrets in an approved separate store. A pipeline receives only authorized values for the necessary lifetime and stage. Logs should expose operation status, not a secret value."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Область полномочий",
+            "en": "Permission scope"
+          },
+          "text": {
+            "ru": "Сборка, тестирование и развёртывание требуют разных прав. Задача формирования отчёта не должна иметь права изменять рабочую инфраструктуру. Для этапа развертывания используйте отдельную идентичность, ограниченную окружением и операциями. При смене роли или завершении работы разрешения пересматривают. Устанавливайте аудит доступа, правила ротации и процедуру отзыва.",
+            "en": "Build, test and deployment need different permissions. A reporting stage should not modify production infrastructure. Deployment uses a separate identity scoped to its environment and actions. Review grants when roles change or collaboration ends. Establish access auditing, rotation rules and revocation procedure."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Реакция на раскрытие",
+            "en": "Responding to disclosure"
+          },
+          "text": {
+            "ru": "Если журнал указывает на раскрытие секрета, не пересылайте его значение. Ограничьте доступ к затронутым артефактам, уведомите ответственного, согласуйте отзыв и замену, проверьте зависимые системы и журнал использования. Сохраняйте доказательства в закрытом источнике; исправьте причину вывода и добавьте защитную проверку. Простое удаление строки из последнего файла не отзывает уже раскрытый секрет.",
+            "en": "If a log indicates a disclosure, do not forward the value. Restrict affected artifacts, notify the owner, coordinate revocation and rotation, review dependent systems and usage records. Preserve evidence in an authorized restricted store; correct the output cause and add a protective check. Removing a line from the newest file does not revoke an exposed secret."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "devsecops-secrets-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Сборочный журнал",
+              "en": "Build log"
+            },
+            "content": {
+              "ru": "deploy-step: warning — credential appeared in output; [REDACTED]",
+              "en": "deploy-step: warning — credential appeared in output; [REDACTED]"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Назначение",
+              "en": "Credential purpose"
+            },
+            "content": {
+              "ru": "Один токен разрешён только для test environment. Статус: активен.",
+              "en": "One token is scoped to the test environment only. State: active."
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "Ответственный может отозвать и заменить значение; журналы сохраняются в закрытом хранилище.",
+              "en": "Owner can revoke/rotate; evidence retained in restricted storage."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "response",
+            "question": {
+              "ru": "Какое действие требуется в рамках регламента?",
+              "en": "What is needed under the procedure?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только скрыть строку",
+                  "en": "Only hide the line"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Ограничить доступ, уведомить владельца и согласовать отзыв/замену",
+                  "en": "Restrict access, notify owner and coordinate revocation/rotation"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Уже раскрытое значение нельзя считать конфиденциальным.",
+              "en": "A disclosed value cannot be considered confidential."
+            }
+          },
+          {
+            "id": "scope",
+            "question": {
+              "ru": "Что должна иметь стадия отчёта?",
+              "en": "What authority should the report stage have?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Только необходимое право чтения данных отчёта",
+                  "en": "Only necessary report read permission"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Полный администратор",
+                  "en": "Full administration"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Минимальные полномочия ограничивают возможные последствия.",
+              "en": "Least privilege reduces possible impact."
+            }
+          },
+          {
+            "id": "logs",
+            "question": {
+              "ru": "Как сохранить доказательство?",
+              "en": "How should evidence be preserved?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Переслать значение в общий чат",
+                  "en": "Send the secret into a shared chat"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Зафиксировать метаданные и ссылку на закрытый артефакт без значения",
+                  "en": "Record metadata and restricted artifact reference without the value"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Не нужно создавать дополнительное раскрытие.",
+              "en": "Avoid creating another disclosure."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Почему удаление строки с секретом не всегда достаточно?",
+          "en": "Why is deleting a secret line insufficient?"
+        },
+        "choices": [
+          {
+            "ru": "Его могли уже увидеть или скопировать; нужен отзыв",
+            "en": "It may already be known/copied; revocation is needed"
+          },
+          {
+            "ru": "Строка автоматически заменяет секрет",
+            "en": "The line automatically rotates it"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Защиту восстанавливает смена действующего секрета.",
+          "en": "Rotation/revocation restores protection."
+        }
+      }
+    },
+    {
+      "id": "devsecops-policies",
+      "title": {
+        "ru": "Проверяемые политики и эксплуатация",
+        "en": "Verifiable policies and operations"
+      },
+      "summary": {
+        "ru": "Разрабатываем проверки конфигураций и критерии восстановления после выпуска.",
+        "en": "Design configuration checks and recovery criteria."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "devsecops-secrets"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "6r1JofClmSg",
+          "title": {
+            "ru": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices",
+            "en": "Azure Friday — Rapidly build and deliver secure apps with DevSecOps practices"
+          },
+          "author": "Microsoft Azure",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/shows/azure-friday/rapidly-build-and-deliver-secure-apps-with-devsecops-practices"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на проверки окружений и контейнеров; сделайте список параметров, которые можно выразить в качестве проверяемых требований.",
+            "en": "Observe environment and container checks; list properties expressible as verifiable requirements."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Декларативное требование",
+            "en": "Declarative policy"
+          },
+          "text": {
+            "ru": "Политика конфигурации выражает допустимое состояние, например «служба не работает с административными правами», «внутреннее хранилище не опубликовано», «изменение требует ревью». Она должна быть измеримой и применяться к определённому типу окружения. Для учебной проверки достаточно синтетического документа: извлеките поле, сравните с требованием и сформулируйте отклонение. Не считайте отсутствие поля допустимым без явного основания.",
+            "en": "A configuration policy states acceptable state, e.g. “service does not run with administrator privileges,” “internal storage is not public,” “changes require review.” It must be measurable and apply to a defined environment type. A synthetic configuration suffices for training: extract a field, compare it with policy and state discrepancies. Missing fields are not accepted without an explicit rule."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверки и исключения",
+            "en": "Checks and exceptions"
+          },
+          "text": {
+            "ru": "Определите результат pass, fail или unknown. Pass означает, что наблюдаемое состояние удовлетворяет требованию; fail — подтверждённое расхождение; unknown — не хватает данных или проверка не выполнена. Исключение требует владельца, срока, причины и компенсирующих мер. В отчёте сохраняется статус и версия конфигурации. Исправление подтверждается новой проверкой; нельзя просто изменить ожидаемый результат, чтобы получить зелёную отметку.",
+            "en": "Define pass, fail or unknown. Pass means observed state meets the requirement; fail means a confirmed discrepancy; unknown means missing evidence or an unexecuted check. An exception needs owner, expiry, justification and compensating measures. Record status and configuration version. Verify remediation with a fresh check; do not merely change the expected outcome to obtain green status."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Наблюдаемость после выпуска",
+            "en": "Post-release visibility"
+          },
+          "text": {
+            "ru": "Проверьте состояние контрольных служб, работу законных сценариев, время ответов и сигналы событий. Для восстановления задают RTO — целевое время восстановления, и RPO — допустимую потерю данных во времени. Эти показатели должны соответствовать ценности сервиса. Регламентный тест восстановления проверяет готовность, а аналитика инцидента помогает улучшать следующий выпуск.",
+            "en": "Monitor control services, legitimate workflows, response times and event signals. Define RTO, target recovery time, and RPO, acceptable data loss in time. These targets should reflect service value. Approved restoration exercises validate readiness; incident analysis improves later releases."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "devsecops-policies-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Изучите сетевые записи вымышленной инфраструктуры и выберите обоснованные решения.",
+          "en": "Inspect fictional network records and choose justified decisions."
+        },
+        "artifacts": [
+          {
+            "id": "artifact-1",
+            "label": {
+              "ru": "Конфигурация",
+              "en": "Configuration"
+            },
+            "content": {
+              "ru": "service.user = root; storage.visibility = private; review.required = true",
+              "en": "service.user = root; storage.visibility = private; review.required = true"
+            }
+          },
+          {
+            "id": "artifact-2",
+            "label": {
+              "ru": "Политика",
+              "en": "Policy"
+            },
+            "content": {
+              "ru": "service.user != root; storage.visibility = private; review.required = true",
+              "en": "service.user != root; storage.visibility = private; review.required = true"
+            }
+          },
+          {
+            "id": "artifact-3",
+            "label": {
+              "ru": "Восстановление",
+              "en": "Recovery"
+            },
+            "content": {
+              "ru": "RTO 2 hours; RPO 15 minutes; test restore pending",
+              "en": "RTO 2 hours; RPO 15 minutes; test restore pending"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "failure",
+            "question": {
+              "ru": "Какое требование не выполнено?",
+              "en": "Which requirement is not met?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Сервис работает с административными правами",
+                  "en": "Service runs with administrative privileges"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Хранилище частное",
+                  "en": "Storage is private"
+                }
+              },
+              {
+                "id": "c",
+                "label": {
+                  "ru": "Ревью требуется",
+                  "en": "Review is required"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Значение root не соответствует заданной политике.",
+              "en": "root conflicts with the stated policy."
+            }
+          },
+          {
+            "id": "unknown",
+            "question": {
+              "ru": "Как описать тест восстановления до его проведения?",
+              "en": "How to report restore testing before execution?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Пройден",
+                  "en": "Passed"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Не проверен",
+                  "en": "Unverified"
+                }
+              }
+            ],
+            "correct": "b",
+            "explanation": {
+              "ru": "Цели RTO/RPO не доказывают успешное восстановление.",
+              "en": "RTO/RPO targets do not prove successful recovery."
+            }
+          },
+          {
+            "id": "fix",
+            "question": {
+              "ru": "Как подтвердить защитное исправление?",
+              "en": "What verifies remediation?"
+            },
+            "choices": [
+              {
+                "id": "a",
+                "label": {
+                  "ru": "Установить минимального пользователя, повторить тесты политики и законную работу сервиса",
+                  "en": "Set least-privileged user, rerun policy and legitimate workflow tests"
+                }
+              },
+              {
+                "id": "b",
+                "label": {
+                  "ru": "Удалить требование",
+                  "en": "Delete the requirement"
+                }
+              }
+            ],
+            "correct": "a",
+            "explanation": {
+              "ru": "Проверяются защита и сохранение функциональности.",
+              "en": "Validate protection and functionality."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Какой показатель определяет приемлемое время восстановления?",
+          "en": "Which metric specifies acceptable recovery duration?"
+        },
+        "choices": [
+          {
+            "ru": "RTO",
+            "en": "RTO"
+          },
+          {
+            "ru": "RPO",
+            "en": "RPO"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "RTO относится ко времени возврата работы, RPO — к допустимой потере данных.",
+          "en": "RTO is recovery duration; RPO is tolerated data loss."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "devsecops-fundamentals-project",
+    "title": {
+      "ru": "Проверка готовности учебного релиза",
+      "en": "Training release review"
+    },
+    "summary": {
+      "ru": "Оцените подготовленную версию и составьте проверяемый план выпуска.",
+      "en": "Assess a prepared release and create a verifiable release plan."
+    },
+    "steps": [
+      {
+        "ru": "Определите пять обязательных требований на каждой стадии.",
+        "en": "Define five mandatory requirements across stages."
+      },
+      {
+        "ru": "Оцените набор проверок в лаборатории release gate.",
+        "en": "Evaluate the provided release gate lab checks."
+      },
+      {
+        "ru": "Подготовьте краткий SBOM и список не подтверждённых зависимостей.",
+        "en": "Prepare a compact SBOM and list unverified dependencies."
+      },
+      {
+        "ru": "Опишите безопасную передачу секрета и процедуру ротации.",
+        "en": "Describe safe credential issuance and rotation procedure."
+      },
+      {
+        "ru": "Подготовьте решение о выпуске, проверку законной работы и план отката.",
+        "en": "Write a release decision, legitimate workflow verification and rollback plan."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Учебные конфигурации и результаты тестов из курса; не используйте реальные ключи или аккаунты.",
+        "en": "Fictional configurations and test records; do not use live keys or accounts."
+      },
+      "deliverables": {
+        "ru": "Таблица gate, состав версии, меры защиты секретов, критерии повторной проверки и восстановления.",
+        "en": "Gate matrix, artifact inventory, secret controls, recheck and recovery criteria."
+      },
+      "criteria": {
+        "ru": "Нет выпуска при неподтверждённом обязательном контроле; доказательства связаны с точным артефактом; секреты не раскрываются; заданы критерии отката.",
+        "en": "No release when mandatory controls are unverified; evidence identifies exact artifact; no secret disclosure; rollback criteria defined."
+      },
+      "lessons": [
+        "devsecops-pipeline",
+        "devsecops-artifact",
+        "devsecops-secrets",
+        "devsecops-policies"
+      ]
+    }
+  }
+}

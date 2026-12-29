@@ -1,47 +1,49 @@
-# sadsol. ml
+# sadsol. sec
 
-**Free machine learning education · Бесплатное образование по машинному обучению**
+**Cybersecurity education from first principles.**
 
-Образовательная платформа [sadsol.](https://sadsol.ru/) от Python и математики до исследовательского ML, с оригинальными материалами на русском и английском. Никаких обязательных платежей и регистрации.
+A bilingual learning platform developed by [sadsol.](https://sadsol.ru/). Security foundations, networks, defensive security operations, authorized assessment, secure development and infrastructure engineering. Built to make each concept understandable through theory, original exercises, and practical verification instead of memorizing checklists.
 
-## Что внутри
+> Work in progress. The full curriculum and release review are not yet complete. The repository is independent of sadsol. ml; no live deployment is included in this development checkpoint.
 
-План занятий: 23 960 минут (399 ч 20 мин), 40% теория и разбор, 60% практические задания и проверка знаний. Длительность уроков — от 50 минут; направление и диагностика определяют стартовую точку.
+## Learning experience
 
-- 12 направлений, 59 курсов, 380 двуязычных уроков, 812 Python-заданий в манифестах и 14 отдельных SQL-заданий и 59 проектов.
-- 402 встраиваемых видеоблока (289 уникальных лекций) и дополнительные официальные видеоматериалы: Stanford, MIT, Berkeley и другие авторы. Встраивание YouTube выполняется только по запросу учащегося; материалы остаются у правообладателей.
-- Python выполняется непосредственно в изолированной браузерной среде. Более тяжёлые задания можно экспортировать в ноутбук для локального Python или Colab.
-- Лаборатория данных: собственный CSV, Python-код и реальные графики line/scatter/bar/histogram; 373 альтернативные задачи после разбора (на SQL — отдельная пара задач).
-- Карта навыков, диагностика, индивидуальные учебные цели, календарь активности, заметки и портфолио.
-- Гостевое обучение, импорт и экспорт прогресса, аккаунт для синхронизации.
-- Знакомство с платформой: 15 карьерных направлений и своя цель, диагностика, выбор недельного темпа, расчёт программы в днях и часах, недельный план, контрольные точки и учёт фактического темпа.
-- Настоящий SQLite в браузере, отдельный учебный симулятор Bash/Git, 299 дополнительных практических заданий: все курсы и уроки с видеолекциями покрыты, есть рубрики самопроверки.
-- Повторение по ошибкам с интервалами 1/3/7/14 дней, отдельные контрольные вопросы.
-- Python-ноутбук с несколькими ячейками, результатами, графиками, историей экспериментов и импортом/экспортом .ipynb.
-- Семь ML-челленджей с раздельными train/test наборами и сравнением с baseline.
-- Локальный редактор учебных материалов и экспорт предложений для ручного рассмотрения в GitHub.
+- Russian and English lessons, open lectures with attributed sources, prerequisite-aware career routes, diagnostics and weekly study plans.
+- Interactive local work: synthetic SOC event triage, network segmentation and subnet calculations, secure release gates, parameterized SQLite queries, safe DOM text rendering, Python, SQL and an educational terminal.
+- Knowledge checks, evidence-based scenario assessments, projects with acceptance criteria, a skill profile, review scheduling and exportable progress.
+- Separate guest and account progress. No student-supplied code executes on the application server. Security exercises use fictional data, prepared records, and defensive controls; they never interact with live targets.
 
-[Полная учебная программа](docs/CURRICULUM.md) · [Формат материалов](docs/CONTENT.md) · [Разработка и развёртывание](docs/DEVELOPMENT.md)
+## Architecture
 
-## Запуск
+React Router · TypeScript · Vite · React · SQLite · isolated browser Workers · Pyodide · Node.js. The production architecture will use static frontend files served by Nginx plus a separate loopback account/progress API.
 
-Требуются Node.js ≥22.13, npm и Python 3 для проверки контента.
+## Development
+
+Requires Node.js ≥ 22.13 and npm.
 
 ```bash
 npm ci
-npm run content:check
-npm run check
+npm run content:sync
 npm run dev
 ```
 
-Рекомендуемый вариант для небольшого VPS: `npm run build:static` на машине разработки, затем раздача готовых файлов через Nginx. Гостевой режим не требует Node; для аккаунтов и синхронизации запускается только компактный API. См. [инструкцию для Nginx](docs/deploy-static/README.md) и [замеры ресурсов](docs/DEPLOY-RESOURCE-NOTES.md). Альтернативный SSR-запуск: `npm run build`, затем `npm run start`. Настройки базы, секретов и почты описаны в `.env.example` и документации разработки. Секреты не добавляются в Git.
+Verification for the current security-specific development checkpoint:
 
-## Вклад сообщества
+```bash
+npm run check
+npm run content:check
+node --test tests/*.test.mjs
+npx playwright install chromium
+npx playwright test --config playwright.sec.config.ts
+npm run build
+```
 
-Контент хранится в версионированных JSON-манифестах. При добавлении уроков нужны оригинальный материал или совместимая лицензия, обе локали, источники, практика и тесты. См. [CONTRIBUTING.md](CONTRIBUTING.md). Цель проекта — открытый исходный код; до публичной публикации владельцам нужно утвердить лицензии кода и оригинальных материалов.
+The original engine's ML-specific tests are retained as upstream reference. The sec browser suite is being expanded to cover every transferable workflow; full release verification is not yet claimed.
 
-## English
+## Curriculum and contributions
 
-A free, bilingual, local-first learning platform. Learn Python, mathematics, classical ML, deep learning, computer vision, NLP and LLMs, reinforcement learning, audio, forecasting, recommender systems, ML systems and research. Practice in your browser or export notebooks for local use. Guest mode works without an account; account sync is optional. See the curriculum and development guides above.
+Read [the curriculum roadmap](docs/security-curriculum.md) and [the current development checkpoint](docs/SEC_PROGRESS.md). Course manifests under `content/courses/` distinguish actual lessons from planned content. Explanations, scenarios and projects are original; external lectures are linked or embedded in accordance with their source permissions. Verify attribution, use conditions, technical accuracy, both locales and expected outputs before contributing. Never include real credentials or data belonging to another person or organization.
 
-Итоговые проекты включают исходные данные, порядок работы, ссылки на связанные лабораторные, артефакты и критерии проверки. Шаблоны Jupyter Notebook скачиваются со страницы проекта.
+## About
+
+sadsol. is an independent technology studio. The project is intended for free education and transparent development. Licensing and public deployment details will be confirmed at release.

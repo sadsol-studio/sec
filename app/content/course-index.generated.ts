@@ -6,5 +6,10 @@ import manifest3 from "../../content/courses/algorithms-data-structures.json" wi
 import manifest4 from "../../content/courses/sql-data.json" with { type: "json" };
 import manifest5 from "../../content/courses/network-addressing.json" with { type: "json" };
 import manifest6 from "../../content/courses/network-routing.json" with { type: "json" };
-import manifest7 from "../../content/courses/soc-telemetry.json" with { type: "json" };
-export const manifests = [manifest0, manifest1, manifest2, manifest3, manifest4, manifest5, manifest6, manifest7];
+import manifest7 from "../../content/courses/audit-methodology.json" with { type: "json" };
+import manifest8 from "../../content/courses/soc-telemetry.json" with { type: "json" };
+import manifest9 from "../../content/courses/red-team-exercises.json" with { type: "json" };
+import manifest10 from "../../content/courses/purple-team-validation.json" with { type: "json" };
+import manifest11 from "../../content/courses/devsecops-fundamentals.json" with { type: "json" };
+import manifest12 from "../../content/courses/appsec-web-foundations.json" with { type: "json" };
+export const manifests = [manifest0, manifest1, manifest2, manifest3, manifest4, manifest5, manifest6, manifest7, manifest8, manifest9, manifest10, manifest11, manifest12];
