@@ -1,0 +1,1146 @@
+{
+  "id": "security-capstone",
+  "direction": "security-engineering",
+  "requires": [
+    "security-engineering-design",
+    "audit-config-review",
+    "soc-investigations",
+    "devsecops-iac",
+    "cloud-recovery",
+    "appsec-api-security",
+    "crypto-applied-controls"
+  ],
+  "module": "security-capstone-module",
+  "modules": [
+    {
+      "id": "security-capstone-module",
+      "title": {
+        "ru": "Итоговый проект: защита учебной платформы",
+        "en": "Capstone: securing a learning platform"
+      },
+      "lessons": [
+        "capstone-design",
+        "capstone-audit",
+        "capstone-operations",
+        "capstone-final-report"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Итоговый проект: защита учебной платформы",
+    "en": "Capstone: securing a learning platform"
+  },
+  "track": {
+    "ru": "Итоговый проект: защита учебной платформы",
+    "en": "Capstone: securing a learning platform"
+  },
+  "summary": {
+    "ru": "Сквозной кейс: архитектура, аудит, мониторинг, выпуск, восстановление и доказательная приёмка.",
+    "en": "End-to-end case: architecture, assessment, monitoring, release, recovery and evidence-based acceptance."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "MIT 6.858 — Security architecture",
+        "en": "MIT 6.858 — Security architecture"
+      },
+      "author": "MIT 6.858",
+      "href": "https://www.youtube.com/watch?v=NOY01nuR5Tg",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "The NIST Cybersecurity Framework (CSF) 2.0",
+        "en": "The NIST Cybersecurity Framework (CSF) 2.0"
+      },
+      "author": "NIST",
+      "href": "https://www.nist.gov/cyberframework",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "capstone-design",
+      "title": {
+        "ru": "Проектирование и проверяемые требования",
+        "en": "Design and testable requirements"
+      },
+      "summary": {
+        "ru": "В лекции MIT рассмотрите защитные свойства архитектуры. Сформулируйте требования сквозного учебного проекта.",
+        "en": "Review the architecture security properties in the MIT lecture. Define end-to-end capstone requirements."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции MIT рассмотрите защитные свойства архитектуры. Сформулируйте требования сквозного учебного проекта.",
+            "en": "Review the architecture security properties in the MIT lecture. Define end-to-end capstone requirements."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Исходные условия проекта",
+            "en": "Project context"
+          },
+          "text": {
+            "ru": "Вымышленная онлайн-платформа Atlas хранит учебные результаты. Интерфейс доступен ученикам и преподавателям, API выполняет операции, база хранит оценки, сервис журнала принимает записи доступа, архив поддерживает восстановление. Владелец согласовал только разбор предоставленных учебных манифестов и результатов проверок. Роль ученика ограничена его собственными результатами; преподаватель работает только с назначенной группой. В этой задаче состояние Atlas описывается исходными документами, а не действиями на сторонней системе.",
+            "en": "The fictional online platform Atlas stores learner results. Learners and teachers use the UI, the API handles operations, the database stores grades, the audit service receives access records, and the archive supports recovery. The owner approved review of supplied training manifests and control test results only. Learners are limited to their own records; teachers to assigned groups. Atlas is represented by supplied documents, not by actions on an external system."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Архитектурные инварианты",
+            "en": "Architectural invariants"
+          },
+          "text": {
+            "ru": "Инвариант — свойство, которое должно сохраняться при допустимых изменениях системы. Для Atlas их четыре: I1 доступ только по назначенной роли и объекту; I2 журнал регистрирует контрольные изменения без лишних приватных полей; I3 выпуск связан с проверенным артефактом и согласованной версией; I4 подтверждённое восстановление укладывается в RPO ≤ 20 и RTO ≤ 45 минут. Не подменяйте инвариант выбором конкретного продукта. Выбор технологии оценивают по выполнению свойства и ограничениям эксплуатации.",
+            "en": "An invariant is a property that must remain true during legitimate system changes. Atlas has four: I1 only assigned role/object access; I2 control changes are logged without unnecessary private fields; I3 release is tied to verified artifacts and approved version; I4 verified recovery meets RPO ≤ 20 and RTO ≤ 45 min. Do not substitute a specific product name for an invariant. Evaluate technology by whether it meets the property and operational constraints."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Матрица доказательств",
+            "en": "Evidence matrix"
+          },
+          "text": {
+            "ru": "Для каждого инварианта назовите владельца и проверки. I1 требует позитивных и негативных тестов доступа, I2 — подтверждение нужной записи и отсутствия недопустимых полей, I3 — сопоставление версии и результатов release gate, I4 — проверяемые точки данных и этапы восстановления. Матрица становится основой приёмки. Если доказательства отсутствуют, результат остаётся неизвестным. Каждый артефакт получает ID, версию и источник, чтобы вывод можно было воспроизвести.",
+            "en": "For each invariant identify owner and verification. I1 requires positive and negative authorization checks; I2 requires evidence of required logging and absence of prohibited fields; I3 compares version and release-gate results; I4 needs verifiable data points and recovery stages. The matrix forms the acceptance basis. Missing evidence remains unknown. Give artifacts IDs, versions and source provenance so conclusions can be reproduced."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Создайте проектную карту Atlas: актив, данные, роль владельца, связь и инвариант. Нарисуйте границы UI/API/DB/audit/archive. Подготовьте матрицу I1–I4 с двумя обязательными критериями на каждый, ID будущего артефакта и ожидаемым результатом. Критерии: все пять компонентов представлены; права и данные разделены; 8 проверок измеримы; отсутствующие доказательства явно отмечены.",
+            "en": "Create the Atlas design map: asset, data, owner role, interaction and invariant. Draw UI/API/DB/audit/archive boundaries. Prepare an I1–I4 matrix with two mandatory criteria each, artifact ID and expected outcome. Criteria: all five components covered; roles and data distinguished; eight measurable checks; missing evidence marked explicitly."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "capstone-design-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Архитектура",
+              "en": "Architecture"
+            },
+            "content": {
+              "ru": "Atlas: UI → API → grades; API → audit; data → archive.",
+              "en": "Atlas: UI → API → grades; API → audit; data → archive."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Scope",
+              "en": "Scope"
+            },
+            "content": {
+              "ru": "Чтение синтетических документов и тестов; изменений инфраструктуры нет.",
+              "en": "Read synthetic documents and tests; no infrastructure changes."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Инварианты",
+              "en": "Invariants"
+            },
+            "content": {
+              "ru": "I1 access, I2 logging, I3 release, I4 recovery RPO 20/RTO 45.",
+              "en": "I1 access, I2 logging, I3 release, I4 recovery RPO 20/RTO 45."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Как проверить I1?",
+              "en": "How verify I1?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только внешний вид UI",
+                  "en": "UI appearance only"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Разрешённые и запрещённые сценарии по объектам и ролям",
+                  "en": "Positive and negative role/object checks"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Один успешный вход",
+                  "en": "One successful sign-in"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Право входа не равно праву на объект.",
+              "en": "Login does not imply object authorization."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Как проверить I4?",
+              "en": "How verify I4?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Подтверждённая точка, длительность всех этапов, проверки функции/прав",
+                  "en": "Verified point, all stages, service/access checks"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Обещание провайдера",
+                  "en": "Provider promise"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только наличие резервной копии",
+                  "en": "Backup existence alone"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Восстановимость и функциональность требуют доказательств.",
+              "en": "Restore ability and function need evidence."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Можно ли использовать внешний сервис вне scope?",
+              "en": "Can an external service outside scope be used?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет",
+                  "en": "No"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, если адрес публичен",
+                  "en": "Yes if public address"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, для полноты",
+                  "en": "Yes for completeness"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Область строго ограничена предоставленными материалами.",
+              "en": "Scope is limited to supplied materials."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что формулируют прежде выбора технологии?",
+          "en": "What comes before selecting technology?"
+        },
+        "choices": [
+          {
+            "ru": "Проверяемые требования и свойства",
+            "en": "Testable requirements and properties"
+          },
+          {
+            "ru": "Название продукта",
+            "en": "Product name"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Инвариант должен сохраняться независимо от реализации.",
+          "en": "An invariant should survive implementation changes."
+        }
+      }
+    },
+    {
+      "id": "capstone-audit",
+      "title": {
+        "ru": "Ревью защиты и план исправлений",
+        "en": "Defensive review and remediation plan"
+      },
+      "summary": {
+        "ru": "Примените требования Atlas к полученным данным версии 3.",
+        "en": "Apply Atlas requirements to supplied version-3 evidence."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "capstone-design"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Примените требования Atlas к полученным данным версии 3.",
+            "en": "Apply Atlas requirements to supplied version-3 evidence."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Доказательный вывод",
+            "en": "Evidence-based finding"
+          },
+          "text": {
+            "ru": "В учебном пакете Atlas v3 представлены результаты контроля доступа: ученик A читает A — PASS, ученик B получает доступ к результату A — FAIL (ожидался отказ), преподаватель назначенной группы — PASS, преподаватель другой группы — UNKNOWN. Факт относится к вымышленному тесту версии 3. Это доказанное несоответствие инварианту I1 в предоставленном сценарии; реальные данные не рассматриваются. Влияние описывается как возможность нарушения ограничений доступа, а не как подтверждённое раскрытие информации.",
+            "en": "Atlas v3 training evidence contains authorization results: learner A reads A PASS, learner B obtains A’s result FAIL (denial expected), assigned teacher PASS, unrelated teacher UNKNOWN. The fact applies to a fictional v3 test. It is a supported mismatch against I1 in the supplied case; no real data is involved. Impact is potential violation of access restrictions, not established disclosure."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Логирование и полнота",
+            "en": "Logging and completeness"
+          },
+          "text": {
+            "ru": "Для I2 предоставлена запись J3: операция изменения оценки регистрируется, но проверка отсутствия ненужного поля не проведена. Значит, часть контроля подтверждена, часть неизвестна. Проверьте и позитивный сценарий регистрации нужного события, и отсутствие поля, которое не требуется для аудита. Не назначайте общий успешный статус всем данным только потому, что часть вывода совпала. Разные свойства фиксируются отдельными строками ведомости.",
+            "en": "For I2, record J3 shows that grade changes are logged, but the check for absence of an unnecessary field was not run. Part of the control is confirmed and part unknown. Verify intended event logging and omission of an unnecessary field. Do not mark all evidence successful because one output matched. Different properties belong in separate review rows."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Защитное исправление",
+            "en": "Defensive remediation"
+          },
+          "text": {
+            "ru": "Предложение I1 — централизованная проверка полномочия на конкретный объект для каждой заявленной операции с сохранением разрешённых действий. Проверить владение и назначенную группу на вымышленных данных. Предложение I2 — определить необходимый набор полей события, убрать ненужные значения и провести контроль записи. Назначьте владельцев, критерии, согласование и повторную проверку. Не заявляйте результат исправления до появления данных следующей версии.",
+            "en": "For I1, propose consistent object-level authorization for each declared operation while preserving legitimate behavior. Verify ownership and assigned group using fictional data. For I2, define required audit fields, omit unnecessary values and test the event. Identify owners, criteria, approval and retest. Never claim remediation succeeds before next-version evidence."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Оформите два finding I1/I2 по v3 с фактами, риском, владельцем, рекомендацией и таблицей повторной приёмки. У I1 четыре проверки, у I2 две. Для каждой напишите ожидаемый результат и старое наблюдение. Критерии: 1 FAIL и 1 UNKNOWN у I1; 1 PASS и 1 UNKNOWN у I2; не утверждать факт реальной утечки; ни одно исправление не отмечено выполненным.",
+            "en": "Write two v3 findings I1/I2 with fact, risk, owner, recommendation, and retest table. I1 has four checks, I2 two. Include expected and old observation for each. Criteria: I1 one FAIL and one UNKNOWN; I2 one PASS and one UNKNOWN; no real disclosure claim; remediation not marked complete."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "capstone-audit-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "I1, v3",
+              "en": "I1, v3"
+            },
+            "content": {
+              "ru": "A own PASS; B reads A FAIL; assigned teacher PASS; unrelated teacher UNKNOWN.",
+              "en": "A own PASS; B reads A FAIL; assigned teacher PASS; unrelated teacher UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "I2, v3",
+              "en": "I2, v3"
+            },
+            "content": {
+              "ru": "J3 grade change logged PASS; unnecessary field absence UNKNOWN.",
+              "en": "J3 grade change logged PASS; unnecessary field absence UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Scope",
+              "en": "Scope"
+            },
+            "content": {
+              "ru": "Только вымышленные результаты версии 3.",
+              "en": "Fictional version-3 test outcomes only."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "I1 полностью соответствует?",
+              "en": "Does I1 fully conform?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, два PASS",
+                  "en": "Yes; two passes"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Нет, подтверждена реальная утечка",
+                  "en": "No; real leak confirmed"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, есть FAIL и UNKNOWN",
+                  "en": "No; FAIL and UNKNOWN remain"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Вывод ограничен предоставленными тестами.",
+              "en": "Conclusion is bounded to supplied tests."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "I2?",
+              "en": "I2?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Частично подтверждён",
+                  "en": "Partially verified"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Доказано отсутствие журнала",
+                  "en": "Log absence proven"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Полностью подтверждён",
+                  "en": "Fully verified"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Один обязательный контроль неизвестен.",
+              "en": "One required control is unknown."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что необходимо в следующей версии?",
+              "en": "Required in the next version?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Позитивные и негативные тесты доступа и обе проверки журнала",
+                  "en": "Positive/negative access and both logging checks"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить старые свидетельства",
+                  "en": "Delete old evidence"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только скрыть чужой результат в UI",
+                  "en": "Only hide unrelated result in UI"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Исправление проверяется по исходным свойствам.",
+              "en": "Remediation must be verified against original properties."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что значит finding в этой задаче?",
+          "en": "What does a finding mean here?"
+        },
+        "choices": [
+          {
+            "ru": "Утверждение о неизвестной реальной системе",
+            "en": "Claim about unknown real target"
+          },
+          {
+            "ru": "Обоснованное расхождение в заданных материалах",
+            "en": "Evidenced mismatch in supplied records"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Вывод должен сохранять область и версию.",
+          "en": "Conclusion must retain scope and version."
+        }
+      }
+    },
+    {
+      "id": "capstone-operations",
+      "title": {
+        "ru": "SOC, выпуск и восстановление",
+        "en": "SOC, release and recovery"
+      },
+      "summary": {
+        "ru": "Сопоставьте обновление Atlas v4 с результатами мониторинга, плана и восстановления.",
+        "en": "Compare the Atlas v4 update with monitoring, plan and recovery evidence."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "capstone-audit"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сопоставьте обновление Atlas v4 с результатами мониторинга, плана и восстановления.",
+            "en": "Compare the Atlas v4 update with monitoring, plan and recovery evidence."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Результат повторных тестов",
+            "en": "Retest evidence"
+          },
+          "text": {
+            "ru": "После согласованного изменения версии 4 предоставлены S4: I1 own PASS, unrelated learner PASS (отказ), assigned teacher PASS, unrelated teacher UNKNOWN. I2 grade change PASS, unnecessary field absence PASS. Контроль доступа улучшен, но I1 остаётся частично проверенным. I2 подтверждён в предоставленных двух сценариях. Новая версия не стирает исходные данные v3; сохраните обе таблицы.",
+            "en": "After the authorized v4 change, S4 reports I1 own PASS, unrelated learner PASS (denied), assigned teacher PASS, unrelated teacher UNKNOWN. I2 grade change PASS, unnecessary field absence PASS. Authorization has improved but I1 remains partially reviewed. I2 is verified for the two supplied scenarios. The new version does not erase original v3 records; retain both tables."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сигналы SOC и готовность выпуска",
+            "en": "SOC signals and release readiness"
+          },
+          "text": {
+            "ru": "Учебный SOC получает сигнал Q1 о нештатном отказе функции и подтверждённое влияние: его следует эскалировать. Q2 содержит предупреждение без нужного источника, требуется уточнение. Q3 согласованное упражнение с полным набором доказательств и без подтверждённого отрицательного влияния, допускает закрытие по регламенту. План v4 подписан согласованием v4, политика PASS, но I1 имеет неизвестный контроль. Успешный план не заменяет обязательную приёмку.",
+            "en": "Fictional SOC receives Q1 for an unintended denied function with confirmed impact: escalate. Q2 contains an alert without required source records, so investigate. Q3 is an approved exercise with complete evidence and no confirmed negative impact, allowing policy-based closure. Plan v4 has matching v4 approval and PASS policy, but I1 has an unknown control. A valid plan does not replace mandatory acceptance."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Восстановление и границы результата",
+            "en": "Recovery and bounded results"
+          },
+          "text": {
+            "ru": "Сбой на минуте 160. Точки данных 135 подтверждена, 145 подтверждена, 153 неизвестна. Этапы 6+17+8+9 = 40 минут. Значит, потеря данных 15 минут относительно последней подтверждённой точки, RPO соблюдён, RTO 40 ≤ 45. Для I4 необходимо также подтверждение функции и защитных свойств. По этим данным функция PASS, проверка прав UNKNOWN, поэтому полная приёмка I4 не установлена.",
+            "en": "Outage at minute 160. Data points: 135 verified, 145 verified, 153 unknown. Stages 6+17+8+9=40 min. Loss interval is 15 min from the latest verified point, meeting RPO; RTO 40≤45. I4 also requires service and protective-property checks. Here the function passes, authorization check unknown, so full I4 acceptance is unresolved."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте SOC сводку Q1–Q3, таблицу повторной приёмки I1/I2, решение по выпуску, расчёт RPO/RTO и статус I4. Укажите два независимых незавершённых контроля и владельцев. Критерии: Q1 эскалирован, Q2 открыт, Q3 закрыт; 3/4 I1, 2/2 I2, RPO=15, RTO=40; I4 частично проверен и выпуск не принят.",
+            "en": "Prepare Q1–Q3 handoff, I1/I2 retest register, release decision, RPO/RTO calculation and I4 status. Identify two independent outstanding controls and owners. Criteria: Q1 escalated, Q2 open, Q3 closed; I1 3/4, I2 2/2, RPO 15, RTO 40; I4 partially checked, release not accepted."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "capstone-operations-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "SOC",
+              "en": "SOC"
+            },
+            "content": {
+              "ru": "Q1 impact confirmed; Q2 source missing; Q3 approved complete expected activity.",
+              "en": "Q1 impact confirmed; Q2 source missing; Q3 approved complete expected activity."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Release",
+              "en": "Release"
+            },
+            "content": {
+              "ru": "v4 plan approval v4, policy PASS. I1 unrelated teacher UNKNOWN; I2 both PASS.",
+              "en": "v4 plan approval v4, policy PASS. I1 unrelated teacher UNKNOWN; I2 both PASS."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Recovery",
+              "en": "Recovery"
+            },
+            "content": {
+              "ru": "outage 160, verified 145, unknown 153; 6+17+8+9; function PASS; authorization UNKNOWN.",
+              "en": "outage 160, verified 145, unknown 153; 6+17+8+9; function PASS; authorization UNKNOWN."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Решения Q1–Q3?",
+              "en": "Q1–Q3 decisions?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Эскалировать без различия все",
+                  "en": "Escalate all indiscriminately"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Эскалировать, уточнить, закрыть штатное",
+                  "en": "Escalate, investigate, close expected"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Закрыть все",
+                  "en": "Close all"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Применяется согласованный регламент.",
+              "en": "Apply the agreed policy."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Результат RPO/RTO?",
+              "en": "RPO/RTO outcome?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "25 и 9",
+                  "en": "25 and 9"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "7 и 40, обе выполнены",
+                  "en": "7 and 40, both met"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "15 и 40, обе цели выполнены",
+                  "en": "15 and 40, both objectives met"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "153 не подтверждена, учитываются все этапы.",
+              "en": "153 is unverified and all stages count."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Готов ли весь выпуск?",
+              "en": "Is full release ready?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, RTO соблюдён",
+                  "en": "Yes, RTO met"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, план согласован",
+                  "en": "Yes, plan approved"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, обязательные проверки I1/I4 неизвестны",
+                  "en": "No; mandatory I1/I4 tests unverified"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Открытые критерии остаются обязательными.",
+              "en": "Open criteria remain mandatory."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Допустимый RTO означает полное восстановление защиты?",
+          "en": "Does meeting RTO establish all protection restored?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Нужны также обязательные проверки защитных свойств.",
+          "en": "Mandatory protective-property tests are also required."
+        }
+      }
+    },
+    {
+      "id": "capstone-final-report",
+      "title": {
+        "ru": "Приёмка, отчёт и дорожная карта",
+        "en": "Acceptance, report and roadmap"
+      },
+      "summary": {
+        "ru": "Сведите наблюдения Atlas в один проверяемый пакет для владельца.",
+        "en": "Consolidate Atlas findings into a single auditable owner package."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "capstone-operations"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "NOY01nuR5Tg",
+          "title": {
+            "ru": "MIT 6.858 — Security architecture",
+            "en": "MIT 6.858 — Security architecture"
+          },
+          "author": "MIT 6.858",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=NOY01nuR5Tg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сведите наблюдения Atlas в один проверяемый пакет для владельца.",
+            "en": "Consolidate Atlas findings into a single auditable owner package."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Решение по критериям",
+            "en": "Decision against criteria"
+          },
+          "text": {
+            "ru": "Итоговая таблица Atlas связывает I1–I4 с требованиями, версией, доказательствами и статусом. I1 в v4 имеет 3 подтверждённых проверки и одну неизвестную. I2 имеет две подтверждённые. I3 состоит из согласованной версии, успешной политики и проверки артефакта; дополнительная запись P4 подтверждает артефакт. Однако правило выпуска требует все обязательные условия, в том числе I1/I4. I4 имеет соблюдённые числовые цели и функцию PASS, но отсутствует подтверждение контроля прав.",
+            "en": "The Atlas result table links I1–I4 to requirements, version, evidence and status. I1 v4 has three confirmed checks and one unknown. I2 has two confirmed checks. I3 includes matching approval, policy success and artifact verification; extra record P4 confirms artifact. However, release policy requires all mandatory conditions, including I1/I4. I4 meets numerical objectives and function PASS, but authorization lacks verification."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Риски и решения владельца",
+            "en": "Risks and owner decisions"
+          },
+          "text": {
+            "ru": "В кратком резюме сообщите, что исправление v4 улучшило контроль доступа в проверенном случае и логирование подтверждено. Назовите оставшиеся риски: неизвестный результат неназначенного преподавателя и контроль прав после восстановления. Не меняйте критерии самостоятельно ради успешного выпуска. Предложите два следующих действия, ответственных и измеримые результаты. Отдельно укажите открытые карточки SOC и сроки получения сведений, если сроки согласованы.",
+            "en": "In the executive summary report that v4 improved authorization in a reviewed case and logging is verified. Name residual risks: unverified unrelated-teacher outcome and post-recovery authorization check. Do not silently alter criteria to approve a release. Propose two next actions with owners and measurable outcomes. Report open SOC cards and expected evidence timing if agreed."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Техническое приложение",
+            "en": "Technical appendix"
+          },
+          "text": {
+            "ru": "Сохраните исходные артефакты, матрицы до/после и результаты вычислений. Резюме не должно содержать неподтверждённое утверждение о готовности всего продукта. В приложении укажите методику RPO/RTO, условия проверки роли и версии данных. Контроль завершения включает явное решение владельца после получения открытых результатов. Это позволяет передать проект следующей команде без потери контекста и проверить, какие свойства реально подтверждены.",
+            "en": "Preserve original artifacts, before/after matrices and calculations. The summary should not claim total product readiness without evidence. The appendix includes RPO/RTO method, role-check conditions and data versions. Closure requires an explicit owner decision after outstanding results are received. This enables another team to continue without losing context and review which properties are actually established."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Соберите итоговый пакет Atlas: карта и scope; матрица I1–I4 до/после; 2 карточки аудита; 3 карточки SOC; ведомость выпуска; RPO/RTO; резюме на 150 слов и два открытых действия с владельцем/критерием. Критерии: все числа точны, два неизвестных контроля сохранены; частичный прогресс не объявлен полной приёмкой; нет работы вне scope; ссылки на исходные ID обеспечивают повторяемость.",
+            "en": "Build the Atlas package: map and scope; I1–I4 before/after matrix; two audit cards; three SOC cards; release register; RPO/RTO calculation; 150-word summary and two open actions with owner/criterion. Criteria: numbers correct, two unresolved controls retained; partial improvement not full acceptance; no work outside scope; source IDs ensure reproducibility."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "capstone-final-report-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "I1/I2",
+              "en": "I1/I2"
+            },
+            "content": {
+              "ru": "I1 3 PASS, 1 UNKNOWN; I2 2 PASS.",
+              "en": "I1 3 PASS, 1 UNKNOWN; I2 2 PASS."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "I3/I4",
+              "en": "I3/I4"
+            },
+            "content": {
+              "ru": "I3 plan, policy, artifact PASS; I4 RPO/RTO PASS, function PASS, authorization UNKNOWN.",
+              "en": "I3 plan, policy, artifact PASS; I4 RPO/RTO PASS, function PASS, authorization UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "SOC",
+              "en": "SOC"
+            },
+            "content": {
+              "ru": "Q1 эскалирован, Q2 открытый запрос, Q3 штатная работа закрыта.",
+              "en": "Q1 escalated, Q2 evidence request open, Q3 expected activity closed."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Сколько обязательных неизвестных контролей?",
+              "en": "How many mandatory unknown controls?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "3",
+                  "en": "3"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "2: I1 и I4",
+                  "en": "2: I1 and I4"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "0",
+                  "en": "0"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Две независимые проверки ещё не подтверждены.",
+              "en": "Two distinct required checks remain unverified."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Какой статус полного выпуска?",
+              "en": "Whole release status?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Ожидает результатов открытых контролей",
+                  "en": "Pending outstanding controls"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Закрыт как отказ от проекта",
+                  "en": "Closed as project abandoned"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Готов, все свойства подтверждены",
+                  "en": "Ready; every property verified"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Часть приёмки пройдена, но неизвестное остаётся.",
+              "en": "Some acceptance passed, but unknowns remain."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что должен содержать handoff?",
+              "en": "What belongs in handoff?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только общая оценка",
+                  "en": "Overall score only"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Секретные данные системы",
+                  "en": "System secrets"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Два действия, владельцы, критерии, открытые SOC карточки",
+                  "en": "Two actions, owners, criteria, open SOC cases"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Следующие действия должны быть проверяемыми и конкретными.",
+              "en": "Next actions must be concrete and verifiable."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что требуется для закрытия полного проекта?",
+          "en": "What is required for complete project acceptance?"
+        },
+        "choices": [
+          {
+            "ru": "Только успешный план",
+            "en": "Plan success alone"
+          },
+          {
+            "ru": "Подтверждение оставшихся обязательных проверок и решение владельца",
+            "en": "Outstanding mandatory verifications and owner decision"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Приёмка определяется всеми согласованными критериями.",
+          "en": "Acceptance is defined by all agreed criteria."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "security-capstone-project",
+    "title": {
+      "ru": "Atlas: сквозной защитный проект",
+      "en": "Atlas: end-to-end defensive project"
+    },
+    "summary": {
+      "ru": "Оформите профессиональный комплект по вымышленной платформе на основе всех артефактов курса.",
+      "en": "Produce a professional evidence package for a fictional platform using all course records."
+    },
+    "steps": [
+      {
+        "ru": "Составить архитектурную карту и матрицу инвариантов.",
+        "en": "Build architecture map and invariant matrix."
+      },
+      {
+        "ru": "Сопоставить версии 3 и 4, оформить findings и SOC сводку.",
+        "en": "Compare v3/v4, write findings and SOC handoff."
+      },
+      {
+        "ru": "Рассчитать восстановление и оформить выпуск/открытые действия.",
+        "en": "Calculate recovery and document release/open actions."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Используйте I1–I4, S4, J3, Q1–Q3, P4 из уроков. RPO ≤20, RTO ≤45; сбой 160, точка 145, этапы 6/17/8/9, контроль прав UNKNOWN.",
+        "en": "Use I1–I4, S4, J3, Q1–Q3 and P4 from lessons. RPO≤20, RTO≤45; outage 160, point 145, stages 6/17/8/9, authorization UNKNOWN."
+      },
+      "deliverables": {
+        "ru": "Итоговый документ: scope и диаграмма, инвентарь, матрица контроля, finding, карточки SOC, расчёт, решение по выпуску, рекомендации.",
+        "en": "Final document: scope and diagram, inventory, control matrix, findings, SOC cards, calculation, release decision and recommendations."
+      },
+      "criteria": {
+        "ru": "I1 3/4 и I4 контроль прав неизвестен, I2 подтверждён, I3 необходимые плановые проверки выполнены; RPO 15, RTO 40; выпуск ожидает двух контролей; все выводы ограничены учебными артефактами.",
+        "en": "I1 3/4 and I4 authorization unknown, I2 verified, I3 stated plan checks complete; RPO 15, RTO 40; release pending two checks; all conclusions bounded to training artifacts."
+      },
+      "lessons": [
+        "capstone-design",
+        "capstone-audit",
+        "capstone-operations",
+        "capstone-final-report"
+      ]
+    }
+  }
+}

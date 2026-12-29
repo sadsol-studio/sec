@@ -141,3 +141,12 @@ test("advanced GRC and cloud learners start in their intended specialization",()
   expect(learningRoute(goal,result,emptyProgress).next?.course.direction).toBe(direction);
  }
 });
+
+import {evaluateSkills} from "../app/content/skills";
+test("lab-backed skill requires all dedicated practice evidence, not a quiz and case alone",()=>{
+ const lesson="recovery-objectives", base={draft:null,revealed:false,assisted:false,independent:true};
+ const p={...emptyProgress,passed:[lesson],exercises:{[lesson+"-case"]:base}};
+ expect(evaluateSkills(p).find(s=>s.lessonId===lesson)?.status).toBe("practice");
+ const withLab={...p,exercises:{...p.exercises,[lesson+"-recovery-1"]:base,[lesson+"-recovery-2"]:base,[lesson+"-recovery-3"]:{...base,independent:false,assisted:true}}};
+ expect(evaluateSkills(withLab).find(s=>s.lessonId===lesson)?.status).toBe("verified");
+});

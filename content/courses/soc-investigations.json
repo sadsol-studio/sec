@@ -1,0 +1,1133 @@
+{
+  "id": "soc-investigations",
+  "direction": "soc",
+  "requires": [
+    "soc-incident-response",
+    "soc-sql",
+    "soc-detection-quality",
+    "dfir-timeline"
+  ],
+  "module": "soc-investigations-module",
+  "modules": [
+    {
+      "id": "soc-investigations-module",
+      "title": {
+        "ru": "Расследования SOC и передача смены",
+        "en": "SOC investigation and shift handoff"
+      },
+      "lessons": [
+        "soc-queue-triage",
+        "soc-investigation-scope",
+        "soc-shift-metrics",
+        "soc-shift-handoff"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Расследования SOC и передача смены",
+    "en": "SOC investigation and shift handoff"
+  },
+  "track": {
+    "ru": "Расследования SOC и передача смены",
+    "en": "SOC investigation and shift handoff"
+  },
+  "summary": {
+    "ru": "Триаж нескольких случаев, доказательства, качество процесса и итоговая передача.",
+    "en": "Multi-case triage, evidence, operational quality and shift handoff."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "Microsoft Security — Incident investigation",
+        "en": "Microsoft Security — Incident investigation"
+      },
+      "author": "Microsoft Security",
+      "href": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "NIST SP 800-61 Rev. 3 — Incident Response Recommendations",
+        "en": "NIST SP 800-61 Rev. 3 — Incident Response Recommendations"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "soc-queue-triage",
+      "title": {
+        "ru": "Очередь и решения по нескольким случаям",
+        "en": "Queue and multi-case triage"
+      },
+      "summary": {
+        "ru": "Проследите, как специалист связывает предупреждения с инцидентами и принимает решения. Примените принцип к очереди учебных карточек.",
+        "en": "Follow how an analyst connects alerts with incidents and makes decisions. Apply this to a fictional queue."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Проследите, как специалист связывает предупреждения с инцидентами и принимает решения. Примените принцип к очереди учебных карточек.",
+            "en": "Follow how an analyst connects alerts with incidents and makes decisions. Apply this to a fictional queue."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Оповещение не равно инциденту",
+            "en": "An alert is not an incident"
+          },
+          "text": {
+            "ru": "Оповещение сообщает, что правило обнаружило определённое сочетание данных. Оно требует оценки, но само по себе не доказывает нарушения или воздействия. Для triage аналитик присваивает карточке статус, проверяет исходные записи, предусмотренную операцию и признаки влияния. Несколько оповещений могут относиться к одному случаю, но одинаковый заголовок не является основанием объединять разные активы. Сохраняйте общий идентификатор случая и отдельные ссылки на каждое оповещение.",
+            "en": "An alert signals that a rule matched a pattern. It requires review but does not itself establish a violation or impact. In triage an analyst sets a status, checks source records, approved activity and evidence of impact. Many alerts may relate to one case, but a shared title does not justify merging different assets. Preserve a case identifier and separate references to each alert."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Три исхода",
+            "en": "Three outcomes"
+          },
+          "text": {
+            "ru": "При подтверждённом отрицательном воздействии случай нужно передать ответственному по согласованному регламенту. Если данных недостаточно, аналитик оставляет задачу открытой и запрашивает конкретные сведения. Закрытие как штатная работа возможно, когда подтверждено согласование, данные полны и отрицательное воздействие не установлено. Например, запланированное обслуживание само по себе не исключает сбой; результат нужно проверить. Политика учебного проекта классифицирует эти три исхода без реальных действий на системах.",
+            "en": "Confirmed negative impact calls for escalation to the responsible owner under the agreement. If evidence is insufficient, the analyst keeps the case open and asks for specific records. Closure as expected requires approved activity, complete evidence and no established negative impact. For example, scheduled maintenance does not rule out disruption; verify actual outcome. The fictional project policy classifies these three outcomes without acting on real systems."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Приоритет и дальнейшее действие",
+            "en": "Priority and next action"
+          },
+          "text": {
+            "ru": "Статус и приоритет различаются: один случай может требовать эскалации и иметь высокий приоритет из-за остановки критичной функции; другой также эскалируется, но по обычному сроку из-за ограниченного влияния. При неопределённости решите, какие доказательства важны сейчас, кто ими владеет и когда вернуться к карточке. Не понижайте приоритет только потому, что неудобно собрать сведения. Итоговый вывод должен указывать наблюдаемое влияние и ограничения.",
+            "en": "Status and priority differ: one escalated case may be urgent due to a critical-service outage; another escalated case may follow ordinary timing due to limited impact. Under uncertainty decide what evidence is needed now, who owns it and when to return to the case. Do not lower priority just because evidence is inconvenient to gather. Final conclusions should report observed impact and limitations."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Пройдите очередь из пяти карточек. Для каждой напишите короткое обоснование и владельца следующего действия. Затем создайте собственную матрицу из трёх случаев: подтверждённое воздействие; неполные данные; согласованная работа с полным подтверждением. Назначьте статус, приоритет с причинами и следующий артефакт. Критерии: статус определяется по регламенту, подтверждённое воздействие не скрыто, неизвестное остаётся открытым, приоритет связан с влиянием.",
+            "en": "Complete the five-case queue. For each, write a rationale and next-action owner. Make a three-case matrix: confirmed impact; incomplete evidence; approved activity with complete verification. Set status, justified priority and next artifact. Criteria: policy-based status, confirmed impact retained, unknown stays open, priority tied to impact."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-queue-triage-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "A",
+              "en": "A"
+            },
+            "content": {
+              "ru": "Плановая работа согласована, функция не работает, сбой подтверждён.",
+              "en": "Approved planned work, service fails, outage confirmed."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "B",
+              "en": "B"
+            },
+            "content": {
+              "ru": "Оповещение есть, записи источника недоступны, влияние UNKNOWN.",
+              "en": "Alert exists, source records unavailable, impact UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "C",
+              "en": "C"
+            },
+            "content": {
+              "ru": "Согласованный контроль, записи полные, отрицательное воздействие не подтверждено.",
+              "en": "Approved control activity, complete evidence, no confirmed negative impact."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Решение A?",
+              "en": "A decision?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Эскалировать",
+                  "en": "Escalate"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Закрыть штатным",
+                  "en": "Close as expected"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить карточку",
+                  "en": "Delete card"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Влияние подтверждено независимо от плана.",
+              "en": "Impact confirmed despite planned activity."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Решение B?",
+              "en": "B decision?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Закрыть штатным",
+                  "en": "Close as expected"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Объявить причину установленной",
+                  "en": "Declare cause established"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Уточнить сведения",
+                  "en": "Investigate evidence"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Нет исходных данных.",
+              "en": "Source evidence missing."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Решение C?",
+              "en": "C decision?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Закрыть как штатное по регламенту",
+                  "en": "Close as expected under policy"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Эскалировать без основания",
+                  "en": "Escalate without basis"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Всегда объявлять инцидентом",
+                  "en": "Always declare incident"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Все условия учебного закрытия выполнены.",
+              "en": "All closure conditions in this exercise are met."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что необходимо для закрытия как штатного?",
+          "en": "What is required for expected-activity closure?"
+        },
+        "choices": [
+          {
+            "ru": "Только слово «maintenance»",
+            "en": "Only the word maintenance"
+          },
+          {
+            "ru": "Согласование, полные данные, отсутствие подтверждённого отрицательного влияния",
+            "en": "Approval, complete evidence, no confirmed negative impact"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Запланированное действие может привести к сбою.",
+          "en": "Planned work can still cause disruption."
+        }
+      },
+      "interactive": "soc-queue"
+    },
+    {
+      "id": "soc-investigation-scope",
+      "title": {
+        "ru": "Охват и доказательная карточка случая",
+        "en": "Scope and evidence card"
+      },
+      "summary": {
+        "ru": "В разборе Microsoft выделите связанные сущности и критерии, необходимые для обоснованного вывода.",
+        "en": "In the investigation lesson identify related entities and criteria for supported conclusions."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-queue-triage"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В разборе Microsoft выделите связанные сущности и критерии, необходимые для обоснованного вывода.",
+            "en": "In the investigation lesson identify related entities and criteria for supported conclusions."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Определение охвата",
+            "en": "Establishing scope"
+          },
+          "text": {
+            "ru": "Охват расследования — перечень активов, операций, временных интервалов и источников, покрытых предоставленными материалами. Начните с конкретного наблюдения. Например, журнал приложения показывает отклонённую операцию с одной записью. Вывод ограничен этой операцией и источником. Чтобы оценить масштаб, потребуются сведения о других запросах, согласованном состоянии и полноте журналов. Нельзя утверждать, что весь сервис пострадал, только из-за одного предупреждения.",
+            "en": "Investigation scope lists assets, actions, intervals, and sources covered by supplied materials. Start from a concrete observation. An application log may show a denied operation involving one record. The finding is limited to that operation and source. To estimate scope, obtain evidence on other requests, expected state, and log completeness. Do not claim the entire service was impacted on the basis of one alert."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Наблюдение, гипотеза, вывод",
+            "en": "Observation, hypothesis, conclusion"
+          },
+          "text": {
+            "ru": "В карточке случая отделите наблюдение от объяснения. Запись подтверждает, что в конкретное время получен результат deny. Гипотеза может объяснять его изменением политики или неправильным назначением роли. Для вывода нужны сведения о прежней версии, изменении и ожидаемой операции. Сравнение нескольких возможных объяснений помогает не искать только подтверждения первой догадки. Укажите, какие факты могли бы изменить вашу оценку.",
+            "en": "Separate observation from explanation in the case card. A record establishes that a deny result occurred at a given time. A hypothesis may explain it as a policy change or incorrect role assignment. A conclusion requires evidence of the prior version, change, and expected operation. Comparing explanations helps avoid seeking only support for the first guess. State which facts could alter your assessment."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Запрос конкретного артефакта",
+            "en": "Request a specific artifact"
+          },
+          "text": {
+            "ru": "Вместо «пришлите все журналы» формулируйте соразмерный запрос: идентификатор сервиса, необходимый интервал, нужные поля, причина и ответственный источник. Избыточный сбор может нарушить конфиденциальность и затрудняет анализ. Если запись содержит лишние личные данные, запросите редактированные материалы в согласованном объёме; укажите, что именно необходимо для решения. Отдельно отметьте происхождение и время получения.",
+            "en": "Instead of asking for all logs, make a proportionate request: service ID, relevant interval, fields needed, rationale and responsible source. Excessive collection can compromise confidentiality and hinder analysis. If a record includes unnecessary personal data, request redacted materials within agreed scope and specify what the decision requires. Record provenance and collection time separately."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Оформите карточку: scope (asset, время, операции), S1–S3, факт, две возможные гипотезы, запрос данных с минимальным набором полей и статус. Критерии: вывод только r7/d2; отсутствие данных указано; S2 не объявлен причиной; запрос не требует ненужных персональных данных или учётных сведений.",
+            "en": "Write a card: scope (asset, interval, operations), S1–S3, observation, two hypotheses, minimal-field evidence request and status. Criteria: conclusion limited to r7/d2; missing evidence visible; S2 not declared causal; no needless personal data or credentials requested."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-investigation-scope-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "S1",
+              "en": "S1"
+            },
+            "content": {
+              "ru": "09:14 request=r7, portal record=d2, deny; журнал приложения.",
+              "en": "09:14 request=r7, portal record=d2, deny; application log."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "S2",
+              "en": "S2"
+            },
+            "content": {
+              "ru": "09:13 изменение роли; actor и объект не указаны.",
+              "en": "09:13 role change; actor and object not supplied."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "S3",
+              "en": "S3"
+            },
+            "content": {
+              "ru": "Источник прав на 09:10–09:20 отсутствует.",
+              "en": "Authorization evidence absent for 09:10–09:20."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Каков подтверждённый масштаб?",
+              "en": "What is confirmed scope?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Изменение роли точно вызвало отказ",
+                  "en": "Role change definitely caused denial"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Все записи портала недоступны",
+                  "en": "All portal records unavailable"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Результат одного запроса r7 для d2",
+                  "en": "Result for one request r7 on d2"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "S1 ограничен одной операцией; связь S2 не доказана.",
+              "en": "S1 covers one operation; S2 connection not proven."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что нужно получить?",
+              "en": "What is needed?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Пароль сотрудника",
+                  "en": "Staff password"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Все личные файлы пользователя",
+                  "en": "All user personal files"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Редактированное состояние полномочий для r7 и d2 за нужный интервал",
+                  "en": "Redacted permission evidence for r7/d2 in interval"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Запрос связан с конкретным открытым вопросом.",
+              "en": "Request matches the specific open question."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что указать по S2?",
+              "en": "How to describe S2?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Факт отсутствия действий",
+                  "en": "Fact that no action occurred"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Гипотеза связи, недостаток IDs",
+                  "en": "Hypothesized link, missing IDs"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Причина доказана",
+                  "en": "Cause established"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Совпадение по времени не устанавливает связь.",
+              "en": "Temporal match does not establish a link."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Можно ли подтвердить масштаб по одной карточке без охвата источников?",
+          "en": "Can one card establish scope without source coverage?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Размер наблюдения не равен масштабу воздействия.",
+          "en": "Size of observation does not establish impact scope."
+        }
+      }
+    },
+    {
+      "id": "soc-shift-metrics",
+      "title": {
+        "ru": "Операционные метрики SOC",
+        "en": "SOC operational metrics"
+      },
+      "summary": {
+        "ru": "В процессе расследования измеряйте не только количество сигналов, но и качество закрытия и сроки передачи.",
+        "en": "During investigations measure not only alert volume but closure quality and handoff time."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-investigation-scope"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В процессе расследования измеряйте не только количество сигналов, но и качество закрытия и сроки передачи.",
+            "en": "During investigations measure not only alert volume but closure quality and handoff time."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Разные интервалы",
+            "en": "Distinct time intervals"
+          },
+          "text": {
+            "ru": "В карточке события сохраните время появления предупреждения, время открытия аналитиком, время передачи ответственному и время получения подтверждённого результата. Время до открытия отражает задержку первичной реакции; время до передачи — скорость подготовки решения; время до закрытия зависит от расследования и исправления. Сравнивать показатели следует при одних и тех же определениях, а открытые карточки нельзя выдавать за закрытые с нулевой длительностью.",
+            "en": "Retain alert arrival, analyst opening, handoff to the owner and verified completion times. Time to opening reflects initial response latency; time to handoff reflects decision preparation; time to closure depends on investigation and remediation. Compare metrics using consistent definitions, and do not treat open cases as closed with zero duration."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Среднее и распределение",
+            "en": "Mean and distribution"
+          },
+          "text": {
+            "ru": "Среднее значение помогает описать набор, но одна очень длительная карточка может его изменить. Медиана — центральное значение упорядоченного списка; при чётном количестве берут среднее двух центральных. Например, среди времен 2, 4, 5, 20 минут среднее равно 7,75, медиана 4,5. Указывайте число записей и период. Если часть времён отсутствует, опишите, сколько карточек вошло в расчёт, а сколько исключено.",
+            "en": "The mean describes a set but a very slow case may change it substantially. The median is the middle of a sorted list; for an even count take the mean of the two middle values. For example, among times 2, 4, 5 and 20 min the mean is 7.75 and median 4.5. Report count and period. If times are missing, record how many cases are included and excluded."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Срок и качество",
+            "en": "Timeliness and quality"
+          },
+          "text": {
+            "ru": "Скорость полезна только совместно с доказательствами качества. Если аналитик закрывает неполную карточку ради быстрого показателя, метрика становится хуже как критерий деятельности, даже если численно сокращает задержку. Для каждой группы оценивайте долю подтверждённых решений, долю открытых случаев без владельца и превышения согласованных сроков. Не используйте один показатель для выстраивания рейтинга сотрудников без учёта сложности случаев.",
+            "en": "Speed is useful only together with quality evidence. If an analyst closes an incomplete case to improve a time metric, the metric becomes a poorer operational signal even when the numeric time shrinks. Track verified decisions, open cases with no owner, and missed agreed targets per group. Do not rank staff by a single metric without accounting for case complexity."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Рассчитайте метрики для шести карточек с известными задержками 1,3,5,8,15 и одной неизвестной. Цель ≤5 минут. Вычислите среднее, медиану, долю соблюдения среди известных, число открытых неизвестных. Добавьте предложение по улучшению процесса, которое не закрывает незавершённые карточки. Критерии: 6,4 мин, 5 мин, 3/5, одна неизвестна; знаменатель и период названы.",
+            "en": "Calculate metrics for six cards with known delays 1,3,5,8,15 plus one unknown. Target ≤5 min. Find mean, median, share within target among known, and number of unknowns. Propose process improvement that does not close unfinished cases. Criteria: 6.4 min, 5 min, 3/5, one unknown; denominator and period stated."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-shift-metrics-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Время открытия",
+              "en": "Opening time"
+            },
+            "content": {
+              "ru": "A=2, B=4, C=5, D=20, E=UNKNOWN минут от сигнала.",
+              "en": "A=2, B=4, C=5, D=20, E=UNKNOWN minutes after alert."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Цель",
+              "en": "Target"
+            },
+            "content": {
+              "ru": "≤5 минут. E остаётся открытым до уточнения.",
+              "en": "≤5 min. E remains open pending evidence."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Среднее известных времён?",
+              "en": "Mean of known times?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "7.75",
+                  "en": "7.75"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "4.5",
+                  "en": "4.5"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "6.2",
+                  "en": "6.2"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "(2+4+5+20)/4=7,75. E не считается 0.",
+              "en": "(2+4+5+20)/4=7.75. E is not zero."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Медиана?",
+              "en": "Median?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "7.75",
+                  "en": "7.75"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "5",
+                  "en": "5"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "4.5",
+                  "en": "4.5"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "(4+5)/2=4,5.",
+              "en": "(4+5)/2=4.5."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Доля соблюдения среди известных?",
+              "en": "Share meeting target among known?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "3/5 как точная полная доля",
+                  "en": "3/5 as exact full rate"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "4/5, включая неизвестное как PASS",
+                  "en": "4/5, treating unknown as pass"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "3/4, ещё один неизвестен",
+                  "en": "3/4, one more unknown"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "A, B, C соблюдают срок; D нет; E неизвестно.",
+              "en": "A,B,C meet target; D misses; E unknown."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Можно считать неизвестную задержку равной нулю?",
+          "en": "Can unknown response delay be treated as zero?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Неизвестный результат должен быть описан отдельно.",
+          "en": "Unknowns must be reported separately."
+        }
+      }
+    },
+    {
+      "id": "soc-shift-handoff",
+      "title": {
+        "ru": "Передача смены и итог расследования",
+        "en": "Shift handoff and investigation summary"
+      },
+      "summary": {
+        "ru": "Соберите статус, факты и действия для следующей смены; не повторяйте работу без необходимости.",
+        "en": "Assemble status, facts and actions for the next shift; avoid unnecessary duplicate investigation."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "soc-shift-metrics"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "BnZBVm8ZGsY",
+          "title": {
+            "ru": "Microsoft Security — Incident investigation",
+            "en": "Microsoft Security — Incident investigation"
+          },
+          "author": "Microsoft Security",
+          "language": "en",
+          "source": "https://learn.microsoft.com/en-us/azure/sentinel/skill-up-resources"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Соберите статус, факты и действия для следующей смены; не повторяйте работу без необходимости.",
+            "en": "Assemble status, facts and actions for the next shift; avoid unnecessary duplicate investigation."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Что передать следующему аналитику",
+            "en": "What the next analyst needs"
+          },
+          "text": {
+            "ru": "Передача смены должна позволить новому сотруднику продолжить работу без перечитывания всей истории. Для каждой открытой карточки укажите ID, статус и приоритет, ключевые наблюдения, открытые гипотезы, уже выполненные действия, следующий артефакт, ответственного и ожидаемое время. Не повторяйте полные сырые журналы в сводке; приложите ссылки на разрешённые артефакты и нужные строки. Конфиденциальные сведения не передаются без необходимости.",
+            "en": "A handoff should let the incoming analyst resume without rereading all history. For each open case give ID, status and priority, key observations, unresolved hypotheses, completed actions, next artifact, owner and expected time. Do not repeat complete raw logs in the summary; refer to approved evidence and relevant rows. Avoid unnecessary confidential information."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Изменение оценки",
+            "en": "Changing assessment"
+          },
+          "text": {
+            "ru": "При поступлении новых доказательств обновляйте карточку с датой и причиной. Если отсутствие сигнала объясняется согласованной работой и полными данными, статус может измениться на штатный. Если выясняется подтверждённое влияние, статус повышается и передаётся владельцу по регламенту. Оставьте предыдущую историю: это позволяет понять, почему первоначальный вывод отличался от текущего. Не удаляйте неудобные наблюдения.",
+            "en": "When new evidence arrives, update the card with date and rationale. If an alert turns out to be approved activity with complete evidence, status may become expected. If confirmed impact appears, escalate according to procedure. Preserve history so others can understand why initial assessment differs from current status. Do not erase inconvenient observations."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Результат работы",
+            "en": "Outcome"
+          },
+          "text": {
+            "ru": "Итог расследования формулируют как связанный набор наблюдений, оценку охвата, состояние защитных контролей и конкретные рекомендации. Для закрытия полезно указать согласованные критерии, полученное подтверждение или принятое решение владельца. Для открытых задач укажите, что мешает выводу. Даже при восстановлении сервиса остаётся необходимость проверить причину и повторяемость исправления. Следующая смена должна знать, что делать, а не только что произошло.",
+            "en": "An investigation outcome combines supported observations, assessed scope, protection-control status, and concrete improvement steps. Closure records agreed criteria, obtained evidence or an owner decision. Open tasks describe what blocks conclusions. Service recovery does not remove the need to verify cause and remediation durability. The next shift should know what to do, not only what occurred."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте передачу смены из трёх строк: статус/приоритет, ключевой факт, открытый вопрос, следующий шаг, ответственный, срок. Для Q3 отдельно зафиксируйте основание закрытия. Добавьте два измеримых действия по улучшению логов и процедуре проверки. Критерии: Q1/Q2 открыты, Q3 закрыт по доказательствам, неизвестный результат не выдан за восстановление, нет избыточных сведений.",
+            "en": "Create a three-row handoff: status/priority, key fact, open question, next action, owner, time. For Q3 record closure basis separately. Add two measurable improvements to telemetry and verification. Criteria: Q1/Q2 open, Q3 closed with evidence, unknown is not recovery, no excessive information."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "soc-shift-handoff-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Q1",
+              "en": "Q1"
+            },
+            "content": {
+              "ru": "Сбой подтверждён; владелец получил карточку; восстановление ещё не проверено.",
+              "en": "Outage confirmed; owner received card; recovery not yet verified."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Q2",
+              "en": "Q2"
+            },
+            "content": {
+              "ru": "Оповещение, источник отсутствует; запрос отправлен владельцу журнала.",
+              "en": "Alert, source missing; request sent to log owner."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Q3",
+              "en": "Q3"
+            },
+            "content": {
+              "ru": "Согласованная работа, данные полны, закрыта по регламенту.",
+              "en": "Approved activity, complete evidence, closed under procedure."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какой статус Q1?",
+              "en": "Q1 status?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Эскалировано, открыта проверка восстановления",
+                  "en": "Escalated, recovery verification open"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Не было случая",
+                  "en": "No case"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Закрыто, потому что владелец уведомлён",
+                  "en": "Closed because owner notified"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Уведомление не доказывает восстановление.",
+              "en": "Notification is not recovery evidence."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что передать по Q2?",
+              "en": "What to hand over for Q2?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только «посмотреть»",
+                  "en": "Only “look at it”"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "ID запроса, интервал источника, ожидаемый артефакт и владельца",
+                  "en": "Request ID, source interval, expected artifact and owner"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Пароль владельца",
+                  "en": "Owner password"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Передача должна позволить продолжить конкретное действие.",
+              "en": "Handoff must support the next specific action."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Нужно ли снова расследовать Q3 без новой информации?",
+              "en": "Reinvestigate Q3 without new information?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, сохранить подтверждённый итог",
+                  "en": "No, preserve supported outcome"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, всегда",
+                  "en": "Yes, always"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Удалить историю",
+                  "en": "Delete history"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Не нужно дублировать завершённую работу.",
+              "en": "Do not duplicate completed work."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Уведомление ответственного равно устранению инцидента?",
+          "en": "Does notifying an owner resolve an incident?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Нужен результат предусмотренных проверок.",
+          "en": "Required checks must produce results."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "soc-investigations-project",
+    "title": {
+      "ru": "Учебная смена SOC: три расследования",
+      "en": "Fictional SOC shift: three investigations"
+    },
+    "summary": {
+      "ru": "Создайте очередь, доказательные карточки, метрики и передачу смены.",
+      "en": "Create queue, evidence cards, metrics and a shift handoff."
+    },
+    "steps": [
+      {
+        "ru": "Оценить каждый случай по согласованному регламенту.",
+        "en": "Triage each case using the stated policy."
+      },
+      {
+        "ru": "Сопоставить артефакты и сформулировать следующие действия.",
+        "en": "Relate evidence and define next actions."
+      },
+      {
+        "ru": "Посчитать метрики, оформить сводку и передачу.",
+        "en": "Calculate metrics, prepare summary and handoff."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "A: подтверждённый сбой, открытие 4 мин; B: неизвестно, источник отсутствует, открытие 11 мин; C: штатная работа, полное подтверждение, открытие 3 мин. Цель ≤5 мин.",
+        "en": "A confirmed outage, opened 4 min; B unknown with missing source, opened 11 min; C expected activity fully confirmed, opened 3 min. Target ≤5 min."
+      },
+      "deliverables": {
+        "ru": "Три карточки с доказательствами, таблица решений, среднее/медиана, доля соблюдения и передача смены.",
+        "en": "Three evidence cards, decision table, mean/median, target share and handoff."
+      },
+      "criteria": {
+        "ru": "A эскалирован, B нуждается в сведениях, C закрыт; среднее 6, медиана 4, 2/3 в срок; открытые действия имеют владельца и критерий.",
+        "en": "A escalated, B needs evidence, C closed; mean 6, median 4, 2/3 within target; open actions have owner and criterion."
+      },
+      "lessons": [
+        "soc-queue-triage",
+        "soc-investigation-scope",
+        "soc-shift-metrics",
+        "soc-shift-handoff"
+      ]
+    }
+  }
+}

@@ -272,3 +272,71 @@ test('flow lab grades exact filter scope, counts unknown records, and restores c
  await lab.getByLabel('Ваш ответ').fill('1');await lab.getByRole('button',{name:'Проверить выборку'}).click();await expect(lab.getByRole('status')).toContainText('Выборка и ответ верны');
  await page.goto('/en/courses/network-flow-analysis/network-flow-fields');await expect(page.locator('.network-flow').getByRole('status')).toContainText('Selection and answer correct');
 });
+test('recovery calculates loss, elapsed time, unknown evidence and saves both languages',async({page})=>{
+ await page.goto('/ru/courses/cloud-recovery/recovery-objectives');
+ const lab=page.locator('.recovery-planning');await expect(lab).toBeVisible();
+ await lab.getByLabel('Потеря данных, мин',{exact:true}).fill('25');
+ await lab.getByLabel('Время восстановления, мин',{exact:true}).fill('35');
+ await lab.getByLabel('RPO соблюдён?',{exact:true}).selectOption('yes');
+ await lab.getByLabel('RTO соблюдён?',{exact:true}).selectOption('yes');
+ await lab.getByRole('button',{name:'Проверить план',exact:true}).click();
+ await expect(lab.getByRole('status')).toContainText('3 / 4');
+ await lab.getByLabel('RPO соблюдён?',{exact:true}).selectOption('no');await lab.getByRole('button',{name:'Проверить план',exact:true}).click();await expect(lab.getByRole('status')).toContainText('4 / 4');
+ await lab.getByRole('button',{name:'Сценарий 3',exact:true}).click();
+ await lab.getByLabel('Потеря данных, мин Неизвестно',{exact:true}).check();
+ await lab.getByLabel('Время восстановления, мин Неизвестно',{exact:true}).check();
+ await lab.getByLabel('RPO соблюдён?',{exact:true}).selectOption('unknown');
+ await lab.getByLabel('RTO соблюдён?',{exact:true}).selectOption('unknown');
+ await lab.getByRole('button',{name:'Проверить план',exact:true}).click();await expect(lab.getByRole('status')).toContainText('4 / 4');
+ await page.goto('/en/courses/cloud-recovery/recovery-objectives');await expect(page.locator('.recovery-planning').getByRole('status')).toContainText('4 / 4');
+});
+test('IaC plan review holds protected data and version mismatch; result persists',async({page})=>{
+ await page.goto('/ru/courses/devsecops-iac/iac-plan-review');
+ const lab=page.locator('.iac-review');await expect(lab).toBeVisible();
+ for(const [id,status] of [['P1','ready'],['P2','hold'],['P3','hold'],['P4','ready'],['P5','hold'],['P6','ready']])await lab.getByLabel(id+' Оценка',{exact:true}).selectOption(status);
+ await lab.getByRole('button',{name:'Проверить план',exact:true}).click();await expect(lab.getByRole('status')).toContainText('5 / 6');
+ await lab.getByLabel('P4 Оценка',{exact:true}).selectOption('unknown');await lab.getByRole('button',{name:'Проверить план',exact:true}).click();await expect(lab.getByRole('status')).toContainText('6 / 6');
+ await page.reload();await expect(lab.getByRole('status')).toContainText('6 / 6');
+});
+test('Bash output trace distinguishes single and double quotes across two variants',async({page})=>{
+ await page.goto('/ru/courses/bash-foundations/bash-variables');
+ const lab=page.locator('.shell-trace');await expect(lab).toBeVisible();
+ await lab.getByLabel('Вывод 1',{exact:true}).fill('Inventory Report\nInventory Report');
+ await lab.getByLabel('Вывод 2',{exact:true}).fill('Daily Log\n$label');
+ await lab.getByRole('button',{name:'Проверить вывод'}).click();await expect(lab.getByRole('status')).toContainText('1 / 2');
+ await lab.getByLabel('Вывод 1',{exact:true}).fill('Inventory Report\n$label');
+ await lab.getByRole('button',{name:'Проверить вывод'}).click();await expect(lab.getByRole('status')).toContainText('2 / 2');
+ await page.goto('/en/courses/bash-foundations/bash-variables');await expect(page.locator('.shell-trace').getByRole('status')).toContainText('2 / 2');
+});
+test('Bash formatting exercise is listed as terminal practice and accepts quoted paths',async({page})=>{
+ await page.goto('/ru/practice?course=bash-foundations&type=code');await page.getByRole('link',{name:/Практика в терминале/}).click();
+ const lab=page.locator('#terminal-practice');await expect(lab).toBeVisible();
+ const command=lab.getByLabel('Команда терминала',{exact:true});
+ for(const line of ['pwd','ls','mkdir "daily reports"','cd "daily reports"','printf "%s\\n%s\\n" "Inventory Report" "Status: ready" > summary.txt','cat summary.txt']){
+  await command.fill(line);await command.press('Enter');
+ }
+ await lab.getByRole('button',{name:'Проверить цели'}).click();await expect(lab.locator('.terminal-pill')).toHaveText('4/4 целей');
+});
+test('SOC investigation queue retains open cases with missing evidence and escalation',async({page})=>{
+ await page.goto('/ru/courses/soc-investigations/soc-queue-triage');
+ const lab=page.locator('.soc-queue');await expect(lab).toBeVisible();
+ for(const [id,decision] of [['Q1','escalate'],['Q2','investigate'],['Q3','close-expected'],['Q4','close-expected'],['Q5','escalate']])await lab.getByLabel(id+' Решение',{exact:true}).selectOption(decision);
+ await lab.getByRole('button',{name:'Проверить решения'}).click();await expect(lab.getByRole('status')).toContainText('4 / 5');
+ await lab.getByLabel('Q4 Решение',{exact:true}).selectOption('investigate');await lab.getByRole('button',{name:'Проверить решения'}).click();await expect(lab.getByRole('status')).toContainText('5 / 5');
+ await page.reload();await expect(lab.getByRole('status')).toContainText('5 / 5');
+});
+test('HMAC lab verifies actual prepared tags locally and restores the checked result',async({page})=>{
+ await page.goto('/ru/courses/crypto-applied-controls/crypto-message-mac');
+ const lab=page.locator('.mac-lab');await expect(lab).toBeVisible();
+ for(const [id,result] of [['M1','valid'],['M2','valid'],['M3','invalid'],['M4','valid']])await lab.getByLabel(id+' Прогноз',{exact:true}).selectOption(result);
+ await lab.getByRole('button',{name:'Проверить метки'}).click();await expect(lab.getByRole('status')).toContainText('3 / 4');
+ await lab.getByLabel('M2 Прогноз',{exact:true}).selectOption('invalid');await lab.getByRole('button',{name:'Проверить метки'}).click();await expect(lab.getByRole('status')).toContainText('4 / 4');
+ await page.goto('/en/courses/crypto-applied-controls/crypto-message-mac');await expect(page.locator('.mac-lab').getByRole('status')).toContainText('4 / 4');
+});
+test('cross-discipline capstone has a coherent project and saved written exercise',async({page})=>{
+ await page.goto('/ru/courses/security-capstone/capstone-final-report');
+ await expect(page.getByRole('heading',{name:'Приёмка, отчёт и дорожная карта'})).toBeVisible();
+ const written=page.locator('#lesson-practice .written-practice');await expect(written).toContainText('Соберите итоговый пакет Atlas');
+ await page.goto('/en/projects/security-capstone/security-capstone-project');await expect(page.getByRole('heading',{name:'Atlas: end-to-end defensive project'})).toBeVisible();
+ await expect(page.getByText('RPO 15, RTO 40',{exact:false})).toBeVisible();
+});

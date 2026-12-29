@@ -1,0 +1,1152 @@
+{
+  "id": "crypto-applied-controls",
+  "direction": "crypto",
+  "requires": [
+    "crypto-foundations",
+    "identity-access",
+    "network-http-tls"
+  ],
+  "module": "crypto-applied-controls-module",
+  "modules": [
+    {
+      "id": "crypto-applied-controls-module",
+      "title": {
+        "ru": "Аутентичность данных и жизненный цикл ключей",
+        "en": "Data authenticity and key lifecycle"
+      },
+      "lessons": [
+        "crypto-message-mac",
+        "crypto-signature-trust",
+        "crypto-key-lifecycle",
+        "crypto-design-review"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Аутентичность данных и жизненный цикл ключей",
+    "en": "Data authenticity and key lifecycle"
+  },
+  "track": {
+    "ru": "Аутентичность данных и жизненный цикл ключей",
+    "en": "Data authenticity and key lifecycle"
+  },
+  "summary": {
+    "ru": "MAC, подписи, выбор криптографических свойств и управление ключами.",
+    "en": "MACs, signatures, security properties and key management."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "Lecture 25 — MAC and HMAC",
+        "en": "Lecture 25 — MAC and HMAC"
+      },
+      "author": "Christof Paar, Introduction to Cryptography",
+      "href": "https://www.youtube.com/watch?v=DiLPn_ldAAQ",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "NIST SP 800-57 Part 1 Rev. 5 — Recommendation for Key Management",
+        "en": "NIST SP 800-57 Part 1 Rev. 5 — Recommendation for Key Management"
+      },
+      "author": "NIST",
+      "href": "https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final",
+      "usage": "reference"
+    },
+    {
+      "id": "source-video-1",
+      "title": {
+        "ru": "Lecture 18 — Digital Signatures and Security Services",
+        "en": "Lecture 18 — Digital Signatures and Security Services"
+      },
+      "author": "Christof Paar, Introduction to Cryptography",
+      "href": "https://www.youtube.com/watch?v=jbBe4AS5pk0",
+      "usage": "reference"
+    },
+    {
+      "id": "source-video-2",
+      "title": {
+        "ru": "Flexible automatic key rotation with AWS Key Management Service",
+        "en": "Flexible automatic key rotation with AWS Key Management Service"
+      },
+      "author": "Amazon Web Services",
+      "href": "https://www.youtube.com/watch?v=CNhH1q0wNAg",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "crypto-message-mac",
+      "title": {
+        "ru": "MAC и HMAC: аутентичность данных",
+        "en": "MAC and HMAC: data authenticity"
+      },
+      "summary": {
+        "ru": "В лекции Christof Paar различите хеш и код аутентификации сообщения.",
+        "en": "In Christof Paar’s lecture distinguish hashes and message authentication codes."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "DiLPn_ldAAQ",
+          "title": {
+            "ru": "Lecture 25 — MAC and HMAC",
+            "en": "Lecture 25 — MAC and HMAC"
+          },
+          "author": "Christof Paar, Introduction to Cryptography",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=DiLPn_ldAAQ"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции Christof Paar различите хеш и код аутентификации сообщения.",
+            "en": "In Christof Paar’s lecture distinguish hashes and message authentication codes."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Хеш и метка аутентификации",
+            "en": "Hash and authentication tag"
+          },
+          "text": {
+            "ru": "Криптографический хеш отображает данные произвольной длины в значение фиксированного размера. Он полезен для сравнения с доверенным эталоном, но сам по себе не подтверждает, кто сформировал данные. MAC (Message Authentication Code) использует секретный ключ и сообщение, чтобы сформировать проверяемую метку. Сторона, которой предоставлен соответствующий ключ, может проверить согласованность метки с сообщением. HMAC — конструкция MAC на основе криптографической хеш-функции.",
+            "en": "A cryptographic hash maps data of arbitrary length to a fixed-size value. It is useful for comparison with a trusted reference but alone does not prove who created data. A message authentication code (MAC) uses a secret key and a message to produce a verifiable tag. A party holding the appropriate key can verify consistency of tag and message. HMAC is a MAC construction using a cryptographic hash function."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Точные байты",
+            "en": "Exact bytes"
+          },
+          "text": {
+            "ru": "Проверка относится к определённой последовательности байтов. Если изменились регистр символа, пробел, перевод строки или кодировка, данные уже отличаются. Поэтому системы должны определить, какая версия и представление сообщения проверяется. При несовпадении метки операция не должна незаметно продолжать работу как доверенная. Сохраняйте статус проверки в журнале, не записывая секретный ключ. В лаборатории вы сравните заранее подготовленные вымышленные строки и метки с одним учебным ключом.",
+            "en": "Verification is bound to a particular byte sequence. A case change, space, newline, or encoding change creates different data. Systems must define which version and representation are verified. If the tag fails, processing must not silently continue as trusted. Record verification status without logging secret keys. The laboratory compares prepared fictional strings and tags with a single training key."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Что MAC не обеспечивает",
+            "en": "What MAC does not provide"
+          },
+          "text": {
+            "ru": "MAC не шифрует содержание сообщения: оно может оставаться читаемым. Результат проверки свидетельствует о корректности метки относительно сообщения и ключа, но не заменяет проверку прав на бизнес-операцию и её актуальность. Участники с общим секретом не получают независимое подтверждение, кто именно сформировал метку, если ключ доступен нескольким сторонам. Выбор между MAC, подписью и шифрованием зависит от нужных свойств и модели доступа.",
+            "en": "A MAC does not encrypt message contents; they can remain readable. Successful verification establishes tag consistency relative to the message and key, but does not replace authorization or freshness rules. Parties using a shared secret cannot independently attribute tag creation to one specific holder when several share it. The choice among MAC, signature and encryption depends on required properties and access model."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Выполните лабораторию Web Crypto. После этого составьте таблицу пяти учебных случаев: неизменное сообщение и корректная метка; изменённый регистр; дополнительный пробел; неизвестная версия ключа; корректная метка при отсутствии права на операцию. Укажите результат криптографической проверки (PASS/FAIL/UNKNOWN), отдельное решение по праву и что логировать. Критерии: сообщение и ключ оцениваются отдельно от полномочий; неизвестная версия не засчитывается; ключ не раскрывается.",
+            "en": "Complete the Web Crypto lab. Then construct a five-row training table: unchanged message and matching tag; case change; extra space; unknown key version; valid tag without operation permission. State crypto outcome (PASS/FAIL/UNKNOWN), separate authorization and what to log. Criteria: message/key assessment separate from rights; unknown version not accepted; key never disclosed."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "crypto-message-mac-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Эталон",
+              "en": "Reference"
+            },
+            "content": {
+              "ru": "M1 message=report: ready; метка T1 проверена с K1.",
+              "en": "M1 message=report: ready; tag T1 verified under K1."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Варианты",
+              "en": "Variants"
+            },
+            "content": {
+              "ru": "M2 report: Ready с T1; M3 report: reviewed с T1; M4 report: reviewed с соответствующей T2.",
+              "en": "M2 report: Ready with T1; M3 report: reviewed with T1; M4 report: reviewed with matching T2."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "M2 с прежней меткой?",
+              "en": "M2 with old tag?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Ожидается неуспешная проверка",
+                  "en": "Expected verification failure"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Та же строка",
+                  "en": "Same string"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Успешное шифрование",
+                  "en": "Successful encryption"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Регистр изменил байты.",
+              "en": "Case changes bytes."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "M4 при корректной метке?",
+              "en": "M4 with matching tag?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Метка соответствует",
+                  "en": "Tag matches"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Содержимое скрыто",
+                  "en": "Contents hidden"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Права пользователя гарантированы",
+                  "en": "User authorization guaranteed"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Проверка подтверждает соответствие, не конфиденциальность и права.",
+              "en": "Verification establishes consistency, not confidentiality or rights."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что сохранить в журнале?",
+              "en": "What to log?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Секретный ключ",
+                  "en": "Secret key"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Все приватные данные",
+                  "en": "All private data"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Идентификатор, версию ключа и статус проверки",
+                  "en": "ID, key version and verification status"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Статус и метаданные достаточны для контроля без раскрытия секрета.",
+              "en": "Status and metadata allow review without exposing secret material."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "HMAC обеспечивает конфиденциальность текста?",
+          "en": "Does HMAC provide confidentiality?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Для конфиденциальности требуется другое свойство — шифрование.",
+          "en": "Confidentiality needs encryption. "
+        }
+      },
+      "interactive": "mac-lab"
+    },
+    {
+      "id": "crypto-signature-trust",
+      "title": {
+        "ru": "Подпись и доверие к ключу",
+        "en": "Signature and key trust"
+      },
+      "summary": {
+        "ru": "В лекции о цифровых подписях выделите отличие проверки открытым ключом от общего секрета.",
+        "en": "In the digital signatures lecture distinguish public-key verification from a shared secret."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "crypto-message-mac"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "jbBe4AS5pk0",
+          "title": {
+            "ru": "Lecture 18 — Digital Signatures and Security Services",
+            "en": "Lecture 18 — Digital Signatures and Security Services"
+          },
+          "author": "Christof Paar, Introduction to Cryptography",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=jbBe4AS5pk0"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции о цифровых подписях выделите отличие проверки открытым ключом от общего секрета.",
+            "en": "In the digital signatures lecture distinguish public-key verification from a shared secret."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Пара ключей",
+            "en": "Key pair"
+          },
+          "text": {
+            "ru": "Цифровая подпись использует закрытый ключ для формирования подписи и открытый ключ для её проверки. Проверяющая сторона не обязана владеть закрытым ключом. Это удобно при распространении выпусков приложения: проверяющим можно предоставить открытый ключ, а право подписания ограничить ролью выпуска. В сравнении с MAC здесь разные возможности у подписывающей и проверяющей сторон. Выбор механизма зависит от нужной модели доверия.",
+            "en": "A digital signature uses a private key to sign and a public key to verify. A verifier need not possess the private key. This supports software release distribution: verifiers receive a public key while signing is restricted to the release role. Unlike MAC, signing and verification roles have different capabilities. Select the mechanism based on the trust model."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Доверенная привязка",
+            "en": "Trusted binding"
+          },
+          "text": {
+            "ru": "Успешная криптографическая проверка имеет смысл, если открытый ключ связан с ожидаемым владельцем и назначением. Например, ключ выпуска v2 должен соответствовать подтверждённому идентификатору производителя и допустимой политике. Ключ, присланный вместе с неподтверждённым артефактом, не является автоматически доверенным якорем. Сохраните происхождение ключа, срок его использования, статус отзыва и тип подписи. Не подставляйте произвольный ключ только ради успешного результата.",
+            "en": "Cryptographic verification matters when the public key is bound to the expected principal and purpose. For example, release key v2 must match the confirmed publisher identity and approved policy. A key arriving with an unverified artifact is not automatically a trust anchor. Record key provenance, permitted lifespan, revocation status, and signature type. Do not substitute an arbitrary key just to obtain a passing result."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка и полномочия",
+            "en": "Verification and authority"
+          },
+          "text": {
+            "ru": "Подпись не доказывает, что содержание безопасно или соответствует бизнес-требованиям. Она подтверждает связь данных с ключом в пределах криптографической проверки. Отдельно оцените разрешение на выпуск, результаты тестов и успешность контрольных мер. Если подпись совпадает, но ключ отозван или его происхождение неизвестно, решение должно учитывать эту политику. Если проверка недоступна, укажите неизвестный результат и не выдавайте артефакт за подтверждённый.",
+            "en": "A signature does not prove that content is safe or meets business requirements. It establishes a relationship between data and key within cryptographic verification. Separately check release authorization, test results and protective controls. If the signature matches but the key is revoked or its provenance unknown, the decision must account for this policy. If verification is unavailable, report an unknown result rather than claiming verified provenance."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Спроектируйте матрицу проверки учебного артефакта: подпись PASS/FAIL/UNKNOWN, ключ доверенный/неизвестный/отозванный, выпуск разрешён/не подтверждён, результаты тестов. Выберите пять комбинаций и решите, какие можно передать на приёмку. Критерии: только все обязательные подтверждения дают готовность; неизвестное и отозванный ключ не принимаются; подписание и проверка выполняются разными ролями.",
+            "en": "Design a fictional artifact review matrix: signature PASS/FAIL/UNKNOWN, key trusted/unknown/revoked, release approved/unconfirmed, tests. Choose five combinations and classify readiness. Criteria: only all required confirmations yield readiness; unknown/revoked key not accepted; signing and verification roles are distinct."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "crypto-signature-trust-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "A",
+              "en": "A"
+            },
+            "content": {
+              "ru": "Signature PASS, key=release-v2, trusted=yes, revoked=no, project tests PASS.",
+              "en": "Signature PASS, key=release-v2, trusted=yes, revoked=no, project tests PASS."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "B",
+              "en": "B"
+            },
+            "content": {
+              "ru": "Signature PASS, key=unknown, trusted=UNKNOWN.",
+              "en": "Signature PASS, key=unknown, trusted=UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "C",
+              "en": "C"
+            },
+            "content": {
+              "ru": "Signature PASS, key=release-v1, revoked=yes.",
+              "en": "Signature PASS, key=release-v1, revoked=yes."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "A удовлетворяет заданным условиям?",
+              "en": "A meets stated conditions?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Подпись заменяет тесты",
+                  "en": "Signature replaces tests"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Все будущие версии безопасны",
+                  "en": "All future releases safe"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Да, в пределах этих проверок",
+                  "en": "Yes, within these checks"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Здесь подтверждены привязка и проверки.",
+              "en": "Binding and checks are verified."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что с B?",
+              "en": "What about B?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Ключ автоматически доверенный",
+                  "en": "Key automatically trusted"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Готов, потому что подпись совпала",
+                  "en": "Ready because signature matches"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Неизвестное происхождение ключа, нужно подтверждение",
+                  "en": "Unknown key provenance, require evidence"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Успех математической проверки не подтверждает доверие к ключу.",
+              "en": "Mathematical success does not establish key trust."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что с C?",
+              "en": "What about C?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Принять любой отозванный ключ",
+                  "en": "Accept any revoked key"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Приостановить по правилу отзыва",
+                  "en": "Hold under revocation policy"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Игнорировать статус",
+                  "en": "Ignore status"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Политика отзыва действует независимо от математического совпадения.",
+              "en": "Revocation policy applies independently of signature match."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Подпись заменяет проверку безопасности приложения?",
+          "en": "Does a signature replace application security review?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Подпись подтверждает связь данных с ключом, не безопасность содержания.",
+          "en": "It links data to a key, not content safety."
+        }
+      }
+    },
+    {
+      "id": "crypto-key-lifecycle",
+      "title": {
+        "ru": "Жизненный цикл и ротация ключей",
+        "en": "Key lifecycle and rotation"
+      },
+      "summary": {
+        "ru": "Посмотрите пример управления ротацией в AWS KMS; детали сервиса не являются универсальным правилом.",
+        "en": "View an AWS KMS key rotation example; provider-specific options are not universal rules."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "crypto-signature-trust"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "CNhH1q0wNAg",
+          "title": {
+            "ru": "Flexible automatic key rotation with AWS Key Management Service",
+            "en": "Flexible automatic key rotation with AWS Key Management Service"
+          },
+          "author": "Amazon Web Services",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=CNhH1q0wNAg"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите пример управления ротацией в AWS KMS; детали сервиса не являются универсальным правилом.",
+            "en": "View an AWS KMS key rotation example; provider-specific options are not universal rules."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Инвентарь и назначение",
+            "en": "Inventory and purpose"
+          },
+          "text": {
+            "ru": "Ключевой материал должен иметь идентификатор, назначение, владельца, допустимую операцию, состояние и срок использования. Например, разные ключи могут защищать архив, подтверждать сообщение и подписывать выпуск. Разные назначения требуют разных полномочий. Храните метаданные в согласованном реестре; само секретное значение должно оставаться в защищённом хранилище. Не добавляйте его в отчёты, репозиторий или учебный код.",
+            "en": "Key material needs an identifier, purpose, owner, permitted operation, status and usage period. Different keys may protect an archive, authenticate a message or sign a release. Different purposes require different permissions. Maintain metadata in an approved register; secret values remain in protected storage. Do not put them into reports, repositories or training code."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Ротация и ретроспективная проверка",
+            "en": "Rotation and historical verification"
+          },
+          "text": {
+            "ru": "Ротация означает переход на новую версию ключевого материала согласно политике. После перехода новые операции используют согласованную новую версию. Может потребоваться сохранить возможность расшифровывать или проверять прежние данные с учётом назначения ключа. Отзыв по подозрению компрометации — отдельная ситуация, где остаточное доверие определяется регламентом; нельзя автоматически продолжать использовать старый ключ. Срок и допустимые операции старой версии указываются в реестре.",
+            "en": "Rotation moves to a new key-material version under policy. After transition, new operations use the approved new version. Historical data may still require decryption or verification depending on key purpose. Revocation after suspected compromise is a separate situation; remaining trust is determined by policy, not by automatically continuing use of an old key. Record expiration and permitted historical operations in the inventory."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверка перехода",
+            "en": "Verify transition"
+          },
+          "text": {
+            "ru": "План перехода содержит ответственного, дату, совместимость данных, изменение ссылки версии и проверки до и после. Для учебного сервиса проверяют, что новая запись использует K2, старые согласованно сохранённые данные обрабатываются в допустимом режиме, а отозванная версия не допускается к новым операциям. Результаты должны быть привязаны к версии. Если старая запись требует восстановления, проверьте наличие нужного ключевого материала и допустимую процедуру восстановления до удаления.",
+            "en": "A transition plan lists owner, date, data compatibility, version-reference changes and before/after checks. In a fictional service verify that new records use K2, historical retained records use the permitted path, and revoked versions cannot perform new operations. Tie results to version. Where old data require restoration, verify necessary key material and an approved recovery procedure before deletion."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте реестр K1/K2/K3 для вымышленного продукта: назначение, владелец, состояние, разрешённые операции, дата перехода, статус отзыва и контрольные результаты. K1 историческая, K2 активная, K3 отозвана. Напишите план перехода и 4 контрольных критерия с фактами и неизвестным. Критерии: операции ограничены назначением; K3 не используется для новых действий; исторические операции оцениваются отдельно; никаких действительных ключей в реестре.",
+            "en": "Build a K1/K2/K3 inventory for a fictional product: purpose, owner, status, allowed operations, transition date, revocation, check results. K1 historical, K2 active, K3 revoked. Write transition plan and four checks with observed/unknown outcomes. Criteria: purpose-bound operations; K3 not used for new actions; historical operations separately assessed; no actual secret values in registry."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "crypto-key-lifecycle-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "K1",
+              "en": "K1"
+            },
+            "content": {
+              "ru": "Старая версия: только согласованная проверка прежних записей; новые операции запрещены.",
+              "en": "Old version: approved historical verification only; new operations forbidden."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "K2",
+              "en": "K2"
+            },
+            "content": {
+              "ru": "Новая активная версия.",
+              "en": "New active version."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Проверки",
+              "en": "Checks"
+            },
+            "content": {
+              "ru": "New record K2 PASS; old record K1 verify PASS; new record K1 UNKNOWN.",
+              "en": "New record K2 PASS; old record K1 verify PASS; new record K1 UNKNOWN."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что должно применяться к новой записи?",
+              "en": "What should new records use?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Обе без различия",
+                  "en": "Both interchangeably"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "K1",
+                  "en": "K1"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "K2",
+                  "en": "K2"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "K2 активна для новых операций.",
+              "en": "K2 active for new operations."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что означает PASS старой проверки?",
+              "en": "What does historical verification PASS mean?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "K1 снова активна для новых записей",
+                  "en": "K1 active again"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Все ключи одинаковы",
+                  "en": "All keys identical"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Разрешённый прежний сценарий работает",
+                  "en": "Approved historical operation works"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Назначение и период использования ограничены.",
+              "en": "Purpose and usage period are bounded."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Полностью ли подтверждён переход?",
+              "en": "Is transition fully verified?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, новый сценарий K1 не проверен",
+                  "en": "No, K1 new-operation denial unverified"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, если не учитывать K1",
+                  "en": "Yes, ignore K1"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Обязательный сценарий отказа остаётся неизвестным.",
+              "en": "Required denial remains unverified."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Ротация и отзыв — всегда одно действие?",
+          "en": "Are rotation and revocation always the same action?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет, цели и политика различаются",
+            "en": "No, purposes and policy differ"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Ротация переводит на новую версию, отзыв ограничивает доверие.",
+          "en": "Rotation transitions versions; revocation limits trust."
+        }
+      }
+    },
+    {
+      "id": "crypto-design-review",
+      "title": {
+        "ru": "Выбор свойств и проверка решения",
+        "en": "Selecting properties and reviewing design"
+      },
+      "summary": {
+        "ru": "Примените различие между MAC, подписью, конфиденциальностью и управлением ключами к проектированию.",
+        "en": "Apply the distinctions among MAC, signature, confidentiality and key management to design."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "crypto-key-lifecycle"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "DiLPn_ldAAQ",
+          "title": {
+            "ru": "Lecture 25 — MAC and HMAC",
+            "en": "Lecture 25 — MAC and HMAC"
+          },
+          "author": "Christof Paar, Introduction to Cryptography",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=DiLPn_ldAAQ"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Примените различие между MAC, подписью, конфиденциальностью и управлением ключами к проектированию.",
+            "en": "Apply the distinctions among MAC, signature, confidentiality and key management to design."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Сначала свойство",
+            "en": "Start with the required property"
+          },
+          "text": {
+            "ru": "Если цель — скрыть содержимое архива, требуется конфиденциальность и управление ключами шифрования. Если цель — проверить неизменность относительно доверенного значения, полезна проверка хеша; если важна аутентичность сообщения между согласованными участниками с общим секретом, MAC подходит к этой модели. Для проверки выпуска множеством независимых получателей может потребоваться цифровая подпись. Один механизм не заменяет все остальные.",
+            "en": "If the objective is hiding archive contents, confidentiality and encryption key management are needed. If comparing data against a trusted reference, hashing can help; if authenticating messages between approved shared-key parties, a MAC fits that model. For release verification by independent recipients, digital signatures may be needed. No single mechanism replaces every other."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Доверенные библиотеки и границы",
+            "en": "Trusted libraries and boundaries"
+          },
+          "text": {
+            "ru": "Не изобретайте собственный алгоритм для рабочего продукта. Используйте поддерживаемый криптографический интерфейс с известными требованиями к ключам, алгоритмам, параметрам и статусу проверки. Проверьте выбор по актуальной документации и модели угроз продукта. Укажите, какая часть системы получает секреты, как разделены роли, где хранится открытая информация, кто может отозвать разрешение и что происходит при ошибке.",
+            "en": "Do not invent a cryptographic algorithm for a production product. Use a maintained cryptographic interface with known key, algorithm, parameter and verification requirements. Review the selection against current documentation and product threat model. Specify which system component accesses secrets, how roles are separated, where public information resides, who revokes authorization and how failure is handled."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Приёмка защитного свойства",
+            "en": "Accepting a protective property"
+          },
+          "text": {
+            "ru": "Проверка дизайна должна включать нормальный сценарий, изменённые учебные данные, отсутствующую или неизвестную версию, завершённый период использования и допустимое чтение прежней записи. Результат криптографической проверки и решение приложения фиксируются отдельно. Если метка правильная, но бизнес-операция запрещена, отказ должен сохраняться. Если библиотечная проверка недоступна, статус не считается успешным; необходимо обработать ошибку и зафиксировать нужные метаданные без секретов.",
+            "en": "Design review should include normal operation, changed training data, absent or unknown version, expired usage permission and allowed historical reads. Record cryptographic verification and application decision separately. A correct tag with prohibited business operation must still be denied. If the library verification is unavailable, do not count it as success; handle failure and log relevant nonsecret metadata."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Выберите учебный продукт: каталог отчётов с архивом и внутренним сервисом. Составьте таблицу актив / свойство / механизм / роль ключа / требования / проверки. Добавьте три отрицательных и два нормальных контрольных случая на вымышленных данных. Критерии: различены шифрование, MAC/подпись, хеш; предусмотрен жизненный цикл ключей; успех проверки не заменяет авторизацию; неизвестный результат не принят.",
+            "en": "Choose a fictional product: report catalog with archive and internal service. Build an asset / property / mechanism / key role / requirements / checks table. Add three negative and two normal control cases using fictional data. Criteria: distinguish encryption, MAC/signature, and hash; key lifecycle included; successful verification not a substitute for authorization; unknowns not accepted."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "crypto-design-review-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Сервис A",
+              "en": "Service A"
+            },
+            "content": {
+              "ru": "Архив: данные должны быть скрыты, включая согласованное управление доступом.",
+              "en": "Archive: data must be confidential with controlled access."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Сервис B",
+              "en": "Service B"
+            },
+            "content": {
+              "ru": "Выпуск: множество проверяющих, только команда выпуска подписывает.",
+              "en": "Release: many verifiers, only release team signs."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Сервис C",
+              "en": "Service C"
+            },
+            "content": {
+              "ru": "Два доверенных сервиса: проверяемая аутентичность сообщений; отдельная проверка прав.",
+              "en": "Two trusted services: message authenticity, separate authorization."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что соответствует цели A?",
+              "en": "What matches A?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Только хеш",
+                  "en": "Hash only"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Шифрование с управлением ключами",
+                  "en": "Encryption with key management"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Только метка MAC",
+                  "en": "MAC tag only"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Требуется конфиденциальность.",
+              "en": "Confidentiality is required."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что подходит модели B?",
+              "en": "What fits B?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Простой хеш без эталона",
+                  "en": "Untrusted hash alone"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Общий открытый секрет для всех",
+                  "en": "Shared public secret"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Цифровая подпись с доверенной привязкой ключа",
+                  "en": "Digital signature with trusted key binding"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Проверяющим не нужен закрытый ключ.",
+              "en": "Verifiers do not need private signing key."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что ещё нужно C после успешного MAC?",
+              "en": "What else does C need after MAC succeeds?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Ничего",
+                  "en": "Nothing"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Проверка права и актуальности операции",
+                  "en": "Authorization and operation freshness checks"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Раскрытие секрета в отчёте",
+                  "en": "Disclose secret in report"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Аутентичность сообщения не заменяет бизнес-ограничения.",
+              "en": "Message authenticity does not replace business constraints."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Как выбрать криптографический механизм?",
+          "en": "How to choose a cryptographic mechanism?"
+        },
+        "choices": [
+          {
+            "ru": "От нужного свойства и модели доверия",
+            "en": "Based on required property and trust model"
+          },
+          {
+            "ru": "Самый длинный хеш всегда решает всё",
+            "en": "Longest hash always solves everything"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Механизм должен соответствовать конкретной цели.",
+          "en": "Mechanism must match the specific goal."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "crypto-applied-controls-project",
+    "title": {
+      "ru": "Проект контроля аутентичности и ключей",
+      "en": "Design authenticity and key controls"
+    },
+    "summary": {
+      "ru": "Разработайте контрольную модель учебного архива, сообщений и выпусков.",
+      "en": "Design a control model for a fictional archive, messages and releases."
+    },
+    "steps": [
+      {
+        "ru": "Уточнить свойства и роли.",
+        "en": "Identify properties and roles."
+      },
+      {
+        "ru": "Проверить подготовленные записи, состояние ключей и границы доверия.",
+        "en": "Review prepared records, key status and trust boundaries."
+      },
+      {
+        "ru": "Сформировать матрицу доказательств и план смены версии.",
+        "en": "Build evidence matrix and rotation plan."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Архив нуждается в конфиденциальности; API проверяет MAC по K2, прежний K1 исторический, K3 отозван. Выпуск подписывается S2, доверие к S2 подтверждено. Данные: MAC PASS для разрешённой операции, MAC PASS для запрещённой операции, неизвестный ключ, signature PASS с доверенным ключом.",
+        "en": "Archive requires confidentiality; API checks MAC under K2, old K1 historical, K3 revoked. Release signed by S2, trusted binding confirmed. Evidence: MAC PASS for allowed operation, MAC PASS for forbidden operation, unknown key, signature PASS with trusted key."
+      },
+      "deliverables": {
+        "ru": "Модель свойств, реестр ключевых версий, матрица решения по четырём записям, план ротации и критерии проверки.",
+        "en": "Property model, key version inventory, decision matrix for four records, rotation plan and verification criteria."
+      },
+      "criteria": {
+        "ru": "Корректная метка не меняет право доступа; неизвестное не подтверждено; K3 не применяется; подпись с доверенной привязкой не заменяет другие проверки.",
+        "en": "Matching tag does not change authorization; unknown unverified; K3 excluded; trusted signature does not replace other controls."
+      },
+      "lessons": [
+        "crypto-message-mac",
+        "crypto-signature-trust",
+        "crypto-key-lifecycle",
+        "crypto-design-review"
+      ]
+    }
+  }
+}

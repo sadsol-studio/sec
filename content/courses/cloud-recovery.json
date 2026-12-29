@@ -1,0 +1,1125 @@
+{
+  "id": "cloud-recovery",
+  "direction": "cloud",
+  "requires": [
+    "cloud-identity",
+    "soc-incident-response",
+    "devsecops-containers"
+  ],
+  "module": "cloud-recovery-module",
+  "modules": [
+    {
+      "id": "cloud-recovery-module",
+      "title": {
+        "ru": "Резервирование и восстановление сервисов",
+        "en": "Backup and service recovery"
+      },
+      "lessons": [
+        "recovery-objectives",
+        "recovery-backup-evidence",
+        "recovery-dependency",
+        "recovery-exercise"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Резервирование и восстановление сервисов",
+    "en": "Backup and service recovery"
+  },
+  "track": {
+    "ru": "Резервирование и восстановление сервисов",
+    "en": "Backup and service recovery"
+  },
+  "summary": {
+    "ru": "Цели RPO/RTO, достоверность копий, этапы восстановления и контроль готовности.",
+    "en": "RPO/RTO objectives, backup evidence, recovery stages and readiness checks."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "Hybrid Cloud Disaster Recovery in AWS",
+        "en": "Hybrid Cloud Disaster Recovery in AWS"
+      },
+      "author": "Amazon Web Services",
+      "href": "https://www.youtube.com/watch?v=rmmf7-BmLHM",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "Architecture strategies for disaster recovery",
+        "en": "Architecture strategies for disaster recovery"
+      },
+      "author": "Microsoft Azure Well-Architected Framework",
+      "href": "https://learn.microsoft.com/en-us/azure/architecture/framework/resiliency/backup-and-recovery",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "recovery-objectives",
+      "title": {
+        "ru": "RPO, RTO и допустимый ущерб",
+        "en": "RPO, RTO and tolerable impact"
+      },
+      "summary": {
+        "ru": "Начните с 7:15 в лекции AWS: различите допустимый объём потери данных и длительность недоступности.",
+        "en": "Begin at 7:15 in the AWS lecture: distinguish tolerable data loss from downtime."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "rmmf7-BmLHM",
+          "title": {
+            "ru": "Hybrid Cloud Disaster Recovery in AWS",
+            "en": "Hybrid Cloud Disaster Recovery in AWS"
+          },
+          "author": "Amazon Web Services",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=rmmf7-BmLHM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Начните с 7:15 в лекции AWS: различите допустимый объём потери данных и длительность недоступности.",
+            "en": "Begin at 7:15 in the AWS lecture: distinguish tolerable data loss from downtime."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Цель восстановления",
+            "en": "Recovery objective"
+          },
+          "text": {
+            "ru": "RPO (Recovery Point Objective) задаёт максимально допустимый интервал потери данных при восстановлении, выраженный во времени. RTO (Recovery Time Objective) задаёт целевую максимальную длительность недоступности согласованной функции. Например, для учебного сервиса владелец установил RPO 15 минут и RTO 45 минут. Эти показатели являются требованиями, а не автоматически обещанным результатом облачного продукта. Для выбора требований оценивают потребности пользователей, зависимости и последствия простоя.",
+            "en": "RPO (Recovery Point Objective) expresses the maximum tolerable data-loss interval in time. RTO (Recovery Time Objective) expresses the target maximum interruption of an agreed service function. For example, a fictional service owner sets RPO at 15 minutes and RTO at 45 minutes. These metrics are requirements, not guaranteed cloud product results. Choose them based on user needs, dependencies and consequences of downtime."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "От копии к наблюдаемому интервалу",
+            "en": "From backup to measured interval"
+          },
+          "text": {
+            "ru": "Если сбой произошёл на минуте 120, последняя подтверждённая восстановимая точка была на минуте 95, то потеря в учебной модели составляет 25 минут. Копия, созданная на минуте 110, но ещё не проверенная, не даёт основания считать потерю равной 10 минутам. В реальной системе следует учитывать время состояния данных, а не только окончание копирования; состояние нескольких зависимых хранилищ согласовывают отдельно. При недостатке доказательств интервал неизвестен.",
+            "en": "If disruption occurred at minute 120 and the latest verified recoverable data point is minute 95, the training model estimates a loss interval of 25 minutes. A backup made at minute 110 but not verified does not justify claiming a 10-minute loss. In a real system use the data-state timestamp, not merely backup completion time; coordinate the states of dependent data stores. Without sufficient evidence, the interval is unknown."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Время работы и проверка",
+            "en": "Service availability and verification"
+          },
+          "text": {
+            "ru": "Восстановление считается завершённым после необходимых проверок данных и функции, а не когда файл извлечён из копии. В последовательном процессе из этапов обнаружения, восстановления, проверки данных и проверки сервиса длительностью 5, 12, 8 и 10 минут суммарное время равно 35 минутам. Если этапы действительно параллельны, нельзя их безоговорочно суммировать: нужно назвать зависимости и оценить критический путь. В лаборатории все этапы последовательные.",
+            "en": "Recovery ends after required data and service checks, not merely when backup files have been extracted. In a sequential process with detection, restore, data verification and service verification lasting 5, 12, 8 and 10 minutes, total time is 35 minutes. If stages are genuinely parallel, do not blindly add them: identify dependencies and estimate the critical path. All stages are sequential in this laboratory."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Пройдите три интерактивных сценария. Затем решите дополнительный: сбой в 10:00, RPO 20 мин, RTO 60 мин; точки 09:30 проверена, 09:45 не проверена, 09:50 проверена; этапы 7, 20, 9, 13 минут. Укажите выбранную точку, потерю, время и статус целей. Критерии: 09:50, 10 мин, 49 мин, обе цели выполнены; укажите, что результат относится только к предоставленным проверенным точкам.",
+            "en": "Complete the three interactive scenarios. Then solve an extra case: outage 10:00, RPO 20 min, RTO 60 min; points 09:30 verified, 09:45 unverified, 09:50 verified; stages 7, 20, 9 and 13 min. State point, loss, elapsed time, and objective status. Criteria: 09:50, 10 min, 49 min, both met; result is limited to supplied evidence."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "recovery-objectives-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Утверждённые цели",
+              "en": "Agreed objectives"
+            },
+            "content": {
+              "ru": "Сбой на минуте 120; RPO ≤ 15; RTO ≤ 45.",
+              "en": "Outage at minute 120; RPO ≤ 15; RTO ≤ 45."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Точки",
+              "en": "Points"
+            },
+            "content": {
+              "ru": "95 проверена; 110 не проверена.",
+              "en": "95 verified; 110 unverified."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Этапы",
+              "en": "Stages"
+            },
+            "content": {
+              "ru": "5 + 12 + 8 + 10 минут.",
+              "en": "5 + 12 + 8 + 10 minutes."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что использовать для оценки потери?",
+              "en": "What should we use to estimate loss?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "120, момент сбоя",
+                  "en": "120, outage"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "110, независимо от проверки",
+                  "en": "110 regardless of verification"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "95, последняя подтверждённая точка",
+                  "en": "95, latest verified point"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Подтверждённая точка даёт измеримое основание.",
+              "en": "A verified point provides measurable evidence."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Выполнен ли RPO?",
+              "en": "Is RPO met?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, сбой не учитывается",
+                  "en": "Yes, outage ignored"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, 25 > 15",
+                  "en": "No, 25 > 15"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, 10 < 15",
+                  "en": "Yes, 10 < 15"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "120 − 95 = 25 минут.",
+              "en": "120 − 95 = 25 min."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Выполнен ли RTO?",
+              "en": "Is RTO met?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, только 12 мин",
+                  "en": "Yes, 12 min alone"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Да, 35 ≤ 45",
+                  "en": "Yes, 35 ≤ 45"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Нет, 120 > 45",
+                  "en": "No, 120 > 45"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Учитываются все четыре последовательных этапа.",
+              "en": "Count all four sequential stages."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "RPO и RTO описывают одно и то же?",
+          "en": "Do RPO and RTO measure the same thing?"
+        },
+        "choices": [
+          {
+            "ru": "Да, только время копирования",
+            "en": "Yes, backup duration only"
+          },
+          {
+            "ru": "Нет, потерю данных и время недоступности",
+            "en": "No, data loss and downtime"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Один показатель касается точки данных, второй — доступности функции.",
+          "en": "One concerns the data point; the other concerns function availability."
+        }
+      },
+      "interactive": "recovery-planning"
+    },
+    {
+      "id": "recovery-backup-evidence",
+      "title": {
+        "ru": "Копия, реплика и проверенные данные",
+        "en": "Backup, replica and verified data"
+      },
+      "summary": {
+        "ru": "В лекции сравните способы восстановления из копий (8:40–12:25). У каждого способа сохраните требования к доказательствам.",
+        "en": "Compare backup recovery options in the lecture (8:40–12:25), retaining evidence requirements for each."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "recovery-objectives"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "rmmf7-BmLHM",
+          "title": {
+            "ru": "Hybrid Cloud Disaster Recovery in AWS",
+            "en": "Hybrid Cloud Disaster Recovery in AWS"
+          },
+          "author": "Amazon Web Services",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=rmmf7-BmLHM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции сравните способы восстановления из копий (8:40–12:25). У каждого способа сохраните требования к доказательствам.",
+            "en": "Compare backup recovery options in the lecture (8:40–12:25), retaining evidence requirements for each."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Резервная копия и реплика",
+            "en": "Backup and replica"
+          },
+          "text": {
+            "ru": "Реплика поддерживает дополнительное состояние данных, часто близкое к рабочему, и помогает обеспечить доступность. Резервная копия фиксирует отдельное состояние, которое требуется для восстановления по выбранной точке. Реплика сама по себе не защищает от всех ошибочных изменений: логическая ошибка может распространяться на несколько экземпляров. Поэтому решение о восстановимости зависит от сохранённых независимых точек, их хранения, проверок и контролируемого доступа.",
+            "en": "A replica maintains an additional data state, often close to the live state, improving availability. A backup captures a separate state needed for point-in-time recovery. A replica alone does not protect against every incorrect change: a logical error can propagate across copies. Recoverability therefore depends on independently retained points, retention, validation, and controlled access."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сведения о копии",
+            "en": "Backup evidence"
+          },
+          "text": {
+            "ru": "У каждой копии фиксируйте актив и версию, момент состояния данных, результат проверки целостности, срок хранения, владельца и результат тестового восстановления. Проверка контрольной суммы подтверждает соответствие заданному эталону, но не доказывает, что приложение сможет прочитать восстановленный объект. Для этого нужен отдельный проверочный сценарий с ожидаемыми результатами. Сопоставьте схему, версию приложения и зависимости прежде чем считать копию пригодной.",
+            "en": "For each backup record asset and version, data-state time, integrity result, retention, owner and a restore-test result. A checksum confirms correspondence to a reference but does not establish that the application can read a recovered object. That requires a separate test scenario with expected outcomes. Compare schema, application version and dependencies before treating a backup as usable."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Условия хранения и доступа",
+            "en": "Retention and access conditions"
+          },
+          "text": {
+            "ru": "Сохранённая копия имеет ценность, только если доступна при восстановлении и защищена от недопустимого изменения. Определите допустимых владельцев, разделите право обычного чтения, создания и удаления, а также проверьте сроки хранения. Исключения фиксируются с причиной и сроком. Критерии успешной проверки должны включать не только наличие файла, но и возможность получить его по разрешённой процедуре, проверку целостности, восстановление согласованного состояния и необходимых функций.",
+            "en": "A retained backup is useful only if accessible during recovery and protected from unauthorized changes. Define responsible roles, separate ordinary read, create and delete rights, and check retention. Exceptions have a rationale and expiry. Verification criteria include not only file existence but retrieval via an approved procedure, integrity, coherent restored state and required functions."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Разработайте реестр трёх точек для сервиса «Архив»: 07:00 проверена, 08:00 проверка целостности не совпала, 09:00 копия существует без теста. Напишите критерии приёмки и выделите последнюю подтверждённую точку. Добавьте права трёх ролей: приложение, оператор копирования, ответственный за удаление. Критерии: 07:00 единственная подтверждённая, 08:00 отклонена, 09:00 неизвестна; избыточных прав нет, действия удаления отдельно контролируются.",
+            "en": "Design a three-point register for Archive: 07:00 verified, 08:00 integrity mismatch, 09:00 backup exists but untested. Write acceptance criteria and latest verified point. Add rights for three roles: application, backup operator, deletion owner. Criteria: 07:00 only verified; 08:00 rejected; 09:00 unknown; no excess grants, backup deletion separately controlled."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "recovery-backup-evidence-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Копия A",
+              "en": "Backup A"
+            },
+            "content": {
+              "ru": "Точка 08:00, hash match, восстановление PASS, срок не истёк.",
+              "en": "Point 08:00, hash match, restore PASS, retention valid."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Копия B",
+              "en": "Backup B"
+            },
+            "content": {
+              "ru": "Точка 09:00, hash match, восстановление не проверено.",
+              "en": "Point 09:00, hash match, restore untested."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "Реплика",
+              "en": "Replica"
+            },
+            "content": {
+              "ru": "Точка 09:55, повторяет рабочее состояние; причина сбоя неизвестна.",
+              "en": "Point 09:55, replicates live state; outage cause unknown."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Какая точка подтверждена как восстановимая?",
+              "en": "Which point is verified recoverable?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "B",
+                  "en": "B"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Реплика обязательно",
+                  "en": "Replica necessarily"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "A",
+                  "en": "A"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "У A есть оба вида проверки.",
+              "en": "A has both integrity and restore tests."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что доказывает hash match у B?",
+              "en": "What does B hash match prove?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Целостность относительно эталона, не работоспособность",
+                  "en": "Integrity against reference, not usability"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Отсутствие всех проблем",
+                  "en": "Absence of all problems"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Работоспособность приложения",
+                  "en": "Application usability"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Требуется проверка восстановления и функции.",
+              "en": "Restore and service verification are needed."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Как учитывать реплику при неизвестной причине сбоя?",
+              "en": "How to treat a replica with unknown outage cause?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Проверить состояние и совместимость прежде чем принять",
+                  "en": "Verify state and compatibility before acceptance"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Считать копией с любой датой",
+                  "en": "Treat as arbitrary historical backup"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Считать гарантированной",
+                  "en": "Assume guaranteed"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Близость к рабочему состоянию не доказывает его корректность.",
+              "en": "Proximity to live state does not establish correctness."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Реплика заменяет резервную копию во всех сценариях?",
+          "en": "Does a replica replace backup in all cases?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Ошибочные изменения могут попасть в реплику.",
+          "en": "Incorrect changes may propagate to replicas."
+        }
+      }
+    },
+    {
+      "id": "recovery-dependency",
+      "title": {
+        "ru": "Зависимости и последовательность восстановления",
+        "en": "Dependencies and recovery sequence"
+      },
+      "summary": {
+        "ru": "Обратите внимание на разные способы восстановления и связь затрат с требуемым временем (8:10–12:25).",
+        "en": "Note the different recovery methods and time/cost trade-offs (8:10–12:25)."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "recovery-backup-evidence"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "rmmf7-BmLHM",
+          "title": {
+            "ru": "Hybrid Cloud Disaster Recovery in AWS",
+            "en": "Hybrid Cloud Disaster Recovery in AWS"
+          },
+          "author": "Amazon Web Services",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=rmmf7-BmLHM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Обратите внимание на разные способы восстановления и связь затрат с требуемым временем (8:10–12:25).",
+            "en": "Note the different recovery methods and time/cost trade-offs (8:10–12:25)."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Карта зависимостей",
+            "en": "Dependency map"
+          },
+          "text": {
+            "ru": "Сервис может состоять из интерфейса, API, базы, системы идентичности и журналирования. Если интерфейс открывается, это не означает доступности ключевой операции: приложение зависит от корректной базы и прав. Начните план с перечня критических функций и их зависимостей. Отдельно укажите инфраструктурные ресурсы, данные и конфигурацию. Учтите, что система журналирования необходима для доказательств, но требования её доступности определяются согласованной моделью работы.",
+            "en": "A service may include UI, API, database, identity and logging. A working UI does not establish availability of the key operation: the application depends on correct data and permissions. Begin the plan with a list of critical functions and dependencies. Distinguish infrastructure, data and configuration. Logging supports evidence, but its availability requirements depend on the approved operating model."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Критический путь",
+            "en": "Critical path"
+          },
+          "text": {
+            "ru": "Если два независимых этапа могут выполняться параллельно, их общая длительность равна большей из двух, при условии достаточного числа исполнителей и ресурсов. Например, проверка базы занимает 15 минут, проверка идентичности — 10; API запускают после обеих, за 8 минут. При параллельном выполнении до готовности API проходит 15 + 8 = 23 минуты, а при последовательном — 33 минуты. Запишите предположение о параллельности явно.",
+            "en": "When independent stages genuinely run in parallel, their combined duration equals the longer one, provided people and resources are available. For example, database verification takes 15 min, identity verification takes 10; API startup follows both and takes 8. In parallel the API is ready after 15 + 8 = 23 min; sequentially after 33 min. State the parallelism assumption explicitly."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Доказательство возврата функции",
+            "en": "Evidence of functional recovery"
+          },
+          "text": {
+            "ru": "Проверка должна восстановить именно заявленную функциональность и защитные свойства: допустимая роль открывает свою запись, неподходящая роль получает отказ, данные соответствуют согласованной точке, журнал фиксирует контрольное действие. Заранее назначьте, кто сравнит результаты и кто завершит процедуру. Если обязательная проверка не проведена, не объявляйте весь сервис готовым. Отдельно согласуйте возвращение в обычный режим, если использовалась временная инфраструктура.",
+            "en": "Verification must restore the declared function and defensive properties: an allowed role reads its own record, an unrelated role receives a denial, data match the agreed point, and the log records the control action. Assign who compares results and authorizes completion in advance. If a required check was not performed, do not claim the entire service is ready. Separately agree on the return to normal operations if temporary infrastructure was used."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Нарисуйте граф для A 12, B 18 параллельно; C 7 после A/B; D 4 после C; E 6 после D. RTO 40. Рассчитайте длительность, затем вариант, когда A и B выполняет один человек. Опишите проверки D/E (функция и контроль доступа). Критерии: 35 мин параллельно и 47 последовательно, первая конфигурация проходит RTO, вторая нет; недостающий тест не считается успешным.",
+            "en": "Draw a graph for A 12, B 18 parallel; C 7 after A/B; D 4 after C; E 6 after D. RTO 40. Calculate duration and the variant where A and B share one operator. Describe D/E checks (service function and access control). Criteria: 35 min parallel, 47 sequential; first meets RTO, second does not; missing checks are not successful."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "recovery-dependency-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Этапы",
+              "en": "Stages"
+            },
+            "content": {
+              "ru": "A база 15 мин; B идентичность 10 мин; C API 8 мин после A и B; D проверка ключевой операции 5 мин после C.",
+              "en": "A database 15 min; B identity 10 min; C API 8 min after A and B; D critical-operation check 5 min after C."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Ресурсы",
+              "en": "Resources"
+            },
+            "content": {
+              "ru": "A и B имеют независимых исполнителей; C, D последовательны. RTO 30 мин.",
+              "en": "A and B have independent operators; C,D sequential. RTO 30 min."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что можно выполнить параллельно?",
+              "en": "What can run in parallel?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "D и A независимо",
+                  "en": "D and A independently"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "C и D",
+                  "en": "C and D"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "A и B",
+                  "en": "A and B"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Только A и B не имеют заданной зависимости.",
+              "en": "Only A and B have no stated mutual dependency."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Время до окончания D?",
+              "en": "Time through D?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "38 мин",
+                  "en": "38 min"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "23 мин",
+                  "en": "23 min"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "28 мин",
+                  "en": "28 min"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "max(15,10)+8+5=28.",
+              "en": "max(15,10)+8+5=28."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Достаточно ли запуска API на минуте 23?",
+              "en": "Is API startup at minute 23 sufficient?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, D ещё не выполнен",
+                  "en": "No, D remains"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, если убрать критерий",
+                  "en": "Yes, if criterion removed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, при любых условиях",
+                  "en": "Yes, under any conditions"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Ключевая операция проверяется отдельно после запуска.",
+              "en": "The critical operation must be verified after startup."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Можно ли считать доступность интерфейса полным восстановлением?",
+          "en": "Is a visible UI complete recovery?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет, проверяются критичные функции и защита",
+            "en": "No, critical functions and protection must be checked"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Зависимости могут оставаться недоступны.",
+          "en": "Dependencies may remain unavailable."
+        }
+      }
+    },
+    {
+      "id": "recovery-exercise",
+      "title": {
+        "ru": "Учение восстановления и приёмка",
+        "en": "Recovery exercise and acceptance"
+      },
+      "summary": {
+        "ru": "Сведите требования и тестовые данные в план регулярной проверки, независимо от выбранного сервиса.",
+        "en": "Combine requirements and training records into a periodic verification plan independent of vendor."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "recovery-dependency"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "rmmf7-BmLHM",
+          "title": {
+            "ru": "Hybrid Cloud Disaster Recovery in AWS",
+            "en": "Hybrid Cloud Disaster Recovery in AWS"
+          },
+          "author": "Amazon Web Services",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=rmmf7-BmLHM"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сведите требования и тестовые данные в план регулярной проверки, независимо от выбранного сервиса.",
+            "en": "Combine requirements and training records into a periodic verification plan independent of vendor."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Учение вместо предположения",
+            "en": "Exercise rather than assumption"
+          },
+          "text": {
+            "ru": "План должен проверяться до реального сбоя, на согласованной учебной среде и данных. Сформулируйте цель: восстановить согласованную точку и выполнить набор функций за заданный интервал. Назначьте контролёра, ответственных за этапы, ограничения, момент начала и остановки. В процессе фиксируйте исходные условия и время каждого этапа. Не изменяйте процедуру ради красивого результата; отклонения от плана учитывайте как отдельные наблюдения.",
+            "en": "Test a plan before a real outage, on agreed training infrastructure and data. Define the objective: restore an approved point and perform a set of functions within the specified interval. Assign controller, stage owners, constraints, start and stop times. Record initial conditions and all stage times. Do not change the exercise just to make results look good; record deviations separately."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Статус каждой проверки",
+            "en": "Status of each control"
+          },
+          "text": {
+            "ru": "Набор приёмки может включать проверку контрольной суммы, читаемость данных, дозволенный доступ, отказ неподходящей роли, результат бизнес-операции и запись в журнале. Для каждого критерия сохраните expected, actual, версию и статус. PASS одного контроля не переносится на другие. Если время или результат не предоставлены, укажите «не проверено» и нужный артефакт. Частично выполненный план не считается полностью готовым.",
+            "en": "Acceptance may include checksum, readability, allowed access, denial for unrelated roles, business operation and logging. Keep expected, actual, version and status for every criterion. A pass in one check does not transfer to other checks. If time or results are unavailable, mark unknown and identify needed evidence. A partially verified plan is not fully ready."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Исправление и повтор",
+            "en": "Remediation and retest"
+          },
+          "text": {
+            "ru": "В отчёте отделяйте превышение RPO/RTO от функциональных неудач. Если интервал потери слишком велик, проверьте частоту и доступность подтверждённых точек. Если время восстановления превышено, найдите длинные этапы и зависимости. Назначьте действие с владельцем, согласованным сроком и измеримым критерием повторного учения. Сравнивайте результаты с исходной целью и убедитесь, что ускорение не убрало обязательные проверки.",
+            "en": "Separate RPO/RTO misses from functional failures. If data-loss interval is excessive, review frequency and availability of verified points. If downtime exceeds objective, review slow stages and dependencies. Assign a remediation owner, agreed deadline and measurable retest criterion. Compare against original targets and ensure that speed improvements did not remove required checks."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте отчёт учения: цели, три точки восстановления, таблица 4 этапов, 5 критериев функциональной и защитной проверки, итоговый статус, два исправления и следующий тест. Критерии: все расчёты воспроизводимы; неизвестное отражено; действия связаны с конкретным промахом; приёмка требует всех обязательных проверок.",
+            "en": "Prepare an exercise report: objectives, three recovery points, four stage durations, five functional and defensive checks, status, two remediations and next test. Criteria: reproducible calculations, unknowns visible, actions tied to specific misses, acceptance requires all mandatory checks."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "recovery-exercise-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Результаты",
+              "en": "Results"
+            },
+            "content": {
+              "ru": "RPO цель 15, факт 25. RTO цель 45, факт 35. Проверка целостности PASS; функция PASS; отказ неподходящей роли NOT RUN.",
+              "en": "RPO target 15, actual 25. RTO target 45, actual 35. Integrity PASS; service PASS; denial NOT RUN."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Предложение",
+              "en": "Proposal"
+            },
+            "content": {
+              "ru": "Для ускорения предлагается убрать проверку роли.",
+              "en": "Proposal: remove role check to speed recovery."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Где есть превышение цели?",
+              "en": "Which objective is exceeded?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "RTO",
+                  "en": "RTO"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "RPO",
+                  "en": "RPO"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Обе",
+                  "en": "Both"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "25 > 15, а 35 ≤ 45.",
+              "en": "25 > 15 while 35 ≤ 45."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно ли принять весь план?",
+              "en": "Can the entire plan be accepted?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, если убрать роль",
+                  "en": "Yes, if role check removed"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, RPO не соблюдён и проверка роли отсутствует",
+                  "en": "No; RPO missed and role check missing"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, RTO выполнен",
+                  "en": "Yes, RTO met"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Оба требования и обязательные проверки важны.",
+              "en": "Both objectives and required checks matter."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Какая мера связана с RPO?",
+              "en": "Which action relates to RPO?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Убрать проверку роли",
+                  "en": "Remove role check"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Обеспечить более свежие проверенные точки",
+                  "en": "Ensure more recent verified points"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Не фиксировать момент сбоя",
+                  "en": "Omit outage time"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Восстановимая точка должна находиться в допустимом интервале потери.",
+              "en": "Restore point must meet the allowed data-loss interval."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что считать улучшением восстановления?",
+          "en": "What counts as improved recovery?"
+        },
+        "choices": [
+          {
+            "ru": "Повторное достижение цели при сохранённых защитных проверках",
+            "en": "Retest meets objective with protective checks retained"
+          },
+          {
+            "ru": "Изменение цифр в отчёте",
+            "en": "Changing figures in report"
+          },
+          {
+            "ru": "Удаление самого долгого теста",
+            "en": "Removing longest test"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Улучшение подтверждается изменённым результатом, не неполной методикой.",
+          "en": "Improvement requires changed outcomes, not weakened methodology."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "cloud-recovery-project",
+    "title": {
+      "ru": "Восстановление учебного сервиса",
+      "en": "Fictional service recovery"
+    },
+    "summary": {
+      "ru": "Спланируйте, оцените и документируйте восстановление с учётом RPO/RTO и защитных свойств.",
+      "en": "Plan, assess and document recovery against RPO/RTO and protective properties."
+    },
+    "steps": [
+      {
+        "ru": "Определить цели и зависимости.",
+        "en": "Define objectives and dependencies."
+      },
+      {
+        "ru": "Сопоставить копии, вычислить интервал потери и длительность.",
+        "en": "Compare points, calculate loss and duration."
+      },
+      {
+        "ru": "Оформить критерии приёмки, открытые вопросы и меры.",
+        "en": "Document acceptance, gaps and actions."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "Сбой минута 180, RPO 15, RTO 40. Точки 155 PASS, 168 PASS, 175 UNKNOWN. Обнаружение 8, восстановление 15, данные 9, функция 5. Контроль роли UNKNOWN, целостность PASS, функция PASS.",
+        "en": "Outage minute 180, RPO 15, RTO 40. Points 155 PASS, 168 PASS, 175 UNKNOWN. Detection 8, restore 15, data 9, service 5. Role control UNKNOWN, integrity PASS, service PASS."
+      },
+      "deliverables": {
+        "ru": "Таблица точек и этапов, 2 расчёта, граф зависимостей, статус контроля роли, план повторной проверки и итоговый отчёт.",
+        "en": "Point/stage table, two calculations, dependency diagram, role-control status, retest plan and report."
+      },
+      "criteria": {
+        "ru": "Точка 168, потеря 12 мин, время 37 мин, обе цели выполнены; полный выпуск не подтверждён из-за неизвестного контроля роли.",
+        "en": "Point 168, loss 12 min, duration 37 min, both objectives met; full acceptance remains unverified due to role control."
+      },
+      "lessons": [
+        "recovery-objectives",
+        "recovery-backup-evidence",
+        "recovery-dependency",
+        "recovery-exercise"
+      ]
+    }
+  }
+}

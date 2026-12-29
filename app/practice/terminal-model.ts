@@ -1,6 +1,6 @@
 /** A deliberately limited teaching simulator. Nothing in this module invokes a
  * shell, host filesystem, subprocess, network, or server endpoint. */
-export const TERMINAL_LESSONS = ["developer-tools-shell", "developer-tools-pipeline", "developer-tools-git", "linux-paths", "linux-log-filter"] as const;
+export const TERMINAL_LESSONS = ["developer-tools-shell", "developer-tools-pipeline", "developer-tools-git", "linux-paths", "linux-log-filter", "bash-formatting"] as const;
 type TerminalLesson = typeof TERMINAL_LESSONS[number];
 type LocaleText = { en: string; ru: string };
 type Entry = { kind: "directory" } | { kind: "file"; text: string };
@@ -352,7 +352,14 @@ const linuxLogGoals:TerminalGoal[]=[
  {id:"count",title:text("Count the filtered lines using a pipeline and save the count to count.txt.","Посчитайте отобранные строки конвейером и сохраните число в count.txt."),hint:text("cat denied.log | wc -l > count.txt","cat denied.log | wc -l > count.txt"),check:s=>file(s,HOME+"/count.txt","2\n")&&s.evidence.includes("events-count")},
  {id:"review",title:text("Read count.txt.","Прочитайте count.txt."),hint:text("cat count.txt","cat count.txt"),check:s=>s.evidence.includes("cat:"+HOME+"/count.txt")},
 ];
+const bashFormatGoals:TerminalGoal[]=[
+ {id:"inspect",title:text("Print and list the current directory.","Выведите путь и содержимое каталога."),hint:text("Run pwd and ls.","Выполните pwd и ls."),check:s=>s.evidence.includes("shell-pwd")&&s.evidence.includes("ls:"+HOME)},
+ {id:"directory",title:text("Create and enter the directory daily reports.","Создайте каталог daily reports и перейдите в него."),hint:text('mkdir "daily reports", then cd "daily reports".','mkdir "daily reports", затем cd "daily reports".'),check:s=>dir(s,HOME+"/daily reports")&&s.cwd===HOME+"/daily reports"},
+ {id:"format",title:text("Write two lines into summary.txt: Inventory Report and Status: ready.","Запишите в summary.txt две строки: Inventory Report и Status: ready."),hint:text('printf "%s\\n%s\\n" "Inventory Report" "Status: ready" > summary.txt','printf "%s\\n%s\\n" "Inventory Report" "Status: ready" > summary.txt'),check:s=>file(s,HOME+"/daily reports/summary.txt","Inventory Report\nStatus: ready\n")},
+ {id:"read",title:text("Read summary.txt.","Прочитайте summary.txt."),hint:text("cat summary.txt","cat summary.txt"),check:s=>s.evidence.includes("cat:"+HOME+"/daily reports/summary.txt")},
+];
 export function terminalGoals(lesson:TerminalLesson):TerminalGoal[]{
+ if(lesson==="bash-formatting")return bashFormatGoals;
   if(lesson==="linux-paths")return linuxPathGoals;
   if(lesson==="linux-log-filter")return linuxLogGoals;
   return lesson==="developer-tools-shell"?shellGoals:lesson==="developer-tools-pipeline"?pipelineGoals:gitGoals;

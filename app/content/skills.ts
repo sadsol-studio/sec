@@ -1,9 +1,11 @@
 import { catalog } from "./catalog";
 import { directionIdForCourse, type DirectionId } from "./directions";
-import { exerciseProgress, type Progress } from "../progress/data";
+import { requiredLabEvidenceIds } from "./lesson-evidence";
+import { assessPracticeEvidence } from "./evidence-status";
+import { emptyExercise, exerciseProgress, type Progress } from "../progress/data";
 
 type Localized = { en: string; ru: string };
-type Skill = { id: string; direction: DirectionId; title: Localized; lessonId: string; exerciseId: string; transferId?: string; requires: string[] };
+type Skill = { id: string; direction: DirectionId; title: Localized; lessonId: string; exerciseId: string; transferId?: string; requiredEvidence: string[]; requires: string[] };
 const legacy: Record<string, { id: string; title: Localized }> = {
   "python-rate": { id: "python-values", title: { en: "Numeric types and calculations", ru: "Числовые типы и вычисления" } },
   "python-label": { id: "python-decisions", title: { en: "Functions and conditions", ru: "Функции и условия" } },
@@ -29,7 +31,7 @@ function buildSkills(): Skill[] {
       }
       const known = legacy[exerciseId];
       const id = known?.id ?? `${exerciseId}-skill`;
-      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId, transferId: lesson.transfer?.id, requires: prerequisites });
+      entries.push({ id, title: known?.title ?? lesson.title, direction, lessonId: lesson.id, exerciseId, transferId: lesson.transfer?.id, requiredEvidence: requiredLabEvidenceIds(lesson), requires: prerequisites });
       current.push(id);
       lessonSkills.set(lesson.id, [id]);
     }
@@ -60,13 +62,8 @@ export function evaluateSkills(progress: Progress) {
   return skills.map((skill) => {
     const evidence = exerciseProgress(progress, skill.exerciseId);
     const alternate = skill.transferId ? exerciseProgress(progress, skill.transferId) : undefined;
-    const independent = evidence.independent || Boolean(alternate?.independent);
-    const assisted = evidence.assisted || Boolean(alternate?.assisted);
-    const knowledge = passed.has(skill.lessonId);
-    const status: SkillStatus = independent && knowledge ? "verified"
-      : independent ? "practice"
-        : assisted ? "assisted"
-          : knowledge ? "knowledge" : "unassessed";
+    const required = skill.requiredEvidence.map(id=>exerciseProgress(progress,id));
+    const status: SkillStatus=assessPracticeEvidence(passed.has(skill.lessonId),evidence,alternate??emptyExercise,required);
     return { ...skill, status };
   });
 }

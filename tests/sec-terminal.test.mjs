@@ -17,3 +17,8 @@ test('terminal refuses arbitrary programs and preserves virtual filesystem on er
  const s=createTerminalState('linux-paths');
  const bad=runTerminalCommand(s,'unlisted-command');assert.equal(bad.success,false);assert.deepEqual(bad.state,s);
 });
+test('Bash formatting practice uses quoted path and stable printf output',()=>{
+ const state=run('bash-formatting',['pwd','ls','mkdir "daily reports"','cd "daily reports"','printf "%s\\n%s\\n" "Inventory Report" "Status: ready" > "summary.txt"','cat "summary.txt"']);
+ assert.deepEqual(terminalScore(state),{passed:4,total:4});
+ assert.ok(terminalScore(run('bash-formatting',['mkdir daily','cd daily','echo ready > summary.txt'])).passed<4);
+});

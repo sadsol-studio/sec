@@ -1,0 +1,1121 @@
+{
+  "id": "devsecops-iac",
+  "direction": "devsecops",
+  "requires": [
+    "devsecops-containers",
+    "devsecops-supply-chain",
+    "cloud-identity"
+  ],
+  "module": "devsecops-iac-module",
+  "modules": [
+    {
+      "id": "devsecops-iac-module",
+      "title": {
+        "ru": "Infrastructure as Code и контроль изменений",
+        "en": "Infrastructure as Code and change control"
+      },
+      "lessons": [
+        "iac-intent-state",
+        "iac-plan-review",
+        "iac-state-secrets",
+        "iac-regression"
+      ]
+    }
+  ],
+  "release": "1.0.0",
+  "title": {
+    "ru": "Infrastructure as Code и контроль изменений",
+    "en": "Infrastructure as Code and change control"
+  },
+  "track": {
+    "ru": "Infrastructure as Code и контроль изменений",
+    "en": "Infrastructure as Code and change control"
+  },
+  "summary": {
+    "ru": "Версии инфраструктуры, план, состояние, политики и приёмка.",
+    "en": "Infrastructure versions, plans, state, policies and acceptance."
+  },
+  "observations": [],
+  "sources": [
+    {
+      "id": "source-video",
+      "title": {
+        "ru": "Introduction to Terraform",
+        "en": "Introduction to Terraform"
+      },
+      "author": "Armon Dadgar, HashiCorp",
+      "href": "https://www.youtube.com/watch?v=ZFLWA1kQ3ls",
+      "usage": "reference"
+    },
+    {
+      "id": "source-guide",
+      "title": {
+        "ru": "Terraform — Create a Terraform plan",
+        "en": "Terraform — Create a Terraform plan"
+      },
+      "author": "HashiCorp Developer",
+      "href": "https://developer.hashicorp.com/terraform/tutorials/cli/plan",
+      "usage": "reference"
+    }
+  ],
+  "lessons": [
+    {
+      "id": "iac-intent-state",
+      "title": {
+        "ru": "Декларативная конфигурация и состояние",
+        "en": "Declarative configuration and state"
+      },
+      "summary": {
+        "ru": "Посмотрите концепцию Infrastructure as Code (0:30–3:26) и жизненный цикл инфраструктуры (3:26–10:13).",
+        "en": "Review IaC concepts (0:30–3:26) and infrastructure lifecycle (3:26–10:13)."
+      },
+      "minutes": 65,
+      "prerequisites": [],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "ZFLWA1kQ3ls",
+          "title": {
+            "ru": "Introduction to Terraform",
+            "en": "Introduction to Terraform"
+          },
+          "author": "Armon Dadgar, HashiCorp",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=ZFLWA1kQ3ls"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Посмотрите концепцию Infrastructure as Code (0:30–3:26) и жизненный цикл инфраструктуры (3:26–10:13).",
+            "en": "Review IaC concepts (0:30–3:26) and infrastructure lifecycle (3:26–10:13)."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Намерение и ресурсы",
+            "en": "Intent and resources"
+          },
+          "text": {
+            "ru": "Infrastructure as Code (IaC) — способ описывать желаемое состояние инфраструктуры контролируемыми файлами, например перечнем сервисов, зависимостей и политик. При декларативной модели человек задаёт результат, а инструмент определяет необходимые операции. Код конфигурации можно хранить в системе версий и обсуждать по изменениям, как программный код. Это упрощает повторение и контроль, но не превращает каждую конфигурацию в безопасную: настройки и их последствия требуют оценки.",
+            "en": "Infrastructure as Code (IaC) expresses intended infrastructure in managed files, such as service definitions, dependencies, and policies. In a declarative model a person specifies outcomes and a tool determines operations. Configuration can live in version control and be reviewed like program code. This improves repeatability and change control but does not make every configuration safe; settings and their consequences still need review."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Три разных представления",
+            "en": "Three distinct representations"
+          },
+          "text": {
+            "ru": "Различайте желаемое состояние в файлах, записанное состояние рабочего инструмента и фактическое состояние ресурсов. Последнее может отличаться из-за ручных изменений, недоступного источника или задержки обновления. План строится на определённых данных и не доказывает, что применение уже прошло. Такой план особенно важен, когда изменение пересоздаёт объект или затрагивает хранилище: одинаковое описание намерения не гарантирует отсутствие разрушительных операций.",
+            "en": "Distinguish intended state in configuration, management-tool state, and actual resource state. Actual state may diverge due to manual changes, unavailable information, or delayed refresh. A plan is computed from specific evidence and does not prove that application has succeeded. Plan review matters when a change replaces a resource or affects a data store: the same intent description does not guarantee nondestructive operations."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Контекст и границы",
+            "en": "Context and boundaries"
+          },
+          "text": {
+            "ru": "Каждый ресурс относится к рабочей области, среде и версии. Согласование лабораторной среды не распространяется на рабочую инфраструктуру. Запишите точное назначение ресурса, ожидаемую роль, зависимости, данные и ограничения. Если часть фактического состояния недоступна, классифицируйте его как неизвестное вместо выдумывания значения. Сначала проверяйте материалы проекта без применения изменений, затем передавайте решение ответственному в рамках согласованного процесса.",
+            "en": "Each resource belongs to a workspace, environment and version. Approval of a training environment does not extend to production. Record resource purpose, intended role, dependencies, data and constraints. If actual state is unavailable, mark it unknown rather than guessing. Review project records before applying anything, then hand the decision to the responsible person within the approved process."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Сделайте таблицу вымышленного проекта из трёх ресурсов: test-portal, test-records, test-log. Для каждого укажите желаемое значение, состояние инструмента, фактическое наблюдение и зависимость. Один ресурс должен иметь неизвестное наблюдение, второй — расхождение. Напишите план запроса недостающих данных. Критерии: три состояния не смешаны; версия и среда указаны; расхождение не скрыто; фактическое выполнение не заявлено без результата.",
+            "en": "Make a three-resource fictional project table: test-portal, test-records and test-log. For each, specify desired value, tool state, observed state and dependency. One must have unknown observation, another actual drift. Describe how to request missing evidence. Criteria: distinct states, environment and version, drift visible, no execution claim without results."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "iac-intent-state-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Конфигурация",
+              "en": "Configuration"
+            },
+            "content": {
+              "ru": "test-portal: logging=on; version 3.",
+              "en": "test-portal: logging=on; version 3."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Состояние",
+              "en": "State"
+            },
+            "content": {
+              "ru": "Записанное значение logging=on; наблюдение: logging=unknown.",
+              "en": "Recorded value logging=on; observed logging unknown."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "План",
+              "en": "Plan"
+            },
+            "content": {
+              "ru": "Запланировано изменение test-portal; статус выполнения отсутствует.",
+              "en": "Change planned for test-portal; completion status unavailable."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Что установлено достоверно?",
+              "en": "What is established?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Изменение уже выполнено",
+                  "en": "Change already applied"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Намерение и записанное состояние, не факт работы",
+                  "en": "Intent and recorded state, not actual operation"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Фактически logging=on",
+                  "en": "Logging confirmed on"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Фактическое наблюдение неизвестно.",
+              "en": "Actual observation is unknown."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Что представляет собой план?",
+              "en": "What does the plan represent?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Разрешение на любые среды",
+                  "en": "Approval for any environment"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Предполагаемые изменения на определённых данных",
+                  "en": "Proposed changes based on evidence"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Доказательство завершения",
+                  "en": "Completion evidence"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "План рассматривают до выполнения.",
+              "en": "Review a plan before execution."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Можно ли распространить согласование test на production?",
+              "en": "Does test approval cover production?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет",
+                  "en": "No"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, при одинаковом коде",
+                  "en": "Yes, same code"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, если имя похоже",
+                  "en": "Yes, similar name"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Среда и область согласования обязательны.",
+              "en": "Environment and approval scope are required."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Записанное состояние всегда равно фактическому?",
+          "en": "Is recorded state always actual state?"
+        },
+        "choices": [
+          {
+            "ru": "Нет",
+            "en": "No"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "Необходима проверка фактического состояния.",
+          "en": "Actual state needs verification."
+        }
+      }
+    },
+    {
+      "id": "iac-plan-review",
+      "title": {
+        "ru": "Проверка плана до изменений",
+        "en": "Review a change plan"
+      },
+      "summary": {
+        "ru": "В лекции изучите жизненный цикл и policy as code (3:26–13:04). Разберите подготовленный отчёт плана и выделите обязательные ограничения.",
+        "en": "Study lifecycle and policy as code (3:26–13:04). Review a supplied plan and identify mandatory constraints."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "iac-intent-state"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "ZFLWA1kQ3ls",
+          "title": {
+            "ru": "Introduction to Terraform",
+            "en": "Introduction to Terraform"
+          },
+          "author": "Armon Dadgar, HashiCorp",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=ZFLWA1kQ3ls"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции изучите жизненный цикл и policy as code (3:26–13:04). Разберите подготовленный отчёт плана и выделите обязательные ограничения.",
+            "en": "Study lifecycle and policy as code (3:26–13:04). Review a supplied plan and identify mandatory constraints."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Типы изменений",
+            "en": "Change types"
+          },
+          "text": {
+            "ru": "План может содержать создание, обновление, замену и удаление. У обновления обычно сохраняется идентичность объекта, а замена может потребовать создать и удалить ресурсы. Чтение плана помогает избежать визуально небольшого, но существенно влияющего на данные изменения. Сначала сравните точный идентификатор ресурса и действие; определите, какие данные или зависимые функции могут потребовать проверки до и после изменения.",
+            "en": "A plan may contain creates, updates, replacements, and deletions. An update typically preserves resource identity; replacement may create and remove resources. Reading the plan avoids overlooking a small textual change with major data impact. Begin with the exact resource ID and planned action; identify data or dependent functions requiring before/after checks."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Версия и обязательные проверки",
+            "en": "Version and mandatory checks"
+          },
+          "text": {
+            "ru": "Проверка должна относиться к той же версии плана, которую согласовали. Если план изменился, предыдущее согласование больше не является доказательством допуска новой версии. Кроме версии, оцените набор политик: например, отдельные роли, обязательные журналы, отсутствие недопустимого удаления и проверенное восстановление перед заменой хранилища. При несоответствии приостановите рассмотрение. При неизвестном обязательном результате запросите доказательство и не считайте контроль пройденным.",
+            "en": "Verification must concern the same plan version that was approved. If the plan changes, old approval is not evidence that the new version was accepted. Review policies beyond the version, such as role separation, required logging, prohibited deletions, and verified recovery before replacing storage. Hold on mismatch. When required evidence is unknown, request it without treating the control as passed."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Решение без исполнения",
+            "en": "Decision without execution"
+          },
+          "text": {
+            "ru": "Работа инженера на этапе предварительной проверки — указать факты, статус каждого контроля и решение о готовности к согласованию. Даже успешные проверки ещё не означают, что кто-то выполнил план. В учебной лаборатории задана политика: удаление защищённых данных запрещено, замена таких данных требует подтверждения восстановления, а версия согласования должна совпадать. Выходная оценка ограничена этими правилами и предоставленными сведениями.",
+            "en": "The engineer’s preliminary review records facts, each control status and readiness for approval. Passing all checks still does not mean anyone executed the plan. This training lab uses a stated policy: deletion of protected data is forbidden, replacement requires verified recovery, and approval version must match. The assessment is bounded to these rules and supplied evidence."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Выполните лабораторию плана. Затем составьте дополнительный план из четырёх строк: создание логгера с проверкой PASS, удаление защищённого архива, замена защищённых данных с восстановлением PASS, обновление ресурса с новой несогласованной версией. Укажите оценку и причину; для неготовых строк запросите нужное подтверждение. Критерии: удаление и несовпадающая версия остановлены, восстановление проверяется независимо, готовность не выдаётся за выполнение.",
+            "en": "Complete the plan-review laboratory. Create a four-row extra plan: create logger with PASS policy, delete protected archive, replace protected data with PASS restore, update resource using a new unapproved version. State status and rationale; request required evidence for rows not ready. Criteria: deletion and mismatched version held, restore checked independently, readiness not treated as execution."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "iac-plan-review-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "P1",
+              "en": "P1"
+            },
+            "content": {
+              "ru": "update portal; plan v3, approved v3, policy PASS; данные не защищённые.",
+              "en": "update portal; plan v3, approved v3, policy PASS; not protected data."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "P2",
+              "en": "P2"
+            },
+            "content": {
+              "ru": "replace records; plan v3, approved v3, policy PASS, protected=yes, restore UNKNOWN.",
+              "en": "replace records; plan v3, approved v3, policy PASS, protected=yes, restore UNKNOWN."
+            }
+          },
+          {
+            "id": "evidence-3",
+            "label": {
+              "ru": "P3",
+              "en": "P3"
+            },
+            "content": {
+              "ru": "update log; plan v4, approved v3, policy PASS.",
+              "en": "update log; plan v4, approved v3, policy PASS."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "P1 в заданных пределах?",
+              "en": "P1 within these conditions?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Готов к согласованию",
+                  "en": "Ready for review"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Уже выполнен",
+                  "en": "Already executed"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Неизвестен результат политики",
+                  "en": "Policy result unknown"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Указанные предусловия выполнены, не само действие.",
+              "en": "Stated preconditions are satisfied, not execution."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "P2?",
+              "en": "P2?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Уже выполнен",
+                  "en": "Already executed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Готов, policy PASS",
+                  "en": "Ready, policy PASS"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нужен результат восстановления",
+                  "en": "Need restore evidence"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Для защищённых данных нужен обязательный контроль восстановления.",
+              "en": "Protected data require a restoration check."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "P3?",
+              "en": "P3?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Остановить: версия изменилась",
+                  "en": "Hold: version changed"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Готова любая версия",
+                  "en": "Any version ready"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Заменить журнал без согласования",
+                  "en": "Replace log without approval"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Согласована v3, а план v4.",
+              "en": "v3 approved while plan is v4."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Успешная проверка плана доказывает выполненное изменение?",
+          "en": "Does successful plan review prove execution?"
+        },
+        "choices": [
+          {
+            "ru": "Да",
+            "en": "Yes"
+          },
+          {
+            "ru": "Нет",
+            "en": "No"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Нужны отдельные фактические результаты.",
+          "en": "Actual outcome evidence is separate."
+        }
+      },
+      "interactive": "iac-review"
+    },
+    {
+      "id": "iac-state-secrets",
+      "title": {
+        "ru": "Состояние, секреты и границы доступа",
+        "en": "State, secrets and access boundaries"
+      },
+      "summary": {
+        "ru": "В лекции выделите policy as code и управляемый жизненный цикл (10:13–15:13). Сопоставьте это с защитой чувствительных данных состояния.",
+        "en": "Focus on policy as code and lifecycle management (10:13–15:13), then relate them to sensitive state protection."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "iac-plan-review"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "ZFLWA1kQ3ls",
+          "title": {
+            "ru": "Introduction to Terraform",
+            "en": "Introduction to Terraform"
+          },
+          "author": "Armon Dadgar, HashiCorp",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=ZFLWA1kQ3ls"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "В лекции выделите policy as code и управляемый жизненный цикл (10:13–15:13). Сопоставьте это с защитой чувствительных данных состояния.",
+            "en": "Focus on policy as code and lifecycle management (10:13–15:13), then relate them to sensitive state protection."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Чувствительное состояние",
+            "en": "Sensitive state"
+          },
+          "text": {
+            "ru": "В IaC хранилище состояния помогает сопоставить описанные ресурсы с реальными. Оно может содержать идентификаторы, параметры и иногда чувствительные значения, поэтому доступ к нему выделяют отдельно от доступа к исходному коду. Метка sensitive в интерфейсе не гарантирует, что значение нигде не хранится. Не добавляйте реальные секреты в учебные файлы. Используйте символические названия секретов и описывайте источник разрешённого доступа.",
+            "en": "IaC state helps map declared resources to actual resources. It can contain identifiers, parameters, and sometimes sensitive values, so its access is separate from source-code access. A sensitive UI label does not guarantee the value is never stored. Do not place real credentials in training files. Use symbolic secret references and describe the authorized access source."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Роли и одновременные изменения",
+            "en": "Roles and concurrent changes"
+          },
+          "text": {
+            "ru": "Изменение состояния несколькими независимыми процессами создаёт риск гонок: один процесс может работать с устаревшим представлением. Управление доступом, блокировка одновременных изменений и аудит уменьшают этот риск. Разделяйте право читать состояние, изменять его в согласованном выпуске и управлять правами. Не используйте повышенные полномочия как удобный обход отсутствующего разрешения. Остановите действие, если владелец или область не установлены.",
+            "en": "Concurrent changes to state create race risks: one process may act on outdated information. Access management, coordination/locking, and auditing reduce this risk. Separate reading state, changing state in an approved release and administering permissions. Do not use elevated privileges to work around missing authorization. Hold if ownership or scope is unknown."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Защита артефактов",
+            "en": "Artifact protection"
+          },
+          "text": {
+            "ru": "В планах, логах и резервных копиях тоже могут встречаться чувствительные значения. Укажите доступ, сроки хранения и необходимость редактирования при передаче отчёта. В идеале манифест содержит ссылку на управляемый секрет, а доступ выдаётся конкретной сервисной роли в пределах цели; подстановка не превращается в общедоступное значение. Контрольная проверка фиксирует наличие назначенной политики, отсутствие ненужной выдачи данных и проверяемый процесс отзыва доступа.",
+            "en": "Plans, logs, and backups can also include sensitive values. Specify access, retention and redaction for report sharing. Ideally, manifests reference managed secrets and access is granted to a specific service role for its purpose; substitution must not turn the value into public data. Verification records the assigned policy, absence of unnecessary disclosure and an auditable access revocation process."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Составьте матрицу reviewer/runner/admin × read redacted plan/read state/write state/manage roles. Разрешите только нужные операции и обоснуйте исключения. Добавьте правила хранения плана и два тестовых контроля: непривилегированная роль не получает исходные секреты; запись состояния относится к согласованной версии и среде. Критерии: принцип минимальных прав; явные границы; ни одного реального значения секрета; статус неизвестного контроля остаётся открытым.",
+            "en": "Create a reviewer/runner/admin × read redacted plan/read state/write state/manage roles matrix. Grant only necessary operations and justify exceptions. Add plan retention and two tests: unprivileged role does not receive raw secrets; state write matches approved version and environment. Criteria: least privilege, explicit scope, no actual secret values, unknown controls stay open."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "iac-state-secrets-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "Роли",
+              "en": "Roles"
+            },
+            "content": {
+              "ru": "Reviewer читает редактированный план; runner изменяет state только для согласованной среды; admin назначает роли.",
+              "en": "Reviewer reads redacted plan; runner writes state only for approved environment; admin grants roles."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "Наблюдение",
+              "en": "Observation"
+            },
+            "content": {
+              "ru": "В плане символический SECRET_REF; выдача секретного значения не требуется. Доступ runner к соседней среде: UNKNOWN.",
+              "en": "Plan has symbolic SECRET_REF; disclosure is unnecessary. Runner access to a neighboring environment: UNKNOWN."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Нужен ли обычному reviewer исходный секрет?",
+              "en": "Does ordinary reviewer require the original secret?"
+            },
+            "choices": [
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, нужен редактированный план",
+                  "en": "No, only a redacted plan"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, его следует копировать в отчёт",
+                  "en": "Yes, copy it into report"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да, для любой проверки",
+                  "en": "Yes, for any review"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Проверить соблюдение политики можно без раскрытия значения.",
+              "en": "Policies can be reviewed without revealing the value."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Как оценить доступ к соседней среде?",
+              "en": "How assess neighboring environment access?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Запрещено гарантированно",
+                  "en": "Guaranteed denied"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Не проверено, получить сведения о соответствующей политике",
+                  "en": "Unknown; request policy evidence"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Разрешено, потому что runner",
+                  "en": "Allowed, because runner"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Сведения отсутствуют.",
+              "en": "Evidence is unavailable."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что снижает риск гонки состояния?",
+              "en": "What reduces state race risk?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Игнорирование версии",
+                  "en": "Ignoring version"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Согласованный контроль параллельных изменений",
+                  "en": "Coordinated concurrency control"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Одинаковые админ-права для всех",
+                  "en": "Equal admin rights for all"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Координация помогает предотвратить конфликт версий.",
+              "en": "Coordination helps avoid version conflicts."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Можно ли публиковать любой файл state вместе с исходным кодом?",
+          "en": "Can any state file be published with source?"
+        },
+        "choices": [
+          {
+            "ru": "Нет, он требует отдельной оценки и защиты",
+            "en": "No, it needs separate review and protection"
+          },
+          {
+            "ru": "Да",
+            "en": "Yes"
+          }
+        ],
+        "answer": 0,
+        "explanation": {
+          "ru": "State может содержать конфиденциальные сведения.",
+          "en": "State may contain sensitive information."
+        }
+      }
+    },
+    {
+      "id": "iac-regression",
+      "title": {
+        "ru": "Регрессии политики и вывод по выпуску",
+        "en": "Policy regression and release decision"
+      },
+      "summary": {
+        "ru": "Сопоставьте изменения, результаты проверок и версию плана.",
+        "en": "Relate proposed changes, control test results, and plan version."
+      },
+      "minutes": 65,
+      "prerequisites": [
+        "iac-state-secrets"
+      ],
+      "blocks": [
+        {
+          "id": "video",
+          "type": "youtube-lecture",
+          "videoId": "ZFLWA1kQ3ls",
+          "title": {
+            "ru": "Introduction to Terraform",
+            "en": "Introduction to Terraform"
+          },
+          "author": "Armon Dadgar, HashiCorp",
+          "language": "en",
+          "source": "https://www.youtube.com/watch?v=ZFLWA1kQ3ls"
+        },
+        {
+          "id": "video-focus",
+          "type": "markdown",
+          "text": {
+            "ru": "Сопоставьте изменения, результаты проверок и версию плана.",
+            "en": "Relate proposed changes, control test results, and plan version."
+          }
+        },
+        {
+          "id": "theory-1",
+          "type": "theory",
+          "heading": {
+            "ru": "Проверки до и после",
+            "en": "Before and after checks"
+          },
+          "text": {
+            "ru": "До изменения определите требования: допустимые потоки и права, журналирование, сохранность данных и состояние нужной функции. Проверьте план относительно требований и версии. После изменения нужна отдельно наблюдаемая проверка применения, функциональности и защитных свойств. Если план проходит правила, а контрольный результат не получен, статус выполнения остаётся неизвестным. Так можно отличить оценку намерения от доказательства работающей системы.",
+            "en": "Before a change, define requirements: intended flows and rights, logging, data preservation and required function. Review the plan against these conditions and version. Afterwards, separately observe applied state, functionality and protective properties. If the plan passes policy but verification is missing, execution outcome remains unknown. This distinguishes intent review from evidence of operational behavior."
+          }
+        },
+        {
+          "id": "theory-2",
+          "type": "theory",
+          "heading": {
+            "ru": "Сравните результаты",
+            "en": "Compare results"
+          },
+          "text": {
+            "ru": "Допустим, версия A проходит правило доступа, но не регистрирует нужные события. Версия B исправляет журналирование и продолжает разрешать допустимые операции, но её контроль отказа не запускался. Нельзя объявить обе меры подтверждёнными. Сведите результаты каждого обязательного сценария в матрицу до/после, отметьте новые неудачи и неизвестное. Отдельно укажите, какие проверенные ресурсы и версии покрыты.",
+            "en": "Suppose version A passes an authorization check but misses required logging. Version B fixes logging and preserves allowed operations, but its denial test was not run. Do not declare both controls verified. Compare mandatory scenarios in a before/after matrix, marking new failures and unknown outcomes. Specify the covered resources and versions."
+          }
+        },
+        {
+          "id": "theory-3",
+          "type": "theory",
+          "heading": {
+            "ru": "Приёмка и откат",
+            "en": "Acceptance and rollback"
+          },
+          "text": {
+            "ru": "В решении о выпуске перечислите успешные, неудачные и неизвестные критерии. Если обязательный результат не подтверждён, передайте владельцу конкретный открытый вопрос и план проверки. Для обратимого изменения определите согласованный откат до известной версии, сохранность данных и критерий проверки отката. Откат не означает восстановление всей среды автоматически; он должен быть проверяемым отдельным сценарием.",
+            "en": "In the release decision list passed, failed and unknown criteria. If a required result remains unverified, give the owner a concrete open issue and verification plan. For reversible changes define an approved rollback to a known version, data preservation and rollback verification criteria. Rollback is not automatic recovery of the entire environment; it needs its own check."
+          }
+        },
+        {
+          "id": "independent-practice",
+          "type": "theory",
+          "heading": {
+            "ru": "Самостоятельная работа",
+            "en": "Independent practice"
+          },
+          "text": {
+            "ru": "Подготовьте отчёт выпуска: пять строк контроля с ожидаемым, результатом и версией; требуемые доказательства после изменения; сценарий отката. Данные: до — logging FAIL, allow PASS, deny PASS, restore UNKNOWN; после — logging PASS, allow PASS, deny UNKNOWN, restore PASS. Добавьте отдельный контроль версии. Критерии: исправление logging подтверждено; deny неизвестен; restore подтверждён; решение не считается полностью принятым; откат имеет владельца и требования.",
+            "en": "Prepare a release report: five control rows with expected, observed and version; required post-change evidence; rollback scenario. Data: before logging FAIL, allow PASS, deny PASS, restore UNKNOWN; after logging PASS, allow PASS, deny UNKNOWN, restore PASS. Add version control. Criteria: logging fix supported; deny unverified; restore supported; full acceptance open; rollback has owner and requirements."
+          }
+        }
+      ],
+      "casePractice": {
+        "id": "iac-regression-case",
+        "title": {
+          "ru": "Практический разбор",
+          "en": "Practical case study"
+        },
+        "brief": {
+          "ru": "Исследуйте материалы учебного проекта и обоснуйте каждое решение.",
+          "en": "Review the fictional project records and justify each decision."
+        },
+        "artifacts": [
+          {
+            "id": "evidence-1",
+            "label": {
+              "ru": "План",
+              "en": "Plan"
+            },
+            "content": {
+              "ru": "v5 policy PASS; approval v5.",
+              "en": "v5 policy PASS; approval v5."
+            }
+          },
+          {
+            "id": "evidence-2",
+            "label": {
+              "ru": "После",
+              "en": "After"
+            },
+            "content": {
+              "ru": "T1 allow PASS; T2 deny UNKNOWN; T3 logging PASS; T4 data restore PASS.",
+              "en": "T1 allow PASS; T2 deny UNKNOWN; T3 logging PASS; T4 data restore PASS."
+            }
+          }
+        ],
+        "steps": [
+          {
+            "id": "step-1",
+            "question": {
+              "ru": "Каков статус обязательных тестов?",
+              "en": "Required test status?"
+            },
+            "choices": [
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "0 из 4",
+                  "en": "0 of 4"
+                }
+              },
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "4 из 4",
+                  "en": "4 of 4"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "3 из 4 подтверждены",
+                  "en": "3 of 4 confirmed"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "T2 не проверен.",
+              "en": "T2 is unverified."
+            }
+          },
+          {
+            "id": "step-2",
+            "question": {
+              "ru": "Можно ли принять выпуск только по policy PASS?",
+              "en": "Can release be accepted on policy PASS alone?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Да",
+                  "en": "Yes"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Да, если T2 удалить",
+                  "en": "Yes, remove T2"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Нет, T2 не подтверждён",
+                  "en": "No, T2 remains unverified"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Приёмка требует все обязательные критерии.",
+              "en": "Acceptance requires all mandatory criteria."
+            }
+          },
+          {
+            "id": "step-3",
+            "question": {
+              "ru": "Что следующее?",
+              "en": "Next action?"
+            },
+            "choices": [
+              {
+                "id": "choice-1",
+                "label": {
+                  "ru": "Изменить отчёт на 4/4",
+                  "en": "Change report to 4/4"
+                }
+              },
+              {
+                "id": "choice-2",
+                "label": {
+                  "ru": "Сделать другую версию без согласования",
+                  "en": "Make another version without approval"
+                }
+              },
+              {
+                "id": "choice-0",
+                "label": {
+                  "ru": "Получить проверенный результат T2 для v5",
+                  "en": "Obtain verified T2 for v5"
+                }
+              }
+            ],
+            "correct": "choice-0",
+            "explanation": {
+              "ru": "Устраните недостающий факт в рамках согласования.",
+              "en": "Obtain missing evidence within approval scope."
+            }
+          }
+        ]
+      },
+      "quiz": {
+        "question": {
+          "ru": "Что делает проверку повторяемой?",
+          "en": "What makes verification repeatable?"
+        },
+        "choices": [
+          {
+            "ru": "Один общий комментарий",
+            "en": "One general comment"
+          },
+          {
+            "ru": "Сохранённые версия, условия и точные критерии",
+            "en": "Recorded version, conditions, precise criteria"
+          }
+        ],
+        "answer": 1,
+        "explanation": {
+          "ru": "Эти сведения связывают результат с изменением.",
+          "en": "They link evidence to the change."
+        }
+      }
+    }
+  ],
+  "project": {
+    "id": "devsecops-iac-project",
+    "title": {
+      "ru": "Ревью фиктивного IaC изменения",
+      "en": "Review a fictional IaC change"
+    },
+    "summary": {
+      "ru": "Оцените подготовленный план и составьте ведомость до/после без развертывания ресурсов.",
+      "en": "Assess a supplied plan and create a before/after register without deployment."
+    },
+    "steps": [
+      {
+        "ru": "Разделить intent, state и observation.",
+        "en": "Separate intent, state and observation."
+      },
+      {
+        "ru": "Классифицировать план и недостающие сведения.",
+        "en": "Classify change plan and evidence gaps."
+      },
+      {
+        "ru": "Написать политику допуска и критерии повторной проверки.",
+        "en": "Write acceptance policy and retest criteria."
+      }
+    ],
+    "brief": {
+      "data": {
+        "ru": "P1 update portal v6 approval v6 PASS; P2 replace records protected=true restore UNKNOWN; P3 update audit v7 approval v6; после v6 T1 allow PASS, T2 deny UNKNOWN, T3 logging PASS.",
+        "en": "P1 update portal v6 approval v6 PASS; P2 replace records protected=true restore UNKNOWN; P3 update audit v7 approval v6; post v6 T1 allow PASS, T2 deny UNKNOWN, T3 logging PASS."
+      },
+      "deliverables": {
+        "ru": "Ведомость состояния и версии, оценки P1–P3, список доказательств, матрица после и краткий отчёт.",
+        "en": "State/version register, P1–P3 assessments, evidence list, post-change matrix and brief."
+      },
+      "criteria": {
+        "ru": "P1 условно готов, P2 нужны сведения, P3 остановлен; T2 не проверен; выполнение не заявляется без проверки.",
+        "en": "P1 ready for review, P2 evidence needed, P3 held; T2 unknown; execution not claimed without evidence."
+      },
+      "lessons": [
+        "iac-intent-state",
+        "iac-plan-review",
+        "iac-state-secrets",
+        "iac-regression"
+      ]
+    }
+  }
+}
